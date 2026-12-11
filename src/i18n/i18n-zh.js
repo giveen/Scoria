@@ -902,6 +902,7 @@
  'chat.stopped': '已停止',
  'chat.empty': '模型返回了空回复',
  'chat.retry': '重试',
+ 'chat.failed': '应用内部出错了。请再试一次。',
  'chat.reconnecting': '正在重连',
  'deed.run': '正在运行',
  'deed.read': '正在读取',

@@ -1000,6 +1000,7 @@ const STRINGS = {
   'chat.stopped': 'Stopped',
   'chat.empty': 'The model returned an empty response',
   'chat.retry': 'Retry',
+  'chat.failed': 'Something inside the app failed. Try again.',
   'chat.reconnecting': 'Reconnecting',
   'deed.run': 'Running',
   'deed.read': 'Reading',

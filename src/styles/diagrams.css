@@ -2938,9 +2938,12 @@
 
 .welcome {
   --welcome-height: calc(var(--welcome-size) * 70 / 64);
+  /* The starter prompts take the row under the ghost's ground: with them on screen the ghost stands lower, so its
+     sparks never touch their words. */
+  --welcome-drop: 0px;
   position: absolute;
   z-index: 1;
-  top: calc((100% - var(--composer-space, 140px) + var(--composer-bottom-gap) - var(--welcome-space)) / 2);
+  top: calc((100% - var(--composer-space, 140px) + var(--composer-bottom-gap) - var(--welcome-space)) / 2 + var(--welcome-drop));
   left: calc(50% - var(--welcome-size) / 2);
   width: var(--welcome-size);
   height: var(--welcome-height);
@@ -2955,6 +2958,10 @@
   opacity: 1;
   transform: none;
   filter: none;
+}
+
+.main:has(.composer-starters:not([hidden])) .welcome {
+  --welcome-drop: 46px;
 }
 
 .welcome.is-shown {

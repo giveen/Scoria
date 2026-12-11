@@ -4446,8 +4446,11 @@ class Chat {
   box.innerHTML = Glyphs.shieldAlert || '';
   const text = document.createElement('div');
   text.className = 'message-error-text';
-  // A provider can answer with pages of its own words: the card keeps the start of them.
-  const words = String(error?.message || '').trim();
+  // A provider can answer with pages of its own words: the card keeps the start of them. A fault inside the app has
+  // no words for the person reading it, so it reads as one plain line.
+  const said = String(error?.message || '').trim();
+  const inside = !said || /^(Cannot|Could not|Uncaught|TypeError|ReferenceError|SyntaxError)\b| is not a function$| is not defined$/.test(said);
+  const words = inside ? I18n.t('chat.failed') : said;
   text.textContent = words.length > 600 ? `${words.slice(0, 600).trimEnd()}…` : words;
   box.append(text);
   const actions = document.createElement('div');

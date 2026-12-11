@@ -903,6 +903,7 @@ window.I18nMore.pt = {
  'chat.stopped': 'Interrompido',
  'chat.empty': 'O modelo retornou uma resposta vazia',
  'chat.retry': 'Tentar novamente',
+ 'chat.failed': 'Algo falhou dentro da aplicação. Tente novamente.',
  'chat.reconnecting': 'Reconectando',
  'deed.run': 'Executando',
  'deed.read': 'Lendo',

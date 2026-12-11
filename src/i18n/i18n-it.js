@@ -899,6 +899,7 @@
  'chat.stopped': 'Interrotto',
  'chat.empty': 'Il modello ha restituito una risposta vuota',
  'chat.retry': 'Riprova',
+ 'chat.failed': "Qualcosa si è rotto dentro l'app. Riprova.",
  'chat.reconnecting': 'Connessione in ripristino',
  'deed.run': 'Eseguo',
  'deed.read': 'Leggo',

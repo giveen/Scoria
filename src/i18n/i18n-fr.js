@@ -899,6 +899,7 @@
  'chat.stopped': 'Arrêté',
  'chat.empty': 'Le modèle a renvoyé une réponse vide',
  'chat.retry': 'Réessayer',
+ 'chat.failed': "Quelque chose a échoué dans l'application. Réessayez.",
  'chat.reconnecting': 'Rétablissement de la connexion',
  'deed.run': 'J’exécute',
  'deed.read': 'Je lis',
