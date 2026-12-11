@@ -649,6 +649,7 @@ const STRINGS = {
   'look.picture.full': 'There is room for {most} pictures: the rest were not added.',
   'settings.look.dark': 'On the dark theme',
   'settings.look.light': 'On the light theme',
+  'settings.look.basalt': 'On the Basalt theme',
   'look.stock': 'Default',
   'look.ink': 'Ink',
   'look.graphite': 'Graphite',

@@ -231,11 +231,15 @@ class BasaltManager {
  }
 
  async probe(address) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
   try {
-   const res = await net.fetch(`${address}/v1/models`, { method: 'GET' });
+   const res = await net.fetch(`${address}/v1/models`, { method: 'GET', signal: controller.signal });
    return res.ok;
   } catch {
    return false;
+  } finally {
+   clearTimeout(timer);
   }
  }
 
@@ -386,15 +390,16 @@ class BasaltManager {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   const poll = async () => {
    if (this.child !== child || this.state !== 'starting') return;
-   if (await this.probe(this.address)) {
-    this.state = 'running';
-    this.error = '';
-    this.emit();
-    return;
-   }
+   // The deadline is checked before waiting on the server, so a probe cannot pass it unnoticed.
    if (Date.now() >= deadline) {
     this.state = 'error';
     this.error = `Timed out waiting for Basalt at ${this.address}`;
+    this.emit();
+    return;
+   }
+   if (await this.probe(this.address)) {
+    this.state = 'running';
+    this.error = '';
     this.emit();
     return;
    }

@@ -598,6 +598,7 @@
  'look.picture.full': '最多可保存 {most} 张图片，其余未添加。',
  'settings.look.dark': '深色主题下',
  'settings.look.light': '浅色主题下',
+ 'settings.look.basalt': 'Basalt 主题下',
  'look.stock': '默认',
  'look.ink': '墨黑',
  'look.graphite': '石墨',

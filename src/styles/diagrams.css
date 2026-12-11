@@ -2982,6 +2982,13 @@
   visibility: hidden;
 }
 
+/* A narrow window: the ghost stands in the starter prompts' own row, so the prompts alone carry the empty state. */
+@media (max-width: 560px) {
+  .welcome {
+    display: none;
+  }
+}
+
 @media (max-height: 540px) {
   .welcome {
     display: none;

@@ -78,6 +78,9 @@ const auth = token => token ? { Authorization: `Bearer ${token}` } : {};
 // with a real Ollama on a machine with no graphics card: the chat failed at 304 seconds). This one waits as long as the
 // model takes, and stops only when the user stops it. It answers in the shape of a fetch response: `ok`, `status`,
 // `body` to read in pieces, `json()`.
+// A model that took the request and never sends anything back is not waited on forever: twenty minutes is longer than
+// any model takes to read the instructions before its first piece.
+const PATIENT_MS = 20 * 60 * 1000;
 function patient(url, { method = 'POST', headers = {}, body, signal } = {}) {
  return new Promise((resolve, reject) => {
   if (signal?.aborted) { reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); return; }
@@ -97,6 +100,9 @@ function patient(url, { method = 'POST', headers = {}, body, signal } = {}) {
    });
   });
   const stop = () => request.destroy(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+  // The request's own timer, not a global one: a request that never answers is given up on, and one that does has
+  // nothing left running.
+  request.setTimeout?.(PATIENT_MS, () => request.destroy(Object.assign(new Error('The model did not answer in time'), { name: 'TimeoutError' })));
   signal?.addEventListener('abort', stop, { once: true });
   request.on('error', cause => reject(cause));
   request.on('close', () => signal?.removeEventListener('abort', stop));
@@ -132,10 +138,24 @@ async function ask(url, init = {}, wait = ASK) {
 }
 
 const number = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0;
-const refusedTools = new Set(), refusedPictures = new Set(), refusedThinking = new Set();
+// What a model turned down is remembered for that server alone, and only for a while: the same name served by another
+// model after a restart, or an answer given for another reason, must not keep a capability off for the whole session.
+const REFUSAL_MS = 10 * 60 * 1000;
+class Refusals {
+ constructor() { this.at = new Map(); }
+ has(model) {
+  const at = this.at.get(model);
+  if (at === undefined) return false;
+  if (Date.now() - at < REFUSAL_MS) return true;
+  this.at.delete(model);
+  return false;
+ }
+ add(model) { this.at.set(model, Date.now()); }
+}
+const refusedTools = new Refusals(), refusedPictures = new Refusals(), refusedThinking = new Refusals();
 // Models that took named efforts and turned down only "none": they keep their levels and lose the answer without
 // thinking.
-const refusedQuiet = new Set();
+const refusedQuiet = new Refusals();
 
 // How much a model thinks, as the effort control shows it. 'none' is no thinking at all, 'on' thinking with no levels
 // to choose from, 'auto' whatever the model does by itself where the server does not tell; the rest are the model's own

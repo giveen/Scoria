@@ -598,6 +598,7 @@
  'look.picture.full': 'Места хватает на {most} картинок, остальные не добавлены.',
  'settings.look.dark': 'В тёмной теме',
  'settings.look.light': 'В светлой теме',
+ 'settings.look.basalt': 'В теме Basalt',
  'look.stock': 'Стандартный',
  'look.ink': 'Тушь',
  'look.graphite': 'Графит',

@@ -199,12 +199,20 @@ function problem(cause) {
 function build(request, quiet = true) {
  const { model, vision = true, messages, tools, maxTokens, output, once = false, aside = false } = request;
  const { system, messages: history } = convert(once ? messages.map(({ cache, ...message }) => message) : messages, vision);
+ const max = Math.min(maxTokens || MAX_OUTPUT, output || MAX_OUTPUT);
  const params = {
   model,
-  max_tokens: Math.min(maxTokens || MAX_OUTPUT, output || MAX_OUTPUT),
+  max_tokens: max,
   messages: history,
   ...thinking(request, quiet),
  };
+ // A thinking budget must be smaller than max_tokens, the answer fitting after it: a short request (a summary, a
+ // chat's name) leaves no room for the low budget, and thinking is turned off rather than breaking the limit.
+ if (params.thinking?.type === 'enabled') {
+  const budget = Math.min(params.thinking.budget_tokens, max - 1024);
+  if (budget < 1024) delete params.thinking;
+  else params.thinking = { ...params.thinking, budget_tokens: budget };
+ }
  if (request.fast === true && request.speed === 'fast') params.speed = 'fast';
  if (system.length) params.system = system.map((part, k) => ({ type: 'text', text: part, ...(!once && (k === 0 || k === system.length - 1) ? { cache_control: CACHE } : {}) }));
  // The mark at the end of the request: the API puts it on the last block and moves it on as the chat grows.

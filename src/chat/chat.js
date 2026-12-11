@@ -4038,7 +4038,7 @@ class Chat {
   tools.className = 'message-tools';
   const buttons = (copy ? `<button class="md-copy message-copy" type="button" aria-label="${I18n.t('message.copy')}">${Markdown.COPY_ICON}</button>` : '')
    + (entry?.role === 'user' && this.resendable(entry) ? `<button class="message-edit" type="button" aria-label="${I18n.t('message.edit')}" title="${I18n.t('message.edit')}">${Glyphs.pencil}</button>` : '')
-   + (reply && entry?.role === 'assistant' && conv ? this.regenerable(conv, entry) : false)
+   + (reply && entry?.role === 'assistant' && conv ? this.regenerable(conv, entry) || '' : '')
    + (entry ? `<button class="message-export" type="button" aria-label="${I18n.t('message.export')}" title="${I18n.t('message.export')}">${Glyphs.download}</button>` : '')
    + (this.forkable ? `<button class="md-copy message-fork" type="button" aria-label="${I18n.t('message.fork')}" title="${I18n.t('message.fork')}">${Glyphs.fork}</button>` : '')
    + (reply && copy && this.secondable ? `<button class="md-copy message-second" type="button" aria-label="${I18n.t('multi.second')}" title="${I18n.t('multi.second.hint')}">${MultiChat.compareSign()}</button>` : '');
@@ -4098,10 +4098,10 @@ class Chat {
  // Whether the question before this reply can be re-asked as it stands (see resendable).
  regenerable(conv, entry) {
   let at = conv.messages.indexOf(entry);
-  if (at < 0) return false;
+  if (at < 0) return '';
   while (at > 0 && conv.messages[at - 1].role !== 'user') at--;
   const user = conv.messages[at];
-  if (!user || user.role !== 'user' || !this.resendable(user)) return false;
+  if (!user || user.role !== 'user' || !this.resendable(user)) return '';
   return `<button class="message-regenerate" type="button" aria-label="${I18n.t('message.regenerate')}" title="${I18n.t('message.regenerate')}">${Glyphs.refresh}</button>`;
  }
 
@@ -4441,7 +4441,15 @@ class Chat {
  fail(conv, view, error) {
   const box = document.createElement('div');
   box.className = 'message-error';
-  box.textContent = error.message;
+  // A card, not a bare line: the warning mark and a live region read it out, and the card's tint sets it apart.
+  box.setAttribute('role', 'alert');
+  box.innerHTML = Glyphs.shieldAlert || '';
+  const text = document.createElement('div');
+  text.className = 'message-error-text';
+  // A provider can answer with pages of its own words: the card keeps the start of them.
+  const words = String(error?.message || '').trim();
+  text.textContent = words.length > 600 ? `${words.slice(0, 600).trimEnd()}…` : words;
+  box.append(text);
   const actions = document.createElement('div');
   actions.className = 'message-actions';
   if (error.status === 401) actions.append(this.action(I18n.t('chat.open-settings'), () => this.settings.open()));

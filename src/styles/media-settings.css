@@ -1092,7 +1092,9 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: rgb(0, 0, 0);
+  /* The side of the settings is the app's own ground, so the panel follows the theme (Basalt included) instead of
+     standing as a black slab under the page's card. */
+  background: var(--app-bg);
   border-radius: calc(var(--chat-radius) + var(--chat-gap));
   box-shadow: var(--contour), 0 24px 64px rgba(0, 0, 0, calc(0.45 * var(--shadow)));
   color: var(--fg-primary);
@@ -1114,8 +1116,8 @@
   box-shadow: 0 0 0 1px rgba(30, 48, 88, 0.18), 0 24px 64px rgba(0, 0, 0, calc(0.45 * var(--shadow)));
 }
 
-/* The side of the settings is plain: black on the dark theme, white on the light, where the chosen section is a quiet
-   grey row, as a white one would not show. */
+/* The side of the settings is plain: the app's ground on the dark and Basalt themes, white on the light, where the chosen
+   section is a quiet grey row, as a white one would not show. */
 [data-theme="light"] .settings {
   background: rgb(255, 255, 255);
   --row-active-bg: rgb(239, 240, 243);
@@ -2631,6 +2633,10 @@
     width: calc(100% - 20px);
     height: calc(100% - 24px);
   }
+  .settings-nav {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
   .provider .settings-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -2644,6 +2650,36 @@
   }
   .provider .settings-status {
     text-align: left;
+  }
+}
+
+/* A narrow window: the side takes less room and the page keeps its words off the edges. */
+@media (max-width: 520px) {
+  .settings {
+    --settings-nav: 120px;
+  }
+  .settings-nav {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+  .settings-tab {
+    gap: 8px;
+    padding: 0 8px;
+  }
+  .settings-page {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+/* A short window: the panel takes the height it has and the side scrolls to what does not fit. */
+@media (max-height: 620px) {
+  .settings {
+    height: calc(100% - 24px);
+  }
+  .settings-nav {
+    overflow-y: auto;
+    scrollbar-width: none;
   }
 }
 

@@ -595,6 +595,7 @@
  'look.picture.full': 'C’è posto per {most} immagini: le altre non sono state aggiunte.',
  'settings.look.dark': 'Con il tema scuro',
  'settings.look.light': 'Con il tema chiaro',
+ 'settings.look.basalt': 'Con il tema Basalt',
  'look.stock': 'Predefinito',
  'look.ink': 'Inchiostro',
  'look.graphite': 'Grafite',

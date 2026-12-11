@@ -594,6 +594,7 @@
  'look.picture.full': 'Місця вистачає на {most} картинок, решту не додано.',
  'settings.look.dark': 'У темній темі',
  'settings.look.light': 'У світлій темі',
+ 'settings.look.basalt': 'У темі Basalt',
  'look.stock': 'Стандартний',
  'look.ink': 'Туш',
  'look.graphite': 'Графіт',

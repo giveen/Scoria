@@ -81,26 +81,32 @@ function mark(name, className = 'tour-mark') {
 }
 
 class WelcomeTour {
- // Shown after the opening to someone with no chats who has not seen it; marked as seen once it shows.
- static async start({ library, onDone } = {}) {
+ // Shown after the opening to someone with no chats who has not seen it; marked as seen once it is on screen, not
+ // before, so a start that could not lay it out shows it again. `chat` and `settings` let the last card end where the
+ // app is set up: a first start has no model yet, and the first message would fail without one.
+ static async start({ library, onDone, chat = null, settings = null } = {}) {
   try {
    if (await ChatStore.read(KEY)) return;
    await library.ready;
    if (library.chats.length) { ChatStore.write(KEY, { seen: Date.now(), skipped: 'chats' }); return; }
-   const tour = new WelcomeTour({ onDone });
+   const tour = new WelcomeTour({ onDone, chat, settings });
    if (document.documentElement.classList.contains('is-splash')) {
     tour.mount();
     await new Promise(resolve => window.addEventListener('splashend', resolve, { once: true }));
    }
-   ChatStore.write(KEY, { seen: Date.now() });
    tour.open();
+   ChatStore.write(KEY, { seen: Date.now() });
   } catch {}
  }
 
- constructor({ onDone } = {}) {
+ constructor({ onDone, chat = null, settings = null } = {}) {
   this.onDone = onDone;
+  this.chat = chat;
+  this.settings = settings;
   this.index = 0;
   this.timers = [];
+  // The cards lead on by themselves; a pointer on them holds the card it is on, so nothing is gone before it is read.
+  this.hold = false;
   const root = this.el = element('div', 'tour');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
@@ -143,7 +149,8 @@ class WelcomeTour {
     keys[(at + (event.shiftKey ? -1 : 1) + keys.length) % keys.length]?.focus();
    }
   };
-  this.onVisible = () => this.pause(document.hidden);
+  this.onVisible = () => this.refreshRun();
+  this.onHold = event => { this.hold = event.type === 'pointerenter'; this.refreshRun(); };
  }
 
  // Laid under the opening while it still plays: its ground is in place and its words are not yet, so the opening clears
@@ -163,6 +170,8 @@ class WelcomeTour {
   this.el.classList.remove('is-waiting');
   document.addEventListener('keydown', this.onKey, true);
   document.addEventListener('visibilitychange', this.onVisible);
+  this.stage.addEventListener('pointerenter', this.onHold);
+  this.stage.addEventListener('pointerleave', this.onHold);
   if (!laid && !reducedMotion()) this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: OPEN.duration, easing: 'ease' });
   this.render(0);
   // The keys are on Next from the start, without the ring a key would show.
@@ -171,7 +180,7 @@ class WelcomeTour {
 
  forward() {
   if (this.index < CARDS.length - 1) this.go(this.index + 1);
-  else this.close();
+  else this.close(false);
  }
 
  go(index) {
@@ -192,6 +201,9 @@ class WelcomeTour {
   this.fills.forEach((fill, k) => {
    fill.getAnimations().forEach(animation => animation.cancel());
    fill.style.transform = `scaleX(${k < index ? 1 : 0})`;
+   // The bars say which card is on screen, for a screen reader as well as for the eye.
+   if (k === index) fill.parentElement.setAttribute('aria-current', 'step');
+   else fill.parentElement.removeAttribute('aria-current');
   });
   this.next.textContent = index === CARDS.length - 1 ? t('start') : t('next');
   this.skip.hidden = index === CARDS.length - 1;
@@ -227,7 +239,7 @@ class WelcomeTour {
   // The bar of this card fills over all of it and leads on to the next; the last one stays.
   const fill = this.fills[index];
   this.run = fill.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: read + SCENE.length + SCENE.linger, easing: 'linear', fill: 'forwards' });
-  if (document.hidden) this.run.pause();
+  this.refreshRun();
   this.run.finished.then(() => { if (token === this.token && index < CARDS.length - 1) this.go(index + 1); }, () => {});
  }
 
@@ -400,10 +412,12 @@ class WelcomeTour {
   }
  }
 
- pause(hidden) {
+ // The bar of the card stops while the card is held (a pointer over it, or the window out of sight) and runs on after.
+ refreshRun() {
   if (!this.run) return;
-  if (hidden) this.run.pause();
-  else if (this.run.playState === 'paused') this.run.play();
+  const held = this.hold || document.hidden;
+  if (held && this.run.playState === 'running') this.run.pause();
+  else if (!held && this.run.playState === 'paused') this.run.play();
  }
 
  clear() {
@@ -412,7 +426,8 @@ class WelcomeTour {
   this.run = null;
  }
 
- async close() {
+ // `skipped`: left early. Skipping takes the user to the chat, not to the model screen the last card leads to.
+ async close(skipped = true) {
   if (this.closing) return;
   this.closing = true;
   this.token = {};
@@ -423,6 +438,12 @@ class WelcomeTour {
   if (!reducedMotion()) await this.el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.015)' }], { ...LEAVE, fill: 'forwards' }).finished.catch(() => {});
   this.el.remove();
   this.onDone?.();
+  // A first start has no model yet: the tour ends on the screen where one is added, so a first message does not fail.
+  if (skipped) return;
+  try {
+   const conv = this.chat?.active, config = conv ? this.chat.config(conv) : null;
+   if (config && !config.ready) this.settings?.open(I18n.t('settings.key.needed'), config.provider || '');
+  } catch {}
  }
 }
 

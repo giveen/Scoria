@@ -1361,7 +1361,10 @@ textarea,
 
 .thread-view::before {
   top: 0;
-  background: linear-gradient(var(--chat-bg), transparent 70%);
+  /* Under the window's own title bar (Windows and macOS) the first stretch is plain ground: a message scrolled up under
+     the window's buttons must not read through them. Linux draws its own bar, so there the height is as it was. */
+  height: calc(var(--titlebar-height) + var(--composer-bottom-gap) + 12px);
+  background: linear-gradient(var(--chat-bg) var(--titlebar-height), transparent 70%);
 }
 
 .thread-view::after {
@@ -2061,9 +2064,32 @@ ghost-thinking {
   --ghost-eye: var(--chat-bg);
 }
 
+/* A provider's refusal or a broken connection: a card of the danger's tint, the warning mark beside its words. */
 .message-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--danger-rgb), 0.24);
+  border-radius: 10px;
+  background: rgba(var(--danger-rgb), 0.08);
   color: rgb(var(--danger-rgb));
   font-size: var(--small-font-size);
+  line-height: 1.45;
+}
+
+.message-error > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+
+/* A server's answer can be one long unbroken line: it wraps inside the card, not out of it. */
+.message-error-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .message-note {

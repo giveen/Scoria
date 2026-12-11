@@ -11,6 +11,9 @@ const within = (el, { clientX: x, clientY: y }) => {
  const box = el.getBoundingClientRect();
  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 };
+// The theme on screen names the rows under the themes: Basalt has a name of its own, though it takes the dark theme's
+// colours (look.js).
+const onTheme = () => document.documentElement.dataset.theme === 'basalt' ? 'basalt' : window.Look?.theme || 'dark';
 
 function preview(theme) {
  return `
@@ -148,7 +151,7 @@ class LookSettings {
     swatch.setAttribute('aria-checked', String(on));
     swatch.tabIndex = on ? 0 : -1;
    }
-   row.querySelector('.look-theme').textContent = I18n.t(`settings.look.${theme}`);
+   row.querySelector('.look-theme').textContent = I18n.t(`settings.look.${onTheme()}`);
    row.querySelector('.look-name').textContent = I18n.t(`look.${now}`);
   }
  }
@@ -251,7 +254,7 @@ class PictureSettings {
    tile.setAttribute('aria-checked', String(on));
    tile.tabIndex = on ? 0 : -1;
   }
-  this.row.querySelector('.look-theme').textContent = I18n.t(`settings.look.${Backdrops.theme}`);
+  this.row.querySelector('.look-theme').textContent = I18n.t(`settings.look.${onTheme()}`);
   this.row.querySelector('.look-name').textContent = I18n.t(now ? 'look.picture.own' : 'look.picture.none');
  }
 

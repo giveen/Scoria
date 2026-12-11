@@ -118,7 +118,7 @@ const lockScreen = new LockScreen({ main, chat, composer, onOpen: () => composer
 const lockCard = new LockCard({ chat, library, scroller: document.querySelector('.chats-scroll'), screen: lockScreen });
 new WelcomeGhost({ main, root: document.querySelector('.welcome'), input: composerInput });
 // Someone who has just installed the app is shown what it does, once, after the opening (welcome-tour.js).
-if (MAIN_WINDOW) WelcomeTour.start({ library, onDone: () => composerInput.focus({ preventScroll: true }) });
+if (MAIN_WINDOW) WelcomeTour.start({ library, chat, settings, onDone: () => composerInput.focus({ preventScroll: true }) });
 // After an update, what the new version brings, once (whats-new.js).
 if (MAIN_WINDOW) WhatsNew.start({ library, onDone: () => composerInput.focus({ preventScroll: true }) });
 folderPill = new FolderPill({ button: document.querySelector('.composer-folder'), library, chat });

@@ -599,6 +599,7 @@ window.I18nMore.pt = {
  'look.picture.full': 'Há espaço para {most} imagens: o restante não foi adicionado.',
  'settings.look.dark': 'No tema escuro',
  'settings.look.light': 'No tema claro',
+ 'settings.look.basalt': 'No tema Basalt',
  'look.stock': 'Padrão',
  'look.ink': 'Tinta',
  'look.graphite': 'Grafite',

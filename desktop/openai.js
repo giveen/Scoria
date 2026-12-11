@@ -17,6 +17,24 @@ const UNKNOWN = { context: 272000, efforts: ['low', 'medium', 'high'] };
 // counts, and can't hold a chat.
 const NAMED = { chat: /^(gpt-\d|o\d|chatgpt-|ft:)/, other: /audio|realtime|image|tts|transcribe|search|embedding|moderation|instruct/ };
 const error = (message, status = 0, code = '') => Object.assign(new Error(message), { status, code });
+// A request that never answers must not hold a turn open. The catalogue, a key's models and the account are asked and
+// left in half a minute; an answer that sends no headers in two minutes counts as lost. Once the answer has begun, its
+// own stream is watched instead (QUIET, below).
+const TIMEOUT = { ask: 30000, begin: 120000 };
+// A signal of this request's own, given up on in `ms`, aborted when the chat stops it, or both.
+function within(signal, ms) {
+ const own = new AbortController();
+ let timedOut = false;
+ const timer = setTimeout(() => { timedOut = true; own.abort(); }, ms);
+ const relay = () => own.abort();
+ if (signal?.aborted) own.abort();
+ else signal?.addEventListener('abort', relay, { once: true });
+ return {
+  signal: own.signal,
+  timedOut: () => timedOut,
+  clear: () => { clearTimeout(timer); signal?.removeEventListener('abort', relay); },
+ };
+}
 
 // No model is named in this file. OpenAI serves its own Codex a catalogue of the models an account can use, each with
 // its name, its window, its effort levels and what it takes in, already picked and ordered for a model picker, and the
@@ -68,15 +86,22 @@ function signed(account, version) {
 const catalogs = new Map();
 
 async function catalog(who, headers, codexUrl) {
- const had = catalogs.get(who);
- const response = await fetch(`${codexUrl}/models?client_version=${CLIENT_VERSION}`, { headers: { ...headers, ...(had ? { 'If-None-Match': had.etag } : {}) } });
- if (response.status === 304 && had) return had.models;
- if (!response.ok) throw await failure(response);
- const list = (await response.json()).models;
- if (!Array.isArray(list)) throw error('OpenAI sent no list of models');
- const etag = response.headers.get('etag');
- if (etag) catalogs.set(who, { etag, models: list });
- return list;
+ const had = catalogs.get(who), gate = within(undefined, TIMEOUT.ask);
+ try {
+  const response = await fetch(`${codexUrl}/models?client_version=${CLIENT_VERSION}`, { headers: { ...headers, ...(had ? { 'If-None-Match': had.etag } : {}) }, signal: gate.signal });
+  if (response.status === 304 && had) return had.models;
+  if (!response.ok) throw await failure(response);
+  const list = (await response.json()).models;
+  if (!Array.isArray(list)) throw error('OpenAI sent no list of models');
+  const etag = response.headers.get('etag');
+  if (etag) catalogs.set(who, { etag, models: list });
+  return list;
+ } catch (cause) {
+  if (gate.timedOut()) throw error(`OpenAI did not answer in ${TIMEOUT.ask / 1000} s`, 0, 'network');
+  throw cause;
+ } finally {
+  gate.clear();
+ }
 }
 
 // A model only its name is known of: one the catalogue does not hold, or one the user wrote in by hand.
@@ -91,9 +116,18 @@ async function models({ provider, key, names = [] }, { chatgpt, version = '', ap
   const account = await chatgpt();
   return offered(await catalog(`chatgpt ${account.account || ''}`, signed(account, version), codexUrl)).map(describe('chatgpt'));
  }
- const response = await fetch(`${apiUrl}/models`, { headers: { Authorization: `Bearer ${key}` } });
- if (!response.ok) throw await failure(response);
- const usable = new Map(((await response.json()).data || []).map(item => [item.id, item]));
+ const gate = within(undefined, TIMEOUT.ask);
+ let usable;
+ try {
+  const response = await fetch(`${apiUrl}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: gate.signal });
+  if (!response.ok) throw await failure(response);
+  usable = new Map(((await response.json()).data || []).map(item => [item.id, item]));
+ } catch (cause) {
+  if (gate.timedOut()) throw error(`OpenAI did not answer in ${TIMEOUT.ask / 1000} s`, 0, 'network');
+  throw cause;
+ } finally {
+  gate.clear();
+ }
  const listed = await catalog(`key ${key}`, { Authorization: `Bearer ${key}`, ...client(version) }, codexUrl).catch(() => null);
  const rich = (listed || []).filter(entry => entry?.slug && entry.supported_in_api !== false && usable.has(entry.slug))
   .sort((a, b) => (a.visibility === 'list' ? 0 : 1) - (b.visibility === 'list' ? 0 : 1) || (a.priority ?? Infinity) - (b.priority ?? Infinity)).map(describe('openai'));
@@ -170,17 +204,23 @@ async function account({ key } = {}, { apiUrl = API_URL, fetchImpl = fetch } = {
  if (!key) return null;
  const headers = { Authorization: `Bearer ${key}` };
  const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
+ const first = within(undefined, TIMEOUT.ask);
  try {
-  const grants = await fetchImpl(`${apiUrl}/dashboard/billing/credit_grants`, { headers }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const grants = await fetchImpl(`${apiUrl}/dashboard/billing/credit_grants`, { headers, signal: first.signal }).then(r => r.ok ? r.json() : null).catch(() => null);
   const available = num(grants?.total_available), granted = num(grants?.total_granted), used = num(grants?.total_used);
   if (available != null) return { available, granted, used };
- } catch {}
+ } catch {} finally {
+  first.clear();
+ }
+ const second = within(undefined, TIMEOUT.ask);
  try {
   const now = Math.floor(Date.now() / 1000), start = now - 30 * 86400;
-  const costs = await fetchImpl(`${apiUrl}/organization/costs?start_time=${start}&end_time=${now}`, { headers }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const costs = await fetchImpl(`${apiUrl}/organization/costs?start_time=${start}&end_time=${now}`, { headers, signal: second.signal }).then(r => r.ok ? r.json() : null).catch(() => null);
   const spent = (Array.isArray(costs?.data) ? costs.data : []).reduce((sum, row) => sum + (num(row?.amount?.value) || 0), 0);
   if (costs && spent > 0) return { spent30: spent };
- } catch {}
+ } catch {} finally {
+  second.clear();
+ }
  return null;
 }
 
@@ -299,11 +339,18 @@ async function answer(request, context) {
  if (request.maxTokens) body.max_output_tokens = request.output > 0 ? Math.min(request.maxTokens, request.output) : request.maxTokens;
  const { url, headers } = await target(request, context);
  const post = async () => {
+  // The answer must begin in time: once its headers are here, the stream answers for itself (QUIET above).
+  const gate = within(signal, TIMEOUT.begin);
   try {
-   return await fetch(url, { method: 'POST', signal, headers: { ...headers, 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(body) });
+   return await fetch(url, { method: 'POST', signal: gate.signal, headers: { ...headers, 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(body) });
   } catch (cause) {
-   if (cause.name === 'AbortError') throw cause;
+   if (cause.name === 'AbortError') {
+    if (gate.timedOut()) throw error(`OpenAI did not start answering in ${TIMEOUT.begin / 1000} s`, 0, 'network');
+    throw cause;
+   }
    throw error('network', 0, 'network');
+  } finally {
+   gate.clear();
   }
  };
  let response = await post();
