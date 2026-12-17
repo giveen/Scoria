@@ -2,12 +2,82 @@
   "checks": [
     {
       "stage": "opencode",
+      "name": "OpenCode API card identifies pay-as-you-go billing",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "The source key hint identifies the billing provider",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "OpenCode uses the source compact key card",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
       "name": "Physical connection verifies the key then loads the public paid chat catalogue",
       "passed": true
     },
     {
       "stage": "opencode",
       "name": "Discovery preserves all four advertised routes plus group and pricing metadata",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "The verified key changes the source connection badge to its model count",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "The API key begins concealed",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "The native eye reveals the key on demand",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Keyboard activation conceals the key",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "An old key rejection cannot replace the newer verified account badge",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "The last key retains its accepted model count",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "A current rejected key uses the source localized authentication error",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "A rejected current key never retains the accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Clearing the key removes the accepted connection badge",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Clearing the key retains catalogue metadata and sends no unauthenticated check",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "A replacement key restores the verified model badge",
       "passed": true
     },
     {
@@ -44,11 +114,45 @@
       "stage": "opencode",
       "name": "Public catalogue reads omit authentication after the native key check",
       "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "OpenCode Go card identifies subscription billing",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "OpenCode Go displays its source subscription key hint",
+      "passed": true
     }
   ],
   "error": null,
-  "binary_sha256": "9a79dd171c4c886f06015fe824cd867be06a21a85753e4113fb651467ef3706a",
+  "binary_sha256": "ce80ba5fd46fa01ddad18fb83a674006c7d3f4ec164b50d1565522f8a1455ad0",
   "requests": [
+    {
+      "path": "/console/api/v1/models",
+      "model": null
+    },
+    {
+      "path": "/inference/v1/models",
+      "model": null
+    },
+    {
+      "path": "/console/api/v1/models",
+      "model": null
+    },
+    {
+      "path": "/console/api/v1/models",
+      "model": null
+    },
+    {
+      "path": "/inference/v1/models",
+      "model": null
+    },
+    {
+      "path": "/console/api/v1/models",
+      "model": null
+    },
     {
       "path": "/console/api/v1/models",
       "model": null

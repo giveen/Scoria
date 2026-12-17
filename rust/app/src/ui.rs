@@ -39,6 +39,7 @@ mod message_edit;
 mod note_render;
 mod notes_panel;
 mod notify_panel;
+mod opencode_panel;
 pub(crate) mod photo_panel;
 mod protection_panel;
 pub(crate) mod quick_panel;
@@ -234,6 +235,7 @@ pub struct Scoria {
     skills: skills_panel::SkillsUi,
     auth: auth_panel::AuthUi,
     copilot: copilot_panel::CopilotUi,
+    opencode: opencode_panel::OpenCodeUi,
     antigravity: antigravity_panel::AntigravityUi,
     routines: routine_panel::RoutineUi,
     routine_worker: bool,
@@ -499,6 +501,7 @@ impl Scoria {
             skills,
             auth,
             copilot: copilot_panel::CopilotUi::default(),
+            opencode: opencode_panel::OpenCodeUi::new(cx),
             antigravity: antigravity_panel::AntigravityUi::default(),
             routines,
             routine_worker: false,
@@ -663,6 +666,13 @@ impl Scoria {
         if this.settings.as_deref() == Some("usage") {
             this.begin_usage(cx);
         }
+        if let Some(id) = this
+            .provider_page
+            .clone()
+            .filter(|id| matches!(id.as_str(), "opencode" | "opencode-go"))
+        {
+            this.open_opencode(&id, cx);
+        }
         this
     }
 
@@ -740,6 +750,8 @@ impl Scoria {
                     let value = input.read(cx).text().to_owned();
                     if name == "instructions" {
                         this.change_instructions(value, cx);
+                    } else if name == "api_key" {
+                        this.opencode_key_changed(value, cx);
                     } else if name == "notes" {
                         if let Some(document) = input.read(cx).rich_document().cloned() {
                             this.update_rich_note(&document);
@@ -931,6 +943,12 @@ impl Scoria {
         }
     }
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(
+            command,
+            Command::Close | Command::Page(_) | Command::Provider(_) | Command::Settings(_)
+        ) {
+            self.conceal_opencode(cx);
+        }
         if matches!(command, Command::Close) && self.photo.active() {
             self.close_photo(true, cx);
             cx.notify();
@@ -1313,7 +1331,14 @@ impl Scoria {
                         ("api_key", config.api_key.clone()),
                     ] {
                         if let Some(entity) = self.inputs.get(name) {
-                            entity.update(cx, |i, cx| i.set_text(value, window, cx));
+                            entity.update(cx, |i, cx| {
+                                if name == "api_key" {
+                                    i.set_external_text(value, cx);
+                                    i.set_placeholder("API key".into(), cx);
+                                } else {
+                                    i.set_text(value, window, cx);
+                                }
+                            });
                         }
                     }
                 }
@@ -1326,7 +1351,10 @@ impl Scoria {
                 if id == "antigravity" {
                     self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
                 }
-                self.provider_page = Some(id);
+                self.provider_page = Some(id.clone());
+                if matches!(id.as_str(), "opencode" | "opencode-go") {
+                    self.open_opencode(&id, cx);
+                }
                 if self.provider_page.as_deref() == Some("basalt") {
                     for (key, name) in [("basalt-dir", "dir"), ("basalt-config", "config")] {
                         let value = self.basalt.info[name].as_str().unwrap_or("").to_owned();
@@ -3290,6 +3318,13 @@ impl Scoria {
                 ]));
             }
             "providers" => {
+                if let Some(id) = self
+                    .provider_page
+                    .as_deref()
+                    .filter(|id| matches!(*id, "opencode" | "opencode-go"))
+                {
+                    return self.opencode_settings(id, cx);
+                }
                 if let Some(id) = &self.provider_page {
                     out.push(self.button(
                         "all-providers",
@@ -3732,7 +3767,13 @@ impl Scoria {
                 }
             }
             "models" => {
-                for (i, model) in self.models.iter().enumerate() {
+                let models = self
+                    .models
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, model)| self.opencode_model_available(model))
+                    .collect::<Vec<_>>();
+                for (i, model) in &models {
                     if let Some(id) = model["id"].as_str() {
                         children.push(self.button(
                             format!("choose-model-{i}"),
