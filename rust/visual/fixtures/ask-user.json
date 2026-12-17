@@ -1,0 +1,7 @@
+{
+  "questions": [
+    {"header":"Output format","question":"Which output format should I use?","options":[{"label":"Markdown (Recommended)","description":"Readable text with headings and lists"},{"label":"Plain text","description":"Simple text without formatting"},{"label":"JSON","description":"Structured data for another program"}]},
+    {"header":"Checks","question":"Which checks should I run?","multiSelect":true,"options":[{"label":"Tests","description":"Verify the behavior"},{"label":"Lint","description":"Check the code style"},{"label":"Build","description":"Compile the application"}]},
+    {"header":"Next step","question":"What should happen next?","options":["Review the changes","Save a draft"]}
+  ]
+}

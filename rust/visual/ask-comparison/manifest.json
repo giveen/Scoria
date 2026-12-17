@@ -1,0 +1,72 @@
+{
+  "source": "actual Electron AskDeck rendering, inert owned settle callback",
+  "native": "actual GPUI ask_user tool request/user response, owned loopback provider",
+  "native_binary_sha256": "0bc78c7da99372ff087d1677eccbaf6c2b13b336afc1df7b15ba9274e4fe1c0f",
+  "pairs": [
+    {
+      "name": "single",
+      "source": "rust/visual/ask-original/electron-basalt-ask-single.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-single-single.png",
+      "source_sha256": "6179e44fe1a64648c34578ec64bf9d7f4a1524ed10ac4ba97a91baae22cffda0",
+      "native_sha256": "922fb7b47af206cbb77169aecfe35dcbdba88c2ca76002096337da476f3b8a66"
+    },
+    {
+      "name": "own-text",
+      "source": "rust/visual/ask-original/electron-basalt-ask-own-text.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-single-own-text.png",
+      "source_sha256": "3689e69a8ea585dc0a9a24ba3c722699252d39759a0ea567b5db7efb8b5b3656",
+      "native_sha256": "13d57e53d9d663d70b65e0060bc7d6982ca0f5bcea92295a4ad17b96a12ba9da"
+    },
+    {
+      "name": "deck",
+      "source": "rust/visual/ask-original/electron-basalt-ask-deck.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-deck-deck.png",
+      "source_sha256": "c058d67976827a171747b7d0e7f9b8119ed51ced053ee8613f6770bd736aa161",
+      "native_sha256": "234974db995d10e5b7c1b31e01c97253bc5969871c8b875dc5323f013d32124c"
+    },
+    {
+      "name": "multiple",
+      "source": "rust/visual/ask-original/electron-basalt-ask-multiple.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-deck-multiple.png",
+      "source_sha256": "808dca03272be78ed4a5b0265b95c84db762e74f95b366c7d016dc7cd1400c77",
+      "native_sha256": "08e60a9a41675f36001e99a46fee5d0d4a475d50f31eb241eb0c54a33c998df3"
+    },
+    {
+      "name": "multiple-selected",
+      "source": "rust/visual/ask-original/electron-basalt-ask-multiple-selected.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-deck-multiple-selected.png",
+      "source_sha256": "8da2e41c6bdf0f1579d1d457819382da068409c329e598630c73e18c2de4cdc4",
+      "native_sha256": "10887f245ebd3c12557f762ccafc8060fb53c8a551143b06b7ee63ede0d4e094"
+    },
+    {
+      "name": "record",
+      "source": "rust/visual/ask-original/electron-basalt-ask-record.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-single-record.png",
+      "source_sha256": "060e9901f49a6b72b0b90c735000c61159324933aad1f49cb699e1219a2660d2",
+      "native_sha256": "ed55314d906461beac00ded935cddd9da516e4f488359e5b31a7e95a98f7f0c0"
+    },
+    {
+      "name": "deck-record",
+      "source": "rust/visual/ask-original/electron-basalt-ask-deck-record.png",
+      "native": "rust/visual/native/ask-checkpoint/gpui-state-deck-deck-record.png",
+      "source_sha256": "491578615aee4c765f66075caa40461a462fa5dcff266811a31520451128506b",
+      "native_sha256": "05210ff03f0fa1374adbc167056514e6ade79a1ca6e1a024b71f00f9ac8af4be"
+    }
+  ],
+  "notes": [
+    "Same owned questions and initial transcript,1280\u00d7840.",
+    "Native header retains End while the composer is a question deck.",
+    "Shared sidebar/header/transcript toolbar differences remain outside this Ask unit.",
+    "Native reveal rows and interaction timing are ported; arbitrary card rotation/height morph are a remaining rendering gap."
+  ],
+  "full_parity_attested": false,
+  "source_hashes": {
+    "src/agent/ask-card.js": "172ee7e2def08de5f506caca86d168ebe042f11900904929d9107f65e3cb0502",
+    "src/chat/chat.js": "44c360873e6d57686853fb34340a69ab270dc1b875fc9d2a6db43e8128cefc9f",
+    "src/styles/overlays.css": "5a00168a478323c5f1d53136a8cd4ce29eaccd4b0a57a1d6a7017a62f44197d4",
+    "rust/visual/fixtures/ask-user.json": "0041baced4179f2c30a4ad056ce68be2002973d0d379f967262cdadc15d2fe82",
+    "rust/scripts/capture-ask.cjs": "1f7da4e04f3d5522e72c3bcf651d4f64560b023ddee1a33acf58a698a49bf984"
+  },
+  "source_report_sha256": "af49da053d4ed95c9fc8218fb3584068c1bffe828d7b0343b67c3f7ef3896239",
+  "native_report_sha256": "f6451dd40080777386e149fc12a3eac16aaac837c2f1c2e6da7355a97b76a612"
+}

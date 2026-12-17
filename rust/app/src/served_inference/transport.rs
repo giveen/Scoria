@@ -325,7 +325,16 @@ async fn run(
         if !result.content.is_empty() {
             on_event(json!({"type":"content","delta":result.content}));
         }
-        return result.finished(stale);
+        // Native JSON compatibility predates the Source SSE adapter. Retain its
+        // exact string reason: the Source stream-only FINISH set must not erase
+        // JSON-only provider reasons such as insufficient_system_resource.
+        let finish = result.finish.as_str().unwrap_or("stop").to_owned();
+        if matches!(finish.as_str(), "length" | "content_filter") {
+            result.calls.clear();
+        }
+        let mut result = result.finished(stale)?;
+        result["finishReason"] = json!(finish);
+        return Ok(result);
     }
     let mut answer = Answer::default();
     let mut decoder = Lines::default();

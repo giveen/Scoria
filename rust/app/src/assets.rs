@@ -27,6 +27,10 @@ impl AssetSource for Assets {
             }));
         }
         Ok(match path {
+            "ask-back.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-back.svg"))),
+            "ask-next.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-next.svg"))),
+            "ask-send.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-send.svg"))),
+            "ask-tick.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-tick.svg"))),
             "message-rule.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/message-rule.svg"
             ))),

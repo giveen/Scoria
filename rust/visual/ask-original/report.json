@@ -1,0 +1,203 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-ask-single.png",
+    "electron-basalt-ask-own-text.png",
+    "electron-basalt-ask-deck.png",
+    "electron-basalt-ask-multiple.png",
+    "electron-basalt-ask-multiple-selected.png",
+    "electron-basalt-ask-record.png",
+    "electron-basalt-ask-deck-record.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "(()=>{const out={};for(const selector of ['.thread-asked','.thread-asked-row','.thread-asked-name','.thread-asked-answer']){const el=document.querySelector(selector),s=getComputedStyle(el),r=el.getBoundingClientRect();out[selector]={font:s.font,color:s.color,padding:s.padding,radius:s.borderRadius,rect:{x:r.x,y:r.y,width:r.width,height:r.height}};}return out})()",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "askFonts": {
+    ".ask-question": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 26,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Bold"
+        }
+      ]
+    },
+    ".ask-option-label": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 5,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Bold"
+        }
+      ]
+    },
+    ".ask-tag": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 6,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Bold"
+        }
+      ]
+    }
+  },
+  "askStyles": {
+    ".ask-card": {
+      "font": "16px / 24px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(233, 236, 238)",
+      "background": "rgb(29, 36, 43)",
+      "padding": "18px 16px 12px",
+      "radius": "24px",
+      "rect": {
+        "x": 416,
+        "y": 484.671875,
+        "width": 680,
+        "height": 331.328125
+      }
+    },
+    ".ask-question": {
+      "font": "650 21px / 26.25px \"OpenGhost Display\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(233, 236, 238)",
+      "background": "rgba(0, 0, 0, 0)",
+      "padding": "0px 4px",
+      "radius": "0px",
+      "rect": {
+        "x": 432,
+        "y": 531.671875,
+        "width": 648,
+        "height": 26.25
+      }
+    },
+    ".ask-option": {
+      "font": "16px / 24px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(14, 17, 20)",
+      "background": "rgb(255, 122, 61)",
+      "padding": "9px 14px",
+      "radius": "16px",
+      "rect": {
+        "x": 432,
+        "y": 571.921875,
+        "width": 648,
+        "height": 57.359375
+      }
+    },
+    ".ask-own": {
+      "font": "15px / 24px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(233, 236, 238)",
+      "background": "rgba(0, 0, 0, 0)",
+      "padding": "0px",
+      "radius": "0px",
+      "rect": {
+        "x": 438,
+        "y": 769,
+        "width": 537.625,
+        "height": 34
+      }
+    },
+    ".ask-foot": {
+      "font": "16px / 24px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(233, 236, 238)",
+      "background": "rgba(0, 0, 0, 0)",
+      "padding": "6px 2px 0px 6px",
+      "radius": "0px",
+      "rect": {
+        "x": 432,
+        "y": 762,
+        "width": 648,
+        "height": 42
+      }
+    }
+  },
+  "askRecordStyles": {
+    ".thread-asked": {
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(233, 236, 238, 0.92)",
+      "padding": "0px",
+      "radius": "0px",
+      "rect": {
+        "x": 416,
+        "y": 254.78125,
+        "width": 680,
+        "height": 67
+      }
+    },
+    ".thread-asked-row": {
+      "font": "14.5px / 20px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(233, 236, 238, 0.92)",
+      "padding": "4px 12px 6px",
+      "radius": "999px",
+      "rect": {
+        "x": 512.578125,
+        "y": 254.78125,
+        "width": 209.03125,
+        "height": 30
+      }
+    },
+    ".thread-asked-name": {
+      "font": "650 11.5px / 20px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(233, 236, 238, 0.44)",
+      "padding": "0px",
+      "radius": "0px",
+      "rect": {
+        "x": 524.578125,
+        "y": 259.78125,
+        "width": 105.25,
+        "height": 20
+      }
+    },
+    ".thread-asked-answer": {
+      "font": "540 14.5px / 20px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(233, 236, 238, 0.92)",
+      "padding": "0px",
+      "radius": "0px",
+      "rect": {
+        "x": 636.828125,
+        "y": 258.78125,
+        "width": 72.78125,
+        "height": 20
+      }
+    }
+  },
+  "askRecordFonts": {
+    ".thread-asked-name": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 13,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Bold"
+        }
+      ]
+    },
+    ".thread-asked-answer": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 8,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Regular"
+        }
+      ]
+    }
+  },
+  "askScreens": "Actual Source AskDeck render/pick/typed/go methods with an owned transcript and inert settle callback. No model requests or tools execute."
+}

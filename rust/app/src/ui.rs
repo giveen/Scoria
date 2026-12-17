@@ -25,6 +25,7 @@ mod about_panel;
 #[path = "ui/antigravity_card.rs"]
 mod antigravity_panel;
 mod appearance_panel;
+mod ask_panel;
 mod attachment_panel;
 mod auth_panel;
 mod awake_panel;
@@ -195,6 +196,10 @@ pub enum Command {
 }
 
 enum StreamEvent {
+    Question(
+        Vec<scoria::ask_user::Question>,
+        mpsc::Sender<scoria::agent::QuestionReply>,
+    ),
     Rule(String, Value),
     ModelsStale(String),
     Delta(String),
@@ -216,6 +221,7 @@ enum StreamEvent {
 }
 
 pub struct Scoria {
+    ask: ask_panel::AskUi,
     rules_ui: rules_panel::RulesUi,
     pending_rule_notes: BTreeMap<String, Arc<Mutex<Vec<String>>>>,
     rule_notes: BTreeMap<(String, usize), Vec<String>>,
@@ -328,6 +334,8 @@ impl Scoria {
     pub(crate) fn focus_main(&self, window: &mut Window, cx: &mut Context<Self>) {
         if self.settings.is_some() {
             window.focus(&self.focus, cx);
+        } else if self.ask.active() {
+            window.focus(&self.ask.input.focus_handle(cx), cx);
         } else {
             window.focus(&self.composer.read(cx).focus_handle(cx), cx);
         }
@@ -503,6 +511,7 @@ impl Scoria {
         let model_picker = model_picker::ModelUi::new(&profile, fixture, screen.is_some());
         let sidebar_state = chat_list::SidebarUi::new(&prefs);
         let mut this = Self {
+            ask: ask_panel::AskUi::new(cx),
             store,
             profile,
             library,
@@ -636,6 +645,7 @@ impl Scoria {
             pending_fork: None,
         };
         this.restore_manual_models();
+        this.init_ask(window, cx);
         this.subscriptions
             .push(cx.observe_window_activation(window, |this, window, cx| {
                 if !window.is_window_active() {
@@ -663,6 +673,8 @@ impl Scoria {
                 }
             }));
         cx.on_app_quit(move |this, cx| {
+            this.cancel.store(true, Ordering::Release);
+            this.cancel_ask(scoria::ask_user::error("cancelled").unwrap(), cx);
             if let Err(error) = this.save_workspace_draft(cx) {
                 eprintln!("Could not save the composer draft at exit: {error}");
             }
@@ -1139,6 +1151,9 @@ impl Scoria {
         }
     }
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(command, Command::Close) && self.ask.active() {
+            self.ask.request_focus();
+        }
         self.cancel_rules_drag(cx);
         if matches!(
             command,
@@ -2103,6 +2118,8 @@ impl Scoria {
         self.sync_permission_mode();
         self.refresh_permission_grants();
         let mut scope = scoria::agent::AgentContext {
+            questions: None,
+            quiet: self.routine_worker,
             compaction: None,
             rules: None,
             cwd: workspace,
@@ -2227,6 +2244,44 @@ impl Scoria {
             system.push_str(&self.prefs.rules.join("\n"));
         }
         let (tx, rx) = mpsc::channel();
+        // Native question bridge: retained by this existing model worker.
+        if agent_mode && !self.routine_worker && !self.read_only {
+            let question_tx = tx.clone();
+            let owner = cancel.clone();
+            scope.questions = Some(Arc::new(move |request| {
+                let (reply, answer) = mpsc::channel();
+                if request.cancel.load(Ordering::Acquire) || owner.load(Ordering::Acquire) {
+                    return Ok(scoria::agent::QuestionReply::Interrupted(
+                        scoria::ask_user::error("cancelled").unwrap().into(),
+                    ));
+                }
+                if question_tx
+                    .send(StreamEvent::Question(request.questions, reply))
+                    .is_err()
+                {
+                    return Ok(scoria::agent::QuestionReply::Interrupted(
+                        scoria::ask_user::error("side").unwrap().into(),
+                    ));
+                }
+                loop {
+                    if request.cancel.load(Ordering::Acquire) || owner.load(Ordering::Acquire) {
+                        return Ok(scoria::agent::QuestionReply::Interrupted(
+                            scoria::ask_user::error("cancelled").unwrap().into(),
+                        ));
+                    }
+                    match answer.recv_timeout(Duration::from_millis(20)) {
+                        Ok(reply) => return Ok(reply),
+                        Err(mpsc::RecvTimeoutError::Disconnected) => {
+                            return Ok(scoria::agent::QuestionReply::Interrupted(
+                                scoria::ask_user::error("side").unwrap().into(),
+                            ));
+                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    }
+                }
+            }));
+        }
+        // End native question bridge.
         self.busy = true;
         self.status.clear();
         match self.persist_checked() {
@@ -2546,12 +2601,14 @@ impl Scoria {
                     if !Arc::ptr_eq(&this.cancel,&ui_turn)||this.active!=ui_chat||this.read_only {
                         ui_turn.store(true,Ordering::Release);
                         if this.pending_approval.as_ref().is_some_and(|pending|Arc::ptr_eq(&pending.owner,&ui_turn)){this.answer_approval(None,false);}
+                        this.cancel_ask_for_owner(&ui_turn,scoria::ask_user::error("cancelled").unwrap(),cx);
                         if Arc::ptr_eq(&this.cancel,&ui_turn){this.busy=false;}
                         done=true;return;
                     }
                     loop {
                         let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
                         match event {
+                            StreamEvent::Question(questions,reply)=>this.accept_question(questions,reply,ui_turn.clone(),window,cx),
                             StreamEvent::Rule(event,outcome)=>{
                                 let lines=crate::rule_app::activity(&event,&outcome,|key,params|{
                                     let mut text=this.t(key);
@@ -2607,6 +2664,7 @@ impl Scoria {
                                 this.busy = false; done = true;
                                 if this.quick.is_quick && this.quick.hidden { this.quick.unseen = true; }
                                 this.pending_approval=None;
+                                this.cancel_ask(scoria::ask_user::error("cancelled").unwrap(),cx);
                                 match result {
                                     Ok(value) => {
                                         if let Some(messages)=value["messages"].as_array(){this.conversation.messages=messages.clone();}
@@ -2852,6 +2910,9 @@ impl Scoria {
     }
 
     fn composer(&self, cx: &Context<Self>) -> AnyElement {
+        if self.ask.active() {
+            return self.ask_view(cx);
+        }
         if self.pending_approval.is_some() {
             return self.approval_view(cx);
         }
@@ -3056,6 +3117,7 @@ impl Scoria {
                     .child(
                         div()
                             .flex()
+                            .when(self.ask.active(), |s| s.child(self.ask_stop_view(cx)))
                             .child(self.button(
                                 "split-chat",
                                 if self.is_pane || self.split_open {
@@ -3199,7 +3261,15 @@ impl Scoria {
                     );
                     continue;
                 }
+                if message["role"] == "asked" && message["items"].is_array() {
+                    messages.push(self.asked_record(&message["items"], at));
+                    continue;
+                }
                 if message["role"] == "tool" {
+                    if message["nativeAsked"].is_array() {
+                        messages.push(self.asked_record(&message["nativeAsked"], at));
+                        continue;
+                    }
                     if self.prefs.transparency {
                         messages.push(
                             div()
@@ -4375,6 +4445,7 @@ impl Scoria {
 
 impl Render for Scoria {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_ask(window, cx);
         let previous_zoom = self.size_state.zoom;
         self.size_state.sync(
             window,

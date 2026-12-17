@@ -33,6 +33,8 @@ impl Fixture {
         let mut context = RuleContext::new(runtime, "owned-chat", "en", cancel.clone());
         context.eligible = true;
         let scope = AgentContext {
+            questions: None,
+            quiet: false,
             rules: Some(context),
             project: false,
             compaction: None,
@@ -638,7 +640,13 @@ fn precompact_can_block_or_add_summary_instructions_and_postcompact_is_owned() {
                     .contains("Canonical prompt sentinel")
             );
             let until = Instant::now() + Duration::from_secs(2);
-            while fixture.runtime().service().store().journal(0.).is_empty()
+            while !fixture
+                .runtime()
+                .service()
+                .store()
+                .journal(0.)
+                .iter()
+                .any(|entry| entry["event"] == "PostCompact")
                 && Instant::now() < until
             {
                 thread::sleep(Duration::from_millis(5));
@@ -1265,6 +1273,344 @@ fn model_notes_arriving_during_session_join_current_prompt_but_after_drain_wait_
                     .contains("Late model note")
             );
             assert!(queue.lock().unwrap().is_empty());
+        }
+    }
+}
+
+fn notification_fixture() -> (Fixture, Arc<std::sync::Mutex<Vec<Value>>>) {
+    let mut fixture = Fixture::new(vec![rule(
+        "Notice",
+        "Notification",
+        vec![json!({"type":"prompt","prompt":"$ARGUMENTS"})],
+    )]);
+    let seen = Arc::new(std::sync::Mutex::new(vec![]));
+    let capture = seen.clone();
+    fixture.scope.rules.as_mut().unwrap().prompt = Some(Arc::new(move |request| {
+        let input: Value =
+            serde_json::from_str(request.messages[1]["content"].as_str().unwrap()).unwrap();
+        capture.lock().unwrap().push(input);
+        Box::pin(async { Ok(json!({"ok":true})) })
+    }));
+    (fixture, seen)
+}
+fn await_notices(
+    _fixture: &Fixture,
+    seen: &Arc<std::sync::Mutex<Vec<Value>>>,
+    count: usize,
+) -> Vec<Value> {
+    let until = Instant::now() + Duration::from_secs(2);
+    while seen.lock().unwrap().len() < count && Instant::now() < until {
+        thread::sleep(Duration::from_millis(5));
+    }
+    seen.lock().unwrap().clone()
+}
+#[test]
+fn ask_dispatch_reports_and_records_exact_source_without_tool_approval_or_wire_metadata() {
+    use scoria::agent::QuestionReply;
+    let args = json!({"questions":[{"question":"Which result?","header":"Goal","options":["First (Recommended)","Second"]}]});
+    for mode in [
+        "answered",
+        "skipped",
+        "interrupted",
+        "side",
+        "bad",
+        "invalid",
+    ] {
+        let (fixture0, notices) = notification_fixture();
+        let mut fixture = fixture0;
+        let answers = if mode == "skipped" {
+            vec![scoria::ask_user::Answer::default()]
+        } else {
+            vec![scoria::ask_user::Answer {
+                picks: vec![if mode == "invalid" { 2 } else { 0 }],
+                text: String::new(),
+            }]
+        };
+        let answer_json = json!(answers);
+        if mode != "side" {
+            let runtime = fixture.runtime().clone();
+            fixture.scope.questions = Some(Arc::new(move |_| {
+                assert!(
+                    runtime.task_count() > 0,
+                    "Notification must be admitted before the question waiter"
+                );
+                Ok(if mode == "interrupted" {
+                    QuestionReply::Interrupted(scoria::ask_user::error("message").unwrap().into())
+                } else {
+                    QuestionReply::Answered(answers.clone())
+                })
+            }));
+        }
+        let args = if mode == "bad" {
+            json!({"questions":[]})
+        } else {
+            args.clone()
+        };
+        let (config, peer) = server(vec![tool("ask_user", args.clone()), done()]);
+        let (result, events, approvals) = fixture.run(&config, &user());
+        let result = result.unwrap();
+        let requests = peer.join().unwrap();
+        assert!(approvals.is_empty());
+        assert!(!events.iter().any(|event| matches!(
+            event["event"].as_str(),
+            Some("PreToolUse" | "PermissionRequest" | "PostToolUse")
+        )));
+        assert!(
+            requests[0]["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|tool| tool == &scoria::ask_user::schema())
+        );
+        let native = result["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|message| message["role"] == "tool")
+            .unwrap();
+        if mode == "invalid" {
+            assert!(native["content"].as_str().unwrap().starts_with("Error:"));
+            assert!(native["nativeAsked"].is_null());
+        } else {
+            let source = oracle(
+                json!([{"op":"ask","args":args,"supported":mode!="side","answers":if mode=="interrupted"{json!(scoria::ask_user::error("message").unwrap())}else{answer_json}}]),
+            );
+            assert_eq!(native["content"], source[0]["result"]["report"]);
+            if matches!(mode, "answered" | "skipped") {
+                assert_eq!(
+                    native["nativeAsked"],
+                    source[0]["result"]["pills"][0]["items"]
+                );
+            } else {
+                assert!(native["nativeAsked"].is_null());
+            }
+        }
+        assert!(!requests[1]["messages"].to_string().contains("nativeAsked"));
+        let count = if matches!(mode, "side" | "bad") { 1 } else { 2 };
+        let got = await_notices(&fixture, &notices, count);
+        assert_eq!(got.len(), count);
+        if count == 2 {
+            assert!(
+                got.iter()
+                    .any(|input| input["notification_type"] == "agent_needs_input"
+                        && input["message"] == "Which result?")
+            );
+        }
+    }
+}
+#[test]
+fn ask_wait_is_cancelled_without_answer_metadata_or_followup_model_call() {
+    use scoria::agent::QuestionReply;
+    use std::sync::atomic::AtomicUsize;
+    let (fixture0, notices) = notification_fixture();
+    let mut fixture = fixture0;
+    let joined = Arc::new(AtomicUsize::new(0));
+    let done = joined.clone();
+    let turn = fixture.cancel.clone();
+    let (started, waiting) = std::sync::mpsc::channel();
+    let cancelling = thread::spawn(move || {
+        waiting.recv_timeout(Duration::from_secs(3)).unwrap();
+        turn.store(true, Ordering::Release);
+    });
+    fixture.scope.questions = Some(Arc::new(move |request| {
+        struct Lease(Arc<AtomicUsize>);
+        impl Drop for Lease {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let _lease = Lease(done.clone());
+        started.send(()).unwrap();
+        let (_owned_sender, reply) = std::sync::mpsc::channel::<()>();
+        while !request.cancel.load(Ordering::Acquire) {
+            let _ = reply.recv_timeout(Duration::from_millis(10));
+        }
+        Ok(QuestionReply::Interrupted(
+            scoria::ask_user::error("cancelled").unwrap().into(),
+        ))
+    }));
+    let (config, peer) = server(vec![tool(
+        "ask_user",
+        json!({"questions":[{"question":"Which?","options":["A","B"]}]}),
+    )]);
+    let (result, _, approvals) = fixture.run(&config, &user());
+    assert!(result.unwrap_err().to_string().contains("cancelled"));
+    assert!(approvals.is_empty());
+    assert_eq!(joined.load(Ordering::SeqCst), 1);
+    cancelling.join().unwrap();
+    assert_eq!(peer.join().unwrap().len(), 1);
+    assert!(
+        !notices
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|input| input["notification_type"] == "agent_completed")
+    );
+}
+#[test]
+fn notification_payload_order_localized_permission_and_completion_filters_match_source() {
+    for mode in [
+        "normal",
+        "quiet",
+        "empty",
+        "length",
+        "content_filter",
+        "insufficient_system_resource",
+        "ineligible",
+        "purpose",
+    ] {
+        let (fixture0, seen) = notification_fixture();
+        let mut fixture = fixture0;
+        fixture.scope.quiet = mode == "quiet";
+        fixture.scope.rules.as_mut().unwrap().eligible = mode != "ineligible";
+        fixture.scope.rules.as_mut().unwrap().lang = "fr".into();
+        let mut finish = done();
+        let said = if mode == "empty" {
+            "   ".into()
+        } else {
+            format!("a{}", "😀".repeat(220))
+        };
+        finish["choices"][0]["message"]["content"] = json!(said);
+        if matches!(
+            mode,
+            "length" | "content_filter" | "insufficient_system_resource"
+        ) {
+            finish["choices"][0]["finish_reason"] = json!(mode);
+        }
+        let mut arguments = json!({"path":"owned.txt","content":"Owned"});
+        if mode == "purpose" {
+            arguments["description"] = json!("approve.write");
+        }
+        let (config, peer) = server(vec![tool("write_file", arguments), finish]);
+        let mut approvals = 0;
+        let result = agent::run(
+            &config,
+            &user(),
+            "Owned fixture",
+            &fixture.scope,
+            |event| {
+                if let AgentEvent::Approval { reply, .. } = event {
+                    if mode != "ineligible" {
+                        assert!(
+                            fixture.runtime().task_count() > 0,
+                            "Notification must be admitted before the approval waiter"
+                        );
+                    }
+                    approvals += 1;
+                    reply.send(true).unwrap();
+                }
+            },
+            &fixture.cancel,
+        );
+        assert!(result.is_ok());
+        peer.join().unwrap();
+        assert_eq!(approvals, 1);
+        let expected_count = if mode == "normal" || mode == "purpose" {
+            2
+        } else if mode == "ineligible" {
+            0
+        } else {
+            1
+        };
+        let got = await_notices(&fixture, &seen, expected_count);
+        if got.len() != expected_count {
+            let diagnostic = json!({"mode":mode,"expected":expected_count,"got":got,"result":result.as_ref().ok().map(|result|json!({"finishReason":result["finishReason"],"content":result["content"]}))});
+            eprintln!("ASK_NOTICE_DETAIL {diagnostic}");
+            if let Ok(path) = std::env::var("SCORIA_NOTICE_DIAGNOSTIC") {
+                fs::write(path, diagnostic.to_string()).unwrap();
+            }
+        }
+        assert_eq!(
+            got.len(),
+            expected_count,
+            "ASK_NOTICE_DIAGNOSTIC mode={mode}, notifications={got:?}"
+        );
+        if mode == "ineligible" {
+            continue;
+        }
+        let expected_title = if mode == "purpose" {
+            "approve.write".into()
+        } else {
+            scoria::localization::Localizer::new("fr")
+                .unwrap()
+                .t("approve.write")
+        };
+        assert!(
+            got.iter()
+                .any(|input| input["notification_type"] == "permission_prompt"
+                    && input["message"] == expected_title)
+        );
+        for input in &got {
+            let source = oracle(
+                json!([{"op":"notice","type":input["notification_type"],"message":input["message"]}]),
+            );
+            let expected = &source[0]["seen"][0]["facts"];
+            assert_eq!(input["notification_type"], expected["notification_type"]);
+            assert_eq!(input["message"], expected["message"]);
+            assert_eq!(input["title"], expected["extra"]["title"]);
+        }
+        if mode == "normal" {
+            let completed = got
+                .iter()
+                .find(|input| input["notification_type"] == "agent_completed")
+                .unwrap();
+            assert_eq!(
+                completed["message"]
+                    .as_str()
+                    .unwrap()
+                    .encode_utf16()
+                    .count(),
+                399
+            );
+        }
+    }
+}
+
+#[test]
+fn failed_and_rule_stopped_turns_never_emit_completion_notification() {
+    for stopped in [false, true] {
+        let (fixture, seen) = notification_fixture();
+        if stopped {
+            fixture
+                .runtime()
+                .service()
+                .write_user(&[
+                    rule(
+                        "Notice",
+                        "Notification",
+                        vec![json!({"type":"prompt","prompt":"$ARGUMENTS"})],
+                    ),
+                    rule(
+                        "Stop",
+                        "PostToolBatch",
+                        vec![json!({"type":"stop","reason":"Done now"})],
+                    ),
+                ])
+                .unwrap();
+        }
+        let mut final_reply = done();
+        if !stopped {
+            final_reply["_owned_http_status"] = json!(500);
+        }
+        let mut replies = vec![tool(
+            "write_file",
+            json!({"path":"owned.txt","content":"Owned"}),
+        )];
+        if !stopped {
+            replies.push(final_reply);
+        }
+        let (config, peer) = server(replies);
+        let (result, _, _) = fixture.run(&config, &user());
+        assert_eq!(result.is_ok(), stopped);
+        peer.join().unwrap();
+        let got = await_notices(&fixture, &seen, 1);
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0]["notification_type"], "permission_prompt");
+        if stopped {
+            assert_eq!(
+                result.unwrap()["nativeRuleStop"],
+                "Stopped by the rule “Stop”: Done now"
+            );
         }
     }
 }

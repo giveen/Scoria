@@ -9,6 +9,7 @@ load('src/agent/agent-tool-schemas.js');load('src/agent/agent-tools.js');context
 load('src/core/file-kinds.js');context.FileKinds=context.window.FileKinds;
 load('src/chat/chat-helpers.js');load('src/settings/rules.js');context.Rules=context.window.Rules;
 load('src/chat/chat.js');
+load('src/agent/ask-card.js');context.AskDeck=context.window.AskDeck;
 context.Rules.untrusted=async()=>null;
 (async()=>{const results=[];for(const test of cases){
  const chat=Object.create(context.window.Chat.prototype),seen=[];
@@ -22,6 +23,13 @@ context.Rules.untrusted=async()=>null;
  else if(test.op==='facts')result=chat.stepFacts(test.name,test.args,{cwd:test.cwd,id:test.id});
  else if(test.op==='prompt'){try{result=await chat.rulePrompt(conv,turn,test.messages.at(-1));}catch(error){result={error:String(error.message),rule:!!error.rule};}}
  else if(test.op==='error')result=context.window._ChatHelpers.ruleError({status:test.status});
+ else if(test.op==='notice'){chat.ruleNotice(conv,turn,test.type,test.message);result=null;}
+ else if(test.op==='ask'){
+  turn.queue=test.queued?[{}]:[];turn.pills=[];
+  chat.main={querySelector:()=>test.supported?{}:null};
+  chat.dismissGhost=()=>{};chat.syncAsk=()=>{if(conv.ask)conv.ask.settle(test.answers);};chat.replied=()=>{};chat.viewOf=()=>chat;chat.showGhost=()=>{};
+  result={report:await chat.useAsk(conv,turn,{},test.args),pills:turn.pills};
+ }
  else if(test.op==='apply'){
   result=JSON.parse(JSON.stringify(test.messages));const entry=result.findLast(entry=>entry.role==='user');
   if(entry){if(test.blocked)context.window._ChatHelpers.drop(result,entry);else entry.content=context.window._ChatHelpers.withNote(entry.content,test.note);}

@@ -111,6 +111,13 @@ impl<'a> LoopRules<'a> {
     pub fn compacted(&self, summary: &str) -> Result<()> {
         self.start("PostCompact",&json!({"extra":{"trigger":"auto","compact_summary":prefix(summary,20000)},"trigger":"auto"}))
     }
+    /// Source ruleNotice is independent of OS toasts and does not block the turn.
+    pub fn notice(&self, kind: &str, message: &str) {
+        if !self.scope.rules.as_ref().is_some_and(|rule| rule.eligible) {
+            return;
+        }
+        let _=self.start("Notification",&json!({"notification_type":kind,"message":message,"extra":{"message":message,"notification_type":kind,"title":"Scoria"}}));
+    }
     pub fn failure(&self, error: &anyhow::Error) -> Result<()> {
         let details = prefix(&error.to_string(), 2000);
         let status = crate::provider_catalog::CatalogueError::from_error(error).status;

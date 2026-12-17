@@ -17,8 +17,10 @@ use std::{
     time::Duration,
 };
 pub mod mcp_catalog;
+mod questions;
 mod routine_tools;
 mod rules;
+pub use questions::{QuestionHandler, QuestionReply, QuestionRequest};
 pub use routine_tools::RoutineContext;
 pub use rules::{RuleContext, apply_rule_prompt, started_rule_note};
 
@@ -53,6 +55,10 @@ pub enum AgentEvent {
     },
 }
 pub struct AgentContext {
+    /// Optional main-composer bridge; helper/side contexts leave this absent.
+    pub questions: Option<QuestionHandler>,
+    /// App-owned background turn flag. Never derived from model/tool arguments.
+    pub quiet: bool,
     pub rules: Option<RuleContext>,
     pub compaction: Option<CompactionPolicy>,
     /// App-owned workspace metadata, never an argument supplied by a model or project file.
@@ -103,6 +109,19 @@ fn approved(
     );
     if !rule.is_empty() {
         about["rule"] = json!(rule);
+    }
+    if let Some(context) = &scope.rules {
+        let title = about["title"].as_str().unwrap_or_default();
+        let has_purpose = matches!(
+            name,
+            "run_bash" | "run_zsh" | "run_powershell" | "write_file" | "edit_file"
+        ) && crate::permissions::approval::purpose(args).is_some();
+        let localized = if has_purpose || name.starts_with("mcp__") {
+            title.into()
+        } else {
+            crate::localization::Localizer::new(&context.lang)?.t(title)
+        };
+        rules::LoopRules::new(scope).notice("permission_prompt", &localized);
     }
     event(AgentEvent::Approval {
         name: name.into(),
@@ -168,6 +187,28 @@ pub fn run_with_options(
     let result = run_loop(
         config, initial, system, scope, completion, &mut event, cancel, &mut hooks,
     );
+    if let Ok(result) = &result
+        && !scope.quiet
+        && !cancel.load(Ordering::Acquire)
+        && result["nativeRuleStop"].is_null()
+        && !matches!(
+            result["finishReason"].as_str(),
+            Some("length" | "content_filter" | "insufficient_system_resource")
+        )
+        && let Some(content) = result["content"]
+            .as_str()
+            .filter(|text| !crate::js_value::trim(text).is_empty())
+    {
+        let mut units = 0;
+        let text = content
+            .chars()
+            .take_while(|c| {
+                units += c.len_utf16();
+                units <= 400
+            })
+            .collect::<String>();
+        hooks.notice("agent_completed", &text);
+    }
     if let Err(error) = &result
         && !cancel.load(Ordering::Acquire)
         && error.downcast_ref::<rules::RuleError>().is_none()
@@ -217,6 +258,7 @@ fn run_loop(
     }
     let initial = initial.as_slice();
     let mut registry = file_tools();
+    registry.push(crate::ask_user::schema());
     registry.extend(crate::commands::schemas());
     if scope.routines.is_some() {
         registry.push(routine_tools::schema());
@@ -406,6 +448,24 @@ fn run_loop(
                     .and_then(Value::as_str)
                     .unwrap_or("{}"),
             )?;
+            if name == "ask_user" {
+                let (content, record) = match questions::run(&args, scope, cancel, hooks) {
+                    Ok(result) => result,
+                    Err(error) if cancel.load(Ordering::Acquire) => return Err(error),
+                    Err(error) => (format!("Error: {error}"), None),
+                };
+                let mut message =
+                    json!({"role":"tool","tool_call_id":call["id"],"name":name,"content":content});
+                if let Some(record) = record {
+                    message["nativeAsked"] = serde_json::to_value(record)?;
+                }
+                history.push(message.clone());
+                steps.push(message);
+                event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                    initial, &steps, 0,
+                )));
+                continue;
+            }
             let before = hooks.before(name, &args, &call["id"], event)?;
             let tracked = before.deny.is_none();
             if let Some(updated) = &before.args {

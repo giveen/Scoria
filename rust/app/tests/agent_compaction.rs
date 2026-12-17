@@ -110,6 +110,8 @@ fn scope(f: &Fixture, originals: &[Value], limit: u64) -> AgentContext {
         mcp: Default::default(),
         skills: None,
         routines: None,
+        questions: None,
+        quiet: false,
         rules: None,
         compaction: Some(CompactionPolicy {
             originals: Arc::new(originals.to_vec()),

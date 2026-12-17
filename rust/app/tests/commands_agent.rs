@@ -89,6 +89,8 @@ fn done() -> Value {
 }
 fn scope(temp: &Temp, full: bool) -> AgentContext {
     AgentContext {
+        questions: None,
+        quiet: false,
         rules: None,
         compaction: None,
         project: true,

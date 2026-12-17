@@ -170,6 +170,48 @@ fn chunks(text: &str) -> Value {
 fn response(text: &str) -> Value {
     json!({"chunks":chunks(text)})
 }
+#[test]
+fn fragmented_native_json_preserves_finish_reasons_usage_and_refusal_safety() {
+    for finish in [
+        "stop",
+        "length",
+        "content_filter",
+        "insufficient_system_resource",
+        "provider_specific_reason",
+    ] {
+        let usage =
+            json!({"prompt_tokens":7,"completion_tokens":3,"cached_tokens":2,"written_tokens":1});
+        let call = json!({"id":"owned-json","type":"function","function":{"name":"owned_tool","arguments":"{}"}});
+        let body=json!({"choices":[{"message":{"role":"assistant","content":"Owned JSON 😀","reasoning_content":"Owned thought","tool_calls":[call]},"finish_reason":finish}],"usage":usage}).to_string();
+        let mut reply = response(&body);
+        reply["contentType"] = json!("application/json; charset=utf-8");
+        let case = json!({"protocol":"sse","responses":[reply]});
+        let peer = Peer::new(&case);
+        let mut events = vec![];
+        let result = stream(
+            &peer.request(&request(), "sse"),
+            |event| events.push(event),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(result["finishReason"], finish);
+        assert_eq!(result["usage"], usage);
+        assert_eq!(result["content"], "Owned JSON 😀");
+        assert_eq!(result["reasoning"], "Owned thought");
+        assert_eq!(
+            result["toolCalls"].as_array().unwrap().len(),
+            usize::from(!matches!(finish, "length" | "content_filter"))
+        );
+        assert_eq!(
+            events,
+            vec![
+                json!({"type":"reasoning","delta":"Owned thought"}),
+                json!({"type":"content","delta":"Owned JSON 😀"})
+            ]
+        );
+        assert_eq!(peer.requests.lock().unwrap().len(), 1);
+    }
+}
 fn failure_response(message: &str) -> Value {
     json!({"status":400,"chunks":chunks(&json!({"error":{"message":message}}).to_string())})
 }
@@ -223,6 +265,9 @@ fn unchanged_source_streams_match_actual_owned_http_requests_events_results_and_
         json!({"protocol":"ollama","requests":[request()],"responses":[response("{\"message\":{\"content\":\"Partial\"}}\n{\"error\":\"Owned failure\"}\n")]}),
         json!({"protocol":"ollama","requests":[request()],"responses":[response("{\"message\":{\"content\":\"Partial\"}}\n")]}),
     ];
+    // Source's streamed FINISH set deliberately treats this as stop. Native
+    // JSON compatibility must preserve it instead; test both boundaries.
+    cases.push(json!({"protocol":"sse","requests":[request()],"responses":[response("data: {\"choices\":[{\"delta\":{\"content\":\"Owned streamed text\"},\"finish_reason\":\"insufficient_system_resource\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":4}}\n\ndata: [DONE]\n")]}));
     for protocol in ["sse", "ollama"] {
         let valid = if protocol == "ollama" {
             ollama
@@ -391,6 +436,8 @@ fn final_reply() -> Value {
 }
 fn scope(temp: &Temporary, full: bool) -> crate::agent::AgentContext {
     crate::agent::AgentContext {
+        questions: None,
+        quiet: false,
         rules: None,
         compaction: None,
         project: true,
