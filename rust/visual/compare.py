@@ -4,7 +4,9 @@
 import argparse
 import html
 import json
+import os
 from pathlib import Path
+from urllib.parse import quote
 
 from PIL import Image, ImageChops, ImageStat
 
@@ -45,7 +47,8 @@ def compare(baseline: Path, native: Path, output: Path, pairs=None) -> dict:
         parts.append(f'<section><h2>{html.escape(row["screen"])}</h2><p>{html.escape(row["status"])}</p><div class="pair">')
         for key, label in (("electron", "Electron baseline"), ("gpui", "GPUI native")):
             if key in row:
-                parts.append(f'<figure><img loading="lazy" src="{html.escape(Path(row[key]).as_uri())}"><figcaption>{label}</figcaption></figure>')
+                relative = Path(os.path.relpath(row[key], output.resolve())).as_posix()
+                parts.append(f'<figure><img loading="lazy" src="{html.escape(quote(relative))}"><figcaption>{label}</figcaption></figure>')
         parts.append('</div>')
         if "mean_absolute_rgb_error" in row:
             parts.append(f'<p>Mean RGB error: {row["mean_absolute_rgb_error"]} / 255; changed pixels (&gt;16): {row["pixels_changed_more_than_16_levels_pct"]}%.</p>')
