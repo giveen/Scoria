@@ -24,3 +24,22 @@ storage, propagate matching/cancellation errors and repeat independent tool
 guards after input rewriting. This API is not yet wired into the native agent
 loop or the Rules settings editor; it does not make the old prompt-string list
 an enforcement engine.
+
+`RulesService` now selects user rules followed by project rules whose loaded
+bytes carry the reviewed digest. The selected handle has private fields; its
+application-owned origin is independent of `scope`, `from` or `approved` in JSON.
+User files are reread between events. Project snapshots keep the source's
+three-second freshness window, with at most 128 cached projects; their rules and
+digest remain paired. Trust/save invalidates cached state even on failure. Tests
+cover replacement after review, stale-review rejection, expiry, user edits and
+forged metadata. The editor must display and submit the digest it reviewed.
+
+`fire` preflights all matching/validation before effects, then polls all selected
+rules together while awaiting each rule's actions in order. It retains rule-order
+merge precedence, action failures, acted-rule metadata and journal requests. It
+does not spawn detached tasks. A 69-case differential checks the actual Source
+event executor, including exact effect/journal order; immediately resolved native
+actions yield between actions as JavaScript's `await` does. Cancellation and
+matching exhaustion propagate as errors. Native events have explicit bounds of
+256 candidate rules and 64 actions per rule, checked before any effects. Live
+agent hooks, the application effect host and the editor remain pending.

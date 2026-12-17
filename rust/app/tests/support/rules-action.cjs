@@ -15,7 +15,12 @@ vm.runInContext(source.replace('window.Rules = {','window.Rules = { act,'),conte
   }}};
   const ctx={...test.context,notify:(rule,text)=>events.push({kind:'notify',rule,text}),log:line=>events.push({kind:'log',line})};
   if(!test.noAsk)ctx.ask=async(messages,action)=>{events.push({kind:'ask',messages,action});if(test.askError)throw Error(test.askError);return test.answer;};
-  const out=await context.window.Rules.act(test.rule,test.action,test.event,test.facts,ctx);
+  let out;
+  if(Array.isArray(test.rules)){
+   context.window.openghost.rules.read=async()=>({rules:test.rules});
+   await context.window.Rules.load();
+   out=await context.window.Rules.fire(test.event,test.facts,ctx);
+  }else out=await context.window.Rules.act(test.rule,test.action,test.event,test.facts,ctx);
   values.push({out,events});
  }
  process.stdout.write(JSON.stringify(values));

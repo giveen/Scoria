@@ -188,3 +188,140 @@ async fn cancelled_action_cannot_contact_host() {
     assert!(error.to_string().contains("cancelled"));
     assert!(host.events.into_inner().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn original_event_selection_concurrency_merge_and_journal_match() {
+    let mut cases = vec![];
+    for event in scoria::rules::schema()["events"]
+        .as_object()
+        .unwrap()
+        .keys()
+    {
+        for on in [true, false] {
+            for result in [
+                json!({"code":0,"stdout":"context from handler"}),
+                json!({"code":2,"stderr":"blocked"}),
+            ] {
+                let rules = json!([
+                    {"id":"r1","name":"first","event":event,"on":on,"then":[{"type":"command","command":"first"},{"type":"log"}]},
+                    {"id":"r2","name":"second","event":event,"then":[{"type":"command","command":"second"},{"type":"command","command":"third"}]},
+                    {"id":"r3","name":"off","event":event,"on":false,"then":[{"type":"command","command":"never"}]},
+                    {"id":"r4","name":"invalid","event":event,"then":[{"type":"unknown"}]},
+                    {"id":"r5","name":"denied","event":event,"then":[{"type":"deny","reason":"first reason"}]},
+                    {"id":"r6","name":"allowed","event":event,"then":[{"type":"allow"}]}
+                ]);
+                cases.push(json!({"rules":rules,"event":event,"facts":{"tool":"read_file","tool_name":"Read","tool_input":{"file_path":"owned"},"path":"owned"},"context":{"chat":"test","cwd":"","mode":"ask","lang":"en"},"result":result}));
+            }
+        }
+    }
+    cases.push(json!({"rules":[],"event":"Stop","facts":{},"context":{"chat":"test","cwd":"","mode":"ask","lang":"en"}}));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut child = Command::new("node")
+        .arg(root.join("rust/app/tests/support/rules-action.cjs"))
+        .arg(root)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(serde_json::to_string(&cases).unwrap().as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let expected: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(expected.len(), cases.len());
+    let temporary =
+        std::env::temp_dir().join(format!("scoria-rules-fire-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&temporary).unwrap();
+    let service = scoria::rules::RulesService::new(
+        scoria::rules_store::RulesStore::new(temporary.clone(), temporary.join("private")).unwrap(),
+    );
+    for (test, expected) in cases.iter().zip(expected) {
+        service
+            .write_user(test["rules"].as_array().unwrap())
+            .unwrap();
+        let rules = service.all(None).unwrap();
+        let cancel = AtomicBool::new(false);
+        let host = Host {
+            test,
+            events: Mutex::new(vec![]),
+        };
+        let out = scoria::rules::fire(
+            &host,
+            &rules,
+            test["event"].as_str().unwrap(),
+            &test["facts"],
+            ActionContext {
+                hook: HookContext {
+                    chat: "test",
+                    ..Default::default()
+                },
+                lang: "en",
+                cancel: &cancel,
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            json!({"out":out,"events":host.events.into_inner().unwrap()}),
+            expected,
+            "{test}"
+        );
+    }
+    std::fs::remove_dir_all(temporary).unwrap();
+    assert_eq!(cases.len(), 69);
+}
+
+#[tokio::test]
+async fn event_preflight_errors_start_no_effects() {
+    let root =
+        std::env::temp_dir().join(format!("scoria-rules-preflight-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    let service = scoria::rules::RulesService::new(
+        scoria::rules_store::RulesStore::new(root.clone(), root.join("private")).unwrap(),
+    );
+    let first = json!({"id":"first","name":"first","event":"Stop","then":[{"type":"command","command":"must never run"}]});
+    for rules in [
+        vec![first.clone(); 257],
+        vec![
+            first.clone(),
+            json!({"name":"many actions","event":"Stop","then":vec![json!({"type":"command","command":"must never run"});65]}),
+        ],
+        vec![
+            first,
+            json!({"name":"oversized regex","event":"Stop","if":[{"field":"message","op":"regex","value":"x".repeat(9000)}],"then":[{"type":"command","command":"must never run"}]}),
+        ],
+    ] {
+        service.write_user(&rules).unwrap();
+        let test = json!({});
+        let host = Host {
+            test: &test,
+            events: Mutex::new(vec![]),
+        };
+        let cancel = AtomicBool::new(false);
+        let error = scoria::rules::fire(
+            &host,
+            &service.all(None).unwrap(),
+            "Stop",
+            &json!({"message":"x"}),
+            ActionContext {
+                hook: HookContext::default(),
+                lang: "en",
+                cancel: &cancel,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(error.to_string().contains("exceeds"), "{error}");
+        assert!(host.events.into_inner().unwrap().is_empty());
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
