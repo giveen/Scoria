@@ -1,0 +1,37 @@
+{
+  "source_sha256": "4f0b4c60125b94f11b807b04dffcf99e5e9c64a46725d1b26121d22879a17beb",
+  "judge": {
+    "system": "You check work against a request. You see the user's request and what some files of the work now hold, and nothing of what was said about them. You see neither folders nor other files nor programs, so what the request asks to be done outside these files is not yours to judge. Name only what the request clearly asks these files themselves to hold and they clearly lack: not matters of taste, not things the request leaves open. Answer with JSON only, no other words: {\"unmet\": [\"...\"]}, an empty list when nothing is missing.",
+    "request": 6000,
+    "files": 3,
+    "answer": 400
+  },
+  "text": {
+    "must": "Error: step {n} is not closed. The app looked at the result itself, and this has to be right first:",
+    "look": "Step {n} is not closed yet: the app looked at the result itself before closing it. Read what it found. Fix what is wrong; if it is all as it should be, close the step again as it is, with nothing to add.",
+    "also": "And before you close it, read what else the app found; if it is all as it should be, close the step again:",
+    "stale": "You changed code ({files}) after the last check. Run the project's check ({command}) and close the step once it passes.",
+    "failed": "Your check after the last change failed: “{command}” ended with exit code {code}. Fix what failed and run it again.",
+    "unseen": "You changed {files} and have not run it, read it back or opened it since. Do that now: the step's proof is what it showed.",
+    "tests": "This step adds a good deal of code ({files}) and no test: the project has tests. Add or change a test for what you made, or close the step again if no test fits it.",
+    "doc": "{shown} as it is now: {facts}",
+    "gone": "{shown} is not there now.",
+    "removed": "This step removed {list} and {more} more (made {added}, moved {moved}, changed {changed}). If that was not meant, put them back.",
+    "browser": "Your last step in the browser did not go through ({action}: {said}). Look at the page now and finish what the step needs there.",
+    "down": "The page at {where} does not open: {why}. Get it working before the step is closed.",
+    "console": "The console of {where} shows errors: {errors}",
+    "shots": "The app opened {where} at a phone's and a desktop's width, light and dark: the pictures are below. Check that it looks right at all of them.",
+    "unopened": "Links you give that you never opened: {list}. Open each to check it says what you say, or take it out.",
+    "quotes": "Quotations found on no page you opened: {list}. Quote only what a page you opened says, word for word, or say it in your own words.",
+    "judge": "A separate check of the files against the user's request found this missing: {list}. Do it, or say plainly in your answer that it is not done.",
+    "audit": "Note from the app: it read the sources in the answer you just gave against the pages you opened.",
+    "auditEnd": "Check them now. If anything in your answer was wrong or unchecked, tell the user in a short line after it, saying what you corrected. If it all holds, end your turn without writing anything: the user needs no word about this check."
+  },
+  "patterns": {
+    "code": "\\.(m?[jt]sx?|cjs|cts|mts|py|rb|go|rs|java|kts?|swift|c|cc|cpp|h|hpp|cs|php|lua|dart|scala|sh|ps1|vue|svelte|astro|sql)$",
+    "web": "\\.(html?|css|scss|sass|less|vue|svelte|astro|jsx|tsx)$",
+    "doc": "\\.(md|markdown|txt|rtf|docx|docm|odt|pdf|xlsx|xlsm|ods|csv|pptx|pptm|odp)$",
+    "test": "(^|[\\\\/])(tests?|__tests__|specs?)[\\\\/]|[.-](test|spec)\\.\\w+$|_test\\.(go|py)$|(^|[\\\\/])test_[\\w-]+\\.py$",
+    "chores": "(^|[\\\\/])(requirements[\\w.-]*\\.txt|robots\\.txt|LICEN[CS]E(\\.\\w+)?|CHANGELOG\\.md|[\\w.-]+\\.lock)$"
+  }
+}

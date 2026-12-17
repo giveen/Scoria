@@ -1,0 +1,27 @@
+{
+  "source_sha256": "2210a5cef4ea2410a00eaed65319892d5a0d7e1ed1f8c7322adca346e2077127",
+  "text": {
+    "action": "Error: action must be start, done, drop, add or wait.",
+    "none": "Error: there is no plan yet. Make one with action start.",
+    "count": "Error: a plan has 2 to 10 steps. A task that small needs no plan; a bigger one gets its steps grouped, each a result the user can see.",
+    "most": "Error: a plan holds 14 steps at most. Put several small steps together into one.",
+    "empty": "Error: a step needs a name.",
+    "long": "Error: step {n} is too long. Name it in a few words, as the user will see it at the top of the chat; what it takes goes in your work, not in its name.",
+    "replace": "Error: the plan still has open steps: {list}. Close or drop them first, or give the reason this new plan replaces them (the user's new request, say): their open steps are then dropped for it.",
+    "step": "Error: there is no step {n}. The steps are numbered from 1 in the plan as it stands.",
+    "closed": "Error: step {n} is closed already.",
+    "proof": "Error: give the proof: what showed this step works, as you saw it — the command and what it printed, the page you opened and what it shows, the file you read back. Intentions and \"should work\" are not proof.",
+    "idle": "Error: nothing has been done since the plan last changed, so nothing shows that step {n} works. If the work you did before covers it, check it now (run it, open it, read it back), then close the step with what you saw.",
+    "failed": "Error: your last check failed: “{command}” ended with exit code {code}. A step is done once its check passes: fix what failed and run it again, or leave the step open.",
+    "reason": "Error: give the reason, in a sentence the user would accept.",
+    "started": "The plan is set, and the user sees it at the top of the chat. Work the steps in order; close each with done and its proof as soon as you have seen it work.",
+    "closedStep": "Step {n} is closed.",
+    "last": "That was the last step. Before your final answer, read the user's request once more and go through it part by part: for each thing they asked for, name what showed it is done. Whatever nothing showed, do now, or add it to the plan, or say plainly in the answer that it is not done.",
+    "lastAnswered": "That was the last step. Your answer above stands: do not write it again, nor its widgets, drawings or pictures. Read the user's request once more part by part; if something they asked for is missing from it, add only that, in a line or two; otherwise end with no more words.",
+    "dropped": "Step {n} is dropped. Tell the user in your reply that you dropped it and why.",
+    "added": "Added.",
+    "waits": "The user is told that you wait for them. Ask for what you need in your reply, in a sentence or two, and end the reply there."
+  },
+  "check": "\\b(npm|pnpm|yarn|bun)\\s+(run\\s+)?(test|build|lint|check|typecheck|type-check)\\b|\\bnpx\\s+(tsc|eslint|jest|vitest|playwright|mocha|ava)\\b|\\b(jest|vitest|pytest|tox|nox|mypy|ruff|flake8|pylint|eslint|tsc|phpunit|rspec|mocha)\\b|\\bpython3?\\s+-m\\s+(pytest|unittest|mypy|ruff|py_compile|compileall)\\b|\\bnode\\s+--(check|test)\\b|\\b(cargo|go|dotnet|swift|mix)\\s+(test|build|check|vet)\\b|\\b(gradlew?|mvn)\\s+\\S*(test|build|check|verify)\\b|\\bmake(\\s+(test|check|all))?\\s*($|[;&|\\n])",
+  "hollow": "^(it\\s+)?(is\\s+)?(done|ok(ay)?|finished|complete(d)?|works?|working|fine|ready|yes|готово|сделано|выполнено|работает|всё работает|зроблено|виконано|працює|все працює|fatto|finito|fait|terminé|ça marche)[.!]*$"
+}

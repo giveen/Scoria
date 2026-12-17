@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'../..'),source=fs.readFileSync(path.join(root,'src/agent/agent-plan.js'),'utf8');
+const context={window:{}};vm.createContext(context);vm.runInContext(source,context);const api=context.window.AgentPlan;
+const text={};for(const[key,value]of Object.entries(api.TEXT))text[key]=typeof value==='function'?value(...(key==='count'?[[2,10]]:key==='most'?[14]:key==='replace'?['{list}']:key==='failed'?['{command}','{code}']:['{n}'])):value;
+const result={source_sha256:crypto.createHash('sha256').update(source).digest('hex'),text,check:api.PLAN.check.source,hollow:api.PLAN.hollow.source};
+fs.writeFileSync(path.join(root,'rust/assets/plan.json'),JSON.stringify(result,null,2)+'\n');
+const proofSource=fs.readFileSync(path.join(root,'src/agent/plan-proof.js'),'utf8');vm.runInContext(proofSource,context);
+const proof=context.window.PlanProof,templates={};
+const argumentsFor={must:['{n}'],look:['{n}'],stale:['{files}','{command}'],failed:['{command}','{code}'],unseen:['{files}'],tests:['{files}'],doc:['{shown}','{facts}'],gone:['{shown}'],removed:['{list}','{more}',{added:'{added}',moved:'{moved}',changed:'{changed}'}],browser:['{action}','{said}'],down:['{where}','{why}'],console:['{where}',['{errors}']],shots:['{where}'],unopened:['{list}'],quotes:['{list}'],judge:['{list}']};
+for(const[key,value]of Object.entries(proof.TEXT))templates[key]=typeof value==='function'?value(...argumentsFor[key]):value;
+const patterns={};for(const[key,value]of Object.entries(proof.PROOF))if(value&&value.source)patterns[key]=value.source;
+fs.writeFileSync(path.join(root,'rust/assets/plan-proof.json'),JSON.stringify({source_sha256:crypto.createHash('sha256').update(proofSource).digest('hex'),judge:proof.JUDGE,text:templates,patterns},null,2)+'\n');
