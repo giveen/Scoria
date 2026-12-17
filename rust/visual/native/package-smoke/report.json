@@ -1,0 +1,44 @@
+{
+  "archive": "Scoria-GPUI-1.6.2-linux-x86_64.tar.gz",
+  "binary_sha256": "191a3e4e59d5e34d5c52965e3e4aac47cfa8254c98260b5f861d96d3d6697029",
+  "package_manifest": {
+    "version": "1.6.2",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "source_revision_at_packaging": "e32f72268bbbb02b67a93fcde53d13df6369659b",
+    "source_dirty_at_packaging": true,
+    "binary": "bin/scoria-gpui",
+    "binary_sha256": "191a3e4e59d5e34d5c52965e3e4aac47cfa8254c98260b5f861d96d3d6697029",
+    "dependency_notice_entries": 642
+  },
+  "working_directory_outside_checkout": true,
+  "isolated_profiles": true,
+  "software_rendering": true,
+  "checks": [
+    "archive binary digest",
+    "native help",
+    "native window: empty",
+    "native window: settings-general",
+    "native window: settings-providers",
+    "native window: settings-appearance"
+  ],
+  "screens": [
+    {
+      "screen": "empty",
+      "screenshot": "gpui-package-empty.png"
+    },
+    {
+      "screen": "settings-general",
+      "screenshot": "gpui-package-settings-general.png"
+    },
+    {
+      "screen": "settings-providers",
+      "screenshot": "gpui-package-settings-providers.png"
+    },
+    {
+      "screen": "settings-appearance",
+      "screenshot": "gpui-package-settings-appearance.png"
+    }
+  ],
+  "limits": "Linux launch only; no real provider calls, install, signing, dependency bundling or platform runtime claim."
+}

@@ -28,6 +28,12 @@ installed without its development symlink. It does not change system libraries o
 global Rust toolchain. Windows/macOS CI builds have passed on earlier checkpoints;
 native runtime behavior and packaging still need platform verification.
 
+Native review archives can be built with `python3 rust/scripts/package-native.py --binary
+rust/app/target/release/scoria` after a release build. Windows uses `scoria.exe`.
+The archives include dependency notices, launch metadata and checksums; the macOS ZIP
+contains an app bundle. [Packaging details and isolated Linux launch evidence](research/native-packaging.md)
+record the remaining installer, signing and runtime gaps.
+
 ## Verify
 
 ```sh

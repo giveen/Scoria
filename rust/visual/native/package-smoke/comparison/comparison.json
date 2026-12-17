@@ -1,0 +1,73 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-empty",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline/electron-basalt-empty.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/gpui-package-empty.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 4.362,
+      "pixels_changed_more_than_16_levels_pct": 10.918,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/comparison/difference-basalt-empty.png"
+    },
+    {
+      "screen": "basalt-settings-appearance",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline/electron-basalt-settings-appearance.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/gpui-package-settings-appearance.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 9.041,
+      "pixels_changed_more_than_16_levels_pct": 9.992,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/comparison/difference-basalt-settings-appearance.png"
+    },
+    {
+      "screen": "basalt-settings-general",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline/electron-basalt-settings-general.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/gpui-package-settings-general.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.759,
+      "pixels_changed_more_than_16_levels_pct": 8.195,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/comparison/difference-basalt-settings-general.png"
+    },
+    {
+      "screen": "basalt-settings-providers",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline/electron-basalt-settings-providers.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/gpui-package-settings-providers.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.281,
+      "pixels_changed_more_than_16_levels_pct": 7.611,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/native/package-smoke/comparison/difference-basalt-settings-providers.png"
+    }
+  ]
+}

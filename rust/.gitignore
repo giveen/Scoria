@@ -1,4 +1,5 @@
 app/target/
+dist/
 visual/native/profiles/
 visual/native/*.log
 visual/comparison/*.log
@@ -39,5 +40,6 @@ visual/native/*
 !visual/native/quick-delete-smoke/
 !visual/native/quick-geometry-smoke/
 !visual/native/photo-smoke/
+!visual/native/package-smoke/
 __pycache__/
 *.pyc
