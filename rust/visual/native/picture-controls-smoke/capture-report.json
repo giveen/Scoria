@@ -1,0 +1,25 @@
+{
+  "source": "real GPUI native X11 window",
+  "binary_sha256": "f29da2f7f56c0dc01d0fe59e7760387e26f22a3fd7f4d88d0c6a66ca86716a5b",
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance",
+      "file": "gpui-basalt-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance",
+      "file": "gpui-dark-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance",
+      "file": "gpui-light-settings-appearance.png",
+      "status": "captured"
+    }
+  ],
+  "missing": []
+}

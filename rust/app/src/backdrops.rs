@@ -11,6 +11,23 @@ pub const MAX_PICTURES: usize = 12;
 pub const MAX_SIDE: u32 = 2560;
 pub const THUMB_SIDE: u32 = 120;
 
+/// PictureSettings arrows act only on radio tiles, excluding Add and Remove.
+pub fn next_tile<'a>(ids: &[&'a str], picked: &str, key: &str, on_tile: bool) -> Option<&'a str> {
+    let step = match key {
+        "ArrowRight" | "ArrowDown" => 1,
+        "ArrowLeft" | "ArrowUp" => -1,
+        _ => return None,
+    };
+    if !on_tile || ids.is_empty() {
+        return None;
+    }
+    let at = ids
+        .iter()
+        .position(|id| *id == picked)
+        .map_or(-1, |at| at as isize);
+    Some(ids[(at + step).rem_euclid(ids.len() as isize) as usize])
+}
+
 #[derive(Default)]
 pub struct Snapshot {
     pub items: Vec<Value>,

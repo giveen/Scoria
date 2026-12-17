@@ -1,0 +1,20 @@
+{
+  "binary_sha256": "f29da2f7f56c0dc01d0fe59e7760387e26f22a3fd7f4d88d0c6a66ca86716a5b",
+  "pairs": [
+    {
+      "theme": "basalt",
+      "original": "rust/visual/baseline/electron-basalt-settings-appearance.png",
+      "native": "rust/visual/native/picture-controls-smoke/gpui-basalt-settings-appearance.png"
+    },
+    {
+      "theme": "dark",
+      "original": "rust/visual/baseline/electron-dark-settings-appearance.png",
+      "native": "rust/visual/native/picture-controls-smoke/gpui-dark-settings-appearance.png"
+    },
+    {
+      "theme": "light",
+      "original": "rust/visual/baseline/electron-light-settings-appearance.png",
+      "native": "rust/visual/native/picture-controls-smoke/gpui-light-settings-appearance.png"
+    }
+  ]
+}

@@ -56,6 +56,12 @@ python3 rust/scripts/smoke-native-agent-compaction.py
 python3 rust/scripts/smoke-native-passwords.py
 python3 rust/scripts/smoke-native-context.py
 python3 rust/scripts/smoke-native-backdrops.py
+python3 rust/scripts/smoke-native-theme-preview.py
+python3 rust/scripts/smoke-native-look.py
+python3 rust/scripts/smoke-native-picture-controls.py
+python3 rust/scripts/smoke-native-provider-cards.py
+python3 rust/scripts/smoke-native-served.py
+python3 rust/scripts/smoke-native-model-fallback.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example inhibit-fixture
 python3 rust/scripts/smoke-native-awake.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example notification-fixture
@@ -131,6 +137,24 @@ binary hash; evidence from different hashes is not interchangeable.
   cached text/image request delivery, restart without original files, and removal.
 - [Chat picture checks](visual/native/backdrops-smoke/report.json): real Appearance picker,
   visible background, restart, theme isolation, keyboard selection and removal.
+- [Theme previews](visual/theme-preview-comparison/index.html),
+  [color swatches](visual/look-comparison/index.html), and
+  [picture controls](visual/picture-controls-comparison/index.html) have refreshed
+  Electron/native pairs. Separate physical checks cover radio arrows, visible
+  selections, restart, matching-color ordering, private file picking and corner
+  removal. The original code supplies 35 theme-key, 746 Look and 1,456 picture-key
+  differential cases. Full-app Size, transitions, focus-visible details, fonts,
+  row spacing and cross-window preference updates remain open.
+- [Provider cards](visual/provider-cards-comparison/index.html): five API/local/custom
+  cards have seven source/native pairs and 59 physical checks for credentials,
+  latest-request discovery, manual models and context limits.
+  [Served inference](research/served-inference.md) covers native Ollama,
+  LM Studio/llama.cpp/custom transports, cancellation, capability retries and
+  refusal refresh, with 13 physical checks and actual-source request/HTTP oracles.
+  These use owned fixtures; real services/accounts and remaining provider cards
+  still need review. [Model fallback](visual/native/model-fallback-smoke/report.json)
+  verifies unavailable canonical choices persist their effective replacement
+  across two turns without changing global preferences.
 - [Awake checks](visual/native/awake-smoke/report.json): real General settings switches,
   live/paused routines, per-setting descriptor replacement, restart and termination release,
   verified against a private D-Bus logind fixture.

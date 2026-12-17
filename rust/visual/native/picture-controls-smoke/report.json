@@ -1,0 +1,65 @@
+{
+  "checks": [
+    {
+      "name": "Real private file picker caches the picture and source square thumbnail",
+      "passed": true
+    },
+    {
+      "name": "Picture selection restores after restart",
+      "passed": true
+    },
+    {
+      "name": "Light selection starts independent of Dark",
+      "passed": true
+    },
+    {
+      "name": "Right arrow selects the next picture tile",
+      "passed": true
+    },
+    {
+      "name": "Down arrow wraps to No picture",
+      "passed": true
+    },
+    {
+      "name": "Home and End retain the source picture selection",
+      "passed": true
+    },
+    {
+      "name": "Keyboard Light changes preserve Dark selection",
+      "passed": true
+    },
+    {
+      "name": "Corner Remove clears both theme picks and cached payload",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "f29da2f7f56c0dc01d0fe59e7760387e26f22a3fd7f4d88d0c6a66ca86716a5b",
+  "portal_isolation": {
+    "private_bus": true,
+    "private_x11": ":2",
+    "xdg_config_data_runtime_cache_isolated": true,
+    "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
+  },
+  "frames": [
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance",
+      "file": "gpui-basalt-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance",
+      "file": "gpui-dark-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance",
+      "file": "gpui-light-settings-appearance.png",
+      "status": "captured"
+    }
+  ],
+  "limits": "Private software X11 and GTK picker. Source arrow behavior is also compared directly. Motion, exact focus-visible rings, temporary status-message animation and non-Linux GUI remain open."
+}

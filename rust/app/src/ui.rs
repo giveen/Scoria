@@ -346,7 +346,7 @@ impl Scoria {
                     context_panel::ContextUi::fallback(store.clone(), prefs.instructions.clone())
                 });
         prefs.instructions = user_context.instructions.clone();
-        let backdrops = backdrop_panel::BackdropUi::new(store.clone(), profile.clone());
+        let backdrops = backdrop_panel::BackdropUi::new(store.clone(), profile.clone(), cx);
         let awake = awake_panel::AwakeUi::new(profile.clone());
         let notifications = notify_panel::NotifyUi::new(
             profile.clone(),
@@ -3657,7 +3657,7 @@ impl Scoria {
                 out.push(self.hint(self.t("settings.appearance.lead")));
                 out.push(self.theme_settings(window, cx));
                 out.extend(self.look_settings(cx));
-                out.push(self.backdrop_settings(cx));
+                out.push(self.backdrop_settings(window, cx));
                 out.push(self.block(vec![
                         self.label(self.t("settings.width")),
                         self.hint(self.t("settings.width.hint")),
