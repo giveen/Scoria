@@ -1,46 +1,27 @@
 use super::*;
-// Exact palette values from src/core/look.js; Basalt shares the dark picks there.
-const BUBBLES: [(&str, u32, u32); 18] = [
-    ("ink", 0x211e1c, 0xf7eee9),
-    ("graphite", 0x45484b, 0xeaf1f8),
-    ("slate", 0x34454c, 0xe8f2f6),
-    ("navy", 0x2c3a5a, 0xecf0f9),
-    ("patina", 0x3a5454, 0xe7f3f3),
-    ("pine", 0x2f4a3c, 0xeaf3ed),
-    ("moss", 0x4a5236, 0xeff1e9),
-    ("bordeaux", 0x662e33, 0xf8eded),
-    ("aubergine", 0x4d3548, 0xf5edf3),
-    ("tobacco", 0x5e4432, 0xf7eee9),
-    ("terracotta", 0x744234, 0xf8eeeb),
-    ("bone", 0xe3dccf, 0x241e14),
-    ("sand", 0xd2c4ac, 0x241e14),
-    ("plaster", 0xdfc2af, 0x271d16),
-    ("roseash", 0xd9c4c5, 0x281b1c),
-    ("celadon", 0xc5d2c6, 0x19221a),
-    ("mist", 0xbccad2, 0x162127),
-    ("wisteria", 0xcbc1d4, 0x221d27),
-];
-const DARK: [(&str, u32); 9] = [
-    ("ink", 0x1a1816),
-    ("graphite", 0x1f1f21),
-    ("slate", 0x1a1f23),
-    ("navy", 0x161a24),
-    ("iron", 0x171d1b),
-    ("pine", 0x161c17),
-    ("aubergine", 0x1e181d),
-    ("bordeaux", 0x1f1719),
-    ("espresso", 0x1e1915),
-];
-const LIGHT: [(&str, u32); 8] = [
-    ("porcelain", 0xf5f5f2),
-    ("paper", 0xfaf7f1),
-    ("linen", 0xf3eee3),
-    ("stone", 0xeeece7),
-    ("plaster", 0xf6ede7),
-    ("celadon", 0xedf1ec),
-    ("mist", 0xecf0f1),
-    ("wisteria", 0xf1eff4),
-];
+use scoria::look;
+
+pub(super) struct LookUi {
+    focus: [Vec<FocusHandle>; 2],
+}
+impl LookUi {
+    pub(super) fn new(cx: &mut Context<Scoria>) -> Self {
+        Self {
+            focus: std::array::from_fn(|part| {
+                (0..look::options(if part == 0 { "bubble" } else { "ground" }, "dark").len())
+                    .map(|_| cx.focus_handle())
+                    .collect()
+            }),
+        }
+    }
+    fn focus(&self, part: &str, id: &str, theme: &str) -> FocusHandle {
+        let index = look::options(part, theme)
+            .iter()
+            .position(|item| item.id == id)
+            .unwrap_or(0);
+        self.focus[usize::from(part != "bubble")][index].clone()
+    }
+}
 fn lift(color: u32, by: u32) -> u32 {
     let r = ((color >> 16) & 255).saturating_add(by).min(255);
     let g = ((color >> 8) & 255).saturating_add(by).min(255);
@@ -49,56 +30,41 @@ fn lift(color: u32, by: u32) -> u32 {
 }
 impl Scoria {
     pub(super) fn preview_bubble(&self) -> Option<u32> {
-        BUBBLES
+        look::options("bubble", self.look_theme())
             .iter()
-            .find(|(id, _, _)| *id == self.look_pick("bubble"))
-            .map(|(_, bg, _)| *bg)
+            .find(|item| item.id == self.look_pick("bubble"))
+            .and_then(|item| item.bg)
+            .map(look::rgb)
     }
     fn look_theme(&self) -> &str {
-        if self.prefs.theme == "light" || (self.prefs.theme == "system" && !self.system_dark) {
-            "light"
-        } else {
-            "dark"
-        }
+        look::theme(&self.prefs.theme, self.system_dark)
+    }
+    fn look_saved(&self) -> &Value {
+        self.prefs.extra.get("look").unwrap_or(&Value::Null)
     }
     fn look_pick(&self, part: &str) -> &str {
-        self.prefs
-            .extra
-            .get("look")
-            .and_then(|v| v.get(self.look_theme()))
-            .and_then(|v| v.get(part))
-            .and_then(Value::as_str)
-            .unwrap_or("stock")
+        look::pick(self.look_saved(), self.look_theme(), part)
     }
     fn look_options(&self, part: &str) -> Vec<(&'static str, u32, u32)> {
         let p = self.palette();
-        let mut values = vec![(
-            "stock",
-            if part == "bubble" {
-                p.accent
-            } else {
-                p.surface
-            },
-            if part == "bubble" {
-                p.on_accent
-            } else {
-                p.text
-            },
-        )];
-        if part == "bubble" {
-            values.extend(BUBBLES);
-        } else {
-            values.extend(
-                if self.look_theme() == "light" {
-                    LIGHT.as_slice()
-                } else {
-                    DARK.as_slice()
-                }
-                .iter()
-                .map(|(id, bg)| (*id, *bg, p.text)),
-            );
-        }
-        values
+        look::options(part, self.look_theme())
+            .iter()
+            .map(|item| {
+                (
+                    item.id.as_str(),
+                    item.bg.map(look::rgb).unwrap_or(if part == "bubble" {
+                        p.accent
+                    } else {
+                        p.surface
+                    }),
+                    item.fg.map(look::rgb).unwrap_or(if part == "bubble" {
+                        p.on_accent
+                    } else {
+                        p.text
+                    }),
+                )
+            })
+            .collect()
     }
     pub(super) fn set_look(&mut self, part: &str, id: &str) {
         if !matches!(part, "bubble" | "ground")
@@ -160,58 +126,151 @@ impl Scoria {
             .into_iter()
             .map(|part| {
                 let selected = self.look_pick(part);
-                self.block(vec![
-                    div()
-                        .flex()
-                        .justify_between()
-                        .items_center()
-                        .child(self.label(self.t(&format!("settings.look.{part}"))))
-                        .child(self.hint(format!(
-                            "{} · {}",
-                            self.t(&format!("settings.look.{}", self.prefs.theme)),
-                            self.t(&format!("look.{selected}"))
-                        )))
-                        .into_any_element(),
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(10.))
-                        .mt(px(12.))
-                        .children(self.look_options(part).into_iter().map(|(id, bg, fg)| {
-                            let choice = id.to_owned();
-                            let name = part.to_owned();
+                let theme = self.look_theme();
+                let (ordered, forward) = look::order(self.look_saved(), theme, part);
+                let mut swatches = vec![];
+                for (index, item) in ordered.into_iter().enumerate() {
+                    if forward > 0 && index == forward + 1 {
+                        swatches.push(
                             div()
-                                .id(SharedString::from(format!("look-{part}-{id}")))
-                                .w(px(if part == "bubble" { 42. } else { 28. }))
-                                .h(px(28.))
-                                .rounded_full()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .bg(rgb(bg))
-                                .text_color(rgb(fg))
-                                .text_size(px(12.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .border_2()
-                                .border_color(rgb(if selected == id { p.text } else { p.border }))
-                                .cursor_pointer()
-                                .role(Role::RadioButton)
-                                .aria_label(self.t(&format!("look.{id}")))
-                                .aria_toggled(if selected == id {
-                                    Toggled::True
-                                } else {
-                                    Toggled::False
-                                })
-                                .on_click(cx.listener(move |this, _, window, cx| {
+                                .w(px(1.))
+                                .h(px(16.))
+                                .mx(px(3.))
+                                .flex_shrink_0()
+                                .bg(rgba((p.text << 8) | 41))
+                                .into_any_element(),
+                        );
+                    }
+                    let checked = selected == item.id;
+                    let focus = self.look_ui.focus(part, &item.id, theme);
+                    let (bg, fg) = if let Some(bg) = item.bg {
+                        (look::rgb(bg), item.fg.map(look::rgb).unwrap_or(p.text))
+                    } else if part == "bubble" {
+                        if theme == "light" {
+                            (0x191919, 0xffffff)
+                        } else {
+                            (0xffffff, 0x191919)
+                        }
+                    } else {
+                        (if theme == "light" { 0xffffff } else { 0x191919 }, p.text)
+                    };
+                    let shadow = if checked {
+                        vec![
+                            BoxShadow::new(px(0.), px(0.), rgb(p.accent).into())
+                                .spread_radius(px(4.)),
+                            BoxShadow::new(px(0.), px(0.), rgb(self.chat_palette().surface).into())
+                                .spread_radius(px(2.)),
+                        ]
+                    } else {
+                        vec![]
+                    };
+                    let choice = item.id.clone();
+                    let name = part.to_owned();
+                    swatches.push(
+                        div()
+                            .id(SharedString::from(format!("look-{part}-{}", item.id)))
+                            .track_focus(&focus)
+                            .tab_stop(checked)
+                            .role(Role::RadioButton)
+                            .aria_label(self.t(&format!("look.{}", item.id)))
+                            .aria_toggled(if checked {
+                                Toggled::True
+                            } else {
+                                Toggled::False
+                            })
+                            .w(px(if part == "bubble" { 42. } else { 28. }))
+                            .h(px(28.))
+                            .flex_shrink_0()
+                            .rounded_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .bg(rgb(bg))
+                            .text_color(rgb(fg))
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .border_1()
+                            .border_color(rgba((p.text << 8) | 31))
+                            .shadow(shadow)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                window.focus(&focus, cx);
+                                if this.look_pick(&name) != choice {
                                     this.command(
                                         Command::Look(name.clone(), choice.clone()),
                                         window,
                                         cx,
-                                    )
-                                }))
-                                .child(if part == "bubble" { "Aa" } else { "" })
-                                .into_any_element()
-                        }))
+                                    );
+                                }
+                            }))
+                            .on_key_down(cx.listener(
+                                move |this, event: &KeyDownEvent, window, cx| {
+                                    let key = match event.keystroke.key.as_str() {
+                                        "right" => "ArrowRight",
+                                        "left" => "ArrowLeft",
+                                        "up" => "ArrowUp",
+                                        "down" => "ArrowDown",
+                                        _ => return,
+                                    };
+                                    if let Some(next) =
+                                        look::arrow(this.look_saved(), this.look_theme(), part, key)
+                                    {
+                                        window.focus(
+                                            &this.look_ui.focus(part, next, this.look_theme()),
+                                            cx,
+                                        );
+                                        this.command(
+                                            Command::Look(part.into(), next.into()),
+                                            window,
+                                            cx,
+                                        );
+                                        cx.stop_propagation();
+                                    }
+                                },
+                            ))
+                            .child(if part == "bubble" { "Aa" } else { "" })
+                            .into_any_element(),
+                    );
+                }
+                let on_theme = if self.prefs.theme == "basalt" {
+                    "basalt"
+                } else {
+                    theme
+                };
+                self.block(vec![
+                    div()
+                        .flex()
+                        .justify_between()
+                        .items_baseline()
+                        .gap(px(16.))
+                        .child(self.label(self.t(&format!("settings.look.{part}"))))
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(6.))
+                                .text_size(px(13.))
+                                .child(self.hint(self.t(&format!("settings.look.{on_theme}"))))
+                                .child(self.hint("·"))
+                                .child(
+                                    div()
+                                        .text_color(rgb(p.text))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .child(self.t(&format!("look.{selected}"))),
+                                ),
+                        )
+                        .into_any_element(),
+                    div()
+                        .id(SharedString::from(format!("look-{part}-choices")))
+                        .role(Role::RadioGroup)
+                        .aria_label(self.t(&format!("settings.look.{part}")))
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_x(px(10.))
+                        .gap_y(px(12.))
+                        .mt(px(8.))
+                        .py(px(4.))
+                        .children(swatches)
                         .into_any_element(),
                 ])
             })

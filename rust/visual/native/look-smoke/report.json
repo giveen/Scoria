@@ -1,0 +1,97 @@
+{
+  "checks": [
+    {
+      "stage": "look",
+      "name": "Native bubble choice ink matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Bubble name repaints after selection",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Native bubble choice stock matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Native bubble choice wisteria matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Native bubble choice stock matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Native bubble choice stock matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Native ground choice ink matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Ground name repaints after selection",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Native bubble choice bone matches source keyboard order",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Matching bubble moves after Default when ground is picked",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Look changes preserve unrelated preferences",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Matching bubble choice restores after process restart",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Ground choice restores after process restart",
+      "passed": true
+    },
+    {
+      "stage": "look",
+      "name": "Look actions do not create a chat",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "1a0bc489dbfa9a50557fb1caa692253386a5cc15a2298b62f92e72a293931fe0",
+  "frames": [
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance",
+      "file": "gpui-basalt-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance",
+      "file": "gpui-dark-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance",
+      "file": "gpui-light-settings-appearance.png",
+      "status": "captured"
+    }
+  ],
+  "limits": "Private software X11; exact colors, aliases, matching order and key actions also use the unchanged source oracle. Motion, cross-window preference notifications and focus-visible styling remain separate work."
+}

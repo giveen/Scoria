@@ -54,6 +54,7 @@ visual/native/*
 !visual/native/mcp-settings-smoke/
 !visual/native/about-smoke/
 !visual/native/theme-preview-smoke/
+!visual/native/look-smoke/
 !visual/native/model-picker-smoke/
 __pycache__/
 *.pyc

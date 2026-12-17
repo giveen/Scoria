@@ -1,0 +1,545 @@
+{
+  "bubbles": [
+    {
+      "id": "stock"
+    },
+    {
+      "id": "ink",
+      "bg": [
+        33,
+        30,
+        28
+      ],
+      "fg": [
+        247,
+        238,
+        233
+      ]
+    },
+    {
+      "id": "graphite",
+      "bg": [
+        69,
+        72,
+        75
+      ],
+      "fg": [
+        234,
+        241,
+        248
+      ]
+    },
+    {
+      "id": "slate",
+      "bg": [
+        52,
+        69,
+        76
+      ],
+      "fg": [
+        232,
+        242,
+        246
+      ]
+    },
+    {
+      "id": "navy",
+      "bg": [
+        44,
+        58,
+        90
+      ],
+      "fg": [
+        236,
+        240,
+        249
+      ]
+    },
+    {
+      "id": "patina",
+      "bg": [
+        58,
+        84,
+        84
+      ],
+      "fg": [
+        231,
+        243,
+        243
+      ]
+    },
+    {
+      "id": "pine",
+      "bg": [
+        47,
+        74,
+        60
+      ],
+      "fg": [
+        234,
+        243,
+        237
+      ]
+    },
+    {
+      "id": "moss",
+      "bg": [
+        74,
+        82,
+        54
+      ],
+      "fg": [
+        239,
+        241,
+        233
+      ]
+    },
+    {
+      "id": "bordeaux",
+      "bg": [
+        102,
+        46,
+        51
+      ],
+      "fg": [
+        248,
+        237,
+        237
+      ]
+    },
+    {
+      "id": "aubergine",
+      "bg": [
+        77,
+        53,
+        72
+      ],
+      "fg": [
+        245,
+        237,
+        243
+      ]
+    },
+    {
+      "id": "tobacco",
+      "bg": [
+        94,
+        68,
+        50
+      ],
+      "fg": [
+        247,
+        238,
+        233
+      ]
+    },
+    {
+      "id": "terracotta",
+      "bg": [
+        116,
+        66,
+        52
+      ],
+      "fg": [
+        248,
+        238,
+        235
+      ]
+    },
+    {
+      "id": "bone",
+      "bg": [
+        227,
+        220,
+        207
+      ],
+      "fg": [
+        36,
+        30,
+        20
+      ]
+    },
+    {
+      "id": "sand",
+      "bg": [
+        210,
+        196,
+        172
+      ],
+      "fg": [
+        36,
+        30,
+        20
+      ]
+    },
+    {
+      "id": "plaster",
+      "bg": [
+        223,
+        194,
+        175
+      ],
+      "fg": [
+        39,
+        29,
+        22
+      ]
+    },
+    {
+      "id": "roseash",
+      "bg": [
+        217,
+        196,
+        197
+      ],
+      "fg": [
+        40,
+        27,
+        28
+      ]
+    },
+    {
+      "id": "celadon",
+      "bg": [
+        197,
+        210,
+        198
+      ],
+      "fg": [
+        25,
+        34,
+        26
+      ]
+    },
+    {
+      "id": "mist",
+      "bg": [
+        188,
+        202,
+        210
+      ],
+      "fg": [
+        22,
+        33,
+        39
+      ]
+    },
+    {
+      "id": "wisteria",
+      "bg": [
+        203,
+        193,
+        212
+      ],
+      "fg": [
+        34,
+        29,
+        39
+      ]
+    }
+  ],
+  "grounds": {
+    "dark": [
+      {
+        "id": "stock"
+      },
+      {
+        "id": "ink",
+        "bg": [
+          26,
+          24,
+          22
+        ]
+      },
+      {
+        "id": "graphite",
+        "bg": [
+          31,
+          31,
+          33
+        ]
+      },
+      {
+        "id": "slate",
+        "bg": [
+          26,
+          31,
+          35
+        ]
+      },
+      {
+        "id": "navy",
+        "bg": [
+          22,
+          26,
+          36
+        ]
+      },
+      {
+        "id": "iron",
+        "bg": [
+          23,
+          29,
+          27
+        ]
+      },
+      {
+        "id": "pine",
+        "bg": [
+          22,
+          28,
+          23
+        ]
+      },
+      {
+        "id": "aubergine",
+        "bg": [
+          30,
+          24,
+          29
+        ]
+      },
+      {
+        "id": "bordeaux",
+        "bg": [
+          31,
+          23,
+          25
+        ]
+      },
+      {
+        "id": "espresso",
+        "bg": [
+          30,
+          25,
+          21
+        ]
+      }
+    ],
+    "light": [
+      {
+        "id": "stock"
+      },
+      {
+        "id": "porcelain",
+        "bg": [
+          245,
+          245,
+          242
+        ]
+      },
+      {
+        "id": "paper",
+        "bg": [
+          250,
+          247,
+          241
+        ]
+      },
+      {
+        "id": "linen",
+        "bg": [
+          243,
+          238,
+          227
+        ]
+      },
+      {
+        "id": "stone",
+        "bg": [
+          238,
+          236,
+          231
+        ]
+      },
+      {
+        "id": "plaster",
+        "bg": [
+          246,
+          237,
+          231
+        ]
+      },
+      {
+        "id": "celadon",
+        "bg": [
+          237,
+          241,
+          236
+        ]
+      },
+      {
+        "id": "mist",
+        "bg": [
+          236,
+          240,
+          241
+        ]
+      },
+      {
+        "id": "wisteria",
+        "bg": [
+          241,
+          239,
+          244
+        ]
+      }
+    ]
+  },
+  "moved": {
+    "bubble": {
+      "midnight": "navy",
+      "ocean": "navy",
+      "indigo": "navy",
+      "teal": "patina",
+      "forest": "pine",
+      "plum": "aubergine",
+      "bronze": "tobacco",
+      "rose": "bordeaux",
+      "rosegold": "plaster",
+      "blush": "roseash",
+      "peach": "plaster",
+      "lavender": "wisteria",
+      "snow": "bone"
+    },
+    "ground": {
+      "dark": {
+        "black": "ink",
+        "midnight": "navy",
+        "indigo": "navy",
+        "teal": "iron",
+        "forest": "pine",
+        "plum": "aubergine",
+        "rose": "bordeaux"
+      },
+      "light": {
+        "pearl": "porcelain",
+        "sand": "linen",
+        "blush": "plaster",
+        "rosegold": "plaster",
+        "peach": "plaster",
+        "lavender": "wisteria",
+        "mint": "celadon"
+      }
+    }
+  },
+  "suits": {
+    "dark": {
+      "ink": [
+        "bone",
+        "sand",
+        "tobacco",
+        "terracotta",
+        "plaster"
+      ],
+      "graphite": [
+        "bone",
+        "graphite",
+        "slate",
+        "mist"
+      ],
+      "slate": [
+        "mist",
+        "slate",
+        "patina",
+        "bone"
+      ],
+      "navy": [
+        "mist",
+        "navy",
+        "wisteria",
+        "bone"
+      ],
+      "iron": [
+        "celadon",
+        "patina",
+        "pine",
+        "bone"
+      ],
+      "pine": [
+        "celadon",
+        "pine",
+        "moss",
+        "sand"
+      ],
+      "aubergine": [
+        "wisteria",
+        "aubergine",
+        "roseash",
+        "bone"
+      ],
+      "bordeaux": [
+        "roseash",
+        "bordeaux",
+        "plaster",
+        "bone"
+      ],
+      "espresso": [
+        "sand",
+        "tobacco",
+        "plaster",
+        "terracotta"
+      ]
+    },
+    "light": {
+      "porcelain": [
+        "graphite",
+        "slate",
+        "navy",
+        "mist",
+        "ink",
+        "bone"
+      ],
+      "paper": [
+        "ink",
+        "tobacco",
+        "pine",
+        "sand",
+        "bone",
+        "terracotta"
+      ],
+      "linen": [
+        "tobacco",
+        "moss",
+        "terracotta",
+        "sand",
+        "bone"
+      ],
+      "stone": [
+        "graphite",
+        "patina",
+        "aubergine",
+        "sand",
+        "ink"
+      ],
+      "plaster": [
+        "bordeaux",
+        "terracotta",
+        "aubergine",
+        "roseash",
+        "plaster"
+      ],
+      "celadon": [
+        "pine",
+        "moss",
+        "slate",
+        "celadon",
+        "patina"
+      ],
+      "mist": [
+        "navy",
+        "slate",
+        "patina",
+        "mist",
+        "graphite"
+      ],
+      "wisteria": [
+        "aubergine",
+        "navy",
+        "graphite",
+        "wisteria",
+        "roseash"
+      ]
+    }
+  }
+}

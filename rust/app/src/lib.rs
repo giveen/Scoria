@@ -23,6 +23,7 @@ pub mod fork_prompt;
 pub mod instance;
 mod js_value;
 pub mod localization;
+pub mod look;
 pub mod mcp;
 pub mod mcp_config;
 pub mod message_edit;
