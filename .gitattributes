@@ -1,0 +1,2 @@
+# Preserve the exact reviewed crate, notice, manifest and patch bytes on every OS.
+rust/vendor/** -text

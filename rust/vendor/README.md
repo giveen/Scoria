@@ -16,6 +16,9 @@ in [gpui-provenance.json](gpui-provenance.json). The small maintained delta is i
 [patches/gpui-resize-constraints.patch](patches/gpui-resize-constraints.patch).
 Cargo manifests/locks and all other published files retain their archive bytes.
 Do not rewrite upstream files with a whole-tree formatter.
+The repository's `.gitattributes` disables Git text conversion for this entire
+directory so Windows checkout preserves the reviewed archive, notice and patch
+bytes. Packaging continues to reject changed bytes; it does not normalize hashes.
 
 The public `Window::set_resize_constraints(minimum, maximum)` accepts logical
 client sizes. `WindowResizeConstraints::new` rejects nonfinite, negative,

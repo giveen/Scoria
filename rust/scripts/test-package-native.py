@@ -9,6 +9,7 @@ from pathlib import Path
 import plistlib
 import stat
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -23,6 +24,30 @@ spec.loader.exec_module(package_native)
 
 
 class Archives(unittest.TestCase):
+    def test_reviewed_vendor_bytes_survive_windows_style_git_checkout(self):
+        """Git's Windows text conversion must not rewrite reviewed archive bytes."""
+        repository = package_native.ROOT
+        names = subprocess.check_output(
+            ["git", "ls-files", "-z", "--", "rust/vendor"], cwd=repository
+        ).decode("utf-8").split("\0")
+        names = [name for name in names if name]
+        self.assertTrue(names)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, checkout = root / "source", root / "checkout"
+            source.mkdir()
+            checkout.mkdir()
+            subprocess.run(["git", "init", "--quiet", str(source)], check=True)
+            (source / ".gitattributes").write_bytes((repository / ".gitattributes").read_bytes())
+            for name in names:
+                target = source / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((repository / name).read_bytes())
+            subprocess.run(["git", "-c", "core.autocrlf=true", "add", "--", ".gitattributes", "rust/vendor"], cwd=source, check=True, capture_output=True)
+            subprocess.run(["git", "-c", "core.autocrlf=true", "checkout-index", "--all", "--prefix=" + checkout.as_posix() + "/"], cwd=source, check=True, capture_output=True)
+            for name in names:
+                self.assertEqual((checkout / name).read_bytes(), (repository / name).read_bytes(), name)
+
     def reviewed_fixture(self, root):
         review = copy.deepcopy(next(review for review in package_native.distribution_reviews().values()
                                     if review.get("kind") != "reviewed-vendored"))
