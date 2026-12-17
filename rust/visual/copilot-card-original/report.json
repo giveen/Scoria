@@ -1,0 +1,301 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-copilot-card-idle.png",
+    "electron-basalt-copilot-card-cli-connected.png",
+    "electron-basalt-copilot-card-cli-waiting.png",
+    "electron-basalt-copilot-card-token-accepted.png",
+    "electron-basalt-copilot-card-token-rejected.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {
+    "copilotIdle": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nGitHub Copilot\n\nThrough Copilot CLI · Not connected\n\nGitHub Copilot CLI\n\nUses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com.\n\nConnect\n\nGitHub token (optional)\n\nFine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 374.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "github.com",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "github.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 624.953125,
+            "y": 391.046875,
+            "width": 69.859375,
+            "height": 18
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary",
+          "label": "Connect",
+          "dataset": {
+            "action": "login"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Connect",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 910.515625,
+            "y": 347.546875,
+            "width": 87.484375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "github.com",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "github.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 610.671875,
+            "y": 500.546875,
+            "width": 69.859375,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-copilot",
+          "class": "settings-key",
+          "label": "GitHub token (optional)",
+          "dataset": {
+            "provider": "copilot"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "github_pat_…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 438.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 446.24688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "GitHub Copilot Through Copilot CLI · Not connected GitHub Copilot CLI Uses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com. Connect GitHub token (optional) Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 272.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "GitHub Copilot CLI Uses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com. Connect",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "GitHub Copilot CLI",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 432.515625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Uses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 432.515625,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "GitHub token (optional) Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 423.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "GitHub token (optional)",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 438.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 464.546875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    }
+  },
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "copilotScreens": "Actual original Copilot card markup, setCopilot, paint and translated rejection with owned account/catalogue values. Status/model transport callbacks are inert; no CLI, account, auth or external requests were invoked."
+}

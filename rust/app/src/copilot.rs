@@ -6,7 +6,8 @@ use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        Arc, LazyLock, Mutex, Weak,
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     time::{Duration, Instant},
@@ -15,6 +16,73 @@ const RPC_TIMEOUT: Duration = Duration::from_secs(30);
 const LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 mod session;
 pub use session::{Turn, complete, format_messages};
+static ACCOUNT_GENERATION: AtomicU64 = AtomicU64::new(0);
+type CancelOwner = (u64, Weak<AtomicBool>);
+static ACCOUNT_TURNS: LazyLock<Mutex<Vec<CancelOwner>>> = LazyLock::new(Mutex::default);
+static ACCOUNT_RUNTIMES: LazyLock<Mutex<Vec<(u64, crate::cli_rpc::StopHandle)>>> =
+    LazyLock::new(Mutex::default);
+fn account_generation() -> u64 {
+    ACCOUNT_GENERATION.load(Ordering::Acquire)
+}
+fn register_turn(generation: u64, cancel: &Arc<AtomicBool>) {
+    let mut owners = ACCOUNT_TURNS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    owners.retain(|(_, owner)| owner.strong_count() > 0);
+    owners.push((generation, Arc::downgrade(cancel)));
+    if generation != account_generation() {
+        cancel.store(true, Ordering::Release);
+    }
+}
+/// Source Copilot.stop is reconnectable and leaves the official CLI sign-in and
+/// pasted token alone. This operation must run off the UI thread.
+pub fn disconnect() {
+    prepare_disconnect().finish();
+}
+pub struct Disconnect {
+    through: u64,
+}
+/// Invalidate owned turns promptly; process stop/reap runs in `finish` on a worker.
+pub fn prepare_disconnect() -> Disconnect {
+    let through = ACCOUNT_GENERATION.fetch_add(1, Ordering::AcqRel);
+    let owners = {
+        let mut owners = ACCOUNT_TURNS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let all = std::mem::take(&mut *owners);
+        let (old, new): (Vec<_>, Vec<_>) = all
+            .into_iter()
+            .partition(|(generation, _)| *generation <= through);
+        *owners = new;
+        old
+    };
+    for (_, owner) in owners {
+        if let Some(cancel) = owner.upgrade() {
+            cancel.store(true, Ordering::Release);
+        }
+    }
+    Disconnect { through }
+}
+impl Disconnect {
+    pub fn finish(self) {
+        let through = self.through;
+        let handles = {
+            let mut runtimes = ACCOUNT_RUNTIMES
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let all = std::mem::take(&mut *runtimes);
+            let (old, new): (Vec<_>, Vec<_>) = all
+                .into_iter()
+                .partition(|(generation, _)| *generation <= through);
+            *runtimes = new;
+            old
+        };
+        for (_, handle) in handles {
+            handle.stop();
+        }
+        session::release_through(through);
+    }
+}
 pub fn shutdown() {
     crate::cli_rpc::shutdown();
 }
@@ -32,6 +100,15 @@ impl std::ops::DerefMut for Runtime {
 }
 impl Runtime {
     pub fn start(path: &Path, key: &str, cancel: &AtomicBool) -> Result<Self> {
+        Self::start_generation(path, key, cancel, None)
+    }
+    fn start_generation(
+        path: &Path,
+        key: &str,
+        cancel: &AtomicBool,
+        expected: Option<u64>,
+    ) -> Result<Self> {
+        let generation = expected.unwrap_or_else(account_generation);
         let mut args = vec!["--headless", "--no-auto-update", "--stdio"];
         let mut env = Vec::new();
         if !key.is_empty() {
@@ -42,6 +119,12 @@ impl Runtime {
             ]);
             env.push(("COPILOT_SDK_AUTH_TOKEN", key));
         }
+        let mut runtimes = ACCOUNT_RUNTIMES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if generation != account_generation() {
+            bail!("Copilot account was disconnected");
+        }
         let mut runtime = Self(Connection::spawn(
             path,
             &args,
@@ -50,6 +133,9 @@ impl Runtime {
             Framing::ContentLength,
             cancel,
         )?);
+        runtimes.retain(|(_, handle)| handle.live());
+        runtimes.push((generation, runtime.stop_handle()));
+        drop(runtimes);
         if let Err(error)=runtime.request("connect",json!({"clientInfo":{"applicationName":"Scoria","applicationVersion":env!("CARGO_PKG_VERSION")},"supportedTaskKinds":["agent","client","shell"]}),cancel){
             if error.downcast_ref::<RpcError>().is_some_and(|error|error.code == -32601)||error.to_string().to_lowercase().contains("method not found")||error.to_string().to_lowercase().contains("unhandled method connect"){runtime.request("ping",json!({"message":"openghost"}),cancel)?;}else{return Err(error);}
         }
@@ -187,13 +273,24 @@ pub fn models(
     cancel: &AtomicBool,
 ) -> Result<Vec<Value>> {
     configured_key(config)?;
-    let path = find_cli(&config.base_url).context("GitHub Copilot CLI was not found.")?;
+    let path =
+        find_cli(&config.base_url).ok_or_else(|| crate::provider_catalog::CatalogueError {
+            status: 0,
+            code: "copilot_cli_missing".into(),
+            message: "GitHub Copilot CLI was not found.".into(),
+        })?;
     let mut runtime = Runtime::start(&path, &config.api_key, cancel)?;
     let auth = runtime.request("auth.getStatus", json!({}), cancel)?;
     if auth["isAuthenticated"] != true {
-        bail!(
-            "{}",
-            redacted(
+        return Err(crate::provider_catalog::CatalogueError {
+            status: 401,
+            code: if config.api_key.is_empty() {
+                "copilot_not_logged_in"
+            } else {
+                "invalid_token"
+            }
+            .into(),
+            message: redacted(
                 auth["statusMessage"]
                     .as_str()
                     .filter(|s| !s.is_empty())
@@ -202,9 +299,10 @@ pub fn models(
                     } else {
                         "GitHub token was not accepted by GitHub Copilot."
                     }),
-                &config.api_key
-            )
-        );
+                &config.api_key,
+            ),
+        }
+        .into());
     }
     let reply = runtime.request("models.list", json!({}), cancel)?;
     let list = reply

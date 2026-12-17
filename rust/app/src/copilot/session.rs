@@ -14,7 +14,10 @@ static TURNS: LazyLock<Mutex<HashMap<String, Slot>>> = LazyLock::new(|| Mutex::n
 #[derive(Clone, Debug)]
 pub struct Turn(Arc<Owner>);
 #[derive(Debug)]
-struct Owner(String);
+struct Owner {
+    id: String,
+    generation: u64,
+}
 impl Default for Turn {
     fn default() -> Self {
         Self::new()
@@ -22,13 +25,43 @@ impl Default for Turn {
 }
 impl Turn {
     pub fn new() -> Self {
-        Self(Arc::new(Owner(uuid::Uuid::new_v4().to_string())))
+        let generation = account_generation();
+        Self(Arc::new(Owner {
+            id: format!("{generation}:{}", uuid::Uuid::new_v4()),
+            generation,
+        }))
+    }
+    pub fn with_cancel(cancel: Arc<AtomicBool>) -> Self {
+        let turn = Self::new();
+        register_turn(turn.0.generation, &cancel);
+        turn
     }
 }
 impl Drop for Owner {
     fn drop(&mut self) {
-        release(&self.0);
+        release(&self.id);
     }
+}
+pub(super) fn release_through(through: u64) {
+    let slots = {
+        let mut turns = TURNS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let keys = turns
+            .keys()
+            .filter(|key| {
+                key.split(':')
+                    .next()
+                    .and_then(|value| value.parse::<u64>().ok())
+                    .is_some_and(|generation| generation <= through)
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        keys.into_iter()
+            .filter_map(|key| turns.remove(&key))
+            .collect::<Vec<_>>()
+    };
+    drop(slots);
 }
 fn release(key: &str) {
     if let Ok(mut turns) = TURNS.lock()
@@ -98,7 +131,15 @@ impl Live {
     ) -> Result<Self> {
         let key = configured_key(config)?;
         let path = find_cli(&config.base_url).context("GitHub Copilot CLI was not found.")?;
-        let mut runtime = Runtime::start(&path, key, cancel)?;
+        let mut runtime = Runtime::start_generation(
+            &path,
+            key,
+            cancel,
+            options
+                .copilot_session
+                .as_ref()
+                .map(|turn| turn.0.generation),
+        )?;
         let requested = config.model.trim_start_matches("copilot:");
         let mut model = requested.to_owned();
         let mut effort = options.effort.clone();
@@ -377,7 +418,14 @@ pub fn complete(
         .copilot_session
         .as_ref()
         .filter(|_| !options.tools.is_empty());
-    let key = turn.map(|turn| turn.0.0.as_str());
+    if options
+        .copilot_session
+        .as_ref()
+        .is_some_and(|turn| turn.0.generation != account_generation())
+    {
+        bail!("Copilot account was disconnected; start a new turn");
+    }
+    let key = turn.map(|turn| turn.0.id.as_str());
     let slot = if let Some(key) = key {
         TURNS
             .lock()

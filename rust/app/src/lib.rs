@@ -20,6 +20,7 @@ pub mod cli_rpc;
 pub mod commands;
 pub mod compaction;
 pub mod copilot;
+pub mod copilot_card;
 pub mod crypto;
 pub mod economy;
 pub mod fork_prompt;

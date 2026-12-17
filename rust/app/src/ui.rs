@@ -33,6 +33,7 @@ mod browser_panel;
 mod calendar_panel;
 mod chat_list;
 mod context_panel;
+#[path = "ui/copilot_card.rs"]
 mod copilot_panel;
 mod economy_panel;
 mod effort_panel;
@@ -786,6 +787,10 @@ impl Scoria {
         }
         this.start_about(cx);
         this.start_basalt_updates(window, cx);
+        this.start_copilot_updates(cx);
+        if this.provider_page.as_deref() == Some("copilot") {
+            this.open_copilot(cx);
+        }
         if let Some(id) = this
             .provider_page
             .clone()
@@ -869,7 +874,8 @@ impl Scoria {
             cx.subscribe(&entity, move |this, input, event, cx| match event {
                 InputEvent::Change => {
                     let value = input.read(cx).text().to_owned();
-                    if this.provider_card_changed(&name, cx) {
+                    if this.copilot_key_changed(&name, cx) || this.provider_card_changed(&name, cx)
+                    {
                     } else if name == "instructions" {
                         this.change_instructions(value, cx);
                     } else if matches!(name.as_str(), "provider_model" | "provider_context") {
@@ -1083,6 +1089,7 @@ impl Scoria {
             Command::Close | Command::Page(_) | Command::Provider(_) | Command::Settings(_)
         ) {
             self.conceal_opencode(cx);
+            self.conceal_copilot(cx);
             self.conceal_provider_cards(cx);
         }
         if matches!(command, Command::Close) && self.photo.active() {
@@ -1268,6 +1275,7 @@ impl Scoria {
                     self.quick_command(quick_panel::QuickCommand::Settings(page), cx);
                     return;
                 }
+                let opening = self.settings.is_none();
                 if page == "notifications" {
                     self.begin_notification_preview();
                 }
@@ -1275,6 +1283,9 @@ impl Scoria {
                     self.begin_usage(cx);
                 }
                 self.settings = Some(page);
+                if opening {
+                    self.sync_copilot(cx);
+                }
                 self.provider_page = None;
                 self.overlay = None;
                 window.focus(&self.focus, cx);
@@ -1463,13 +1474,13 @@ impl Scoria {
                 if matches!(id.as_str(), "openai" | "chatgpt") {
                     self.auth_command(auth_panel::AuthCommand::Status, cx);
                 }
-                if id == "copilot" {
-                    self.copilot_command(copilot_panel::CopilotCommand::Status, cx);
-                }
                 if id == "antigravity" {
                     self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
                 }
                 self.provider_page = Some(id.clone());
+                if id == "copilot" {
+                    self.open_copilot(cx);
+                }
                 if scoria::provider_card::managed(&id) {
                     self.open_provider_card(&id, cx);
                 }
@@ -2166,7 +2177,8 @@ impl Scoria {
                     let _ = tx.send(StreamEvent::Harness(event));
                 }))
             }),
-            copilot_session: (config.id == "copilot").then(scoria::copilot::Turn::new),
+            copilot_session: (config.id == "copilot")
+                .then(|| scoria::copilot::Turn::with_cancel(cancel.clone())),
             effort: if matches!(config.id.as_str(), "openai" | "chatgpt")
                 || config.kind == "responses"
                 || model_metadata.is_some_and(|model| model["efforts"].is_array())
@@ -3391,6 +3403,9 @@ impl Scoria {
                 ]));
             }
             "providers" => {
+                if self.provider_page.as_deref() == Some("copilot") {
+                    return self.copilot_settings(cx);
+                }
                 if let Some(id) = self
                     .provider_page
                     .as_deref()
@@ -3566,7 +3581,9 @@ impl Scoria {
                             .children(cards.into_iter().map(|(id, name, hint, mark, color)| {
                                 let target = id.to_owned();
                                 let ordinary = scoria::provider_card::managed(id);
-                                let (connected, word) = if ordinary {
+                                let (connected, word) = if id == "copilot" {
+                                    self.copilot_word()
+                                } else if ordinary {
                                     self.provider_card_word(id)
                                 } else {
                                     (false, String::new())

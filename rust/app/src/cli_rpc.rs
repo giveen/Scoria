@@ -75,6 +75,23 @@ impl std::fmt::Display for RpcError {
 impl std::error::Error for RpcError {}
 
 /// One owned CLI. Dropping a cancelled, failed or finished probe always reaps it.
+#[derive(Clone)]
+pub(crate) struct StopHandle(Weak<Mutex<Child>>);
+impl StopHandle {
+    pub(crate) fn live(&self) -> bool {
+        self.0.strong_count() > 0
+    }
+    /// Called only by a provider-owned background disconnect/shutdown worker.
+    pub(crate) fn stop(&self) {
+        if let Some(child) = self.0.upgrade() {
+            let mut child = child
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
 pub struct Connection {
     child: OwnedChild,
     pid: u32,
@@ -86,6 +103,9 @@ pub struct Connection {
     framing: Framing,
 }
 impl Connection {
+    pub(crate) fn stop_handle(&self) -> StopHandle {
+        StopHandle(Arc::downgrade(&self.child))
+    }
     pub fn spawn(
         path: &Path,
         args: &[&str],

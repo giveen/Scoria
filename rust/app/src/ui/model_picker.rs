@@ -1200,6 +1200,9 @@ impl Scoria {
                 {
                     this.open_provider_card(&id, cx);
                 }
+                if this.provider_page.as_deref() == Some("copilot") {
+                    this.open_copilot(cx);
+                }
                 this.normalize_model_options();
                 this.sync_picker_sections(cx);
                 if this.overlay.as_deref() == Some("models") {

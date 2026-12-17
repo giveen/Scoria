@@ -1,0 +1,42 @@
+[
+  {
+    "path": "rust/visual/copilot-card-original/electron-basalt-copilot-card-idle.png",
+    "sha256": "387fd30262c622f905092f30f0325a6594da553b25cd072001e38c0d3e6f7816"
+  },
+  {
+    "path": "rust/visual/native/copilot-card-smoke/gpui-state-copilot-card-idle.png",
+    "sha256": "e4cd6709d5dd3516fb27d2ff3e37582a1103f8df954d96b6c0ad6de728201036"
+  },
+  {
+    "path": "rust/visual/copilot-card-original/electron-basalt-copilot-card-cli-connected.png",
+    "sha256": "6c8a02d0c1a8e49eb1a009e5c90b07d07c6d30a5b3a3653b923f9593899fae74"
+  },
+  {
+    "path": "rust/visual/native/copilot-card-smoke/gpui-state-copilot-card-cli-connected.png",
+    "sha256": "d0c5d0259529b0af18cac7ff23abed27eca29dfa827033ecc800f804a1f197bf"
+  },
+  {
+    "path": "rust/visual/copilot-card-original/electron-basalt-copilot-card-cli-waiting.png",
+    "sha256": "b895d511841cafe5c0e0adeb8349c786843ce1db3bafdf48ff919dfcd4836da1"
+  },
+  {
+    "path": "rust/visual/native/copilot-card-smoke/gpui-state-copilot-card-cli-waiting.png",
+    "sha256": "9a7a3980ddfe7f20eb82ef6bd1e5a99b9eeaa7ee30abfb0e97e3d6061db2f997"
+  },
+  {
+    "path": "rust/visual/copilot-card-original/electron-basalt-copilot-card-token-accepted.png",
+    "sha256": "7038fd485f70a1f919349c8866612e92f12234baa6392f8421a7c37b94578da4"
+  },
+  {
+    "path": "rust/visual/native/copilot-card-smoke/gpui-state-copilot-card-token-accepted.png",
+    "sha256": "b0c0970e84b38f4a981dc71551046d470663e7e21b9df279b9e348a416552744"
+  },
+  {
+    "path": "rust/visual/copilot-card-original/electron-basalt-copilot-card-token-rejected.png",
+    "sha256": "0a8939a4164ac645b32096bfc5b07cde74585a260bf2db30f03ad7a9243f300f"
+  },
+  {
+    "path": "rust/visual/native/copilot-card-smoke/gpui-state-copilot-card-token-rejected.png",
+    "sha256": "581e39951471b4e93620f9ee0368d0d88b0fbdddd4b270fb68aaabc92e32323b"
+  }
+]

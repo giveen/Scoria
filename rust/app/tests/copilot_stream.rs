@@ -701,3 +701,138 @@ fn application_shutdown_reaps_a_reply_waiting_for_approval() {
             .contains("cancelled")
     );
 }
+#[test]
+fn account_disconnect_cancels_owned_approval_reconnects_and_preserves_other_clis() {
+    const CHILD: &str = "SCORIA_COPILOT_DISCONNECT_FIXTURE";
+    if std::env::var_os(CHILD).is_none() {
+        let result = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "account_disconnect_cancels_owned_approval_reconnects_and_preserves_other_clis",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+        return;
+    }
+    // The generic runtime is deliberately not registered as Copilot: disconnect
+    // must not close Antigravity or any other provider using the shared transport.
+    let unrelated = Fixture::new(json!({}));
+    let mut other = scoria::cli_rpc::Connection::spawn(
+        Path::new(&unrelated.1.base_url),
+        &["--stdio"],
+        &[],
+        "",
+        scoria::cli_rpc::Framing::ContentLength,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    other
+        .request("connect", json!({}), &AtomicBool::new(false))
+        .unwrap();
+    let other_pid = unrelated.pid();
+    let probe = Fixture::new(json!({"stall":"auth.getStatus"}));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let _scope = copilot::Turn::with_cancel(cancelled.clone());
+    let worker_cancel = cancelled.clone();
+    let config = probe.1.clone();
+    let worker = std::thread::spawn(move || copilot::status(&config, &worker_cancel));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !probe.0.join("copilot.pid").exists() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(probe.0.join("copilot.pid").exists());
+    copilot::disconnect();
+    assert!(cancelled.load(Ordering::Acquire));
+    assert!(worker.join().unwrap().is_err());
+    probe.dead(&probe.pid());
+    assert!(Path::new("/proc").join(&other_pid).exists());
+    let fixture = Fixture::new(
+        json!({"v2":true,"tool_name":"write_file","tool_arguments":{"path":"disconnected.txt","content":"must not write"}}),
+    );
+    let scope = agent_scope(&fixture);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let options = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(cancelled.clone())),
+        ..options()
+    };
+    let mut approvals = 0;
+    let result = scoria::agent::run_with_options(
+        &fixture.1,
+        &initial(),
+        "",
+        &scope,
+        &options,
+        |event| {
+            if let scoria::agent::AgentEvent::Approval { reply, .. } = event {
+                approvals += 1;
+                copilot::disconnect();
+                let _ = reply.send(true);
+            }
+        },
+        &cancelled,
+    );
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .to_lowercase()
+            .contains("cancel")
+    );
+    assert_eq!(approvals, 1);
+    assert!(!scope.cwd.join("disconnected.txt").exists());
+    fixture.dead(&fixture.pid());
+    let before = fixture.records().len();
+    let error = providers::complete_with_options(
+        &fixture.1,
+        &initial(),
+        "",
+        &options,
+        |_| {},
+        &AtomicBool::new(false),
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("disconnected"));
+    assert_eq!(
+        before,
+        fixture.records().len(),
+        "An old turn replayed after reconnect"
+    );
+    assert_eq!(
+        copilot::status(&fixture.1, &AtomicBool::new(false)).unwrap()["connected"],
+        true
+    );
+    assert!(
+        !copilot::models(&fixture.1, &AtomicBool::new(false))
+            .unwrap()
+            .is_empty()
+    );
+    let next = CompletionOptions {
+        copilot_session: Some(copilot::Turn::new()),
+        tools: tools(),
+        ..Default::default()
+    };
+    let reply = providers::complete_with_options(
+        &fixture.1,
+        &initial(),
+        "",
+        &next,
+        |_| {},
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(reply["finishReason"], "tool_calls");
+    let pid = fixture.pid();
+    drop(next);
+    fixture.dead(&pid);
+    assert!(Path::new("/proc").join(&other_pid).exists());
+    drop(other);
+    unrelated.dead(&other_pid);
+}

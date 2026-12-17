@@ -132,6 +132,15 @@ app.whenReady().then(async () => {
    await js(`showApprovalFixture(AgentTools.shell,{command:'rm owned.txt',description:'Inspect one owned fixture'},true);approvalFixture.always.click();void 0`);await wait(`!!approvalFixture.error`);await shot('basalt-approval-save-error');
    report.approvalScreens='Actual original AgentTools.describe, approvalRule and ApprovalCard/Deck in the original composer. Owned profile; external requests blocked; no tool commands executed. Storage failure is an explicitly rejecting fixture callback.';finish();return;
   }
+   if (process.argv.includes('--copilot-card-screens')) {
+    await js(`(async()=>{await Theme.set('basalt');settings.freshen=()=>{};settings.syncCopilot=()=>{};settings.refresh=async()=>true;settings.open();settings.page('providers',true);settings.catalog.copilot=[{id:'copilot:gpt-fixture',provider:'copilot',api:'gpt-fixture',name:'GPT fixture',context:128000,tools:true}];settings.keys.copilot='';settings.inputs.copilot.value='';settings.copilotEnabled=false;settings.copilot={connected:false,login:''};settings.accepted.delete('copilot');settings.checked.delete('copilot');settings.collect();settings.service('copilot',true);settings.paint();settings.scroller.scrollTop=0;return null})()`);
+    await shot('basalt-copilot-card-idle');report.screens.copilotIdle=await schema('#settings-providers');
+    await js(`settings.copilotEnabled=true;settings.setCopilot({connected:true,login:'fixture-user'});void 0`);await shot('basalt-copilot-card-cli-connected');
+    await js(`settings.copilot={connected:false,login:'',waiting:true};settings.paint();void 0`);await shot('basalt-copilot-card-cli-waiting');
+    await js(`settings.copilotEnabled=false;settings.copilot={connected:false,login:''};settings.keys.copilot='fixture-card-pat';settings.inputs.copilot.value='fixture-card-pat';settings.accepted.add('copilot');settings.checked.add('copilot');settings.setStatus('copilot','');settings.paint();void 0`);await shot('basalt-copilot-card-token-accepted');
+    await js(`settings.accepted.delete('copilot');settings.setStatus('copilot',I18n.t('error.key',{provider:Providers.NAMES.copilot}),'error');settings.paint();void 0`);await shot('basalt-copilot-card-token-rejected');
+    report.copilotScreens='Actual original Copilot card markup, setCopilot, paint and translated rejection with owned account/catalogue values. Status/model transport callbacks are inert; no CLI, account, auth or external requests were invoked.';finish();return;
+   }
   if (process.argv.includes('--basalt-card-screens')) {
    const file=path.join(root,'rust/visual/native/basalt-card-smoke/report.json'),fixture=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')).fixture:null;
    const f=fixture||{dir:'/tmp/scoria-owned-engine',config:'/tmp/scoria-owned-engine/Alpha.json',address:'http://127.0.0.1:44444',port:44444};

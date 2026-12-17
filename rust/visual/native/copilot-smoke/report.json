@@ -17,17 +17,7 @@
     },
     {
       "stage": "copilot",
-      "name": "A stalled native account probe leaves the UI responsive",
-      "passed": true
-    },
-    {
-      "stage": "copilot",
-      "name": "Cancelling a native account check reaps its owned CLI",
-      "passed": true
-    },
-    {
-      "stage": "copilot",
-      "name": "A new account check works after cancellation",
+      "name": "A new account check works after a refusal",
       "passed": true
     },
     {
@@ -92,5 +82,5 @@
     }
   ],
   "error": null,
-  "binary_sha256": "3ca4f6b75c6aa04be9eb2a7aeb378f4ddd0ff3f3e96919801e6bdf06c6767b65"
+  "binary_sha256": "3495dcb73213b39a4c409571609ec61dc3ea8a2bae4450c23fb4c51686ce04af"
 }
