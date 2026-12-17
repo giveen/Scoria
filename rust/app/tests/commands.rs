@@ -268,7 +268,14 @@ async fn real_shell_is_noninteractive_utf8_bounded_and_scripts_are_unique_and_re
     let result=shell(&manager,&temp,"printf '\\360\\237'; sleep .03; printf '\\230\\200'; printf '\\033[3'; sleep .03; printf '1mred\\033[0m'; printf err >&2",json!(2),&cancel).await;
     assert_eq!(result["code"], 0);
     let text = result["output"].as_str().unwrap();
-    assert!(text.contains("😀red") && text.contains("err"), "{result}");
+    // Streams are independently decoded; stderr may arrive between stdout reads.
+    for marker in ["😀", "red", "err"] {
+        assert_eq!(text.matches(marker).count(), 1, "{result}");
+    }
+    assert!(
+        text.find("😀").unwrap() < text.find("red").unwrap(),
+        "{result}"
+    );
     assert!(!text.contains('\u{fffd}'));
     assert!(!text.contains('\u{1b}'));
     let result = shell(

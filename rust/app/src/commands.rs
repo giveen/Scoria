@@ -1117,6 +1117,9 @@ static RUNTIME: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
         .build()
         .expect("command executor")
 });
+pub(crate) fn runtime() -> &'static tokio::runtime::Runtime {
+    &RUNTIME
+}
 pub fn run(
     name: &str,
     args: &Value,
