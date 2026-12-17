@@ -22,6 +22,13 @@ jobs:
         with:
           toolchain: '1.100.1'
           components: rustfmt, clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/app/target
+          key: gpui-${{ runner.os }}-${{ runner.arch }}-1.100.1-${{ hashFiles('rust/app/Cargo.lock', 'rust/app/Cargo.toml') }}
+          restore-keys: gpui-${{ runner.os }}-${{ runner.arch }}-1.100.1-
       - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev libx11-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev glslc pkg-config unzip poppler-utils ffmpeg dbus xvfb xdotool
       - run: cargo fmt --manifest-path rust/app/Cargo.toml -- --check
       - run: cargo clippy --locked --manifest-path rust/app/Cargo.toml --all-targets -- -D warnings
@@ -33,6 +40,7 @@ jobs:
       - name: Build and package native Linux preview
         run: |
           cargo build --locked --release --manifest-path rust/app/Cargo.toml
+          cargo fetch --locked --manifest-path rust/app/Cargo.toml
           python rust/scripts/package-native.py --binary rust/app/target/release/scoria
           rust/app/target/release/scoria --help
       - uses: actions/upload-artifact@v4
@@ -52,6 +60,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.100.1'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/app/target
+          key: gpui-${{ runner.os }}-${{ runner.arch }}-1.100.1-${{ hashFiles('rust/app/Cargo.lock', 'rust/app/Cargo.toml') }}
+          restore-keys: gpui-${{ runner.os }}-${{ runner.arch }}-1.100.1-
       - name: Build native release binary
         run: cargo build --locked --release --manifest-path rust/app/Cargo.toml
       - uses: actions/setup-python@v5
@@ -60,6 +75,7 @@ jobs:
       - name: Package native preview
         shell: bash
         run: |
+          cargo fetch --locked --manifest-path rust/app/Cargo.toml
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             python rust/scripts/package-native.py --binary rust/app/target/release/scoria.exe
             rust/app/target/release/scoria.exe --help

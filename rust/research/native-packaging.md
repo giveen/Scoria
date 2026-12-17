@@ -21,6 +21,7 @@ the executable immediately before packaging it from the checked-out commit.
 ```sh
 python3 rust/scripts/test-package-native.py
 rust/scripts/native.sh build --release
+cargo +1.100.1 fetch --locked --manifest-path rust/app/Cargo.toml
 python3 rust/scripts/package-native.py --binary rust/app/target/release/scoria
 python3 rust/scripts/smoke-native-package.py rust/dist/Scoria-GPUI-1.6.2-linux-x86_64.tar.gz
 ```
@@ -45,3 +46,9 @@ Windows/macOS remains open. These are development archives: system libraries,
 optional Chrome/CLI/media dependencies, installers, signing, notarization,
 automatic updates and Electron profile/credential migration remain open.
 No profiles, credentials, models, Node runtime or Electron files are bundled.
+
+CI fetches the locked dependency set before the offline notice scan. Cargo's
+[`--filter-platform`](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
+filters the resolution graph; its metadata still describes all target packages.
+The explicit fetch makes packaging work on a fresh platform runner as well as
+an already populated development cache.
