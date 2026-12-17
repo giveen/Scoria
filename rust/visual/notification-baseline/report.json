@@ -1,0 +1,28 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-notification-on.png",
+    "electron-basalt-notification-sound-off.png",
+    "electron-basalt-notification-off.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "notificationScreens": "Real original NotifySettings switches, disposable profile and renderer audio muted; desktop buses isolated"
+}

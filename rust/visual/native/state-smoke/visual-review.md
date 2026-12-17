@@ -30,7 +30,7 @@ capture routes. This is screen coverage, not approval of parity.
 Earlier pinned binaries passed nine physical routine checks, ten Economy checks,
 and four split checks. Newer context/protection reports record their own SHA-256;
 these runs should not be treated as one binary's complete regression coverage.
-The Rust suite passes 160 tests after the context/protection/picture/awake additions; formatting
+The Rust suite passes 165 tests after the context/protection/picture/awake/notification additions and browser handshake regressions; formatting
 and Clippy pass. Those checks do not validate remaining account adapters, system
 services, interactive widgets, packaging or full visual parity.
 
@@ -60,3 +60,10 @@ The native controls preserve the source's two switches and Linux lid hint. Secti
 switch dimensions, disabled-lid styling and surrounding Quick chat/Web controls still differ.
 The physical workflow verifies the private logind protocol and descriptor lifetime; it does
 not demonstrate real suspend/lid behavior on desktop environments or laptops.
+
+Notifications have three additional setting-state pairs in
+`../../notification-comparison/index.html`. Native delivery, sound policy, action routing
+and badge counts have thirteen physical checks using a private desktop server and sound
+process fixture. The preview remains a static card without the reference taskbar/count
+animation, and disabled controls are not styled like Electron's. Native icon lookup and the
+launcher protocol still need validation with installed desktop entries and real docks.

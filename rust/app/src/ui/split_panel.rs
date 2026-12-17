@@ -238,6 +238,9 @@ impl Scoria {
                 pane.user_context.instructions = self.user_context.instructions.clone();
                 pane.backdrops.service = self.backdrops.service.clone();
                 pane.awake.service = self.awake.service.clone();
+                pane.notifications.service = self.notifications.service.clone();
+                pane.notifications.native = self.notifications.native.clone();
+                pane.notifications.owner = self.notifications.owner.clone();
                 pane.refresh_backdrops();
                 pane.protection_changing = self.protection_changing.clone();
                 pane.routines.service = self.routines.service.clone();

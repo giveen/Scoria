@@ -182,6 +182,9 @@ impl Scoria {
                 worker.auth.service = self.auth.service.clone();
                 worker.user_context.service = self.user_context.service.clone();
                 worker.awake.service = self.awake.service.clone();
+                worker.notifications.service = self.notifications.service.clone();
+                worker.notifications.native = self.notifications.native.clone();
+                worker.notifications.owner = self.notifications.owner.clone();
                 worker.mcp.clients = self.mcp.clients.clone();
                 worker.open_chat(run.request.chat.clone(), window, cx);
                 if !run.request.effort.is_empty() {

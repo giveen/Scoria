@@ -47,12 +47,15 @@ python3 rust/scripts/smoke-native-context.py
 python3 rust/scripts/smoke-native-backdrops.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example inhibit-fixture
 python3 rust/scripts/smoke-native-awake.py
+cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example notification-fixture
+python3 rust/scripts/smoke-native-notifications.py
 python3 rust/scripts/capture-native.py --software --baseline-matrix --interactions --instruction-point 650,540 --output rust/visual/current
 python3 rust/visual/compare.py --native rust/visual/current --output rust/visual/comparison
 python3 rust/visual/compare.py --baseline rust/visual/context-baseline --native rust/visual/native/context-smoke --pairs rust/visual/context-pairs.json --output rust/visual/context-comparison
 python3 rust/visual/compare.py --baseline rust/visual/password-baseline --native rust/visual/native/passwords-smoke --pairs rust/visual/password-pairs.json --output rust/visual/password-comparison
 python3 rust/visual/compare.py --baseline rust/visual/backdrop-baseline --native rust/visual/native/backdrops-smoke --pairs rust/visual/backdrop-pairs.json --output rust/visual/backdrop-comparison
 python3 rust/visual/compare.py --baseline rust/visual/awake-baseline --native rust/visual/native/awake-smoke --pairs rust/visual/awake-pairs.json --output rust/visual/awake-comparison
+python3 rust/visual/compare.py --baseline rust/visual/notification-baseline --native rust/visual/native/notifications-smoke --pairs rust/visual/notification-pairs.json --output rust/visual/notification-comparison
 ```
 
 UI checks require Xvfb, xdotool, ImageMagick, Pillow, and Tesseract. They create isolated
@@ -86,6 +89,9 @@ binary hash; evidence from different hashes is not interchangeable.
 - [Awake checks](visual/native/awake-smoke/report.json): real General settings switches,
   live/paused routines, per-setting descriptor replacement, restart and termination release,
   verified against a private D-Bus logind fixture.
+- [Notification checks](visual/native/notifications-smoke/report.json): focused/background
+  turns, native desktop action routing, launcher badge protocol, sound process/Listen,
+  approval requests with denial, persisted preferences and restart on an isolated desktop bus.
 
 General settings use the original context store for standing instructions and cached text/image
 files with thumbnails. These files are injected into requests without modifying saved conversation messages.
@@ -102,6 +108,13 @@ the lid switch. Pausing the last live routine, disabling the setting or quitting
 descriptor. Configuration uses Electron's profile-level `awake.json`. Authorization errors are
 visible in General settings. Real suspend/lid behavior and Windows/macOS inhibition remain
 unverified or unimplemented. Capture harnesses isolate the system bus to avoid host power effects.
+
+Linux notifications use the desktop notification server, with separate sound playback through
+`ffplay` and the original bundled MP3. The profile-level `notify.json` matches Electron's format.
+Focused chat replies stay quiet; background completions and approval requests can notify and
+open the originating chat. Unread counts use the launcher badge protocol. Real desktop/dock
+and audio hardware, Windows/macOS delivery, mini/quick chats and animated preview parity remain
+open. Capture harnesses isolate both D-Bus addresses and use dummy audio or a sound-process fixture.
 
 Native skills support discovery, reviewed installation and agent resource tools. Routines
 support persisted schedules and native agent dispatch; their UI and system integration

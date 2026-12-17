@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "name": "A reply in the focused visible chat produces no desktop notification",
+      "passed": true
+    },
+    {
+      "name": "Background completion reaches the desktop server with plain text and silent OS delivery",
+      "passed": true
+    },
+    {
+      "name": "Unseen reply count reaches the launcher badge protocol",
+      "passed": true
+    },
+    {
+      "name": "Sound playback receives the original reply MP3 at the original volume",
+      "passed": true
+    },
+    {
+      "name": "Desktop notification action reopens the originating saved chat",
+      "passed": true
+    },
+    {
+      "name": "Returning to a chat clears its unread badge",
+      "passed": true
+    },
+    {
+      "name": "Physical Listen button starts the native sound process",
+      "passed": true
+    },
+    {
+      "name": "Native sound switch saves the original profile notify.json",
+      "passed": true
+    },
+    {
+      "name": "Sound Off keeps desktop notifications and suppresses the sound process",
+      "passed": true
+    },
+    {
+      "name": "Background permission request notifies without executing the effect",
+      "passed": true
+    },
+    {
+      "name": "Opening a permission notification preserves explicit approval and denial",
+      "passed": true
+    },
+    {
+      "name": "Notifications Off suppresses desktop delivery and sound",
+      "passed": true
+    },
+    {
+      "name": "Notification preferences survive restart",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "isolation": "Private session bus, fake desktop notification service and a sound-process fixture; no host notification or sound",
+  "binary_sha256": "9c274425a3fdb4970771a8e15052c216cc969e125dd8ab1aee172f145a2a5851",
+  "portal_isolation": {
+    "private_bus": true,
+    "private_x11": ":2",
+    "xdg_config_data_runtime_cache_isolated": true,
+    "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
+  },
+  "window_lifetimes": [
+    {
+      "pid": 2738491,
+      "window": "4194305",
+      "window_pid": "2738491",
+      "exit_after_open": null
+    },
+    {
+      "pid": 2742971,
+      "window": "4194305",
+      "window_pid": "2742971",
+      "exit_after_open": null
+    }
+  ],
+  "desktop_events": {
+    "notes": [
+      {
+        "id": 1,
+        "app_name": "Scoria",
+        "replaces_id": 0,
+        "app_icon": "scoria",
+        "summary": "Visible notification fixture",
+        "body": "Background answer 2",
+        "actions": [
+          "default",
+          "Open"
+        ],
+        "suppress_sound": true,
+        "timeout": -1
+      },
+      {
+        "id": 2,
+        "app_name": "Scoria",
+        "replaces_id": 0,
+        "app_icon": "scoria",
+        "summary": "Visible notification fixture",
+        "body": "Background answer 3",
+        "actions": [
+          "default",
+          "Open"
+        ],
+        "suppress_sound": true,
+        "timeout": -1
+      },
+      {
+        "id": 3,
+        "app_name": "Scoria",
+        "replaces_id": 0,
+        "app_icon": "scoria",
+        "summary": "Visible notification fixture",
+        "body": "Waiting for your OK: writefile",
+        "actions": [
+          "default",
+          "Open"
+        ],
+        "suppress_sound": true,
+        "timeout": -1
+      }
+    ],
+    "badges": [
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 1,
+        "visible": true
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 1,
+        "visible": true
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      }
+    ]
+  }
+}

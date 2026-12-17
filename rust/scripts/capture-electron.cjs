@@ -26,6 +26,7 @@ if (process.argv.includes('--schema-from-report')) {
 }
 process.env.HOME = path.join(sandbox, 'home');
 process.env.DBUS_SYSTEM_BUS_ADDRESS = `unix:path=${path.join(sandbox, 'no-system-bus')}`;
+process.env.DBUS_SESSION_BUS_ADDRESS = `unix:path=${path.join(sandbox, 'no-session-bus')}`;
 app.setName('Scoria visual baseline');
 app.setPath('home', path.join(sandbox, 'home'));
 app.setPath('userData', path.join(sandbox, 'profile'));
@@ -73,6 +74,7 @@ app.whenReady().then(async () => {
  win.setContentSize(1280, 840);
  win.webContents.setZoomFactor(1);
  win.webContents.setBackgroundThrottling(false);
+  win.webContents.setAudioMuted(true);
  win.show();
  const js = code => { report.lastScript = code.slice(0, 500); return win.webContents.executeJavaScript(code); };
  const wait = async expression => {
@@ -178,6 +180,20 @@ app.whenReady().then(async () => {
     await wait(`document.querySelector('.awake-lid-switch').getAttribute('aria-checked')==='false'`);
     await shot('basalt-awake-lid-off');
     report.awakeScreens='Real original AwakeSettings switches with disposable profile; no live routines and system bus isolated';
+    finish();return;
+   }
+   if (process.argv.includes('--notification-screens')) {
+    await js(`Theme.set('basalt').then(()=>null)`);
+    await js(`settings.open();settings.page('notifications',true);void 0`);
+    await wait(`document.querySelector('.notify-switch').getAttribute('aria-checked')==='true'`);
+    await shot('basalt-notification-on');
+    await js(`document.querySelector('.notify-sound-switch').click();void 0`);
+    await wait(`document.querySelector('.notify-sound-switch').getAttribute('aria-checked')==='false'`);
+    await shot('basalt-notification-sound-off');
+    await js(`document.querySelector('.notify-switch').click();void 0`);
+    await wait(`document.querySelector('.notify-switch').getAttribute('aria-checked')==='false'`);
+    await shot('basalt-notification-off');
+    report.notificationScreens='Real original NotifySettings switches, disposable profile and renderer audio muted; desktop buses isolated';
     finish();return;
    }
    if (process.argv.includes('--password-screens')) {

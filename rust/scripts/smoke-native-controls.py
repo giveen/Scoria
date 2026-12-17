@@ -24,7 +24,7 @@ class Peer(BaseHTTPRequestHandler):
         reply=''.join('data: '+json.dumps(event)+'\n\n' for event in events).encode()
         self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Content-Length',str(len(reply)));self.end_headers();self.wfile.write(reply)
 
-def click_word(flow,text,last=False):
+def click_word(flow,text,last=False,min_x=0):
     screenshot=flow.ui.output/flow.shot('find-'+text)
     observed=flow.ui.temporary/'ocr-controls.png'
     with Image.open(screenshot) as image:ImageOps.invert(image.convert('L')).point(lambda p:255 if p>170 else 0).save(observed)
@@ -32,7 +32,7 @@ def click_word(flow,text,last=False):
     for path,mode in [(screenshot,'11'),(observed,'6'),(observed,'11')]:
         tsv=subprocess.run(['tesseract',str(path),'stdout','--psm',mode,'tsv'],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True).stdout
         words.extend(csv.DictReader(io.StringIO(tsv),delimiter='\t',quoting=csv.QUOTE_NONE))
-        matches=[word for word in words if word['text'].strip().casefold()==text.casefold()]
+        matches=[word for word in words if word['text'].strip().casefold()==text.casefold() and int(word['left'])>=min_x]
         if matches:
             word=max(matches,key=lambda word:int(word['top'])) if last else matches[0]
             point=(int(word['left'])+int(word['width'])//2,int(word['top'])+int(word['height'])//2)

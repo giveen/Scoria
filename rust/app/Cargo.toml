@@ -34,12 +34,14 @@ quick-xml = "0.39"
 flate2 = "=1.1.11"
 crc32fast = "1"
 percent-encoding = "2"
+regex = "1"
 
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.31", features = ["signal", "process", "poll"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "=5.19.0"
+notify-rust = "=4.19.0"
 
 [profile.dev]
 debug = 0

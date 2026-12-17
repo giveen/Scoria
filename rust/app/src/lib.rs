@@ -13,6 +13,7 @@ pub mod economy;
 pub mod localization;
 pub mod mcp;
 pub mod model;
+pub mod notifications;
 pub mod protection;
 pub mod providers;
 pub mod responses;

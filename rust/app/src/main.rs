@@ -59,6 +59,7 @@ fn main() -> anyhow::Result<()> {
     gpui_platform::application()
         .with_assets(assets::Assets)
         .run(move |cx| {
+            cx.set_app_identity("com.scoria.app", "Scoria");
             input::init(cx);
             cx.on_action(|_: &ui::Quit, cx| cx.quit());
             cx.bind_keys([
@@ -77,6 +78,7 @@ fn main() -> anyhow::Result<()> {
             let bounds = Bounds::centered(None, size(px(1280.), px(840.)), cx);
             cx.open_window(
                 WindowOptions {
+                    app_id: Some("scoria".into()),
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(TitlebarOptions {
                         title: Some("Scoria GPUI".into()),

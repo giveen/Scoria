@@ -33,6 +33,7 @@ mod economy_panel;
 mod effort_panel;
 mod mcp_panel;
 mod notes_panel;
+mod notify_panel;
 mod protection_panel;
 mod routine_panel;
 mod skills_panel;
@@ -152,6 +153,7 @@ pub enum Command {
     BackdropFiles,
     BackdropPick(String),
     BackdropRemove(String),
+    NotificationListen,
 }
 
 enum StreamEvent {
@@ -226,6 +228,7 @@ pub struct Scoria {
     user_context: context_panel::ContextUi,
     backdrops: backdrop_panel::BackdropUi,
     awake: awake_panel::AwakeUi,
+    notifications: notify_panel::NotifyUi,
 }
 
 impl Scoria {
@@ -268,6 +271,18 @@ impl Scoria {
         prefs.instructions = user_context.instructions.clone();
         let backdrops = backdrop_panel::BackdropUi::new(store.clone(), profile.clone());
         let awake = awake_panel::AwakeUi::new(profile.clone());
+        let notifications = notify_panel::NotifyUi::new(
+            profile.clone(),
+            scoria::notifications::Config {
+                on: prefs.notifications,
+                sound: prefs.sound,
+            },
+            cx.entity().downgrade(),
+        );
+        if let Ok(config) = notifications.service.config() {
+            prefs.notifications = config.on;
+            prefs.sound = config.sound;
+        }
         let preferences_baseline = serde_json::to_value(&prefs).unwrap_or_else(|_| json!({}));
         if let Some(theme) = theme {
             prefs.theme = theme;
@@ -445,6 +460,7 @@ impl Scoria {
             user_context,
             backdrops,
             awake,
+            notifications,
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |_this, _, event, cx| {
@@ -545,6 +561,7 @@ impl Scoria {
         this.refresh_backdrops();
         this.start_store_refresh(cx);
         this.start_routines(window, cx);
+        this.start_notifications(window, cx);
         for key in [
             "routine-text",
             "routine-time",
@@ -816,6 +833,7 @@ impl Scoria {
             }
         }
         match command {
+            Command::NotificationListen => self.listen_notification(),
             Command::BackdropFiles => self.choose_backdrops(cx),
             Command::BackdropPick(id) => self.pick_backdrop(id),
             Command::BackdropRemove(id) => self.remove_backdrop(id, window, cx),
@@ -981,8 +999,8 @@ impl Scoria {
                     "awake" => self.toggle_awake(false, cx),
                     "awake-lid" => self.toggle_awake(true, cx),
                     "predictions" => self.prefs.predictions = !self.prefs.predictions,
-                    "notifications" => self.prefs.notifications = !self.prefs.notifications,
-                    "sound" => self.prefs.sound = !self.prefs.sound,
+                    "notifications" => self.toggle_notification(false),
+                    "sound" => self.toggle_notification(true),
                     "memory" => self.prefs.memory = !self.prefs.memory,
                     "transparency" => self.prefs.transparency = !self.prefs.transparency,
                     _ => {}
@@ -1750,15 +1768,19 @@ impl Scoria {
                 .map_err(|e| e.to_string());
             let _ = tx.send(StreamEvent::Finished(result));
         });
-        cx.spawn(async move |this,cx| {
+        cx.spawn_in(window,async move |this,cx| {
             loop {
                 cx.background_executor().timer(Duration::from_millis(25)).await;
                 let mut done = false;
-                let result = this.update(cx, |this,cx| {
+                let result = this.update_in(cx, |this,window,cx| {
                     loop {
                         let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
                         match event {
-                            StreamEvent::Approval(name,args,reply)=>this.pending_approval=Some((name,args,reply)),
+                            StreamEvent::Approval(name,args,reply)=>{
+                                let text=this.t("notify.approve").replace("{text}",&name);
+                                this.notify_reply(&text,window,cx);
+                                this.pending_approval=Some((name,args,reply));
+                            },
                             StreamEvent::Checkpoint(messages)=>{this.conversation.messages=messages;this.persist();},
                             StreamEvent::Delta(text) => if let Some(message) = this.conversation.messages.last_mut() {
                                 if message["role"]!="assistant"{this.conversation.messages.push(json!({"role":"assistant","content":text.clone(),"text":text}));continue;}
@@ -1779,6 +1801,8 @@ impl Scoria {
                                         }
                                         if let Some(tokens) = value["usage"]["total_tokens"].as_u64() { this.conversation.tokens += tokens; }
                                         this.status.clear();
+                                        let text=value["content"].as_str().unwrap_or_default().to_owned();
+                                        this.notify_reply(&text,window,cx);
                                     },
                                     Err(error) => this.status = error,
                                 }
@@ -2702,30 +2726,7 @@ impl Scoria {
                     ]));
             }
             "notifications" => {
-                out.push(self.block(vec![
-                        self.switch_row(
-                            "Notifications",
-                            "notifications",
-                            self.prefs.notifications,
-                            cx,
-                        ),
-                        self.hint(self.t("settings.notifications.hint")),
-                        div()
-                            .bg(rgb(p.raised))
-                            .rounded(px(16.))
-                            .p(px(24.))
-                            .mt(px(16.))
-                            .mb(px(16.))
-                            .flex()
-                            .flex_col()
-                            .gap(px(8.))
-                            .child(self.hint("Scoria · now"))
-                            .child(self.label(self.t("settings.notifications.demo.title")))
-                            .child(self.hint(self.t("settings.notifications.demo.text")))
-                            .into_any_element(),
-                        self.hint(self.t("settings.notifications.count")),
-                        self.switch_row("Sound", "sound", self.prefs.sound, cx),
-                    ]));
+                out.push(self.notification_settings(cx));
             }
             "memory" => {
                 out.push(self.hint(self.t("settings.memory.lead")));

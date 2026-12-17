@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-notification-off",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/notification-baseline/electron-basalt-notification-off.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/notifications-smoke/gpui-attachments-notification-settings-off.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 5.314,
+      "pixels_changed_more_than_16_levels_pct": 6.177,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/notification-comparison/difference-basalt-notification-off.png"
+    },
+    {
+      "screen": "basalt-notification-on",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/notification-baseline/electron-basalt-notification-on.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/notifications-smoke/gpui-attachments-notification-settings-on.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.648,
+      "pixels_changed_more_than_16_levels_pct": 12.044,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/notification-comparison/difference-basalt-notification-on.png"
+    },
+    {
+      "screen": "basalt-notification-sound-off",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/notification-baseline/electron-basalt-notification-sound-off.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/notifications-smoke/gpui-attachments-notification-settings-sound-off.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.59,
+      "pixels_changed_more_than_16_levels_pct": 12.06,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/notification-comparison/difference-basalt-notification-sound-off.png"
+    }
+  ]
+}
