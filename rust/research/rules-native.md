@@ -23,3 +23,32 @@ trust, bounded command/HTTP/prompt execution and cancellation, all agent event
 hooks, journals, composition/adaptation, history trials and the complete editor.
 Native strings replace a lone surrogate created at a UTF-16 cut boundary with
 the replacement character; full invalid-surrogate round trips remain unverified.
+
+The next core unit adds matchers, conditions, permission patterns, shell-part
+matching and event applicability. Two tests compare 8,931 cases with the original
+methods and separately require explicit errors for cancellation, deadline,
+oversized input/pattern and catastrophic-backtracking exhaustion. Exhaustion is
+never represented as a false match. Compiled expressions have a 128-entry cache;
+patterns are capped at 8,192 UTF-16 units, inputs at 1 Mi units and individual
+searches at 100,000 backtracks. A matching phase has a five-second default
+deadline and at most 64 conditions per rule. Runtime integration must propagate
+these errors before allowing a tool effect.
+
+The existing Rust regex crate cannot implement the source's lookaround,
+backreferences or pre-Unicode JavaScript matching. The new engine is
+[regress, pinned to upstream commit 95c04041](https://github.com/ridiculousfish/regress/tree/95c04041cd9b30249961eb80d950102c29c9586c).
+Its unreleased budgeted UCS-2 API preserves no-`u` UTF-16 semantics and returns
+budget exhaustion distinctly. It adds only the already-used memchr dependency.
+The flags and limits are explicit; no JavaScript runtime is embedded.
+
+Characterization also caught `String(2.0)` being rendered as `"2.0"` in the shared
+native value helper, and JSON numeric property ordering/number notation differed.
+[ryu-js 1.0.3](https://docs.rs/ryu-js/1.0.3/ryu_js/) now supplies the ECMAScript
+number conversion. A separate builtin-JavaScript differential checks targeted
+values plus 512 deterministic binary64 candidates, nested arrays, escaping and
+integer-key order. Rules' JSON fallback matching uses this serializer. This
+changes value coercion only; source behavior is the reference for regressions.
+
+These matching APIs remain a backend foundation until storage, trust, handler
+execution and agent event hooks are connected. They do not make the existing
+native Rules page an enforcement engine.
