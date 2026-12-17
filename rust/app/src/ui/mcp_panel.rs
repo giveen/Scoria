@@ -595,9 +595,6 @@ impl Scoria {
                 fields.push(self.field("mcp-url", 38.));
                 fields.push(self.label(self.t("settings.mcp.headers")));
                 fields.push(self.field("mcp-headers", 76.));
-                if form.transport == "sse" {
-                    fields.push(self.hint("Legacy SSE transport is not implemented yet."));
-                }
             }
             if !self.mcp.form_error.is_empty() {
                 fields.push(

@@ -25,6 +25,7 @@ use std::{
     time::Duration,
 };
 use tokio::{process::Command, runtime::Runtime};
+mod sse;
 
 fn enabled() -> bool {
     true
@@ -139,6 +140,7 @@ pub struct McpClient {
     service: Mutex<Option<RunningService<RoleClient, Handler>>>,
     peer: Peer<RoleClient>,
     config: McpConfig,
+    active_transport: String,
     events: Arc<Mutex<VecDeque<Value>>>,
     revision: Arc<AtomicU64>,
 }
@@ -184,6 +186,7 @@ impl McpClient {
             .worker_threads(2)
             .enable_all()
             .build()?;
+        let mut active_transport = config.transport.clone();
         let service=runtime.block_on(async {
             let connection=async {
                 match config.transport.as_str() {
@@ -210,15 +213,33 @@ impl McpClient {
                         for (name,value) in &config.headers {
                             headers.insert(name.parse::<reqwest::header::HeaderName>().context("Invalid MCP header name")?,value.parse::<reqwest::header::HeaderValue>().context("Invalid MCP header value")?);
                         }
-                        let transport=StreamableHttpClientTransport::from_config(StreamableHttpClientTransportConfig::with_uri(config.url.clone()).custom_headers(headers));
+                        let transport=StreamableHttpClientTransport::from_config(StreamableHttpClientTransportConfig::with_uri(config.url.clone()).custom_headers(headers.clone()));
+                        let http=tokio::time::timeout(Duration::from_secs(20),handler.clone().serve(transport)).await;
+                        match http {
+                            Ok(Ok(service)) => { active_transport = "http".into(); Ok(service) },
+                            result if config.transport == "auto" => {
+                                drop(result);
+                                let transport=sse::Sse::connect(url,headers.into_iter().collect()).await?;
+                                active_transport = "sse".into();
+                                Ok(handler.serve(transport).await?)
+                            },
+                            Ok(Err(error)) => Err(error.into()),
+                            Err(_) => bail!("MCP connection timed out"),
+                        }
+                    },
+                    "sse"=> {
+                        let url=reqwest::Url::parse(&config.url).context("MCP server address is invalid")?;
+                        if !["http","https"].contains(&url.scheme()) || !url.username().is_empty() || url.password().is_some() { bail!("MCP server address must be HTTP(S) without embedded credentials"); }
+                        let mut headers=reqwest::header::HeaderMap::new();
+                        for (name,value) in &config.headers { headers.insert(name.parse::<reqwest::header::HeaderName>().context("Invalid MCP header name")?,value.parse::<reqwest::header::HeaderValue>().context("Invalid MCP header value")?); }
+                        let transport=sse::Sse::connect(url,headers).await?;
                         Ok(handler.serve(transport).await?)
                     },
-                    "sse"=>bail!("Legacy MCP SSE transport needs a separate adapter; select Streamable HTTP if supported by this server"),
                     other=>bail!("Unsupported MCP transport {other}"),
                 }
             };
             tokio::pin!(connection);
-            let deadline=tokio::time::sleep(Duration::from_secs(20));
+            let deadline=tokio::time::sleep(Duration::from_secs(if config.transport == "auto" {40} else {20}));
             tokio::pin!(deadline);
             let mut tick=tokio::time::interval(Duration::from_millis(25));
             loop {
@@ -236,6 +257,7 @@ impl McpClient {
             service: Mutex::new(Some(service)),
             peer,
             config,
+            active_transport,
             events,
             revision,
         })
@@ -351,7 +373,7 @@ impl McpClient {
     pub fn snapshot(&self) -> Result<Value> {
         let info = self.peer.peer_info();
         Ok(
-            json!({"id":self.config.id,"name":self.config.name,"status":if self.peer.is_transport_closed() {"disconnected"} else {"connected"},"serverInfo":info.as_ref().map(|value|&value.server_info),"capabilities":info.as_ref().map(|value|&value.capabilities),"revision":self.revision()}),
+            json!({"id":self.config.id,"name":self.config.name,"status":if self.peer.is_transport_closed() {"disconnected"} else {"connected"},"activeTransport":if self.peer.is_transport_closed(){""}else{&self.active_transport},"serverInfo":info.as_ref().map(|value|&value.server_info),"capabilities":info.as_ref().map(|value|&value.capabilities),"revision":self.revision()}),
         )
     }
     pub fn disconnect(&self) -> Result<()> {

@@ -34,6 +34,7 @@ show actual original stdio, HTTP and import forms alongside native controls.
 Original captures do not save or connect any server.
 
 The form still differs in grid layout, spacing and card styling. Legacy SSE is
-explicitly unavailable, and OAuth, discovery, automatic startup, shared multiwindow
+now covered by the [native transport follow-up](mcp-legacy-sse-native.md).
+OAuth, discovery, automatic startup, shared multiwindow
 service ownership, source status/tool controls and complete settings parity remain
 open. These controls do not establish completion of the broader MCP migration.

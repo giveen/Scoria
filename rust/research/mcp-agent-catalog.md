@@ -30,6 +30,10 @@ agent and compaction tests remain part of checkpoint validation.
 
 Discovery is currently refreshed for each agent run. Live catalogue changes
 within a running turn, source server ordering, independent recovery when one
-server's discovery fails, resource-template UI, OAuth, legacy SSE and the complete
+server's discovery fails, resource-template UI, OAuth and the complete
 settings/approval presentation remain open. Tool results remain data and cannot
 change the app's permission mode.
+
+Legacy SSE and HTTP-to-SSE fallback are implemented in the separate
+[transport follow-up](mcp-legacy-sse-native.md), including actual SDK differential
+tests and owned-session cancellation checks.
