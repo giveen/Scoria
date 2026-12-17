@@ -1810,6 +1810,11 @@ impl Scoria {
             return;
         }
         let mut scope = scoria::agent::AgentContext {
+            project: self
+                .active
+                .as_ref()
+                .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
+                .is_some_and(|chat| chat.space.is_none()),
             compaction: None,
             cwd: workspace,
             private_root: self.profile.clone(),

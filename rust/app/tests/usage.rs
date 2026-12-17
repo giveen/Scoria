@@ -76,6 +76,7 @@ fn tool_steps_are_counted_once_and_survive_a_later_provider_error() {
         ..Default::default()
     };
     let context = scoria::agent::AgentContext {
+        project: false,
         compaction: None,
         cwd: workspace,
         private_root: usage.0.root().to_path_buf(),

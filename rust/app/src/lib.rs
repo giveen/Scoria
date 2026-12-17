@@ -24,6 +24,7 @@ pub mod note_document;
 pub mod note_edit;
 pub mod notifications;
 pub mod photo;
+pub mod project_guide;
 pub mod protection;
 pub mod providers;
 pub mod quick_config;

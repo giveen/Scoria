@@ -432,6 +432,7 @@ fn agent_scope(fixture: &Fixture) -> scoria::agent::AgentContext {
     let cwd = fixture.0.join("workspace");
     fs::create_dir_all(&cwd).unwrap();
     scoria::agent::AgentContext {
+        project: false,
         cwd,
         private_root: fixture.0.join("private-profile"),
         full_access: false,

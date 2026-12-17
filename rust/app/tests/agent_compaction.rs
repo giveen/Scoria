@@ -102,6 +102,7 @@ fn server(replies: Vec<Value>) -> (ProviderConfig, thread::JoinHandle<Vec<Value>
 }
 fn scope(f: &Fixture, originals: &[Value], limit: u64) -> AgentContext {
     AgentContext {
+        project: false,
         cwd: f.0.join("workspace"),
         private_root: f.0.join("profile"),
         full_access: false,
