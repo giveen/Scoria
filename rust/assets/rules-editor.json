@@ -1,0 +1,295 @@
+{
+  "source": "src/settings/settings-rules.js",
+  "sha256": "cd022637e4f49f00c319cc94ee430e1ec8125a80103280b3791eb7bd14f027bd",
+  "when": [
+    {
+      "key": "before",
+      "event": "PreToolUse",
+      "icon": "bolt",
+      "group": "step"
+    },
+    {
+      "key": "asked",
+      "event": "PermissionRequest",
+      "icon": "hand",
+      "group": "step"
+    },
+    {
+      "key": "after",
+      "event": "PostToolUse",
+      "icon": "after",
+      "group": "step"
+    },
+    {
+      "key": "failed",
+      "event": "PostToolUseFailure",
+      "icon": "warn",
+      "group": "step"
+    },
+    {
+      "key": "batch",
+      "event": "PostToolBatch",
+      "icon": "layers",
+      "group": "step"
+    },
+    {
+      "key": "message",
+      "event": "UserPromptSubmit",
+      "icon": "bubble",
+      "group": "talk"
+    },
+    {
+      "key": "start",
+      "event": "SessionStart",
+      "icon": "play",
+      "group": "talk"
+    },
+    {
+      "key": "done",
+      "event": "Stop",
+      "icon": "flag",
+      "group": "talk"
+    },
+    {
+      "key": "waits",
+      "event": "Notification",
+      "matcher": "permission_prompt|agent_needs_input",
+      "icon": "bell",
+      "group": "talk"
+    },
+    {
+      "key": "replied",
+      "event": "Notification",
+      "matcher": "agent_completed",
+      "icon": "reply",
+      "group": "talk"
+    },
+    {
+      "key": "helperStart",
+      "event": "SubagentStart",
+      "icon": "helper",
+      "group": "more"
+    },
+    {
+      "key": "helperDone",
+      "event": "SubagentStop",
+      "icon": "helper",
+      "group": "more"
+    },
+    {
+      "key": "planAdd",
+      "event": "TaskCreated",
+      "icon": "list",
+      "group": "more"
+    },
+    {
+      "key": "planDone",
+      "event": "TaskCompleted",
+      "icon": "list",
+      "group": "more"
+    },
+    {
+      "key": "compact",
+      "event": "PreCompact",
+      "icon": "stack",
+      "group": "more"
+    },
+    {
+      "key": "compacted",
+      "event": "PostCompact",
+      "icon": "stack",
+      "group": "more"
+    },
+    {
+      "key": "failure",
+      "event": "StopFailure",
+      "icon": "error",
+      "group": "more"
+    },
+    {
+      "key": "model",
+      "event": "PostModelSwitch",
+      "icon": "chip",
+      "group": "more"
+    }
+  ],
+  "steps": [
+    {
+      "key": "command",
+      "matcher": "Bash|PowerShell",
+      "icon": "terminal"
+    },
+    {
+      "key": "file",
+      "matcher": "Edit|Write",
+      "icon": "file"
+    },
+    {
+      "key": "read",
+      "matcher": "Read",
+      "icon": "doc"
+    },
+    {
+      "key": "site",
+      "matcher": "WebFetch|mcp__browser__navigate|mcp__browser__tabs",
+      "icon": "globe"
+    },
+    {
+      "key": "page",
+      "matcher": "mcp__browser__.*",
+      "icon": "cursor"
+    },
+    {
+      "key": "search",
+      "matcher": "WebSearch",
+      "icon": "search"
+    },
+    {
+      "key": "step",
+      "matcher": "",
+      "icon": "bolt"
+    }
+  ],
+  "toolEvents": [
+    "PreToolUse",
+    "PermissionRequest",
+    "PostToolUse",
+    "PostToolUseFailure"
+  ],
+  "fields": {
+    "tool": [
+      "command",
+      "path",
+      "site",
+      "url",
+      "element",
+      "risky",
+      "query",
+      "content",
+      "tool"
+    ],
+    "UserPromptSubmit": [
+      "prompt"
+    ],
+    "Notification": [
+      "message"
+    ],
+    "TaskCreated": [
+      "task_subject"
+    ],
+    "TaskCompleted": [
+      "task_subject"
+    ]
+  },
+  "ops": [
+    "contains",
+    "startsWith",
+    "endsWith",
+    "is",
+    "isNot",
+    "notContains",
+    "matches",
+    "regex"
+  ],
+  "handlers": [
+    "command",
+    "http",
+    "prompt"
+  ],
+  "kinds": {
+    "deny": "block",
+    "stop": "block",
+    "ask": "ask",
+    "check": "check",
+    "keepGoing": "check",
+    "command": "script",
+    "http": "script",
+    "prompt": "script",
+    "notify": "notify",
+    "context": "tell",
+    "allow": "tell",
+    "log": "log"
+  },
+  "kindOrder": [
+    "deny",
+    "stop",
+    "ask",
+    "check",
+    "keepGoing",
+    "command",
+    "http",
+    "prompt",
+    "notify",
+    "context",
+    "allow",
+    "log"
+  ],
+  "icons": {
+    "block": "deny",
+    "ask": "ask",
+    "check": "check",
+    "script": "command",
+    "notify": "notify",
+    "tell": "context",
+    "log": "log"
+  },
+  "colors": {
+    "when": "rgb(10,132,255)",
+    "if": "rgb(142,142,150)",
+    "ask": "rgb(247,143,46)",
+    "deny": "rgb(238,72,92)",
+    "stop": "rgb(238,72,92)",
+    "allow": "rgb(10,132,255)",
+    "context": "rgb(10,132,255)",
+    "check": "rgb(40,178,96)",
+    "keepGoing": "rgb(40,178,96)",
+    "notify": "rgb(26,170,230)",
+    "log": "rgb(142,142,150)",
+    "command": "rgb(98,84,232)",
+    "http": "rgb(98,84,232)",
+    "prompt": "rgb(98,84,232)"
+  },
+  "glyphs": {
+    "terminal": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"3\"/><path d=\"M7.5 10l2.5 2-2.5 2\"/><path d=\"M12.5 14.5h4\"/></svg>",
+    "file": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.5 3.5h7l4 4v13h-11z\"/><path d=\"M13.5 3.5v4h4\"/><path d=\"M9 14.5l2 2 4-4.5\"/></svg>",
+    "doc": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.5 3.5h7l4 4v13h-11z\"/><path d=\"M13.5 3.5v4h4\"/><path d=\"M9 13h6M9 16.5h4\"/></svg>",
+    "globe": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17\"/><path d=\"M12 3.5c2.4 2.3 3.5 5.2 3.5 8.5s-1.1 6.2-3.5 8.5c-2.4-2.3-3.5-5.2-3.5-8.5S9.6 5.8 12 3.5z\"/></svg>",
+    "cursor": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(-0.25 0.85)\"><path d=\"M6 4.5l12 6.2-5.4 1.6-2.3 5.2z\"/><path d=\"M12.6 12.3l4.4 4.4\"/></g></svg>",
+    "search": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(-0.25 -0.25)\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M16 16l4 4\"/></g></svg>",
+    "bolt": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0.25 0)\"><path d=\"M13 3.5L5.5 13.5h6l-1 7 7.5-10h-6z\"/></g></svg>",
+    "hand": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(1.35 0.25)\"><path d=\"M8.5 12V6a1.5 1.5 0 0 1 3 0v5\"/><path d=\"M11.5 10.5V5a1.5 1.5 0 0 1 3 0v6\"/><path d=\"M14.5 10V7a1.5 1.5 0 0 1 3 0v6.5a6.5 6.5 0 0 1-6.5 6.5c-2.5 0-4-1.2-5.5-3.5L4 13.8a1.4 1.4 0 0 1 2.3-1.6l2.2 2.3\"/></g></svg>",
+    "after": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8.5 12.3l2.4 2.4 4.6-4.9\"/></svg>",
+    "warn": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 -0.6)\"><path d=\"M12 4l9 16H3z\"/><path d=\"M12 10v4.5\"/><path d=\"M12 17.5v.1\"/></g></svg>",
+    "layers": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 1.5)\"><path d=\"M12 4l8.5 4.5L12 13 3.5 8.5z\"/><path d=\"M3.5 12.5L12 17l8.5-4.5\"/></g></svg>",
+    "bubble": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4c4.7 0 8.5 3 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.9C4.3 14.8 3.5 13 3.5 11c0-4 3.8-7 8.5-7z\"/></svg>",
+    "play": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5.5v13l10-6.5z\" fill=\"currentColor\"/></svg>",
+    "flag": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(1 -0.5)\"><path d=\"M5.5 20.5v-16\"/><path d=\"M5.5 4.5h11l-2 4 2 4h-11\"/></g></svg>",
+    "bell": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 -1.6)\"><path d=\"M6.5 16V11a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z\"/><path d=\"M10.2 20.5a2 2 0 0 0 3.6 0\"/></g></svg>",
+    "reply": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 -0.5)\"><path d=\"M9.5 7.5L4.5 12l5 4.5\"/><path d=\"M4.5 12H14a5.5 5.5 0 0 1 5.5 5.5\"/></g></svg>",
+    "helper": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 0.5)\"><path d=\"M4 18V11a6 6 0 0 1 12 0v7l-1.6-1.2-1.6 1.2-1.6-1.2-1.6 1.2-1.6-1.2z\"/><path d=\"M17.5 8.5a3 3 0 0 1 2.5 3V17\"/></g></svg>",
+    "list": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9.5 7h10M9.5 12h10M9.5 17h10\"/><path d=\"M4.5 7h.1M4.5 12h.1M4.5 17h.1\"/></svg>",
+    "stack": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 0.25)\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"4\" rx=\"1.5\"/><path d=\"M6 18.5h12\"/></g></svg>",
+    "error": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5v5.5\"/><path d=\"M12 16.3v.1\"/></svg>",
+    "chip": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2.5\"/><path d=\"M9.5 3.5v2.5M14.5 3.5v2.5M9.5 18v2.5M14.5 18v2.5M3.5 9.5H6M3.5 14.5H6M18 9.5h2.5M18 14.5h2.5\"/></svg>",
+    "if": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.5 4.5v3a5.5 5.5 0 0 0 11 0v-3\"/><path d=\"M12 13v6.5\"/></svg>",
+    "ask": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 0.25)\"><path d=\"M12 3.5c4.7 0 8.5 3.2 8.5 7.3s-3.8 7.2-8.5 7.2c-1 0-1.9-.1-2.8-.4L4.5 20l1-4.1C4.3 14.6 3.5 12.8 3.5 10.8 3.5 6.7 7.3 3.5 12 3.5z\"/><path d=\"M10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4\"/><path d=\"M12 14.6v.1\"/></g></svg>",
+    "deny": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M6 6l12 12\"/></svg>",
+    "allow": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M14.5 7.5L19 12l-4.5 4.5\"/></svg>",
+    "context": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4c4.7 0 8.5 3 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.9C4.3 14.8 3.5 13 3.5 11c0-4 3.8-7 8.5-7z\"/><path d=\"M8.5 10h7M8.5 13h4.5\"/></svg>",
+    "check": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 0.1)\"><path d=\"M20 12a8 8 0 1 1-2.3-5.7\"/><path d=\"M20 4v4.5h-4.5\"/><path d=\"M8.5 12.3l2.4 2.4 4.6-4.9\"/></g></svg>",
+    "keepGoing": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 12a7.5 7.5 0 0 1 13-5\"/><path d=\"M17.5 3.5V7H14\"/><path d=\"M19.5 12a7.5 7.5 0 0 1-13 5\"/><path d=\"M6.5 20.5V17H10\"/></svg>",
+    "notify": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 -1.6)\"><path d=\"M6.5 16V11a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z\"/><path d=\"M10.2 20.5a2 2 0 0 0 3.6 0\"/></g></svg>",
+    "log": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 -0.25)\"><path d=\"M6 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14H7.5A1.5 1.5 0 0 1 6 18.5z\"/><path d=\"M6 18.5A1.5 1.5 0 0 1 7.5 17H18\"/><path d=\"M9.5 8.5h5\"/></g></svg>",
+    "stop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2.5\"/></svg>",
+    "command": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 7.5L4 12l4.5 4.5\"/><path d=\"M15.5 7.5L20 12l-4.5 4.5\"/><path d=\"M13.2 5.5l-2.4 13\"/></svg>",
+    "http": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/></svg>",
+    "prompt": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(-1.35 -0.5)\"><path d=\"M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z\"/><path d=\"M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/></g></svg>",
+    "tick": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0 -0.25)\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></g></svg>",
+    "plus": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>",
+    "back": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g transform=\"translate(0.55 0)\"><path d=\"M15 5l-7 7 7 7\"/></g></svg>",
+    "up": "<svg viewBox=\"30 30 60 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M60 84V37\"/><path d=\"M41 56 60 37 79 56\"/></svg>",
+    "cross": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7l10 10M17 7L7 17\"/></svg>",
+    "grip": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 7h.1M15 7h.1M9 12h.1M15 12h.1M9 17h.1M15 17h.1\"/></svg>",
+    "ghost": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><polygon points=\"8,54 20,27 28,33 28,54\" fill=\"currentColor\" opacity=\"0.45\"/><polygon points=\"56,54 44,27 36,33 36,54\" fill=\"currentColor\" opacity=\"0.45\"/><polygon points=\"20,54 20,27 26,20 32,26 32,54\" fill=\"currentColor\" opacity=\"0.8\"/><polygon points=\"44,54 44,27 38,20 32,26 32,54\" fill=\"currentColor\" opacity=\"0.7\"/><polygon points=\"32,33 25,22 32,9 39,22\" fill=\"currentColor\"/><polygon points=\"32,2 35,3.8 35,7.2 32,9 29,7.2 29,3.8\" fill=\"currentColor\"/></svg>"
+  }
+}

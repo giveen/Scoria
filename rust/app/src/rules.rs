@@ -1,6 +1,7 @@
 //! Native rule execution semantics, ported against the original Rules helpers.
 mod action;
 mod composition;
+pub mod editor;
 mod facts;
 mod fire;
 pub mod handlers;
