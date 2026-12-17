@@ -1,0 +1,38 @@
+[
+  {
+    "portion": "top",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 7.67932601686508
+  },
+  {
+    "portion": "middle",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 8.446911892361111
+  },
+  {
+    "portion": "bottom",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 7.454607514880952
+  }
+]

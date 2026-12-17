@@ -769,11 +769,12 @@ impl Scoria {
         if let Some(id) = this
             .provider_page
             .clone()
-            .filter(|id| scoria::provider_card::supported(id))
+            .filter(|id| scoria::provider_card::managed(id))
         {
             this.open_provider_card(&id, cx);
         }
         this.start_about(cx);
+        this.start_basalt_updates(window, cx);
         if let Some(id) = this
             .provider_page
             .clone()
@@ -1458,7 +1459,7 @@ impl Scoria {
                     self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
                 }
                 self.provider_page = Some(id.clone());
-                if scoria::provider_card::supported(&id) {
+                if scoria::provider_card::managed(&id) {
                     self.open_provider_card(&id, cx);
                 }
                 let context = self.manual_context(&id);
@@ -3367,9 +3368,13 @@ impl Scoria {
                 if let Some(id) = self
                     .provider_page
                     .as_deref()
-                    .filter(|id| scoria::provider_card::supported(id))
+                    .filter(|id| scoria::provider_card::managed(id))
                 {
-                    return self.provider_card_settings(id, cx);
+                    return if id == "basalt" {
+                        self.basalt_settings(cx)
+                    } else {
+                        self.provider_card_settings(id, cx)
+                    };
                 }
                 if let Some(id) = self
                     .provider_page
@@ -3534,7 +3539,7 @@ impl Scoria {
                             .mt(px(24.))
                             .children(cards.into_iter().map(|(id, name, hint, mark, color)| {
                                 let target = id.to_owned();
-                                let ordinary = scoria::provider_card::supported(id);
+                                let ordinary = scoria::provider_card::managed(id);
                                 let (connected, word) = if ordinary {
                                     self.provider_card_word(id)
                                 } else {

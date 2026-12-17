@@ -157,3 +157,69 @@ fn process_manager_launches_and_stops_only_its_mock_child() {
     assert_eq!(stopped["pid"], 0);
     assert!(manager.stop().is_ok());
 }
+#[cfg(unix)]
+#[test]
+fn quit_shutdown_reaps_held_managers_and_rejects_new_launches() {
+    const CHILD: &str = "SCORIA_OWNED_BASALT_SHUTDOWN_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "quit_shutdown_reaps_held_managers_and_rejects_new_launches",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = Fixture::new();
+    let binary = fixture.0.join("bin/basalt");
+    fs::write(
+        &binary,
+        "#!/usr/bin/env python3\nimport time\ntime.sleep(120)\n",
+    )
+    .unwrap();
+    fs::set_permissions(&binary, fs::Permissions::from_mode(0o700)).unwrap();
+    let config = fixture.0.join("owned.json");
+    let owned_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    fs::write(
+        &config,
+        json!({"server":{"port":owned_listener.local_addr().unwrap().port()},"models":[]})
+            .to_string(),
+    )
+    .unwrap();
+    let manager =
+        std::sync::Arc::new(BasaltManager::new(Store::new(fixture.0.join("store"))).unwrap());
+    manager
+        .set_paths(fixture.0.to_str(), config.to_str())
+        .unwrap();
+    let owner = manager.clone();
+    let started = manager.launch().unwrap();
+    let pid = started["pid"].as_u64().unwrap() as nix::libc::pid_t;
+    assert!(pid > 0);
+    let shutdown = scoria::basalt::prepare_shutdown();
+    std::thread::spawn(move || shutdown.finish())
+        .join()
+        .unwrap();
+    assert_eq!(
+        unsafe { nix::libc::kill(pid, 0) },
+        -1,
+        "owned child survived quit shutdown"
+    );
+    assert_eq!(owner.status().unwrap()["pid"], 0);
+    assert!(
+        manager
+            .launch()
+            .unwrap_err()
+            .to_string()
+            .contains("shutting down")
+    );
+}

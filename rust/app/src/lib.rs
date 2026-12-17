@@ -7,6 +7,7 @@ pub mod attachments;
 pub mod awake;
 pub mod backdrops;
 pub mod basalt;
+pub mod basalt_card;
 pub mod browser;
 pub mod calendar;
 pub mod chat_export;

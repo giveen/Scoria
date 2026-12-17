@@ -1,0 +1,803 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-basalt-card-top.png",
+    "electron-basalt-basalt-card-middle.png",
+    "electron-basalt-basalt-card-bottom.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {
+    "basalt": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nBasalt\n\nLocal Blackwell engine · 1 models\n\nBasalt directory\n\nFolder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt).\n\nBrowse…\nConfig file\n\nPick a Basalt config.json from the directory or browse for one.\n\nAlpha.json (33037)\nBeta.json (33037)\nBrowse…\n\n/tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json\n\nBasalt server\n\nLaunch basalt serve --config directly from Scoria.\n\nLaunch\nStopped\n\nServer address\n\nFilled automatically from your config’s server.port, or point to an already-running Basalt instance.\n\nModel name\n\nOnly if the models did not show up by themselves. Several names go with commas.\n\nContext size\n\nIn tokens. Empty: uses what Basalt reports from your config.\n\nLive telemetry\n\nPrometheus metrics from Basalt (/metrics?format=prometheus).\n\nLive · 03:00:21 AM\nRefresh\nThroughput\n127.5 tok/s\nPrefill 2400 tok/s\nRequests & TTFT\n2 active · 1 queued\nAvg TTFT 250 ms\nPrefix cache\n25% hit\n4 parked · 2.0 GB\nTokens\n20.0K in · 3.0K out\n5.0K cached\nGPU\n8.0 GB / 16.0 GB\n88% util · 61°C · 346 W\nSystem RAM\n1.0 GB / 4.0 GB\n25% used\nLoaded models\n\nHot-load or unload configured Basalt models without restarting the server.\n\nowned-loaded\nloaded\nUnload\nowned-unloaded\nunloaded\nLoad\nowned-loading\nloading\nUnload\nVRAM reserve (MiB)\nApply",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 1397.296875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-basalt-dir",
+          "class": "settings-key settings-field basalt-dir",
+          "label": "Basalt directory",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "/mnt/storage/Projects/basalt",
+          "value": "/tmp/scoria-native-visual-0ecoijjc/owned-engine",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 637.1875,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-pick-dir",
+          "label": "Browse…",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Browse…",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 905.1875,
+            "y": 347.546875,
+            "width": 92.8125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "role": "",
+          "id": "settings-basalt-config",
+          "class": "settings-key settings-field basalt-config-select",
+          "label": "Config file",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Alpha.json (33037) Beta.json (33037)",
+          "placeholder": "",
+          "value": "/tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "options": [
+            {
+              "value": "/tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json",
+              "text": "Alpha.json (33037)",
+              "selected": true
+            },
+            {
+              "value": "/tmp/scoria-native-visual-0ecoijjc/owned-engine/Beta.json",
+              "text": "Beta.json (33037)",
+              "selected": false
+            }
+          ],
+          "rect": {
+            "x": 637.1875,
+            "y": 474.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-pick-config",
+          "label": "Browse…",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Browse…",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 905.1875,
+            "y": 475.046875,
+            "width": 92.8125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary basalt-launch",
+          "label": "Launch",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Launch",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 857.46875,
+            "y": 601.546875,
+            "width": 81.34375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-key-basalt",
+          "class": "settings-key settings-field",
+          "label": "Server address",
+          "dataset": {
+            "provider": "basalt"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "http://127.0.0.1:8080",
+          "value": "http://127.0.0.1:33037",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 688.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-basalt-models",
+          "class": "settings-key settings-field",
+          "label": "Model name",
+          "dataset": {
+            "hand": "basalt.models"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Qwen4-35B-A3B",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 798.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-basalt-context",
+          "class": "settings-key settings-field",
+          "label": "Context size",
+          "dataset": {
+            "hand": "basalt.context"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "1048576",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 907.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-telemetry-refresh",
+          "label": "Refresh",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Refresh",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 914.46875,
+            "y": 999.046875,
+            "width": 83.53125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-model-btn",
+          "label": "Unload",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Unload",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 907.75,
+            "y": 1347.296875,
+            "width": 80.25,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-model-btn",
+          "label": "Load",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Load",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 923.3125,
+            "y": 1399.296875,
+            "width": 64.6875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-model-btn",
+          "label": "Unload",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Unload",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "rect": {
+            "x": 907.75,
+            "y": 1451.296875,
+            "width": 80.25,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "role": "",
+          "id": "settings-basalt-vram",
+          "class": "settings-key settings-field basalt-vram-input",
+          "label": "VRAM reserve (MiB)",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "0",
+          "max": "",
+          "step": "256",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "auto",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 809.78125,
+            "y": 1501.296875,
+            "width": 110,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-vram-apply",
+          "label": "Apply",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Apply",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 927.78125,
+            "y": 1502.296875,
+            "width": 70.21875,
+            "height": 34
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Basalt Local Blackwell engine · 1 models Basalt directory Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt). Browse… Config file Pick a Basalt config.json from the directory or browse for one. Alpha.json (33037) Beta.json (33037) Browse… /tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json Basalt server Launch basalt serve --config directly from Scoria. Launch Stopped Server address Filled automatically from your config’s server.port, or point to an already-running Basalt instance. Model name Only if the models did not show up by themselves. Several names go with commas. Context size In tokens. Empty: uses what Basalt reports from your config. Live telemetry Prometheus metrics from Basalt (/metrics?format=prometheus). Live · 03:00:21 AM Refresh Throughput 127.5 tok/s Prefill 2400 tok/s Requests & TTFT 2 active · 1 queued Avg TTFT 250 ms Prefix cache 25% hit 4 parked · 2.0 GB Tokens 20.0K in · 3.0K out 5.0K cached GPU 8.0 GB / 16.0 GB 88% util · 61°C · 346 W System RAM 1.0 GB / 4.0 GB 25% used Loaded models Hot-load or unload configured Basalt models without restarting the server. owned-loaded loaded Unload owned-unloaded unloaded Load owned-loading loading Unload VRAM reserve (MiB) Apply",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 1294.796875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Basalt directory Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt). Browse…",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 127.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Basalt directory",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 159.1875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt).",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 159.1875,
+            "height": 72
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Config file Pick a Basalt config.json from the directory or browse for one. Alpha.json (33037) Beta.json (33037) Browse… /tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 459.046875,
+            "width": 544,
+            "height": 127.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Config file",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 474.046875,
+            "width": 100.96875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Pick a Basalt config.json from the directory or browse for one.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 500.546875,
+            "width": 100.96875,
+            "height": 72
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint basalt-config-path",
+          "text": "/tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json",
+          "visible": true,
+          "rect": {
+            "x": 578.96875,
+            "y": 516.046875,
+            "width": 419.03125,
+            "height": 18
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Basalt server Launch basalt serve --config directly from Scoria. Launch Stopped",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 586.546875,
+            "width": 544,
+            "height": 87
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Basalt server",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 601.546875,
+            "width": 379.46875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Launch basalt serve --config directly from Scoria.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 628.046875,
+            "width": 379.46875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Server address Filled automatically from your config’s server.port, or point to an already-running Basalt instance.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 673.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Server address",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 688.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Filled automatically from your config’s server.port, or point to an already-running Basalt instance.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 715.046875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model name Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 783.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model name",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 798.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 824.546875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Context size In tokens. Empty: uses what Basalt reports from your config.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 892.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Context size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 907.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "In tokens. Empty: uses what Basalt reports from your config.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 934.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row basalt-telemetry-row",
+          "text": "Live telemetry Prometheus metrics from Basalt (/metrics?format=prometheus). Live · 03:00:21 AM Refresh Throughput 127.5 tok/s Prefill 2400 tok/s Requests & TTFT 2 active · 1 queued Avg TTFT 250 ms Prefix cache 25% hit 4 parked · 2.0 GB Tokens 20.0K in · 3.0K out 5.0K cached GPU 8.0 GB / 16.0 GB 88% util · 61°C · 346 W System RAM 1.0 GB / 4.0 GB 25% used",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 984.046875,
+            "width": 544,
+            "height": 342.25
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Live telemetry",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 999.046875,
+            "width": 205.03125,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Prometheus metrics from Basalt (/metrics?format=prometheus).",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1025.546875,
+            "width": 205.03125,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row basalt-control-row",
+          "text": "Loaded models Hot-load or unload configured Basalt models without restarting the server. owned-loaded loaded Unload owned-unloaded unloaded Load owned-loading loading Unload VRAM reserve (MiB) Apply",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1326.296875,
+            "width": 544,
+            "height": 229
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Loaded models",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1341.296875,
+            "width": 204.328125,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Hot-load or unload configured Basalt models without restarting the server.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1367.796875,
+            "width": 204.328125,
+            "height": 54
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-hint",
+          "text": "VRAM reserve (MiB)",
+          "visible": true,
+          "rect": {
+            "x": 682.328125,
+            "y": 1512.296875,
+            "width": 119.453125,
+            "height": 18
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint basalt-vram-status",
+          "text": "",
+          "visible": true,
+          "rect": {
+            "x": 998,
+            "y": 1541.296875,
+            "width": 0,
+            "height": 0
+          }
+        }
+      ]
+    }
+  },
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "basaltCardScreens": "Original Settings.initBasalt closures paint owned status/metrics/model fixtures; no launch/model actions or host services. Native physical proof uses owned HTTP/mock child."
+}

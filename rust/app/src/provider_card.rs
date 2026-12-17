@@ -9,6 +9,9 @@ pub const PRESETS: [(&str, &str); 2] = [
 pub fn supported(id: &str) -> bool {
     IDS.contains(&id)
 }
+pub fn managed(id: &str) -> bool {
+    supported(id) || id == "basalt"
+}
 pub fn spec(id: &str) -> Option<Value> {
     let (name, mark, color, placeholder, link, models, context, address) = match id {
         "anthropic" => (
@@ -47,6 +50,16 @@ pub fn spec(id: &str) -> Option<Value> {
             false,
             false,
         ),
+        "basalt" => (
+            "Basalt",
+            "brand-basalt.svg",
+            Some(0xF2662B),
+            "http://127.0.0.1:8080",
+            None,
+            Some("Qwen4-35B-A3B"),
+            true,
+            true,
+        ),
         "local" => (
             "settings.local.name",
             "approval-terminal.svg",
@@ -70,7 +83,7 @@ pub fn spec(id: &str) -> Option<Value> {
         _ => return None,
     };
     Some(
-        json!({"id":id,"name":name,"mark":mark,"color":color,"placeholder":placeholder,"link":link.map(|(url,host)|json!({"url":url,"host":host})),"models":models,"context":context,"address":address,"secret":id!="local"}),
+        json!({"id":id,"name":name,"mark":mark,"color":color,"placeholder":placeholder,"link":link.map(|(url,host)|json!({"url":url,"host":host})),"models":models,"context":context,"address":address,"secret":!matches!(id,"local"|"basalt")}),
     )
 }
 /// The localized branch chosen by Providers.explain, plus custom's keyless hint.

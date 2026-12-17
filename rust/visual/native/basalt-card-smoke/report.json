@@ -1,0 +1,389 @@
+{
+  "checks": [
+    {
+      "stage": "basalt-card",
+      "name": "Selected engine config supplies the missing server context",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Actual Prometheus decode throughput appears in the card",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Source cache-hit presentation is rendered",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Server status exposes actual model controls",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Unload targets the named server model",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Load targets a named unloaded model without restarting the engine",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "VRAM reserve sends MiB to the owned management API",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Invalid reserve is visible without a management request",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Invalid VRAM input makes no request",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "A pending named-model request has an independent operation owner",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Closing the settings card stops background management polling",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Selecting another scanned config updates the actual engine configuration",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Config context changes refresh the actual model metadata",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Owned readiness probe changes the engine badge",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Launch owns only the mock child",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Live owned child logs are expandable",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Stop reaps the child launched by this profile while a model request is stalled",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Application quit reaps its owned engine child",
+      "passed": true
+    },
+    {
+      "stage": "basalt-card",
+      "name": "Basalt controls preserve global chat choice and opaque profile fields",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "ba839d47e25cdb3a911444bcbcfa37c78cfe4ab092aadc0d6efcb35fdc93e9ee",
+  "fixture": {
+    "dir": "/tmp/scoria-native-visual-0ecoijjc/owned-engine",
+    "config": "/tmp/scoria-native-visual-0ecoijjc/owned-engine/Alpha.json",
+    "address": "http://127.0.0.1:33037",
+    "port": 33037
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v0/models"
+    },
+    {
+      "method": "GET",
+      "path": "/props"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/unload",
+      "body": {
+        "model": "owned-loaded"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/load",
+      "body": {
+        "model": "owned-unloaded"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/vram",
+      "body": {
+        "reserve_mib": 4096.0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/load",
+      "body": {
+        "model": "owned-loaded"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v0/models"
+    },
+    {
+      "method": "GET",
+      "path": "/props"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v0/models"
+    },
+    {
+      "method": "GET",
+      "path": "/props"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v0/models"
+    },
+    {
+      "method": "GET",
+      "path": "/props"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v0/models"
+    },
+    {
+      "method": "GET",
+      "path": "/props"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics?format=prometheus"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status"
+    }
+  ]
+}

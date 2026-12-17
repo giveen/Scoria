@@ -78,7 +78,7 @@ impl Scoria {
         id: &str,
         error: &provider_catalog::CatalogueError,
     ) {
-        if !provider_card::supported(id) {
+        if !provider_card::managed(id) {
             return;
         }
         let keyless = self
@@ -94,7 +94,7 @@ impl Scoria {
         row.probe.status = text;
     }
     pub(super) fn provider_card_catalogue_checked(&mut self, id: &str) {
-        if !provider_card::supported(id) {
+        if !provider_card::managed(id) {
             return;
         }
         let Some(config) = self
@@ -128,7 +128,7 @@ impl Scoria {
             self.manual_context(id)
         );
         let unsaved = self.t("settings.key.unsaved");
-        let small = if matches!(id, "local" | "custom") {
+        let small = if matches!(id, "local" | "custom" | "basalt") {
             provider_card::cramped(
                 &self
                     .models
@@ -209,6 +209,13 @@ impl Scoria {
         };
         (accepted, word)
     }
+    pub(super) fn provider_card_status(&self, id: &str) -> String {
+        self.provider_cards
+            .services
+            .get(id)
+            .map(|row| row.probe.status.clone())
+            .unwrap_or_default()
+    }
     pub(super) fn conceal_provider_cards(&mut self, cx: &mut Context<Self>) {
         self.provider_cards.revealed = false;
         if let Some(input) = self.inputs.get("api_key") {
@@ -228,7 +235,7 @@ impl Scoria {
         let Some(mut config) = config else {
             return;
         };
-        if matches!(id, "local" | "custom")
+        if matches!(id, "local" | "custom" | "basalt")
             && self.manual_address(id).is_none()
             && !self
                 .model_picker
@@ -265,9 +272,15 @@ impl Scoria {
                 input.set_placeholder(placeholder.into(), cx)
             });
         }
+        if id == "basalt" {
+            self.inputs["provider_context"]
+                .update(cx, |input, cx| input.set_placeholder("1048576".into(), cx));
+        }
         self.inputs["base_url"].update(cx, |input, cx| {
             input.set_placeholder(
-                if id == "local" {
+                if id == "basalt" {
+                    "http://127.0.0.1:8080"
+                } else if id == "local" {
                     "http://localhost:11434"
                 } else {
                     "https://api.example.com/v1"
@@ -289,7 +302,7 @@ impl Scoria {
         let Some(id) = self
             .provider_page
             .clone()
-            .filter(|id| provider_card::supported(id))
+            .filter(|id| provider_card::managed(id))
         else {
             return false;
         };
@@ -316,15 +329,15 @@ impl Scoria {
         };
         let previous_key = config.api_key.clone();
         let previous_address = config.base_url.clone();
-        config.api_key = if id == "local" {
+        config.api_key = if matches!(id.as_str(), "local" | "basalt") {
             String::new()
         } else {
             key.clone()
         };
-        if matches!(id.as_str(), "local" | "custom") {
+        if matches!(id.as_str(), "local" | "custom" | "basalt") {
             config.base_url = address.clone();
         }
-        if matches!(id.as_str(), "anthropic" | "local" | "custom") {
+        if matches!(id.as_str(), "anthropic" | "local" | "custom" | "basalt") {
             config.model = names.clone();
         }
         let mut hand = self
@@ -333,8 +346,8 @@ impl Scoria {
             .lock()
             .map(|hand| hand.clone())
             .unwrap_or(json!({}));
-        let save_hand =
-            field != "api_key" && matches!(id.as_str(), "anthropic" | "local" | "custom");
+        let save_hand = field != "api_key"
+            && matches!(id.as_str(), "anthropic" | "local" | "custom" | "basalt");
         if save_hand && hand.get(&id).is_some_and(|row| !row.is_object()) {
             self.status =
                 "Manual provider settings are not an object; the file was preserved.".into();
@@ -346,7 +359,7 @@ impl Scoria {
         if save_hand {
             hand[&id]["names"] = json!(names);
         }
-        if save_hand && matches!(id.as_str(), "local" | "custom") {
+        if save_hand && matches!(id.as_str(), "local" | "custom" | "basalt") {
             hand[&id]["context"] = json!(context);
             hand[&id]["address"] = json!(address);
         }
@@ -414,7 +427,7 @@ impl Scoria {
         true
     }
     fn save_provider_card_key(&mut self, id: &str, key: &str, cx: &mut Context<Self>) {
-        if id == "local" {
+        if matches!(id, "local" | "basalt") {
             return;
         }
         let gate = opencode_panel::save_gate(&self.profile, id);
@@ -512,7 +525,8 @@ impl Scoria {
         let owner = cancel.clone();
         let requested = config.clone();
         let generations = self.model_picker.catalogues.clone();
-        let legacy = matches!(id.as_str(), "local" | "custom") && self.manual_models(&id).is_none();
+        let legacy = matches!(id.as_str(), "local" | "custom" | "basalt")
+            && self.manual_models(&id).is_none();
         let previous = self
             .models
             .iter()
@@ -600,13 +614,16 @@ impl Scoria {
         })
         .detach();
     }
-    fn card_field(&self, key: &str, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn card_field(&self, key: &str, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
         let provider = self.provider_page.as_deref().unwrap_or("");
         let property = match key {
+            "basalt-dir" => "dir",
+            "basalt-config" => "config",
+            "basalt-reserve" => "vram",
             "provider_model" => "models",
             "provider_context" => "context",
-            "base_url" if provider == "custom" => "address",
+            "base_url" if matches!(provider, "custom" | "basalt") => "address",
             _ => "key",
         };
         let input = div()
@@ -618,7 +635,7 @@ impl Scoria {
             .id(SharedString::from(format!("card-field-{key}")))
             .role(Role::Group)
             .aria_label(self.t(&format!("settings.{provider}.{property}")))
-            .w(px(260.))
+            .w_full()
             .h(px(36.))
             .flex()
             .items_center()
@@ -676,7 +693,12 @@ impl Scoria {
         }
         out.into_any_element()
     }
-    fn card_row(&self, label: String, hint: AnyElement, control: AnyElement) -> AnyElement {
+    pub(super) fn card_row(
+        &self,
+        label: String,
+        hint: AnyElement,
+        control: AnyElement,
+    ) -> AnyElement {
         let p = self.palette();
         div()
             .border_t_1()
@@ -697,7 +719,7 @@ impl Scoria {
             .child(div().w(px(260.)).flex_shrink_0().child(control))
             .into_any_element()
     }
-    fn card_hint(&self, text: String) -> AnyElement {
+    pub(super) fn card_hint(&self, text: String) -> AnyElement {
         div()
             .text_size(px(13.))
             .line_height(px(18.))
@@ -761,10 +783,9 @@ impl Scoria {
             self.card_hint(text)
         }
     }
-    pub(super) fn provider_card_settings(&self, id: &str, cx: &Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn provider_card_header(&self, id: &str, cx: &Context<Self>) -> Vec<AnyElement> {
         let spec = provider_card::spec(id).unwrap();
         let p = self.palette();
-        let service = self.provider_cards.services.get(id);
         let (accepted, word) = self.provider_card_word(id);
         let name = spec["name"].as_str().unwrap();
         let name = if name.starts_with("settings.") {
@@ -772,7 +793,7 @@ impl Scoria {
         } else {
             name.into()
         };
-        let mut out = vec![
+        let out = vec![
             self.hint(self.t("settings.lead")),
             div()
                 .mt(px(12.))
@@ -836,6 +857,13 @@ impl Scoria {
                 )
                 .into_any_element(),
         ];
+        out
+    }
+    pub(super) fn provider_card_settings(&self, id: &str, cx: &Context<Self>) -> Vec<AnyElement> {
+        let spec = provider_card::spec(id).unwrap();
+        let p = self.palette();
+        let service = self.provider_cards.services.get(id);
+        let mut out = self.provider_card_header(id, cx);
         let status = service
             .map(|row| row.probe.status.clone())
             .unwrap_or_default();
@@ -939,7 +967,7 @@ impl Scoria {
         let Some(id) = self
             .provider_page
             .clone()
-            .filter(|id| matches!(id.as_str(), "local" | "custom"))
+            .filter(|id| matches!(id.as_str(), "local" | "custom" | "basalt"))
         else {
             return;
         };

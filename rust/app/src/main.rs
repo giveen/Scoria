@@ -75,9 +75,11 @@ fn main() -> anyhow::Result<()> {
         cx.on_action(|_: &ui::Quit, cx| cx.quit());
         cx.on_app_quit(|cx| {
             let browsers = scoria::browser::prepare_shutdown();
+            let basalt = scoria::basalt::prepare_shutdown();
             cx.background_executor().spawn(async move {
                 scoria::commands::shutdown();
                 browsers.finish();
+                basalt.finish();
                 scoria::copilot::shutdown();
             })
         })

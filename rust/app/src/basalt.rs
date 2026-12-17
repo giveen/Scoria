@@ -11,14 +11,48 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{
-        Arc, Mutex, Weak,
-        atomic::{AtomicU64, Ordering},
+        Arc, Mutex, OnceLock, Weak,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},
 };
 
 const MAX_LOGS: usize = 40;
+type OwnedStates = Mutex<Vec<Weak<Mutex<State>>>>;
+static OWNED: OnceLock<OwnedStates> = OnceLock::new();
+static CLOSING: AtomicBool = AtomicBool::new(false);
+fn owned() -> &'static OwnedStates {
+    OWNED.get_or_init(Mutex::default)
+}
+/// Stop admission synchronously; joining/reaping belongs on the quit worker.
+pub fn prepare_shutdown() -> Shutdown {
+    CLOSING.store(true, Ordering::Release);
+    Shutdown
+}
+pub struct Shutdown;
+impl Shutdown {
+    pub fn finish(self) {
+        let states = {
+            let mut registry = owned().lock().unwrap_or_else(|error| error.into_inner());
+            let states = registry
+                .iter()
+                .filter_map(Weak::upgrade)
+                .collect::<Vec<_>>();
+            registry.clear();
+            states
+        };
+        for state in states {
+            let child = {
+                let mut state = state.lock().unwrap_or_else(|error| error.into_inner());
+                state.generation = state.generation.wrapping_add(1);
+                state.state = "stopped".into();
+                state.child.take()
+            };
+            let _ = reap_owned(child);
+        }
+    }
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -249,9 +283,17 @@ impl BasaltManager {
             state: "stopped".into(),
             ..State::default()
         };
+        let inner = Arc::new(Mutex::new(state));
+        {
+            let mut registry = owned()
+                .lock()
+                .map_err(|_| anyhow::anyhow!("Basalt registry lock poisoned"))?;
+            registry.retain(|state| state.strong_count() > 0);
+            registry.push(Arc::downgrade(&inner));
+        }
         Ok(Self {
             store,
-            inner: Arc::new(Mutex::new(state)),
+            inner,
             operations: Mutex::new(()),
             revision: Arc::new(AtomicU64::new(0)),
         })
@@ -379,6 +421,7 @@ impl BasaltManager {
         };
         let result = (|| -> Result<Value> {
             let client = Client::builder()
+                .no_proxy()
                 .timeout(timeout)
                 .redirect(reqwest::redirect::Policy::none())
                 .build()?;
@@ -473,6 +516,7 @@ impl BasaltManager {
         };
         let result = (|| -> Result<Value> {
             let response = Client::builder()
+                .no_proxy()
                 .timeout(Duration::from_secs(3))
                 .redirect(reqwest::redirect::Policy::none())
                 .build()?
@@ -539,6 +583,14 @@ impl BasaltManager {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000);
         }
+        // Serialize only the spawn/registration boundary with shutdown. Slow
+        // inspect/stop work runs before this lock; quit waits on its worker.
+        let spawning = owned()
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Basalt registry lock poisoned"))?;
+        if CLOSING.load(Ordering::Acquire) {
+            bail!("Basalt is shutting down");
+        }
         let mut child = match command.spawn() {
             Ok(child) => child,
             Err(error) => {
@@ -570,6 +622,7 @@ impl BasaltManager {
             state.logs.clear();
             state.generation
         };
+        drop(spawning);
         if let Some(stdout) = stdout {
             log_reader(
                 stdout,
@@ -604,20 +657,7 @@ impl BasaltManager {
             state.state = "stopped".into();
             state.child.take()
         };
-        if let Some(mut child) = child
-            && child.try_wait()?.is_none()
-        {
-            signal_child(&mut child, false);
-            let deadline = Instant::now() + Duration::from_secs(3);
-            while child.try_wait()?.is_none() && Instant::now() < deadline {
-                thread::sleep(Duration::from_millis(20));
-            }
-            if child.try_wait()?.is_none() {
-                signal_child(&mut child, true);
-                let _ = child.kill();
-            }
-            child.wait()?;
-        }
+        reap_owned(child)?;
         self.revision.fetch_add(1, Ordering::AcqRel);
         Ok(())
     }
@@ -629,6 +669,23 @@ impl BasaltManager {
         self.stop_child()?;
         self.status()
     }
+}
+fn reap_owned(child: Option<Child>) -> Result<()> {
+    if let Some(mut child) = child
+        && child.try_wait()?.is_none()
+    {
+        signal_child(&mut child, false);
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while child.try_wait()?.is_none() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        if child.try_wait()?.is_none() {
+            signal_child(&mut child, true);
+            let _ = child.kill();
+        }
+        child.wait()?;
+    }
+    Ok(())
 }
 
 impl Drop for BasaltManager {
@@ -708,6 +765,7 @@ fn monitor(state: Weak<Mutex<State>>, revision: Arc<AtomicU64>, generation: u64)
     thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(90);
         let client = match Client::builder()
+            .no_proxy()
             .timeout(Duration::from_secs(3))
             .redirect(reqwest::redirect::Policy::none())
             .build()

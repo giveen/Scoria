@@ -968,6 +968,7 @@ impl Scoria {
             .lock()
             .ok()
             .and_then(|map| map.get(id).cloned());
+        let hand = hand.or_else(|| (id == "basalt").then(|| json!({"names":"","context":""})));
         let Some(hand) = hand.filter(|_| matches!(id, "local" | "basalt" | "custom")) else {
             return models.to_vec();
         };
@@ -991,7 +992,23 @@ impl Scoria {
             hand["names"].as_str().unwrap_or(""),
             hand["context"].as_str().unwrap_or(""),
         );
-        let mut rows = model_catalog::by_hand(id, &listed, &input, 0);
+        let basalt = if id == "basalt" {
+            self.basalt
+                .info
+                .pointer("/selected/maxContext")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        if basalt > 0 {
+            for model in &mut listed {
+                if model["context"] == 131072 {
+                    model["context"] = json!(0);
+                }
+            }
+        }
+        let mut rows = model_catalog::by_hand(id, &listed, &input, basalt);
         for row in &mut rows {
             if let Some(original) = listed.iter().find(|model| model["api"] == row["api"]) {
                 row["nativeAdvertisedContext"] = original["context"].clone();
@@ -1165,7 +1182,7 @@ impl Scoria {
                 if let Some(id) = this
                     .provider_page
                     .clone()
-                    .filter(|id| scoria::provider_card::supported(id))
+                    .filter(|id| scoria::provider_card::managed(id))
                 {
                     this.open_provider_card(&id, cx);
                 }
