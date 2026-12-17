@@ -42,6 +42,7 @@ python3 rust/scripts/smoke-native-skills.py
 python3 rust/scripts/smoke-native-attachments.py
 python3 rust/scripts/smoke-native-routines.py
 python3 rust/scripts/smoke-native-economy.py
+python3 rust/scripts/smoke-native-agent-compaction.py
 python3 rust/scripts/smoke-native-passwords.py
 python3 rust/scripts/smoke-native-context.py
 python3 rust/scripts/smoke-native-backdrops.py
@@ -56,6 +57,7 @@ python3 rust/visual/compare.py --baseline rust/visual/password-baseline --native
 python3 rust/visual/compare.py --baseline rust/visual/backdrop-baseline --native rust/visual/native/backdrops-smoke --pairs rust/visual/backdrop-pairs.json --output rust/visual/backdrop-comparison
 python3 rust/visual/compare.py --baseline rust/visual/awake-baseline --native rust/visual/native/awake-smoke --pairs rust/visual/awake-pairs.json --output rust/visual/awake-comparison
 python3 rust/visual/compare.py --baseline rust/visual/notification-baseline --native rust/visual/native/notifications-smoke --pairs rust/visual/notification-pairs.json --output rust/visual/notification-comparison
+python3 rust/visual/compare.py --baseline rust/visual/agent-compaction-baseline --native rust/visual/native/agent-compaction-smoke --pairs rust/visual/agent-compaction-pairs.json --output rust/visual/agent-compaction-comparison
 ```
 
 UI checks require Xvfb, xdotool, ImageMagick, Pillow, and Tesseract. They create isolated
@@ -80,6 +82,10 @@ binary hash; evidence from different hashes is not interchangeable.
   pause/manual/due runs, durable outcomes, retained chat history and visible drafts.
 - [Economy checks](visual/native/economy-smoke/report.json): original-format settings,
   non-destructive manual compaction, resumed context, and failure preservation.
+- [In-loop compaction checks](visual/native/agent-compaction-smoke/report.json): growing
+  tool results trigger bounded summaries, resume within the same turn, retain the original
+  transcript and count summary usage; failed summaries preserve completed checkpoints
+  and stop further calls. The paired Electron screenshot renders a stored fixture.
 - [Password checks](visual/native/passwords-smoke/report.json): two-stage password creation,
   immediate lock, original WebCrypto compatibility, restart and removal with media resealing.
 - [Global context checks](visual/native/context-smoke/report.json): real Settings picker/drop,
@@ -122,6 +128,6 @@ still need parity work. ChatGPT sign-in uses PKCE and the system keyring; it has
 tested against isolated OAuth fixtures, not a real account.
 
 Large gaps remain: interactive blocks, math/diagrams and media UI;
-compaction during tool loops and the full agent harness; remaining account/CLI adapters; native system services,
+model-switch compaction recovery and the full agent harness; remaining account/CLI adapters; native system services,
 quick chat and packaging; complete settings behavior; and exact layout/icon/animation parity.
 See [the migration map](MAP.md) and [visual findings](visual/native/state-smoke/visual-review.md).

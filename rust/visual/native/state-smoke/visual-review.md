@@ -30,7 +30,7 @@ capture routes. This is screen coverage, not approval of parity.
 Earlier pinned binaries passed nine physical routine checks, ten Economy checks,
 and four split checks. Newer context/protection reports record their own SHA-256;
 these runs should not be treated as one binary's complete regression coverage.
-The Rust suite passes 165 tests after the context/protection/picture/awake/notification additions and browser handshake regressions; formatting
+The Rust suite passes 170 tests after the context/protection/picture/awake/notification additions, browser handshake regressions and in-loop compaction; formatting
 and Clippy pass. Those checks do not validate remaining account adapters, system
 services, interactive widgets, packaging or full visual parity.
 
@@ -67,3 +67,11 @@ and badge counts have thirteen physical checks using a private desktop server an
 process fixture. The preview remains a static card without the reference taskbar/count
 animation, and disabled controls are not styled like Electron's. Native icon lookup and the
 launcher protocol still need validation with installed desktop entries and real docks.
+
+The completed tool-turn comparison in `../../agent-compaction-comparison/index.html`
+uses the actual Electron renderer with a stored transcript fixture and a native turn
+executed against a loopback provider. Native now uses the centered stacked-line summary
+mark and localized count/folded wording. Message weights, copy affordances, sidebar dates
+and surrounding spacing still differ. Nine physical checks and five focused Rust tests
+verify successful, repeated, failed and cancelled compactions, preservation of original
+tool results and continued requests. This does not establish full agent harness parity.

@@ -99,6 +99,7 @@ fn agent_routine_tool_requires_approval_and_cannot_edit_another_chats_schedule()
             ..Default::default()
         };
         let scope = AgentContext {
+            compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
             full_access: false,
@@ -195,6 +196,7 @@ fn agent_reads_declared_skill_instructions_and_scoped_resources() {
         ..Default::default()
     };
     let scope = AgentContext {
+        compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
         full_access: false,
@@ -242,6 +244,7 @@ fn agent_waits_for_real_approval_before_writing_and_sanitizes_wire_history() {
             ..ProviderConfig::default()
         };
         let scope = AgentContext {
+            compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
             full_access: false,
@@ -303,6 +306,7 @@ fn truncated_tool_calls_never_execute() {
         ..ProviderConfig::default()
     };
     let scope = AgentContext {
+        compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
         full_access: true,
@@ -335,6 +339,7 @@ fn cancellation_while_waiting_for_approval_never_runs_the_effect() {
         ..ProviderConfig::default()
     };
     let scope = AgentContext {
+        compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
         full_access: false,

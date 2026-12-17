@@ -55,7 +55,7 @@
   ],
   "error": null,
   "isolation": "Private session bus, fake desktop notification service and a sound-process fixture; no host notification or sound",
-  "binary_sha256": "9c274425a3fdb4970771a8e15052c216cc969e125dd8ab1aee172f145a2a5851",
+  "binary_sha256": "acbc3f142ee3c06cdb4a5c4a6105f9551deb426ab30142cab41f780506006d88",
   "portal_isolation": {
     "private_bus": true,
     "private_x11": ":2",
@@ -64,15 +64,15 @@
   },
   "window_lifetimes": [
     {
-      "pid": 2738491,
+      "pid": 2876352,
       "window": "4194305",
-      "window_pid": "2738491",
+      "window_pid": "2876352",
       "exit_after_open": null
     },
     {
-      "pid": 2742971,
+      "pid": 2879025,
       "window": "4194305",
-      "window_pid": "2742971",
+      "window_pid": "2879025",
       "exit_after_open": null
     }
   ],
@@ -122,6 +122,16 @@
       }
     ],
     "badges": [
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 1,
+        "visible": true
+      },
       {
         "uri": "application://scoria.desktop",
         "count": 0,

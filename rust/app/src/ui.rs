@@ -1575,7 +1575,8 @@ impl Scoria {
             self.status = format!("Cannot create chat workspace: {error}");
             return;
         }
-        let scope = scoria::agent::AgentContext {
+        let mut scope = scoria::agent::AgentContext {
+            compaction: None,
             cwd: workspace,
             private_root: self.profile.clone(),
             full_access: self.pane_mode == "full",
@@ -1675,7 +1676,7 @@ impl Scoria {
             };
             let result = preparation
                 .and_then(|changed| {
-                    let context = user_context.snapshot()?;
+                    let context = Arc::new(user_context.snapshot()?);
                     let own = context.prompt();
                     if !own.is_empty() {
                         system = format!("{own}\n\n{system}");
@@ -1718,8 +1719,18 @@ impl Scoria {
                     }
                     let wire = context.with_pictures(&scoria::compaction::history(&messages));
                     let wire_len = wire.len();
-                    let originals = messages.clone();
+                    let originals = Arc::new(messages.clone());
                     if agent_mode {
+                        if !plan.0.manual && plan.0.limit > 0 {
+                            scope.compaction = Some(scoria::agent::CompactionPolicy {
+                                originals: originals.clone(),
+                                user_context: Some(context.clone()),
+                                limit: plan.0.limit,
+                                window: window_size,
+                                output: output_size,
+                                level: plan.1,
+                            });
+                        }
                         let mut result = scoria::agent::run_with_options(
                             &config,
                             &wire,
@@ -2382,13 +2393,50 @@ impl Scoria {
             let mut messages = Vec::new();
             for (at, message) in self.conversation.messages.iter().enumerate() {
                 if message["role"] == "compact" {
+                    let count = message["count"].as_u64().unwrap_or(0);
+                    let category = scoria::localization::Locale::from_code(&self.prefs.language)
+                        .unwrap_or(scoria::localization::Locale::En)
+                        .plural_category(count as f64)
+                        .as_str();
+                    let key = format!("compact.count.{category}");
+                    let count_text = self
+                        .dictionaries
+                        .get(&key)
+                        .unwrap_or(&self.dictionaries["compact.count.other"])
+                        .replace("{n}", &count.to_string());
                     messages.push(
                         div()
-                            .py(px(16.))
-                            .child(self.hint(format!(
-                                "Conversation compacted · {} messages",
-                                message["count"].as_u64().unwrap_or(0)
-                            )))
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .gap(px(8.))
+                            .py(px(2.))
+                            .text_size(px(13.))
+                            .line_height(px(20.))
+                            .text_color(rgba((p.text << 8) | 102))
+                            .child(div().flex().flex_col().items_center().gap(px(3.)).children(
+                                [(20., 38), (30., 70), (40., 128)].map(|(width, alpha)| {
+                                    div()
+                                        .w(px(width))
+                                        .h(px(2.))
+                                        .rounded(px(2.))
+                                        .bg(rgba((p.text << 8) | alpha))
+                                }),
+                            ))
+                            .child(if count == 0 {
+                                div().child(self.t("compact.done"))
+                            } else {
+                                div()
+                                    .flex()
+                                    .gap(px(3.))
+                                    .child(
+                                        div()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(rgba((p.text << 8) | 158))
+                                            .child(count_text),
+                                    )
+                                    .child(self.t("compact.folded"))
+                            })
                             .into_any_element(),
                     );
                     continue;

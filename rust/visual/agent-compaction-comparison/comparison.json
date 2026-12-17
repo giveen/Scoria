@@ -1,0 +1,22 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-agent-compaction-completed",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/agent-compaction-baseline/electron-basalt-agent-compaction-completed.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/agent-compaction-smoke/gpui-state-loop-success-completed-after-in-loop-summary.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 4.665,
+      "pixels_changed_more_than_16_levels_pct": 11.164,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/agent-compaction-comparison/difference-basalt-agent-compaction-completed.png"
+    }
+  ]
+}

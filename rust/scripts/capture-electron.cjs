@@ -196,6 +196,23 @@ app.whenReady().then(async () => {
     report.notificationScreens='Real original NotifySettings switches, disposable profile and renderer audio muted; desktop buses isolated';
     finish();return;
    }
+   if (process.argv.includes('--agent-compaction-screens')) {
+    const material='ordinary material about the current task '.repeat(1400);
+    fs.writeFileSync(path.join(sandbox,'workspace','large.txt'),material);
+    await js(`(async()=>{
+     await Theme.set('basalt');window.Transparency?.set(false);
+     settings.models=[{id:'loop-fixture',api:'loop-fixture',provider:'custom',name:'Loop mock',context:8000,efforts:['low','medium','high'],defaultEffort:'high',tools:true}];
+     settings.model='loop-fixture';settings.connected=provider=>provider==='custom';
+     const item=library.create({folder:null,text:'Read the file and finish the task',attachments:[]});
+     library.update(item.id,{model:'loop-fixture',effort:'high',title:'Read the file and finish the task',named:true});
+     const working={role:'assistant',content:'Reading the requested file',text:'Reading the requested file',model:'loop-fixture',steps:[{role:'assistant',content:'Reading the requested file',tool_calls:[{id:'loop-read',type:'function',function:{name:'read_file',arguments:JSON.stringify({path:'large.txt'})}}]},{role:'tool',tool_call_id:'loop-read',name:'read_file',content:JSON.stringify({path:${JSON.stringify(path.join(sandbox,'workspace','large.txt'))},text:${JSON.stringify(material)}})}]};
+     await ChatStore.write('chats/'+item.id,{messages:[{role:'user',content:'Read the file and finish the task',text:'Read the file and finish the task',attachments:[]},working,{role:'compact',summary:'LOOP_SUMMARY: Read large.txt; preserve the completed read and continue the task.',resume:true,model:'loop-fixture',turns:2,room:800,count:2},{role:'assistant',content:'Completed resumed loop',text:'Completed resumed loop',model:'loop-fixture',steps:[{role:'assistant',content:'Completed resumed loop'}]}],tokens:40});
+     await chat.open(item.id);syncAll();await library.flush();return null;
+    })()`);
+    await shot('basalt-agent-compaction-completed');
+    report.agentCompactionScreens='Real original renderer of a stored compacted tool-turn fixture; native execution is verified separately';
+    finish();return;
+   }
    if (process.argv.includes('--password-screens')) {
    await js(`(async()=>{
     await Theme.set('basalt');
