@@ -12,6 +12,7 @@ pub mod compaction;
 pub mod copilot;
 pub mod crypto;
 pub mod economy;
+pub mod instance;
 pub mod localization;
 pub mod mcp;
 pub mod model;

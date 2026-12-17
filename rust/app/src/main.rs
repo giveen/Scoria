@@ -61,54 +61,61 @@ fn main() -> anyhow::Result<()> {
         anyhow::bail!("--fixture requires an explicit disposable --profile path");
     }
     std::fs::create_dir_all(&profile)?;
-    gpui_platform::application()
-        .with_assets(assets::Assets)
-        .run(move |cx| {
-            cx.set_app_identity("com.scoria.app", "Scoria");
-            input::init(cx);
-            cx.on_action(|_: &ui::Quit, cx| cx.quit());
-            cx.on_app_quit(|cx| {
-                let browsers = scoria::browser::prepare_shutdown();
-                cx.background_executor().spawn(async move {
-                    browsers.finish();
-                    scoria::copilot::shutdown();
-                })
+    let instance = match scoria::instance::Instance::acquire(&profile)? {
+        scoria::instance::Launch::Primary(instance) => instance,
+        scoria::instance::Launch::Activated => return Ok(()),
+    };
+    let activation = instance.activation();
+    let reopen = activation.clone();
+    let application = gpui_platform::application().with_assets(assets::Assets);
+    application.on_reopen(move |_| reopen.store(true, std::sync::atomic::Ordering::Release));
+    application.run(move |cx| {
+        cx.set_app_identity("com.scoria.app", "Scoria");
+        input::init(cx);
+        cx.on_action(|_: &ui::Quit, cx| cx.quit());
+        cx.on_app_quit(|cx| {
+            let browsers = scoria::browser::prepare_shutdown();
+            cx.background_executor().spawn(async move {
+                browsers.finish();
+                scoria::copilot::shutdown();
             })
-            .detach();
-            cx.bind_keys([
-                KeyBinding::new("ctrl-n", ui::NewChat, Some("Scoria")),
-                KeyBinding::new("ctrl-k", ui::Search, Some("Scoria")),
-                KeyBinding::new("ctrl-,", ui::Settings, Some("Scoria")),
-                KeyBinding::new("cmd-n", ui::NewChat, Some("Scoria")),
-                KeyBinding::new("cmd-k", ui::Search, Some("Scoria")),
-                KeyBinding::new("cmd-,", ui::Settings, Some("Scoria")),
-                KeyBinding::new("escape", ui::Dismiss, Some("Scoria")),
-                KeyBinding::new("ctrl-q", ui::Quit, None),
-                KeyBinding::new("cmd-q", ui::Quit, None),
-                KeyBinding::new("tab", ui::FocusNext, None),
-                KeyBinding::new("shift-tab", ui::FocusPrevious, None),
-            ]);
-            let bounds = Bounds::centered(None, size(px(1280.), px(840.)), cx);
-            cx.open_window(
-                WindowOptions {
-                    app_id: Some("scoria".into()),
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some("Scoria GPUI".into()),
-                        ..Default::default()
-                    }),
-                    window_min_size: Some(size(px(500.), px(540.))),
+        })
+        .detach();
+        cx.bind_keys([
+            KeyBinding::new("ctrl-n", ui::NewChat, Some("Scoria")),
+            KeyBinding::new("ctrl-k", ui::Search, Some("Scoria")),
+            KeyBinding::new("ctrl-,", ui::Settings, Some("Scoria")),
+            KeyBinding::new("cmd-n", ui::NewChat, Some("Scoria")),
+            KeyBinding::new("cmd-k", ui::Search, Some("Scoria")),
+            KeyBinding::new("cmd-,", ui::Settings, Some("Scoria")),
+            KeyBinding::new("escape", ui::Dismiss, Some("Scoria")),
+            KeyBinding::new("ctrl-q", ui::Quit, None),
+            KeyBinding::new("cmd-q", ui::Quit, None),
+            KeyBinding::new("tab", ui::FocusNext, None),
+            KeyBinding::new("shift-tab", ui::FocusPrevious, None),
+        ]);
+        let bounds = Bounds::centered(None, size(px(1280.), px(840.)), cx);
+        cx.open_window(
+            WindowOptions {
+                app_id: Some("scoria".into()),
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Scoria GPUI".into()),
                     ..Default::default()
-                },
-                move |window, cx| {
-                    let root =
-                        cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx));
-                    native_window::install(&root, window, cx);
-                    root
-                },
-            )
-            .detach_and_log_err(cx);
-            cx.activate(true);
-        });
+                }),
+                window_min_size: Some(size(px(500.), px(540.))),
+                ..Default::default()
+            },
+            move |window, cx| {
+                let root =
+                    cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx));
+                native_window::install(&root, window, cx, activation);
+                root
+            },
+        )
+        .detach_and_log_err(cx);
+        cx.activate(true);
+    });
+    drop(instance);
     Ok(())
 }

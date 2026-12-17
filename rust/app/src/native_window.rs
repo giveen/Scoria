@@ -205,8 +205,14 @@ mod linux {
         changed(desktop, cx);
         Ok(())
     }
-    pub fn install(view: &Entity<Scoria>, window: &mut Window, cx: &mut App) {
+    pub fn install(
+        view: &Entity<Scoria>,
+        window: &mut Window,
+        cx: &mut App,
+        activation: Arc<std::sync::atomic::AtomicBool>,
+    ) {
         let Ok(native) = Native::new(window) else {
+            super::install_activation_fallback(window, cx, activation);
             return;
         };
         let native = Arc::new(native);
@@ -269,6 +275,16 @@ mod linux {
                     .timer(Duration::from_millis(40))
                     .await;
                 ticks = ticks.wrapping_add(1);
+                if activation.swap(false, std::sync::atomic::Ordering::AcqRel)
+                    && native.show().is_ok()
+                {
+                    hidden.set(false);
+                    let _ = handle.update(cx, |_, window, cx| {
+                        cx.activate(true);
+                        window.activate_window();
+                        window.refresh();
+                    });
+                }
                 let Ok((routine, language)) =
                     handle.read_with(cx, |root, _| root.desktop_tray_policy())
                 else {
@@ -455,4 +471,39 @@ mod linux {
 #[cfg(target_os = "linux")]
 pub use linux::install;
 #[cfg(not(target_os = "linux"))]
-pub fn install(_: &gpui::Entity<crate::ui::Scoria>, _: &mut gpui::Window, _: &mut gpui::App) {}
+pub fn install(
+    _: &gpui::Entity<crate::ui::Scoria>,
+    window: &mut gpui::Window,
+    cx: &mut gpui::App,
+    activation: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) {
+    install_activation_fallback(window, cx, activation);
+}
+
+fn install_activation_fallback(
+    window: &mut gpui::Window,
+    cx: &mut gpui::App,
+    activation: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) {
+    let handle = gpui::Window::window_handle(window)
+        .downcast::<crate::ui::Scoria>()
+        .unwrap();
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(100))
+                .await;
+            if handle.read_with(cx, |_, _| ()).is_err() {
+                break;
+            }
+            if activation.swap(false, std::sync::atomic::Ordering::AcqRel) {
+                let _ = handle.update(cx, |_, window, cx| {
+                    cx.activate(true);
+                    window.activate_window();
+                    window.refresh();
+                });
+            }
+        }
+    })
+    .detach();
+}

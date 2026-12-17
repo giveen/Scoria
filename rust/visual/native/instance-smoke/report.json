@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "stage": "instance",
+      "name": "A duplicate launch exits successfully without creating another writer",
+      "passed": true
+    },
+    {
+      "stage": "instance",
+      "name": "Duplicate activation preserves the original composer",
+      "passed": true
+    },
+    {
+      "stage": "instance",
+      "name": "The active shortcut keeps the same hidden root alive",
+      "passed": true
+    },
+    {
+      "stage": "instance",
+      "name": "Second-instance activation remaps the original X11 window",
+      "passed": true
+    },
+    {
+      "stage": "instance",
+      "name": "Hidden-root activation retains the original composer",
+      "passed": true
+    },
+    {
+      "stage": "instance",
+      "name": "A different explicit profile can run independently",
+      "passed": true
+    },
+    {
+      "stage": "instance",
+      "name": "A crashed owner releases its OS lock and the profile restarts",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "13302ed3646e6dbad235f5ae1a07e4f808bee62c9ed3804877319d535e342d38"
+}
