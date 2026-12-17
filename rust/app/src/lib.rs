@@ -49,6 +49,7 @@ pub mod served_catalog;
 pub mod served_inference;
 pub mod skills;
 pub mod store;
+pub mod theme_preview;
 pub mod tools;
 pub mod tray;
 pub mod usage;

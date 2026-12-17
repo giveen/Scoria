@@ -52,6 +52,7 @@ pub(crate) mod quick_panel;
 mod routine_panel;
 mod skills_panel;
 mod split_panel;
+mod theme_panel;
 mod usage_panel;
 mod workspace_panel;
 
@@ -232,6 +233,7 @@ pub struct Scoria {
     mcp: mcp_panel::McpUi,
     basalt: basalt_panel::BasaltUi,
     about: about_panel::AboutUi,
+    theme_ui: theme_panel::ThemeUi,
     pending_approval: Option<permission_panel::PendingApproval>,
     unlocked: BTreeMap<String, (scoria::crypto::SecretKey, String)>,
     password_target: Option<String>,
@@ -545,6 +547,7 @@ impl Scoria {
             mcp,
             basalt,
             about: about_panel::AboutUi::new(cx),
+            theme_ui: theme_panel::ThemeUi::new(cx),
             pending_approval: None,
             unlocked: BTreeMap::new(),
             password_target: None,
@@ -3089,7 +3092,7 @@ impl Scoria {
         content.into_any_element()
     }
 
-    fn settings_view(&self, cx: &Context<Self>) -> AnyElement {
+    fn settings_view(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
         let page = self.settings.as_deref().unwrap_or("general");
         let nav = div()
@@ -3139,7 +3142,7 @@ impl Scoria {
                     .child(title)
                     .into_any_element()
             }));
-        let body = self.settings_body(page, cx);
+        let body = self.settings_body(page, window, cx);
         div()
             .absolute()
             .inset_0()
@@ -3198,7 +3201,7 @@ impl Scoria {
             .into_any_element()
     }
 
-    fn settings_body(&self, page: &str, cx: &Context<Self>) -> Vec<AnyElement> {
+    fn settings_body(&self, page: &str, window: &Window, cx: &Context<Self>) -> Vec<AnyElement> {
         let mut out = Vec::new();
         let p = self.palette();
         match page {
@@ -3645,53 +3648,7 @@ impl Scoria {
             }
             "appearance" => {
                 out.push(self.hint(self.t("settings.appearance.lead")));
-                out.push(self.block(vec![
-                        div()
-                            .flex()
-                            .gap(px(8.))
-                            .children(["basalt", "dark", "light", "system"].into_iter().map(
-                                |choice| {
-                                    let palette = Palette::for_choice(choice, self.system_dark);
-                                    div()
-                                        .w(px(115.))
-                                        .flex()
-                                        .flex_col()
-                                        .gap(px(8.))
-                                        .border_1()
-                                        .border_color(rgb(if self.prefs.theme == choice {
-                                            p.accent
-                                        } else {
-                                            p.border
-                                        }))
-                                        .rounded(px(12.))
-                                        .p(px(6.))
-                                        .child(
-                                            div()
-                                                .h(px(70.))
-                                                .rounded(px(8.))
-                                                .bg(rgb(palette.background))
-                                                .flex()
-                                                .pl(px(20.))
-                                                .py(px(7.))
-                                                .pr(px(5.))
-                                                .child(
-                                                    div()
-                                                        .size_full()
-                                                        .rounded(px(5.))
-                                                        .bg(rgb(palette.surface)),
-                                                ),
-                                        )
-                                        .child(self.button(
-                                            format!("theme-{choice}"),
-                                            self.t(&format!("settings.theme.{choice}")),
-                                            Command::Theme(choice.into()),
-                                            cx,
-                                        ))
-                                        .into_any_element()
-                                },
-                            ))
-                            .into_any_element(),
-                    ]));
+                out.push(self.theme_settings(window, cx));
                 out.extend(self.look_settings(cx));
                 out.push(self.backdrop_settings(cx));
                 out.push(self.block(vec![
@@ -4161,7 +4118,7 @@ impl Render for Scoria {
                 cx.listener(|this, _, _, _| this.split_dragging = false),
             );
         if self.settings.is_some() {
-            root = root.child(self.settings_view(cx));
+            root = root.child(self.settings_view(window, cx));
         }
         if let Some(overlay) = &self.overlay {
             root = root.child(if overlay == "notes" {

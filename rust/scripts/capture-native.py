@@ -112,7 +112,9 @@ class NativeCapture:
 
     def open(self, theme, screen, profile=None):
         profile = profile or Path(tempfile.mkdtemp(prefix="profile-", dir=self.temporary))
-        command = [str(self.binary), "--profile", str(profile), "--theme", theme]
+        command = [str(self.binary), "--profile", str(profile)]
+        if theme is not None:
+            command.extend(["--theme", theme])
         base_screen = screen.removesuffix("-bottom")
         if base_screen == "usage-accounts":
             command.extend(["--fixture", "--screen", "settings-usage"])

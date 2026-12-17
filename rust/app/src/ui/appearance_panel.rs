@@ -48,6 +48,12 @@ fn lift(color: u32, by: u32) -> u32 {
     (r << 16) | (g << 8) | b
 }
 impl Scoria {
+    pub(super) fn preview_bubble(&self) -> Option<u32> {
+        BUBBLES
+            .iter()
+            .find(|(id, _, _)| *id == self.look_pick("bubble"))
+            .map(|(_, bg, _)| *bg)
+    }
     fn look_theme(&self) -> &str {
         if self.prefs.theme == "light" || (self.prefs.theme == "system" && !self.system_dark) {
             "light"

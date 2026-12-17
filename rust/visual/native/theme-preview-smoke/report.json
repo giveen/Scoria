@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "stage": "theme-preview",
+      "name": "All four source theme choices are visible",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Arrow Right selects dark and wraps as source",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Arrow Down selects light and wraps as source",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Arrow Right selects system and wraps as source",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Arrow Down selects basalt and wraps as source",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Arrow Left selects system and wraps as source",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Arrow Up selects light and wraps as source",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Home and End preserve the source selection",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Theme updates preserve unrelated preferences",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Restart restores the selected light theme in the UI",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Selected theme survives process restart",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Current bubble choice updates the theme-preview inputs",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
+      "name": "Theme keyboard and preview actions do not create a chat",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "39a7c9f171c465894e86d1a3c093897cca2bffce463116f355c7884280e391f4",
+  "frames": [
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance",
+      "file": "gpui-basalt-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance",
+      "file": "gpui-dark-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance",
+      "file": "gpui-light-settings-appearance.png",
+      "status": "captured"
+    }
+  ],
+  "limits": "Private software X11; reference color/arrow helpers and three screenshot pairs are separate. OS theme change notifications, transition animation and hardware DPI remain broader parity work."
+}
