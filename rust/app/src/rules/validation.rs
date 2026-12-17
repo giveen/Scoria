@@ -349,13 +349,16 @@ pub fn shaped(raw: &Value, matcher: &mut Matcher<'_>) -> Result<Value> {
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    let mut rule = json!({"id":uid(),"on":true,"name":if name.is_empty(){"New rule".into()}else{name},"if":conditions,"then":actions});
+    let mut rule =
+        json!({"id":uid(),"on":true,"name":if name.is_empty(){"New rule".into()}else{name}});
     if let Some(event) = raw.get("event") {
         rule["event"] = event.clone();
     }
     if truthy(&raw["matcher"]) {
         rule["matcher"] = json!(string(&raw["matcher"]));
     }
+    rule["if"] = json!(conditions);
+    rule["then"] = json!(actions);
     let wrong = problems(&rule, matcher)?;
     Ok(if wrong.is_empty() {
         json!({"rule":rule})

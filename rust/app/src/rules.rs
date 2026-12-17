@@ -1,5 +1,6 @@
 //! Native rule execution semantics, ported against the original Rules helpers.
 mod action;
+mod composition;
 mod facts;
 mod fire;
 pub mod handlers;
@@ -10,6 +11,7 @@ mod schema;
 mod service;
 mod validation;
 pub use action::{ActionContext, ActionHost, execute_action};
+pub use composition::{CompletionRequest, Composer, CompositionOptions, composition_shape};
 pub use facts::{
     HookContext, StepContext, as_claude, from_claude, identity_place, input_of, paths_in,
     step_facts,
