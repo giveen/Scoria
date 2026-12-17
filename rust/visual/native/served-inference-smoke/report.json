@@ -1,0 +1,143 @@
+{
+  "checks": [
+    {
+      "stage": "served",
+      "name": "A real native Ollama function call reaches its original-purpose approval card",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The bare local address is accepted before saving the turn",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The selected app window reaches native Ollama num_ctx",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "A local credential field is never sent as Authorization",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The tool has no filesystem effect before native approval",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The actual tool result resumes the same Ollama turn",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The approved file contains the exact owned tool bytes",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "Ollama tool replies use tool_name and object arguments",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "A second native request succeeds after the prior connection closes",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "Every request retains the selected input window and a fresh connection",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The native Stop action cancels a model waiting for headers",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "Cancellation leaves the next conversation turn usable",
+      "passed": true
+    },
+    {
+      "stage": "served",
+      "name": "The completed turn uses reported Ollama usage",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "00d03f7fc4aafe0741ebf919527be417848cd6a04b9f446b8cf3a6149d78635b",
+  "wire": [
+    {
+      "path": "/api/chat",
+      "window": 131072,
+      "authorization_sent": false,
+      "connection": "close",
+      "roles": [
+        "system",
+        "user"
+      ]
+    },
+    {
+      "path": "/api/chat",
+      "window": 131072,
+      "authorization_sent": false,
+      "connection": "close",
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "tool"
+      ]
+    },
+    {
+      "path": "/api/chat",
+      "window": 131072,
+      "authorization_sent": false,
+      "connection": "close",
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+        "user"
+      ]
+    },
+    {
+      "path": "/api/chat",
+      "window": 131072,
+      "authorization_sent": false,
+      "connection": "close",
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ]
+    },
+    {
+      "path": "/api/chat",
+      "window": 131072,
+      "authorization_sent": false,
+      "connection": "close",
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ]
+    }
+  ]
+}

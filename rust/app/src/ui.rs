@@ -47,6 +47,7 @@ mod opencode_panel;
 mod permission_panel;
 pub(crate) mod photo_panel;
 mod protection_panel;
+mod provider_cards;
 pub(crate) mod quick_panel;
 mod routine_panel;
 mod skills_panel;
@@ -125,6 +126,7 @@ pub enum Command {
     Mode,
     SelectModel(String),
     AcceptModelSwitch,
+    ProviderPreset(String),
     Archive,
     Trash,
     Pin,
@@ -181,6 +183,7 @@ pub enum Command {
 }
 
 enum StreamEvent {
+    ModelsStale(String),
     Delta(String),
     Harness(Value),
     Finished(std::result::Result<Value, String>),
@@ -260,6 +263,7 @@ pub struct Scoria {
     copilot: copilot_panel::CopilotUi,
     opencode: opencode_panel::OpenCodeUi,
     model_picker: model_picker::ModelUi,
+    provider_cards: provider_cards::ProviderCards,
     antigravity: antigravity_panel::AntigravityUi,
     routines: routine_panel::RoutineUi,
     routine_worker: bool,
@@ -572,6 +576,7 @@ impl Scoria {
             copilot: copilot_panel::CopilotUi::default(),
             opencode: opencode_panel::OpenCodeUi::new(cx),
             model_picker,
+            provider_cards: provider_cards::ProviderCards::new(cx),
             antigravity: antigravity_panel::AntigravityUi::default(),
             routines,
             routine_worker: false,
@@ -634,6 +639,11 @@ impl Scoria {
         this.make_input("confirm-password", "", false, window, cx);
         this.make_input("provider_model", "", false, window, cx);
         this.make_input("provider_context", "", false, window, cx);
+        let context_focus = this.inputs["provider_context"].read(cx).focus_handle(cx);
+        this.subscriptions
+            .push(cx.on_blur(&context_focus, window, |this, _, cx| {
+                this.provider_context_blur(cx)
+            }));
         this.make_input("browser-url", "", false, window, cx);
         this.make_input("skill-search", "", false, window, cx);
         this.make_input("skill-url", "", false, window, cx);
@@ -746,6 +756,13 @@ impl Scoria {
             this.begin_usage(cx);
         }
         this.start_model_credentials(cx);
+        if let Some(id) = this
+            .provider_page
+            .clone()
+            .filter(|id| scoria::provider_card::supported(id))
+        {
+            this.open_provider_card(&id, cx);
+        }
         this.start_about(cx);
         if let Some(id) = this
             .provider_page
@@ -830,7 +847,8 @@ impl Scoria {
             cx.subscribe(&entity, move |this, input, event, cx| match event {
                 InputEvent::Change => {
                     let value = input.read(cx).text().to_owned();
-                    if name == "instructions" {
+                    if this.provider_card_changed(&name, cx) {
+                    } else if name == "instructions" {
                         this.change_instructions(value, cx);
                     } else if matches!(name.as_str(), "provider_model" | "provider_context") {
                         this.manual_model_changed(cx);
@@ -1032,6 +1050,7 @@ impl Scoria {
             Command::Close | Command::Page(_) | Command::Provider(_) | Command::Settings(_)
         ) {
             self.conceal_opencode(cx);
+            self.conceal_provider_cards(cx);
         }
         if matches!(command, Command::Close) && self.photo.active() {
             self.close_photo(true, cx);
@@ -1363,6 +1382,7 @@ impl Scoria {
             }
             Command::SelectModel(model) => self.request_model_switch(&model, cx),
             Command::AcceptModelSwitch => self.confirm_model_switch(cx),
+            Command::ProviderPreset(address) => self.provider_preset(address, cx),
             Command::View(view) => {
                 if view == "skills" {
                     self.overlay = Some("skills".into());
@@ -1416,6 +1436,9 @@ impl Scoria {
                     self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
                 }
                 self.provider_page = Some(id.clone());
+                if scoria::provider_card::supported(&id) {
+                    self.open_provider_card(&id, cx);
+                }
                 let context = self.manual_context(&id);
                 self.inputs["provider_context"]
                     .update(cx, |input, cx| input.set_external_text(context, cx));
@@ -1720,10 +1743,17 @@ impl Scoria {
         self.status = "Looking for models…".into();
         let (tx, rx) = mpsc::channel();
         let provider_id = config.id.clone();
+        let generations = self.model_picker.catalogues.clone();
+        let generation = Self::begin_catalogue(&generations, &provider_id);
         let requested = config.clone();
         let epoch = usage_panel::credential_epoch();
         std::thread::spawn(move || {
-            let _ = tx.send(providers::models(&config).map_err(|e| e.to_string()));
+            let _ = tx.send(providers::models(&config).map_err(|error| {
+                (
+                    error.to_string(),
+                    scoria::provider_catalog::CatalogueError::from_error(&error),
+                )
+            }));
         });
         cx.spawn(async move |this, cx| {
             loop {
@@ -1738,7 +1768,8 @@ impl Scoria {
                                 .lock()
                                 .ok()
                                 .and_then(|configs| configs.get(&provider_id).cloned());
-                            if usage_panel::credential_epoch() != epoch
+                            if !Self::catalogue_current(&generations, &provider_id, generation)
+                                || usage_panel::credential_epoch() != epoch
                                 || !current.is_some_and(|config| {
                                     config.api_key == requested.api_key
                                         && config.base_url == requested.base_url
@@ -1751,9 +1782,13 @@ impl Scoria {
                                 Ok(models) => {
                                     this.status = format!("{} models found", models.len());
                                     this.replace_model_catalogue(&provider_id, models);
+                                    this.provider_card_catalogue_checked(&provider_id);
                                     this.sync_picker_sections(cx);
                                 }
-                                Err(error) => this.status = error,
+                                Err((error, problem)) => {
+                                    this.status = error;
+                                    this.provider_card_catalogue_failed(&provider_id, &problem);
+                                }
                             };
                             cx.notify();
                         });
@@ -2049,8 +2084,19 @@ impl Scoria {
             Err(error) => self.status = error.to_string(),
         }
         let model_metadata = Some(&resolved_model);
+        let stale_tx = tx.clone();
+        let stale_provider = config.id.clone();
         let completion = providers::CompletionOptions {
+            served_stale: matches!(config.id.as_str(), "local" | "custom" | "basalt").then(|| {
+                scoria::served_inference::ModelsStale::new(move || {
+                    let _ = stale_tx.send(StreamEvent::ModelsStale(stale_provider.clone()));
+                })
+            }),
             session: self.active.clone().unwrap_or_default(),
+            window: Some(scoria::model_catalog::window_tokens(
+                std::slice::from_ref(&resolved_model),
+                resolved_model["id"].as_str().unwrap_or(""),
+            )),
             route: model_metadata.and_then(|model| model.get("route")).cloned(),
             usage: Some(scoria::usage::Usage(self.store.clone())),
             usage_name: model_metadata
@@ -2260,6 +2306,7 @@ impl Scoria {
                     loop {
                         let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
                         match event {
+                            StreamEvent::ModelsStale(provider)=>{if !ui_turn.load(Ordering::Acquire){this.refresh_served_catalogue(&provider,cx);}},
                             StreamEvent::Approval(name,args,cwd,annotations,about,reply)=>{
                                 if ui_turn.load(Ordering::Acquire) {let _=reply.send(false);continue;}
                                 let text=this.t("notify.approve").replace("{text}",&this.approval_title(&name,&args,&about));
@@ -3339,6 +3386,13 @@ impl Scoria {
                 if let Some(id) = self
                     .provider_page
                     .as_deref()
+                    .filter(|id| scoria::provider_card::supported(id))
+                {
+                    return self.provider_card_settings(id, cx);
+                }
+                if let Some(id) = self
+                    .provider_page
+                    .as_deref()
                     .filter(|id| matches!(*id, "opencode" | "opencode-go"))
                 {
                     return self.opencode_settings(id, cx);
@@ -3499,8 +3553,32 @@ impl Scoria {
                             .mt(px(24.))
                             .children(cards.into_iter().map(|(id, name, hint, mark, color)| {
                                 let target = id.to_owned();
+                                let ordinary = scoria::provider_card::supported(id);
+                                let (connected, word) = if ordinary {
+                                    self.provider_card_word(id)
+                                } else {
+                                    (false, String::new())
+                                };
+                                let name = if id == "local" {
+                                    self.t("settings.local.name")
+                                } else if id == "custom" {
+                                    self.t("settings.custom.short")
+                                } else {
+                                    name.to_owned()
+                                };
+                                let hint = if connected {
+                                    word
+                                } else if ordinary {
+                                    self.t(&format!("settings.sub.{id}"))
+                                } else {
+                                    hint.to_owned()
+                                };
                                 div()
                                     .id(SharedString::from(format!("provider-{id}")))
+                                    .focusable()
+                                    .tab_stop(true)
+                                    .role(Role::Button)
+                                    .aria_label(name.clone())
                                     .h(px(114.))
                                     .p(px(14.))
                                     .rounded(px(18.))
@@ -3524,11 +3602,16 @@ impl Scoria {
                                                 )
                                             })
                                             .when(mark.is_empty(), |s| {
-                                                s.text_size(px(24.)).child(if id == "local" {
-                                                    "▣"
-                                                } else {
-                                                    "◎"
-                                                })
+                                                s.child(
+                                                    svg()
+                                                        .path(if id == "local" {
+                                                            "approval-terminal.svg"
+                                                        } else {
+                                                            "approval-globe.svg"
+                                                        })
+                                                        .size(px(26.))
+                                                        .text_color(rgb(color)),
+                                                )
                                             }),
                                     )
                                     .child(
@@ -3543,6 +3626,9 @@ impl Scoria {
                                             .text_size(px(12.))
                                             .line_height(px(17.))
                                             .text_color(rgb(p.muted))
+                                            .when(connected, |style| {
+                                                style.text_color(rgb(0x69b991))
+                                            })
                                             .child(hint),
                                     )
                                     .into_any_element()

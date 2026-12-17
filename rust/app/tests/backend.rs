@@ -322,7 +322,7 @@ fn openai_sse_streams_utf8_and_keeps_tools_usage_and_system() {
     assert_eq!(result["finishReason"], "tool_calls");
     assert_eq!(result["usage"]["prompt_tokens"], 10);
     let request = handle.join().unwrap();
-    assert!(request.starts_with("POST /v1/chat/completions"));
+    assert!(request.starts_with("POST /chat/completions"));
     let body: Value = serde_json::from_str(request.split("\r\n\r\n").nth(1).unwrap()).unwrap();
     assert_eq!(body["messages"][0]["content"], "system");
 }
@@ -374,7 +374,7 @@ fn truncated_and_error_streams_fail_instead_of_succeeding() {
         "text/event-stream",
     );
     let result = providers::complete(
-        &config(address, "local"),
+        &config(address, "openai"),
         &[],
         "",
         |_| {},
@@ -388,14 +388,20 @@ fn truncated_and_error_streams_fail_instead_of_succeeding() {
         "application/json",
     );
     let error = providers::complete(
-        &config(address, "local"),
+        &config(address, "openai"),
         &[],
         "",
         |_| {},
         &AtomicBool::new(false),
     )
     .unwrap_err();
-    assert!(error.to_string().contains("503"));
+    assert_eq!(
+        error
+            .downcast_ref::<scoria::provider_catalog::CatalogueError>()
+            .unwrap()
+            .status,
+        503
+    );
     assert!(error.to_string().contains("model too large"));
     handle.join().unwrap();
 }

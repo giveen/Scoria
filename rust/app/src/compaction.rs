@@ -364,6 +364,7 @@ pub fn summarize(
     }
     let options = CompletionOptions {
         tools: Vec::new(),
+        window: Some(window),
         copilot_side_job: true,
         max_tokens: Some(most.min(u32::MAX as u64) as u32),
         ..completion.clone()

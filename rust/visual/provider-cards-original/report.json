@@ -1,0 +1,1301 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-provider-anthropic-card.png",
+    "electron-basalt-provider-deepseek-card.png",
+    "electron-basalt-provider-openrouter-card.png",
+    "electron-basalt-provider-local-card.png",
+    "electron-basalt-provider-local-card-bottom.png",
+    "electron-basalt-provider-custom-card.png",
+    "electron-basalt-provider-custom-card-bottom.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {
+    "anthropic": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nAnthropic\n\nClaude with an API key · Not connected\n\nAnthropic API key\n\nClaude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key.\n\nModel ID\n\nOnly if a model your key can use is missing from the list. Several IDs go with commas.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 428.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "console.anthropic.com",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "console.anthropic.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 493.40625,
+            "y": 391.046875,
+            "width": 138.765625,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-anthropic",
+          "class": "settings-key",
+          "label": "Anthropic API key",
+          "dataset": {
+            "provider": "anthropic"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "sk-ant-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-anthropic-models",
+          "class": "settings-key settings-field",
+          "label": "Model ID",
+          "dataset": {
+            "hand": "anthropic.models"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "claude-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 492.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Anthropic Claude with an API key · Not connected Anthropic API key Claude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key. Model ID Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 326.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Anthropic API key Claude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 145.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Anthropic API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Claude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 90
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model ID Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 477.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model ID",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 492.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 518.546875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "deepseek": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nDeepSeek\n\nAPI key · Not connected\n\nDeepSeek API key\n\nDeepSeek models. Get a key at platform.deepseek.com.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 265.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "platform.deepseek.com",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "platform.deepseek.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 391.046875,
+            "width": 144.921875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-deepseek",
+          "class": "settings-key",
+          "label": "DeepSeek API key",
+          "dataset": {
+            "provider": "deepseek"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "sk-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "DeepSeek API key · Not connected DeepSeek API key DeepSeek models. Get a key at platform.deepseek.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 162.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "DeepSeek API key DeepSeek models. Get a key at platform.deepseek.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "DeepSeek API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "DeepSeek models. Get a key at platform.deepseek.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ]
+    },
+    "openrouter": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nOpenRouter\n\nHundreds of models, one key · Not connected\n\nOpenRouter API key\n\nModels of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 283.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "openrouter.ai",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "openrouter.ai",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 409.046875,
+            "width": 81.6875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-openrouter",
+          "class": "settings-key",
+          "label": "OpenRouter API key",
+          "dataset": {
+            "provider": "openrouter"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "sk-or-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "OpenRouter Hundreds of models, one key · Not connected OpenRouter API key Models of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 180.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "OpenRouter API key Models of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "OpenRouter API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Models of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "local": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nLocal models\n\nOllama, LM Studio · 1 models\n\nServer address\n\nModels that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address.\n\nOllama\nLM Studio\n\nNot in the model picker, their context is too small for the agent to work in: owned-local (65,536). It needs at least 107,000 tokens; a larger size above brings them back.\n\nModel name\n\nOnly if the models did not show up by themselves. Several names go with commas.\n\nContext size\n\nIn tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 641.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-key-local",
+          "class": "settings-key settings-field",
+          "label": "Server address",
+          "dataset": {
+            "provider": "local"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "http://localhost:11434",
+          "value": "http://127.0.0.1:44444/local/v1",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-preset",
+          "label": "Ollama",
+          "dataset": {
+            "address": "http://localhost:11434"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Ollama",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 840.953125,
+            "y": 390.546875,
+            "width": 66.953125,
+            "height": 26
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-preset",
+          "label": "LM Studio",
+          "dataset": {
+            "address": "http://localhost:1234"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "LM Studio",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 913.90625,
+            "y": 390.546875,
+            "width": 84.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-local-models",
+          "class": "settings-key settings-field",
+          "label": "Model name",
+          "dataset": {
+            "hand": "local.models"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "my-model",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 541.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-local-context",
+          "class": "settings-key settings-field",
+          "label": "Context size",
+          "dataset": {
+            "hand": "local.context"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "131072",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 651.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Local models Ollama, LM Studio · 1 models Server address Models that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address. Ollama LM Studio Not in the model picker, their context is too small for the agent to work in: owned-local (65,536). It needs at least 107,000 tokens; a larger size above brings them back. Model name Only if the models did not show up by themselves. Several names go with commas. Context size In tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 539.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Server address Models that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address. Ollama LM Studio Not in the model picker, their context is too small for the agent to work in: owned-local (65,536). It needs at least 107,000 tokens; a larger size above brings them back.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 195
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Server address",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 244,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Models that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 244,
+            "height": 72
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model name Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 526.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model name",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 541.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 568.046875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Context size In tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 636.046875,
+            "width": 544,
+            "height": 163.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Context size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 651.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "In tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 677.546875,
+            "width": 260,
+            "height": 108
+          }
+        }
+      ]
+    },
+    "custom": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nCustom API\n\nAny OpenAI-style address · Not connected\n\nAPI address\n\nAny service that speaks the OpenAI API. Give its base URL as its documentation writes it.\n\nThe service asks for an API key.\n\nAPI key\n\nLeave empty if the service asks for none.\n\nModel ID\n\nOnly if the models did not show up by themselves. Several IDs go with commas.\n\nContext size\n\nIn tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 575.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-custom-address",
+          "class": "settings-key settings-field",
+          "label": "API address",
+          "dataset": {
+            "hand": "custom.address"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "https://api.example.com/v1",
+          "value": "http://127.0.0.1:44444/custom",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-custom",
+          "class": "settings-key",
+          "label": "API key",
+          "dataset": {
+            "provider": "custom"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "sk-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 456.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 464.24688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-custom-models",
+          "class": "settings-key settings-field",
+          "label": "Model ID",
+          "dataset": {
+            "hand": "custom.models"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "model-id",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 529.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-custom-context",
+          "class": "settings-key settings-field",
+          "label": "Context size",
+          "dataset": {
+            "hand": "custom.context"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "131072",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 621.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Custom API Any OpenAI-style address · Not connected API address Any service that speaks the OpenAI API. Give its base URL as its documentation writes it. The service asks for an API key. API key Leave empty if the service asks for none. Model ID Only if the models did not show up by themselves. Several IDs go with commas. Context size In tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 473.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "API address Any service that speaks the OpenAI API. Give its base URL as its documentation writes it. The service asks for an API key.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "API address",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Any service that speaks the OpenAI API. Give its base URL as its documentation writes it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "API key Leave empty if the service asks for none.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 441.046875,
+            "width": 544,
+            "height": 73.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 456.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Leave empty if the service asks for none.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 482.546875,
+            "width": 260,
+            "height": 18
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model ID Only if the models did not show up by themselves. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 514.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model ID",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 529.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if the models did not show up by themselves. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 556.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Context size In tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 606.046875,
+            "width": 544,
+            "height": 127.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Context size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 621.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "In tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 647.546875,
+            "width": 260,
+            "height": 72
+          }
+        }
+      ]
+    }
+  },
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "providerCardScreens": "Original Settings key/hand rows, source translations/brand marks, matching native disconnected API cards, accepted small-window local catalogue and keyless custom401 state; isolated profile, external requests blocked."
+}

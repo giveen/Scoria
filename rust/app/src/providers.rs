@@ -126,7 +126,18 @@ fn endpoint(config: &ProviderConfig, suffix: &str) -> Result<String> {
 }
 
 /// Validate the same endpoint the transport will use, without sending a request.
+fn uses_served_transport(config: &ProviderConfig) -> bool {
+    matches!(config.id.as_str(), "local" | "custom" | "basalt")
+        && !matches!(
+            config.kind.as_str(),
+            "responses" | "anthropic" | "oauth" | "acp" | "copilot"
+        )
+}
 pub fn validate_api_config(config: &ProviderConfig) -> Result<()> {
+    if uses_served_transport(config) {
+        crate::served_catalog::place(&config.id, &config.base_url, &config.api_key)?;
+        return Ok(());
+    }
     let suffix = if config.id == "anthropic" || config.kind == "anthropic" {
         "messages"
     } else if config.kind == "responses" {
@@ -163,34 +174,50 @@ fn checked(response: Response) -> Result<Response> {
 }
 
 pub fn models(config: &ProviderConfig) -> Result<Vec<Value>> {
+    let names = crate::model_catalog::hand(&config.model, "")["names"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    models_with_cancel(config, &names, &AtomicBool::new(false))
+}
+pub fn models_with_cancel(
+    config: &ProviderConfig,
+    names: &[String],
+    cancel: &AtomicBool,
+) -> Result<Vec<Value>> {
+    if cancel.load(Ordering::Acquire) {
+        bail!("Request cancelled");
+    }
+    if matches!(config.id.as_str(), "local" | "custom" | "basalt") && config.kind == "anthropic" {
+        let mut config = config.clone();
+        let place = crate::served_catalog::place(&config.id, &config.base_url, &config.api_key)?;
+        config.base_url = place.bases[0].clone();
+        return crate::anthropic::models(&config, names, cancel);
+    }
+    if matches!(config.id.as_str(), "local" | "custom" | "basalt") {
+        return crate::served_catalog::models(config, cancel);
+    }
+    if matches!(config.id.as_str(), "anthropic" | "deepseek" | "openrouter") {
+        return crate::provider_catalog::models(config, names, cancel);
+    }
     if matches!(config.id.as_str(), "opencode" | "opencode-go") {
-        return crate::opencode::models(config, &AtomicBool::new(false));
+        return crate::opencode::models(config, cancel);
     }
     if config.id == "antigravity" {
-        return crate::antigravity::models(config, &AtomicBool::new(false));
+        return crate::antigravity::models(config, cancel);
     }
     if config.id == "copilot" {
-        return crate::copilot::models(config, &AtomicBool::new(false));
-    }
-    if config.id == "anthropic" {
-        let names = if config.model.is_empty() {
-            Vec::new()
-        } else {
-            vec![config.model.clone()]
-        };
-        return crate::anthropic::models(config, &names, &AtomicBool::new(false));
+        return crate::copilot::models(config, cancel);
     }
     if config.id == "openai" {
-        let names = if config.model.is_empty() {
-            Vec::new()
-        } else {
-            vec![config.model.clone()]
-        };
         return crate::responses::models(
             config,
-            &names,
+            names,
             &crate::responses::ModelCatalogOptions::default(),
-            &AtomicBool::new(false),
+            cancel,
         );
     }
     let mut request = client()?.get(endpoint(config, "models")?);
@@ -250,6 +277,9 @@ pub struct CompletionOptions {
     pub vision: Option<bool>,
     pub thinking: Option<String>,
     pub output_limit: Option<u32>,
+    /// Resolved input context window, including the app-owned model override.
+    pub window: Option<u64>,
+    pub served_stale: Option<crate::served_inference::ModelsStale>,
     pub fast_beta: Option<String>,
     pub account: Option<crate::responses::ChatGptCredentials>,
 }
@@ -351,6 +381,11 @@ fn complete_inner(
                 }
             },
             cancel,
+        );
+    }
+    if uses_served_transport(config) {
+        return crate::served_inference::complete(
+            config, messages, system, options, on_delta, cancel,
         );
     }
     if cancel.load(Ordering::Acquire) {
@@ -611,7 +646,10 @@ fn request_history(messages: &[Value], anthropic: bool) -> Result<Vec<Value>> {
     Ok(out)
 }
 
-async fn cancellable<T>(future: impl Future<Output = T>, cancel: &AtomicBool) -> Result<T> {
+pub(crate) async fn cancellable<T>(
+    future: impl Future<Output = T>,
+    cancel: &AtomicBool,
+) -> Result<T> {
     tokio::select! {
         result=future=>Ok(result),
         _=async {

@@ -18,6 +18,7 @@ pub(super) struct ModelUi {
     pub(super) edited: Arc<Mutex<BTreeSet<String>>>,
     pub(super) configured: Arc<Mutex<BTreeSet<String>>>,
     pub(super) manual: Arc<Mutex<Value>>,
+    pub(super) catalogues: Arc<Mutex<BTreeMap<String, u64>>>,
     manual_error: String,
     fresh: BTreeMap<String, std::time::Instant>,
     refreshing: BTreeSet<String>,
@@ -55,6 +56,7 @@ impl ModelUi {
             edited: Default::default(),
             configured: Arc::new(Mutex::new(configured)),
             manual: Arc::new(Mutex::new(manual)),
+            catalogues: Default::default(),
             manual_error,
             fresh: BTreeMap::new(),
             refreshing: BTreeSet::new(),
@@ -70,6 +72,29 @@ struct PickerRow {
     focus: Option<FocusHandle>,
 }
 impl Scoria {
+    pub(super) fn begin_catalogue(
+        generations: &Arc<Mutex<BTreeMap<String, u64>>>,
+        id: &str,
+    ) -> u64 {
+        let mut generations = generations
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let next = generations.entry(id.into()).or_default();
+        *next = next.wrapping_add(1);
+        *next
+    }
+    pub(super) fn catalogue_current(
+        generations: &Arc<Mutex<BTreeMap<String, u64>>>,
+        id: &str,
+        generation: u64,
+    ) -> bool {
+        generations
+            .lock()
+            .is_ok_and(|generations| generations.get(id) == Some(&generation))
+    }
+    pub(super) fn model_credentials_ready(&self) -> bool {
+        self.model_picker.ready
+    }
     pub(super) fn save_model_credential(
         &mut self,
         id: String,
@@ -132,15 +157,22 @@ impl Scoria {
                 _ => {}
             }
             self.model_picker.refreshing.insert(id.clone());
+            let generations = self.model_picker.catalogues.clone();
+            let generation = Self::begin_catalogue(&generations, &id);
             let epoch = usage_panel::credential_epoch();
             let guard = config.clone();
             cx.spawn(async move |this, cx| {
-                let result =
-                    cx.background_executor()
-                        .spawn(async move {
-                            providers::models(&config).map_err(|error| error.to_string())
+                let result = cx
+                    .background_executor()
+                    .spawn(async move {
+                        providers::models(&config).map_err(|error| {
+                            (
+                                error.to_string(),
+                                scoria::provider_catalog::CatalogueError::from_error(&error),
+                            )
                         })
-                        .await;
+                    })
+                    .await;
                 let _ = this.update(cx, |this, cx| {
                     this.model_picker.refreshing.remove(&id);
                     let current = this
@@ -148,7 +180,8 @@ impl Scoria {
                         .lock()
                         .ok()
                         .and_then(|configs| configs.get(&id).cloned());
-                    if usage_panel::credential_epoch() != epoch
+                    if !Self::catalogue_current(&generations, &id, generation)
+                        || usage_panel::credential_epoch() != epoch
                         || !current.is_some_and(|config| {
                             config.api_key == guard.api_key
                                 && config.base_url == guard.base_url
@@ -161,9 +194,13 @@ impl Scoria {
                     match result {
                         Ok(models) => {
                             this.replace_model_catalogue(&id, models);
+                            this.provider_card_catalogue_checked(&id);
                             this.sync_picker_sections(cx);
                         }
-                        Err(error) => this.status = error,
+                        Err((error, problem)) => {
+                            this.status = error;
+                            this.provider_card_catalogue_failed(&id, &problem);
+                        }
                     }
                     cx.notify();
                 });
@@ -1125,6 +1162,13 @@ impl Scoria {
                 }
                 this.model_picker.ready = true;
                 this.model_picker.credential_error = error;
+                if let Some(id) = this
+                    .provider_page
+                    .clone()
+                    .filter(|id| scoria::provider_card::supported(id))
+                {
+                    this.open_provider_card(&id, cx);
+                }
                 this.normalize_model_options();
                 this.sync_picker_sections(cx);
                 if this.overlay.as_deref() == Some("models") {

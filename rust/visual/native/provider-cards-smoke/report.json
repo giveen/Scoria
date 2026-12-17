@@ -1,0 +1,472 @@
+{
+  "checks": [
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic source card removes generic server/save/connection controls",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic working key changes the badge to its model count",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic key starts concealed",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic native eye reveals the credential",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic keyboard eye conceals the credential",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic current rejection uses the source translated error",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic a rejected current key cannot retain its accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic clear removes the accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic clearing key sends no unauthenticated probe",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "Anthropic handwritten IDs autosave and augment the accepted catalogue",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "Anthropic deduplicates manually supplied model IDs",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic card autosave preserves the active requested model and provider",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic key never persists into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "provider-anthropic",
+      "name": "anthropic provider metadata survives autosave",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek source card removes generic server/save/connection controls",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek working key changes the badge to its model count",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek key starts concealed",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek native eye reveals the credential",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek keyboard eye conceals the credential",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "Old rejected key cannot replace a newer accepted card",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "Stale rejection never becomes visible",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek current rejection uses the source translated error",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek a rejected current key cannot retain its accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek clear removes the accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek clearing key sends no unauthenticated probe",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek card autosave preserves the active requested model and provider",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek key never persists into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "provider-deepseek",
+      "name": "deepseek provider metadata survives autosave",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter source card removes generic server/save/connection controls",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter working key changes the badge to its model count",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter key starts concealed",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter native eye reveals the credential",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter keyboard eye conceals the credential",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter current rejection uses the source translated error",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter a rejected current key cannot retain its accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter clear removes the accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter clearing key sends no unauthenticated probe",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter card autosave preserves the active requested model and provider",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter key never persists into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "provider-openrouter",
+      "name": "openrouter provider metadata survives autosave",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "Small-window local models explain the picker minimum",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "Local manual context keeps the server training limit",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "Local manual names deduplicate and retain discovered models",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "An undersized context leaves a visible minimum-window explanation",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "Local handwritten settings preserve the typed context",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "local card autosave preserves the active requested model and provider",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "local key never persists into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "local provider metadata survives autosave",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "A native local turn completes after an owned tool-capability refusal",
+      "passed": true
+    },
+    {
+      "stage": "provider-local",
+      "name": "Successful capability retry refreshes catalogue metadata through the owned turn event",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "Custom keyless401 uses its specific source hint",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "A required custom key restores the accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "Custom discovery tries the bare base then remembers its versioned base",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "Custom manual context is capped by the server training limit",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "custom card autosave preserves the active requested model and provider",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "custom key never persists into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "provider-custom",
+      "name": "custom provider metadata survives autosave",
+      "passed": true
+    },
+    {
+      "stage": "provider-malformed-hand",
+      "name": "A malformed handwritten-settings store reports its preservation",
+      "passed": true
+    },
+    {
+      "stage": "provider-malformed-hand",
+      "name": "Malformed manual data is never overwritten and cannot start a catalogue request",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "owned_origin": "http://127.0.0.1:34451",
+  "binary_sha256": "00d03f7fc4aafe0741ebf919527be417848cd6a04b9f446b8cf3a6149d78635b",
+  "requests": [
+    {
+      "path": "/anthropic/v1/models",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/anthropic/v1/models",
+      "key": "rejected-card-key"
+    },
+    {
+      "path": "/anthropic/v1/models",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/anthropic/v1/models",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/anthropic/v1/models/unlisted-claude",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/deepseek/v1/models",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/deepseek/v1/models",
+      "key": "pending-old-key"
+    },
+    {
+      "path": "/deepseek/v1/models",
+      "key": "restored-card-key"
+    },
+    {
+      "path": "/deepseek/v1/models",
+      "key": "rejected-card-key"
+    },
+    {
+      "path": "/openrouter/v1/models/user",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/openrouter/v1/models/user",
+      "key": "rejected-card-key"
+    },
+    {
+      "path": "/local/api/tags",
+      "key": ""
+    },
+    {
+      "path": "/local/api/ps",
+      "key": ""
+    },
+    {
+      "path": "/local/api/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/api/tags",
+      "key": ""
+    },
+    {
+      "path": "/local/api/ps",
+      "key": ""
+    },
+    {
+      "path": "/local/api/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/api/tags",
+      "key": ""
+    },
+    {
+      "path": "/local/api/ps",
+      "key": ""
+    },
+    {
+      "path": "/local/api/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/api/tags",
+      "key": ""
+    },
+    {
+      "path": "/local/api/ps",
+      "key": ""
+    },
+    {
+      "path": "/local/api/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/api/tags",
+      "key": ""
+    },
+    {
+      "path": "/local/api/ps",
+      "key": ""
+    },
+    {
+      "path": "/local/api/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/api/tags",
+      "key": ""
+    },
+    {
+      "path": "/local/api/ps",
+      "key": ""
+    },
+    {
+      "path": "/local/api/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/local/v1/models",
+      "key": ""
+    },
+    {
+      "path": "/custom/models",
+      "key": ""
+    },
+    {
+      "path": "/custom/models",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/custom/v1/models",
+      "key": "owned-card-key"
+    },
+    {
+      "path": "/custom/v1/models",
+      "key": "owned-card-key"
+    }
+  ],
+  "inference": [
+    {
+      "path": "/local/v1/chat/completions",
+      "model": "owned-local",
+      "tools": 9
+    },
+    {
+      "path": "/local/v1/chat/completions",
+      "model": "owned-local",
+      "tools": 0
+    }
+  ]
+}

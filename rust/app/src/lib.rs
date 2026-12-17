@@ -36,6 +36,8 @@ pub mod permissions;
 pub mod photo;
 pub mod project_guide;
 pub mod protection;
+pub mod provider_card;
+pub mod provider_catalog;
 pub mod providers;
 pub mod quick_config;
 #[cfg(target_os = "linux")]
@@ -43,6 +45,8 @@ pub mod quick_hotkey;
 pub mod rate_limits;
 pub mod responses;
 pub mod routines;
+pub mod served_catalog;
+pub mod served_inference;
 pub mod skills;
 pub mod store;
 pub mod tools;

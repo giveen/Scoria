@@ -547,6 +547,7 @@ impl Scoria {
         let edited = self.model_picker.edited.clone();
         let configured = self.model_picker.configured.clone();
         let manual = self.model_picker.manual.clone();
+        let catalogues = self.model_picker.catalogues.clone();
         let browser = self.browser.manager.clone();
         let skills = self.skills.service.clone();
         let auth = self.auth.service.clone();
@@ -570,6 +571,7 @@ impl Scoria {
             pane.model_picker.edited = edited.clone();
             pane.model_picker.configured = configured.clone();
             pane.model_picker.manual = manual.clone();
+            pane.model_picker.catalogues = catalogues.clone();
             if let Ok(value) = providers.lock() {
                 pane.providers = value.clone();
             }

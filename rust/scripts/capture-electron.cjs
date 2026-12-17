@@ -132,6 +132,19 @@ app.whenReady().then(async () => {
    await js(`showApprovalFixture(AgentTools.shell,{command:'rm owned.txt',description:'Inspect one owned fixture'},true);approvalFixture.always.click();void 0`);await wait(`!!approvalFixture.error`);await shot('basalt-approval-save-error');
    report.approvalScreens='Actual original AgentTools.describe, approvalRule and ApprovalCard/Deck in the original composer. Owned profile; external requests blocked; no tool commands executed. Storage failure is an explicitly rejecting fixture callback.';finish();return;
   }
+  if (process.argv.includes('--ordinary-provider-screens')) {
+   const origin=process.env.SCORIA_PROVIDER_FIXTURE_ORIGIN||'http://127.0.0.1:44444';
+   await js(`(async()=>{await Theme.set('basalt');for(const id of ['anthropic','deepseek','openrouter','local','custom']){settings.keys[id]='';settings.accepted.delete(id);settings.checked.delete(id);if(settings.inputs[id])settings.inputs[id].value='';}settings.hand.custom.address='';settings.freshen=()=>{};settings.open();settings.page('providers',true);return null})()`);
+   for(const id of ['anthropic','deepseek','openrouter','local','custom']){
+    if(id==='local')await js(`(()=>{settings.keys.local=${JSON.stringify(origin+'/local/v1')};settings.inputs.local.value=settings.keys.local;settings.catalog.local=[{id:'local:owned-local',provider:'local',api:'owned-local',name:'owned-local',context:65536,limit:262144,output:0,vision:true,tools:true,efforts:['none'],defaultEffort:'none',thinking:'none'}];settings.accepted.add('local');settings.checked.add('local');settings.collect();settings.setStatus('local',settings.cramped('local'),'error');})()`);
+    if(id==='custom')await js(`(()=>{settings.hand.custom.address=${JSON.stringify(origin+'/custom')};settings.list.querySelector('[data-hand="custom.address"]').value=settings.hand.custom.address;settings.setStatus('custom',I18n.t('settings.custom.needsKey'),'error');})()`);
+    await js(`settings.service(${JSON.stringify(id)},true);settings.paint();settings.scroller.scrollTop=0;void 0`);await shot('basalt-provider-'+id+'-card');
+    report.screens[id]=await schema('#settings-providers');
+    const overflow=await js(`settings.scroller.scrollHeight>settings.scroller.clientHeight+4`);
+    if(overflow){await js(`settings.scroller.scrollTop=settings.scroller.scrollHeight;void 0`);await shot('basalt-provider-'+id+'-card-bottom');}
+   }
+   report.providerCardScreens='Original Settings key/hand rows, source translations/brand marks, matching native disconnected API cards, accepted small-window local catalogue and keyless custom401 state; isolated profile, external requests blocked.';finish();return;
+  }
   if (process.argv.includes('--model-picker-screens')) {
    const row=(api,name,group='Alpha',context=128000)=>({id:'custom:'+api,api,name,provider:'custom',group,context,output:8192,vision:true,tools:true,unknownMetadata:{keep:true}});
    const models=[...Array.from({length:7},(_,i)=>row('alpha'+(i+1),i===0?'AlphaOne':'Alpha'+(i+1))),...Array.from({length:6},(_,i)=>row('beta'+(i+1),i===5?'BetaSix':'Beta'+(i+1),'Beta')),row('small','TooSmall','Other',65536)];
