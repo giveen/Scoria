@@ -7,6 +7,11 @@ pub(super) struct PendingApproval {
     pub arguments: Value,
     pub cwd: PathBuf,
     pub annotations: Option<Value>,
+    pub about: Box<Value>,
+    pub grants: Option<scoria::permissions::store::Grants>,
+    pub saving: bool,
+    pub save_cancel: Arc<AtomicBool>,
+    pub always_rule: Option<scoria::permissions::approval::Rule>,
     pub reply: mpsc::Sender<bool>,
     pub owner: Arc<AtomicBool>,
     pub mode: ModeHandle,
@@ -31,6 +36,9 @@ fn settle(pending: &mut Option<PendingApproval>, id: Option<uuid::Uuid>, allow: 
         return;
     }
     if let Some(pending) = pending.take() {
+        if !allow {
+            pending.save_cancel.store(true, Ordering::Release);
+        }
         let allow = allow && pending.active();
         let _ = pending.reply.send(allow);
     }
@@ -43,9 +51,22 @@ fn resolve_mode(pending: &mut Option<PendingApproval>, mode: &ModeHandle) {
     }
 }
 impl Scoria {
+    pub(super) fn approval_title(&self, name: &str, args: &Value, about: &Value) -> String {
+        let title = about["title"].as_str().unwrap_or(name);
+        let has_purpose = matches!(
+            name,
+            "run_bash" | "run_zsh" | "run_powershell" | "write_file" | "edit_file"
+        ) && scoria::permissions::approval::purpose(args).is_some();
+        if has_purpose || name.starts_with("mcp__") {
+            title.into()
+        } else {
+            self.t(title)
+        }
+    }
     pub(super) fn sync_permission_mode(&mut self) {
         let mode = Mode::saved(&self.pane_mode);
         if self.permission_owner != self.active {
+            self.revoke_permission_grants();
             self.permission_mode = ModeHandle::new(mode);
             self.permission_owner = self.active.clone();
         } else {
@@ -65,6 +86,563 @@ impl Scoria {
             return;
         }
         resolve_mode(&mut self.pending_approval, &self.permission_mode);
+    }
+    pub(super) fn revoke_permission_grants(&mut self) {
+        if let Some(grants) = self.permission_grants.take() {
+            grants.revoke();
+        }
+    }
+    pub(super) fn refresh_permission_grants(&mut self) {
+        self.revoke_permission_grants();
+        self.permission_grants = self.active.as_ref().map(|id| {
+            scoria::permissions::store::Grants::new(
+                self.store.clone(),
+                id.clone(),
+                self.unlocked.get(id).map(|(key, _)| key.clone()),
+            )
+        });
+    }
+    pub(super) fn toggle_approval_details(&mut self, id: uuid::Uuid) {
+        if self.pending_approval.as_ref().is_none_or(|p| p.id != id) {
+            return;
+        }
+        let open = !self.approval_details;
+        match self.store.write("native-approval-details", &json!(open)) {
+            Ok(()) => self.approval_details = open,
+            Err(error) => {
+                self.approval_details = open;
+                self.status = format!("Approval details preference could not be saved: {error}");
+            }
+        }
+    }
+    pub(super) fn remember_approval(&mut self, id: uuid::Uuid, cx: &mut Context<Self>) {
+        let Some(pending) = self
+            .pending_approval
+            .as_mut()
+            .filter(|p| p.id == id && !p.saving && p.active())
+        else {
+            return;
+        };
+        if self.read_only && pending.mode.same_owner(&self.permission_mode) {
+            return;
+        }
+        let Some(rule) = pending.always_rule.clone() else {
+            return;
+        };
+        let Some(grants) = pending.grants.clone() else {
+            return;
+        };
+        pending.saving = true;
+        self.approval_error = None;
+        let cancel = pending.owner.clone();
+        let save_cancel = pending.save_cancel.clone();
+        let task = cx.background_executor().spawn(async move {
+            grants.allow_unless(&rule.key, || {
+                cancel.load(Ordering::Acquire) || save_cancel.load(Ordering::Acquire)
+            })
+        });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(pending) = this.pending_approval.as_mut().filter(|p| p.id == id) else {
+                    return;
+                };
+                pending.saving = false;
+                match result {
+                    Ok(()) => this.answer_approval(Some(id), true),
+                    Err(_) => this.approval_error = Some(this.t("approve.saveFailed")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+    pub(super) fn reset_permissions(&mut self) {
+        if self.read_only || self.pane_mode != "ask" || self.plain_chat() {
+            return;
+        }
+        let Some(id) = self.active.clone() else {
+            return;
+        };
+        let key = self.unlocked.get(&id).map(|(key, _)| key.clone());
+        let grants = scoria::permissions::store::Grants::new(self.store.clone(), id, key);
+        match grants.reset() {
+            Ok(()) => {
+                self.status.clear();
+                self.overlay = None;
+            }
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+    pub(super) fn can_reset_permissions(&self) -> bool {
+        !self.read_only
+            && !self.plain_chat()
+            && self.pane_mode == "ask"
+            && self.active.as_ref().is_some_and(|id| {
+                let protected = self
+                    .library
+                    .chats
+                    .iter()
+                    .any(|chat| &chat.id == id && chat.extra.contains_key("lock"));
+                if protected && !self.unlocked.contains_key(id) {
+                    return false;
+                }
+                scoria::permissions::store::Grants::new(
+                    self.store.clone(),
+                    id.clone(),
+                    self.unlocked.get(id).map(|(key, _)| key.clone()),
+                )
+                .rules()
+                .is_ok_and(|rules| !rules.is_empty())
+            })
+    }
+    fn approval_button(
+        &self,
+        id: &str,
+        label: String,
+        command: Command,
+        disabled: bool,
+        accent: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let p = self.chat_palette();
+        let reveal = id == "approval-details";
+        div()
+            .id(SharedString::from(id.to_owned()))
+            .focusable()
+            .tab_stop(!disabled)
+            .role(Role::Button)
+            .aria_label(label.clone())
+            .h(px(30.))
+            .px(px(16.))
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(13.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(if reveal {
+                rgba(0)
+            } else if accent {
+                rgb(p.accent)
+            } else {
+                rgba((p.text << 8) | 18)
+            })
+            .text_color(rgb(if reveal {
+                p.muted
+            } else if accent {
+                p.on_accent
+            } else {
+                p.text
+            }))
+            .when(disabled, |s| s.opacity(0.5))
+            .when(!disabled, |s| {
+                s.cursor_pointer()
+                    .hover(move |s| {
+                        s.bg(if accent {
+                            rgb(p.accent)
+                        } else {
+                            rgba((p.text << 8) | 28)
+                        })
+                    })
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.command(command.clone(), window, cx)
+                    }))
+            })
+            .child(label)
+            .into_any_element()
+    }
+    pub(super) fn approval_view(&self, cx: &Context<Self>) -> AnyElement {
+        let Some(pending) = self.pending_approval.as_ref() else {
+            return div().into_any_element();
+        };
+        let p = self.chat_palette();
+        let about = &pending.about;
+        let id = pending.id;
+        let effect = about["effect"].as_str().unwrap_or("run");
+        let light = p.background == 0xf0f3f8;
+        let basalt = self.palette().accent == 0xff7a3d;
+        let tone = if basalt {
+            match effect {
+                "read" => 0xa3b84b,
+                "change" | "install" => 0xe9c341,
+                "delete" | "system" => 0xd93a5b,
+                "online" => 0x6e9cc9,
+                _ => p.text,
+            }
+        } else {
+            match (effect, light) {
+                ("read", false) => 0x6ecd8c,
+                ("read", true) => 0x168a46,
+                ("change" | "install", false) => 0xffb460,
+                ("change" | "install", true) => 0xc86e00,
+                ("delete" | "system", false) => 0xff7369,
+                ("delete" | "system", true) => 0xd63028,
+                ("online", false) => 0x8cbeff,
+                ("online", true) => 0x166ad6,
+                _ => p.text,
+            }
+        };
+        let icon = if about["kind"] == "file" {
+            "file"
+        } else if about["kind"] == "web" {
+            "globe"
+        } else {
+            "terminal"
+        };
+        let mut chips = Vec::new();
+        if about["badge"] == true {
+            chips.push(
+                div()
+                    .h(px(24.))
+                    .px(px(10.))
+                    .rounded_full()
+                    .bg(rgba((tone << 8) | 24))
+                    .text_color(rgb(tone))
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(div().size(px(5.)).rounded_full().bg(rgb(tone)))
+                    .child(self.t(&format!("approve.effect.{effect}")))
+                    .into_any_element(),
+            );
+        }
+        let places = about["places"].as_array().cloned().unwrap_or_default();
+        for (at, place) in places.iter().take(3).enumerate() {
+            let icon = if place["kind"] == "file" {
+                "file"
+            } else if place["kind"] == "site" {
+                "globe"
+            } else {
+                "folder"
+            };
+            chips.push(
+                div()
+                    .id(SharedString::from(format!("approval-place-{at}")))
+                    .aria_label(place["title"].as_str().unwrap_or("").to_owned())
+                    .h(px(24.))
+                    .max_w(px(220.))
+                    .px(px(10.))
+                    .rounded_full()
+                    .bg(rgba((p.text << 8) | 12))
+                    .text_color(rgb(p.muted))
+                    .text_size(px(12.))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(
+                        svg()
+                            .path(SharedString::from(format!("approval-{icon}.svg")))
+                            .size(px(12.))
+                            .text_color(rgb(p.muted)),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .child(self.t(place["label"].as_str().unwrap_or(""))),
+                    )
+                    .into_any_element(),
+            );
+        }
+        if places.len() > 3 {
+            chips.push(
+                div()
+                    .text_size(px(12.))
+                    .text_color(rgb(p.muted))
+                    .child(format!("+{}", places.len() - 3))
+                    .into_any_element(),
+            );
+        }
+        let reveal = about["reveal"].as_str().unwrap_or("");
+        let code = about["code"].as_str().unwrap_or("");
+        let removed = about["removed"].as_str().unwrap_or("");
+        let added = about["added"].as_str().unwrap_or("");
+        let has_details = !code.is_empty() || !removed.is_empty() || !added.is_empty();
+        let disabled = pending.saving
+            || !pending.active()
+            || (self.read_only && pending.mode.same_owner(&self.permission_mode));
+        let mut footer = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .justify_end()
+            .gap(px(8.))
+            .mt(px(14.));
+        if has_details && !reveal.is_empty() {
+            footer = footer.child(div().flex_1().flex().items_center().child(
+                self.approval_button(
+                    "approval-details",
+                    format!(
+                        "{} {}",
+                        self.t(&format!(
+                            "approve.{}.{reveal}",
+                            if self.approval_details {
+                                "hide"
+                            } else {
+                                "show"
+                            }
+                        )),
+                        if self.approval_details { "⌃" } else { "⌄" }
+                    ),
+                    Command::ApprovalDetails(id),
+                    pending.saving,
+                    false,
+                    cx,
+                ),
+            ));
+        }
+        footer = footer.child(self.approval_button(
+            "decline-action",
+            self.t("approve.deny"),
+            Command::Approval(id, false),
+            disabled,
+            false,
+            cx,
+        ));
+        if pending.always_rule.is_some() && pending.grants.is_some() {
+            footer = footer.child(self.approval_button(
+                "always-action",
+                self.t(if pending.saving {
+                    "approve.saving"
+                } else {
+                    "approve.always"
+                }),
+                Command::ApprovalAlways(id),
+                disabled,
+                false,
+                cx,
+            ));
+        }
+        footer = footer.child(self.approval_button(
+            "approve-action",
+            self.t("approve.allow"),
+            Command::Approval(id, true),
+            disabled,
+            true,
+            cx,
+        ));
+        let mut card = div()
+            .id("approval-card")
+            .w_full()
+            .p(px(16.))
+            .pb(px(12.))
+            .rounded(px(24.))
+            .bg(rgb(p.raised))
+            .border_1()
+            .border_color(rgb(p.border))
+            .text_size(px(14.))
+            .text_color(rgb(p.text))
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .size(px(32.))
+                            .flex_shrink_0()
+                            .rounded(px(10.))
+                            .bg(rgba((tone << 8) | 31))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                svg()
+                                    .path(SharedString::from(format!("approval-{icon}.svg")))
+                                    .size(px(17.))
+                                    .text_color(rgb(tone)),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .pt(px(5.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(8.))
+                            .child(
+                                div()
+                                    .text_size(px(15.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .line_height(px(22.))
+                                    .child(self.approval_title(
+                                        &pending.name,
+                                        &pending.arguments,
+                                        about,
+                                    )),
+                            )
+                            .child(div().flex().flex_wrap().gap(px(6.)).children(chips)),
+                    ),
+            );
+        if self.approval_details && has_details {
+            let mut details = div()
+                .id("approval-technical")
+                .mt(px(12.))
+                .max_h(px(if code.is_empty() { 232. } else { 184. }))
+                .overflow_y_scroll()
+                .py(px(if code.is_empty() { 6. } else { 9. }))
+                .rounded(px(10.))
+                .bg(if basalt {
+                    rgba(0x080a0c5c)
+                } else if light {
+                    rgba(0x0000000a)
+                } else {
+                    rgba(0x00000047)
+                })
+                .font_family(if cfg!(windows) {
+                    "Consolas"
+                } else if cfg!(target_os = "macos") {
+                    "Menlo"
+                } else {
+                    "DejaVu Sans Mono"
+                })
+                .font_weight(FontWeight::MEDIUM)
+                .text_size(px(12.5))
+                .line_height(px(19.));
+            if !code.is_empty() {
+                details = details.child(div().px(px(12.)).child(code.to_owned()));
+            }
+            let removed_color = if basalt {
+                0xf492a5
+            } else if light {
+                0xb02820
+            } else {
+                0xffbcb5
+            };
+            let added_color = if basalt {
+                0xbad46c
+            } else if light {
+                0x12783c
+            } else {
+                0xc0eece
+            };
+            let danger = if basalt {
+                0xd93a5b
+            } else if light {
+                0xd63028
+            } else {
+                0xff7369
+            };
+            let success = if basalt {
+                0xa3b84b
+            } else if light {
+                0x168a46
+            } else {
+                0x6ecd8c
+            };
+            for (text, sign, color, sign_color, background) in [
+                (
+                    removed,
+                    "−",
+                    removed_color,
+                    danger,
+                    rgba((danger << 8) | 23),
+                ),
+                (
+                    added,
+                    if removed.is_empty() { "" } else { "+" },
+                    if removed.is_empty() {
+                        p.text
+                    } else {
+                        added_color
+                    },
+                    success,
+                    if removed.is_empty() {
+                        rgba(0)
+                    } else {
+                        rgba((success << 8) | 23)
+                    },
+                ),
+            ] {
+                if text.is_empty() {
+                    continue;
+                }
+                let text = text.replace("\r\n", "\n");
+                let text = text.strip_suffix('\n').unwrap_or(&text);
+                let lines = text.split('\n').collect::<Vec<_>>();
+                for line in lines.iter().take(14) {
+                    details = details.child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .pl(px(if sign.is_empty() { 12. } else { 8. }))
+                            .pr(px(12.))
+                            .bg(background)
+                            .text_color(rgb(color))
+                            .when(!sign.is_empty(), |s| {
+                                s.child(
+                                    div()
+                                        .w(px(16.))
+                                        .flex_shrink_0()
+                                        .text_color(rgb(sign_color))
+                                        .child(sign),
+                                )
+                            })
+                            .child(div().flex_1().min_w(px(0.)).child(if line.is_empty() {
+                                " ".to_owned()
+                            } else {
+                                (*line).to_owned()
+                            })),
+                    );
+                }
+                if lines.len() > 14 {
+                    details = details.child(
+                        div()
+                            .pt(px(3.))
+                            .pl(px(24.))
+                            .pr(px(12.))
+                            .font_family("Inter")
+                            .text_size(px(12.))
+                            .text_color(rgb(p.muted))
+                            .child(
+                                self.t("approve.more")
+                                    .replace("{count}", &(lines.len() - 14).to_string()),
+                            ),
+                    );
+                }
+            }
+            card = card.child(details);
+        }
+        card = card.child(footer);
+        if let Some(rule) = pending
+            .always_rule
+            .as_ref()
+            .filter(|_| pending.grants.is_some())
+        {
+            card = card.child(
+                div()
+                    .mt(px(8.))
+                    .text_size(px(12.))
+                    .line_height(px(17.4))
+                    .text_color(rgb(p.muted))
+                    .child(self.t(&rule.hint)),
+            );
+        }
+        if let Some(error) = &self.approval_error {
+            card = card.child(
+                div()
+                    .mt(px(8.))
+                    .text_size(px(12.))
+                    .line_height(px(17.4))
+                    .text_color(rgb(0xff7369))
+                    .child(error.clone()),
+            );
+        }
+        div()
+            .w_full()
+            .max_w(px(if self.prefs.width == "narrow" {
+                680.
+            } else {
+                1320.
+            }))
+            .flex_shrink_0()
+            .child(card)
+            .into_any_element()
     }
 }
 
@@ -87,6 +665,11 @@ mod tests {
                     "/project"
                 }),
                 annotations: None,
+                about: Box::new(json!({})),
+                grants: None,
+                saving: false,
+                save_cancel: Arc::new(AtomicBool::new(false)),
+                always_rule: None,
                 reply: tx,
                 owner: Arc::new(AtomicBool::new(false)),
                 mode: mode.clone(),

@@ -1,4 +1,7 @@
 //! Pure source permission heuristics. Execution still applies its independent path/privacy guards.
+pub mod approval;
+mod command_description;
+pub mod store;
 use crate::localization::{js_string, js_truthy};
 use regex::Regex;
 use serde::{Deserialize, Serialize};

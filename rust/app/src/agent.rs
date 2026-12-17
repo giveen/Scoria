@@ -37,6 +37,7 @@ pub enum AgentEvent {
         arguments: Value,
         cwd: PathBuf,
         annotations: Option<Value>,
+        about: Box<Value>,
         reply: mpsc::Sender<bool>,
     },
 }
@@ -48,6 +49,7 @@ pub struct AgentContext {
     pub private_root: PathBuf,
     /// Live application state; never populated from model/tool arguments.
     pub permission_mode: crate::permissions::ModeHandle,
+    pub permission_grants: Option<crate::permissions::store::Grants>,
     pub mcp: BTreeMap<String, Arc<McpClient>>,
     pub skills: Option<Arc<crate::skills::Skills>>,
     pub routines: Option<RoutineContext>,
@@ -59,7 +61,13 @@ fn file_tools() -> Vec<Value> {
         ("list_files","List files in a workspace directory",json!({"path":{"type":"string"}}),vec![]),
         ("write_file","Create or replace a UTF-8 workspace file",json!({"path":{"type":"string"},"content":{"type":"string"}}),vec!["path","content"]),
         ("edit_file","Replace an exact, unambiguous string in a workspace file",json!({"path":{"type":"string"},"old_string":{"type":"string"},"new_string":{"type":"string"},"replace_all":{"type":"boolean"}}),vec!["path","old_string","new_string"]),
-    ].into_iter().map(|(name,description,properties,required)|json!({"type":"function","function":{"name":name,"description":description,"parameters":{"type":"object","properties":properties,"required":required}}})).collect()
+    ].into_iter().map(|(name,description,mut properties,required)|{
+        if matches!(name,"write_file"|"edit_file") {
+            let what=if name=="write_file"{"file"}else{"change"};
+            properties["description"]=json!({"type":"string","description":format!("What this {what} does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it.")});
+        }
+        json!({"type":"function","function":{"name":name,"description":description,"parameters":{"type":"object","properties":properties,"required":required}}})
+    }).collect()
 }
 
 fn approved(
@@ -67,6 +75,7 @@ fn approved(
     args: &Value,
     scope: &AgentContext,
     annotations: Option<&Value>,
+    metadata: Option<&Value>,
     cancel: &AtomicBool,
     event: &mut impl FnMut(AgentEvent),
 ) -> Result<bool> {
@@ -76,6 +85,13 @@ fn approved(
         arguments: args.clone(),
         cwd: scope.cwd.clone(),
         annotations: annotations.cloned(),
+        about: Box::new(crate::permissions::approval::describe(
+            crate::permissions::Platform::native(),
+            name,
+            args,
+            &scope.cwd.to_string_lossy(),
+            metadata,
+        )),
         reply: tx,
     });
     loop {
@@ -156,11 +172,11 @@ pub fn run_with_options(
             registry.push(json!({"type":"function","function":{"name":key,"description":tool["description"],"parameters":tool["inputSchema"]}}));
             mcp_tools.insert(
                 key,
-                (
-                    id.clone(),
-                    name.to_owned(),
-                    tool.get("annotations").cloned(),
-                ),
+                (id.clone(), name.to_owned(), {
+                    let mut metadata = tool.clone();
+                    metadata["serverName"] = client.snapshot()?["name"].clone();
+                    metadata
+                }),
             );
         }
     }
@@ -276,8 +292,9 @@ pub fn run_with_options(
                 name,
                 "read_file" | "list_files" | "read_skill" | "read_skill_file"
             );
-            let annotations = external.and_then(|(_, _, annotations)| annotations.as_ref());
-            let asks = crate::permissions::needs_approval(
+            let metadata = external.map(|(_, _, metadata)| metadata);
+            let annotations = metadata.and_then(|metadata| metadata.get("annotations"));
+            let mut asks = crate::permissions::needs_approval(
                 crate::permissions::Platform::native(),
                 scope.permission_mode.get(),
                 crate::permissions::native_name(name),
@@ -285,7 +302,31 @@ pub fn run_with_options(
                 &scope.cwd.to_string_lossy(),
                 annotations,
             );
-            let allowed = !asks || approved(name, &args, scope, annotations, cancel, &mut event)?;
+            if asks
+                && scope.permission_mode.get() == crate::permissions::Mode::Ask
+                && let Some(rule) = crate::permissions::approval::rule(
+                    crate::permissions::Platform::native(),
+                    crate::permissions::native_name(name),
+                    &args,
+                    &scope.cwd.to_string_lossy(),
+                )
+                && scope
+                    .permission_grants
+                    .as_ref()
+                    .is_some_and(|grants| grants.contains(&rule.key))
+            {
+                asks = false;
+            }
+            let allowed = !asks
+                || approved(
+                    name,
+                    &args,
+                    scope,
+                    annotations,
+                    metadata,
+                    cancel,
+                    &mut event,
+                )?;
             let output = if !allowed {
                 json!({"error":"The user declined this action. Do not try the same action using another tool."})
             } else {

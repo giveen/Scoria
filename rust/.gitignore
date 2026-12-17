@@ -47,6 +47,7 @@ visual/native/*
 !visual/native/main-photo-smoke/
 !visual/native/commands-smoke/
 !visual/native/permissions-smoke/
+!visual/native/approval-smoke/
 !visual/native/package-smoke/
 !visual/native/mcp-settings-smoke/
 !visual/native/about-smoke/

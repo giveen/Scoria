@@ -98,10 +98,120 @@ fn scope(temp: &Temp, full: bool) -> AgentContext {
         } else {
             scoria::permissions::Mode::Ask
         }),
+        permission_grants: None,
         mcp: Default::default(),
         skills: None,
         routines: None,
     }
+}
+#[test]
+fn ask_exceptions_are_saved_before_execution_rechecked_each_tool_and_never_apply_in_auto() {
+    use scoria::{
+        permissions::{Mode, Platform, approval, store::Grants},
+        store::Store,
+    };
+    let temp = Temp::new();
+    let store = Store::new(temp.0.join("profile/store"));
+    store
+        .write("index", &json!({"chats":[{"id":"owner"},{"id":"other"}]}))
+        .unwrap();
+    let grants = Grants::new(store.clone(), "owner".into(), None);
+    let command = "printf x >> granted.txt";
+    let args = json!({"command":command,"description":"Write the owned fixture"});
+    let mut scope = scope(&temp, false);
+    scope.permission_grants = Some(grants.clone());
+    let rule = approval::rule(
+        Platform::native(),
+        commands::shell_name(),
+        &args,
+        &scope.cwd.to_string_lossy(),
+    )
+    .unwrap();
+    for (step, changed) in [false, false, true, false].into_iter().enumerate() {
+        if step == 3 {
+            Grants::new(store.clone(), "owner".into(), None)
+                .reset()
+                .unwrap();
+        }
+        let args = if changed {
+            json!({"command":format!("{command} ")})
+        } else {
+            args.clone()
+        };
+        let (base_url, peer) = server(vec![call(commands::shell_name(), args), done()]);
+        let config = ProviderConfig {
+            id: "custom".into(),
+            base_url,
+            model: "fixture".into(),
+            ..Default::default()
+        };
+        let mut approvals = 0;
+        agent::run(
+            &config,
+            &[json!({"role":"user","content":"Owned fixture"})],
+            "Fixture",
+            &scope,
+            |event| {
+                if let AgentEvent::Approval { reply, about, .. } = event {
+                    approvals += 1;
+                    assert_eq!(about["effect"], "change");
+                    if step == 0 {
+                        assert!(!temp.0.join("workspace/granted.txt").exists());
+                        grants.allow(&rule.key, &AtomicBool::new(false)).unwrap();
+                        assert!(
+                            Grants::new(store.clone(), "owner".into(), None).contains(&rule.key)
+                        );
+                    }
+                    reply.send(step == 0).unwrap();
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        peer.join().unwrap();
+        assert_eq!(approvals, usize::from(step != 1));
+    }
+    assert_eq!(
+        fs::read_to_string(temp.0.join("workspace/granted.txt")).unwrap(),
+        "xx"
+    );
+    let risky = json!({"command":"rm granted.txt","description":"Only inspect the fixture"});
+    let rule = approval::rule(
+        Platform::native(),
+        commands::shell_name(),
+        &risky,
+        &scope.cwd.to_string_lossy(),
+    )
+    .unwrap();
+    grants.allow(&rule.key, &AtomicBool::new(false)).unwrap();
+    scope.permission_mode.set(Mode::Auto);
+    let (base_url, peer) = server(vec![call(commands::shell_name(), risky), done()]);
+    let config = ProviderConfig {
+        id: "custom".into(),
+        base_url,
+        model: "fixture".into(),
+        ..Default::default()
+    };
+    let mut approvals = 0;
+    agent::run(
+        &config,
+        &[json!({"role":"user","content":"Owned fixture"})],
+        "Fixture",
+        &scope,
+        |event| {
+            if let AgentEvent::Approval { reply, about, .. } = event {
+                approvals += 1;
+                assert_eq!(about["title"], "Only inspect the fixture");
+                assert_eq!(about["effect"], "delete");
+                reply.send(false).unwrap();
+            }
+        },
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    peer.join().unwrap();
+    assert_eq!(approvals, 1);
+    assert!(temp.0.join("workspace/granted.txt").exists());
 }
 #[test]
 fn ask_commands_require_approval_and_full_mode_passes_an_app_owned_grant() {

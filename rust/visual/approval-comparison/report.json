@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Command and app-derived deletion",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 4.713926711309524
+  },
+  {
+    "name": "Expanded original command",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 3.31880611359127
+  },
+  {
+    "name": "Expanded exact file edit",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 4.67105716765873
+  },
+  {
+    "name": "Failed save leaves the decision pending",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 6.440858444940477
+  }
+]

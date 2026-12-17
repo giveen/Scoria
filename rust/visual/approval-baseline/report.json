@@ -1,0 +1,145 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-approval-command.png",
+    "electron-basalt-approval-command-details.png",
+    "electron-basalt-approval-file-details.png",
+    "electron-basalt-approval-save-error.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "approvalCommand": {
+    "text": "Inspect one owned fixture\n\nDeletes files\nowned.txt\nShow command\nDeny\nAlways allow\nAllow\n\nOnly this exact command in this folder and this chat.",
+    "rect": {
+      "x": 416,
+      "y": 659.609375,
+      "width": 680,
+      "height": 156.390625
+    },
+    "controls": [
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "",
+        "id": "",
+        "class": "approval-reveal",
+        "label": "Show command",
+        "dataset": {},
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Show command",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 432,
+          "y": 748.609375,
+          "width": 141.890625,
+          "height": 30
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "",
+        "id": "",
+        "class": "approval-button is-deny",
+        "label": "Deny",
+        "dataset": {},
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Deny",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 809.1875,
+          "y": 748.609375,
+          "width": 66.53125,
+          "height": 30
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "",
+        "id": "",
+        "class": "approval-button is-always",
+        "label": "Always allow",
+        "dataset": {},
+        "name": "",
+        "title": "Only this exact command in this folder and this chat.",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Always allow",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 883.71875,
+          "y": 748.609375,
+          "width": 119.078125,
+          "height": 30
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "",
+        "id": "",
+        "class": "approval-button is-allow",
+        "label": "Allow",
+        "dataset": {},
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Allow",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 1010.796875,
+          "y": 748.609375,
+          "width": 69.203125,
+          "height": 30
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "approvalScreens": "Actual original AgentTools.describe, approvalRule and ApprovalCard/Deck in the original composer. Owned profile; external requests blocked; no tool commands executed. Storage failure is an explicitly rejecting fixture callback."
+}

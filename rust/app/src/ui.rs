@@ -144,6 +144,9 @@ pub enum Command {
     Basalt(basalt_panel::BasaltCommand),
     ChooseFolder,
     Approval(uuid::Uuid, bool),
+    ApprovalAlways(uuid::Uuid),
+    ApprovalDetails(uuid::Uuid),
+    ResetPermissions,
     Unlock,
     Relock,
     Menu,
@@ -181,7 +184,14 @@ enum StreamEvent {
     Harness(Value),
     Finished(std::result::Result<Value, String>),
     Checkpoint(Vec<Value>),
-    Approval(String, Value, PathBuf, Option<Value>, mpsc::Sender<bool>),
+    Approval(
+        String,
+        Value,
+        PathBuf,
+        Option<Value>,
+        Box<Value>,
+        mpsc::Sender<bool>,
+    ),
 }
 
 pub struct Scoria {
@@ -229,6 +239,9 @@ pub struct Scoria {
     pane_mode: String,
     permission_mode: scoria::permissions::ModeHandle,
     permission_owner: Option<String>,
+    permission_grants: Option<scoria::permissions::store::Grants>,
+    approval_details: bool,
+    approval_error: Option<String>,
     pane_speed: String,
     split: Option<Entity<Scoria>>,
     split_open: bool,
@@ -432,6 +445,11 @@ impl Scoria {
         let pane_mode = prefs.mode.clone();
         let permission_mode =
             scoria::permissions::ModeHandle::new(scoria::permissions::Mode::saved(&pane_mode));
+        let approval_details = store
+            .read("native-approval-details")
+            .ok()
+            .flatten()
+            .is_some_and(|v| v == true);
         let pane_speed = prefs
             .extra
             .get("speed")
@@ -533,6 +551,9 @@ impl Scoria {
             pane_mode,
             permission_mode,
             permission_owner: None,
+            permission_grants: None,
+            approval_details,
+            approval_error: None,
             pane_speed,
             split: None,
             split_open: false,
@@ -1133,6 +1154,9 @@ impl Scoria {
             Command::Approval(id, allowed) => {
                 self.answer_approval(Some(id), allowed);
             }
+            Command::ApprovalAlways(id) => self.remember_approval(id, cx),
+            Command::ApprovalDetails(id) => self.toggle_approval_details(id),
+            Command::ResetPermissions => self.reset_permissions(),
             Command::ChooseFolder => {
                 let paths = cx.prompt_for_paths(PathPromptOptions {
                     files: false,
@@ -1931,6 +1955,7 @@ impl Scoria {
             return;
         }
         self.sync_permission_mode();
+        self.refresh_permission_grants();
         let mut scope = scoria::agent::AgentContext {
             compaction: None,
             cwd: workspace,
@@ -1941,6 +1966,7 @@ impl Scoria {
                 .is_some_and(|chat| chat.space.is_none()),
             private_root: self.profile.clone(),
             permission_mode: self.permission_mode.clone(),
+            permission_grants: self.permission_grants.clone(),
             mcp: self.mcp.clients.clone(),
             skills: Some(self.skills.service.clone()),
             routines: self.active.as_ref().and_then(|id| {
@@ -1983,6 +2009,7 @@ impl Scoria {
         let cancel = self.cancel.clone();
         let ui_turn = cancel.clone();
         let ui_mode = self.permission_mode.clone();
+        let ui_grants = self.permission_grants.clone();
         let ui_chat = self.active.clone();
         let mut system = String::new();
         let memory_off = scoria::workspace_mode::memory_off(
@@ -2181,12 +2208,14 @@ impl Scoria {
                                         arguments,
                                         cwd,
                                         annotations,
+                                        about,
                                         reply,
                                     } => StreamEvent::Approval(
                                         name,
                                         arguments,
                                         cwd,
                                         annotations,
+                                        about,
                                         reply,
                                     ),
                                 };
@@ -2230,10 +2259,12 @@ impl Scoria {
                     loop {
                         let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
                         match event {
-                            StreamEvent::Approval(name,args,cwd,annotations,reply)=>{
+                            StreamEvent::Approval(name,args,cwd,annotations,about,reply)=>{
                                 if ui_turn.load(Ordering::Acquire) {let _=reply.send(false);continue;}
-                                let text=this.t("notify.approve").replace("{text}",&name);
-                                this.pending_approval=Some(permission_panel::PendingApproval{id:uuid::Uuid::new_v4(),name,arguments:args,cwd,annotations,reply,owner:ui_turn.clone(),mode:ui_mode.clone()});
+                                let text=this.t("notify.approve").replace("{text}",&this.approval_title(&name,&args,&about));
+                                this.approval_error=None;
+                                let always_rule=if ui_mode.get()==scoria::permissions::Mode::Ask {scoria::permissions::approval::rule(scoria::permissions::Platform::native(),scoria::permissions::native_name(&name),&args,&cwd.to_string_lossy())}else{None};
+                                this.pending_approval=Some(permission_panel::PendingApproval{id:uuid::Uuid::new_v4(),name,arguments:args,cwd,annotations,about,grants:ui_grants.clone(),saving:false,save_cancel:Arc::new(AtomicBool::new(false)),always_rule,reply,owner:ui_turn.clone(),mode:ui_mode.clone()});
                                 this.resolve_mode_approval();
                                 if this.pending_approval.is_some(){this.notify_reply(&text,window,cx);}
                             },
@@ -2620,6 +2651,9 @@ impl Scoria {
     }
 
     fn composer(&self, cx: &Context<Self>) -> AnyElement {
+        if self.pending_approval.is_some() {
+            return self.approval_view(cx);
+        }
         let p = self.chat_palette();
         let slash = self
             .composer
@@ -3748,6 +3782,14 @@ impl Scoria {
                 }
             }
             "chat-menu" => {
+                if self.can_reset_permissions() {
+                    children.push(self.button(
+                        "reset-permissions",
+                        self.t("approve.reset"),
+                        Command::ResetPermissions,
+                        cx,
+                    ));
+                }
                 children.extend([
                     self.button("pin-chat", "Pin or unpin", Command::Pin, cx),
                     self.button("archive-chat", "Archive or unarchive", Command::Archive, cx),
@@ -4120,50 +4162,6 @@ impl Render for Scoria {
                 self.overlay_view(overlay, cx)
             });
         }
-        if let Some(pending) = &self.pending_approval {
-            let name = &pending.name;
-            let args = &pending.arguments;
-            root = root.child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .bg(rgba(0x00000070))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        div()
-                            .w(px(600.))
-                            .p(px(24.))
-                            .bg(rgb(p.surface))
-                            .rounded(px(20.))
-                            .flex()
-                            .flex_col()
-                            .gap(px(12.))
-                            .child(self.label(format!("Allow {name}?")))
-                            .child(
-                                self.hint(serde_json::to_string_pretty(args).unwrap_or_default()),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .justify_end()
-                                    .child(self.button(
-                                        "decline-action",
-                                        "Decline",
-                                        Command::Approval(pending.id, false),
-                                        cx,
-                                    ))
-                                    .child(self.button(
-                                        "approve-action",
-                                        "Allow once",
-                                        Command::Approval(pending.id, true),
-                                        cx,
-                                    )),
-                            ),
-                    ),
-            );
-        }
         root.when(self.parent.is_none() && self.window_photo_active(cx), |s| {
             s.child(self.photo_layer(cx))
         })
@@ -4173,6 +4171,7 @@ impl Render for Scoria {
 impl Drop for Scoria {
     fn drop(&mut self) {
         self.cancel.store(true, Ordering::SeqCst);
+        self.revoke_permission_grants();
         self.persist();
     }
 }

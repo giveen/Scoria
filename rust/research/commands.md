@@ -61,7 +61,8 @@ private Git guards and model argument spoofing.
 for all three platforms into compiled JSON; tests reevaluate the actual source and
 compare it with the shipped schemas. Linux checks exercise real commands. Windows
 GNU all-target compilation is checked; native Windows/macOS runtime validation is
-still required. Broader agent tooling and purpose-card presentation remain open;
+still required. Broader agent tooling remains open; the subsequent
+[purpose-card unit](approval.md) implements the composer card and scoped ASK grants.
 these checks do not establish complete agent parity.
 
 The private Xvfb/lavapipe script `scripts/smoke-native-commands.py` passes 14 physical
@@ -72,5 +73,6 @@ owned descendant. Captures and report are in `visual/native/commands-smoke/`.
 non-interactive PowerShell, active Job Object cleanup and normal background
 survival; their presence and cross-compilation do not establish a Windows run.
 
-These are native interaction captures, not an original/native approval-card visual
-comparison. The source purpose-card presentation and full harness UI remain open.
+These command regression captures exercise native interactions. The subsequent
+purpose-card unit includes four actual original/native visual pairs; the broader
+agent harness and card animations remain open.

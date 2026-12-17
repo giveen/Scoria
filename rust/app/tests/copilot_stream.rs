@@ -436,6 +436,7 @@ fn agent_scope(fixture: &Fixture) -> scoria::agent::AgentContext {
         cwd,
         private_root: fixture.0.join("private-profile"),
         permission_mode: scoria::permissions::ModeHandle::default(),
+        permission_grants: None,
         mcp: Default::default(),
         skills: None,
         routines: None,

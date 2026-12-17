@@ -1,0 +1,1239 @@
+{
+  "SHELL_EFFECTS": [
+    [
+      "delete",
+      [
+        "remove-item",
+        "clear-content",
+        "clear-item",
+        "clear-recyclebin",
+        "rm",
+        "rmdir",
+        "rd",
+        "del",
+        "erase",
+        "ri"
+      ],
+      null
+    ],
+    [
+      "system",
+      [
+        "format-volume",
+        "format-disk",
+        "clear-disk",
+        "initialize-disk",
+        "diskpart",
+        "bcdedit",
+        "stop-computer",
+        "restart-computer",
+        "shutdown",
+        "logoff",
+        "stop-process",
+        "spps",
+        "kill",
+        "taskkill",
+        "stop-service",
+        "start-service",
+        "restart-service",
+        "set-service",
+        "sc.exe",
+        "set-executionpolicy",
+        "new-itemproperty",
+        "set-itemproperty",
+        "remove-itemproperty",
+        "set-acl",
+        "icacls",
+        "takeown",
+        "attrib",
+        "netsh",
+        "setx",
+        "new-netfirewallrule",
+        "set-netfirewallprofile",
+        "enable-windowsoptionalfeature",
+        "disable-windowsoptionalfeature"
+      ],
+      {
+        "source": "\\breg(\\.exe)?\\s+(add|delete|import|load)\\b|\\b(HKLM|HKCU|HKCR|Registry)::?|-Verb\\s+RunAs\\b",
+        "flags": "i"
+      }
+    ],
+    [
+      "install",
+      [
+        "install-module",
+        "install-package",
+        "install-script",
+        "uninstall-module",
+        "uninstall-package",
+        "update-module"
+      ],
+      {
+        "source": "\\b(winget|choco|scoop)\\s+(install|uninstall|upgrade|remove)\\b|\\b(npm|pnpm|yarn|bun)\\s+(i|install|add|remove|uninstall|ci|update)\\b|\\bpip3?\\s+(install|uninstall)\\b",
+        "flags": "i"
+      }
+    ],
+    [
+      "change",
+      [
+        "set-content",
+        "add-content",
+        "out-file",
+        "new-item",
+        "set-item",
+        "copy-item",
+        "move-item",
+        "rename-item",
+        "expand-archive",
+        "compress-archive",
+        "export-csv",
+        "export-clixml",
+        "tee-object",
+        "mkdir",
+        "md",
+        "ni",
+        "cpi",
+        "copy",
+        "cp",
+        "mi",
+        "move",
+        "mv",
+        "ren",
+        "rni",
+        "sc",
+        "ac",
+        "tee"
+      ],
+      {
+        "source": "(^|[^-=<>2*])>>?\\s*(?!&|\\$null\\b)\\S",
+        "flags": ""
+      }
+    ],
+    [
+      "online",
+      [
+        "invoke-webrequest",
+        "iwr",
+        "invoke-restmethod",
+        "irm",
+        "curl",
+        "wget",
+        "start-bitstransfer",
+        "test-netconnection",
+        "test-connection",
+        "ping",
+        "resolve-dnsname",
+        "send-mailmessage"
+      ],
+      {
+        "source": "\\bgit\\s+(clone|fetch|pull|push)\\b",
+        "flags": "i"
+      }
+    ]
+  ],
+  "READ_COMMAND": {
+    "source": "^(get|select|sort|format|measure|where|group|test|resolve|split|join|compare|convertto|convertfrom|find)-\\w+$|^(out-string|out-host|write-output|write-host|foreach-object|set-location|push-location|pop-location|start-sleep)$",
+    "flags": ""
+  },
+  "READ_WORDS": [
+    "ls",
+    "dir",
+    "gci",
+    "cat",
+    "type",
+    "gc",
+    "gi",
+    "gp",
+    "gm",
+    "sls",
+    "ft",
+    "fl",
+    "fw",
+    "select",
+    "sort",
+    "where",
+    "measure",
+    "group",
+    "compare",
+    "echo",
+    "write",
+    "pwd",
+    "cd",
+    "chdir",
+    "sl",
+    "foreach",
+    "if",
+    "else",
+    "elseif",
+    "switch",
+    "for",
+    "while",
+    "do",
+    "try",
+    "catch",
+    "finally",
+    "return",
+    "param",
+    "begin",
+    "process",
+    "end"
+  ],
+  "FILE_COMMANDS": [
+    "remove-item",
+    "clear-content",
+    "clear-item",
+    "clear-recyclebin",
+    "rm",
+    "rmdir",
+    "rd",
+    "del",
+    "erase",
+    "ri",
+    "set-content",
+    "add-content",
+    "out-file",
+    "new-item",
+    "set-item",
+    "copy-item",
+    "move-item",
+    "rename-item",
+    "expand-archive",
+    "compress-archive",
+    "export-csv",
+    "export-clixml",
+    "tee-object",
+    "mkdir",
+    "md",
+    "ni",
+    "cpi",
+    "copy",
+    "cp",
+    "mi",
+    "move",
+    "mv",
+    "ren",
+    "rni",
+    "sc",
+    "ac",
+    "tee",
+    "get-childitem",
+    "get-content",
+    "get-item",
+    "ls",
+    "dir",
+    "gci",
+    "cat",
+    "type",
+    "gc",
+    "gi",
+    "test-path",
+    "invoke-item",
+    "ii",
+    "start-process",
+    "start"
+  ],
+  "POSIX_EFFECTS": [
+    [
+      "delete",
+      [
+        "rm",
+        "rmdir",
+        "unlink",
+        "shred",
+        "srm",
+        "trash"
+      ],
+      [
+        {
+          "source": "\\bfind\\b[^\\n;|&]*\\s-delete\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\brsync\\b[^\\n;|&]*\\s--delete",
+          "flags": ""
+        }
+      ]
+    ],
+    [
+      "system",
+      [
+        "sudo",
+        "doas",
+        "su",
+        "shutdown",
+        "reboot",
+        "halt",
+        "poweroff",
+        "kill",
+        "killall",
+        "pkill",
+        "dd",
+        "fdisk",
+        "sfdisk",
+        "parted",
+        "mkswap",
+        "swapon",
+        "swapoff",
+        "umount",
+        "passwd",
+        "useradd",
+        "userdel",
+        "usermod",
+        "groupadd",
+        "groupdel",
+        "visudo",
+        "update-alternatives",
+        "ldconfig",
+        "modprobe",
+        "insmod",
+        "rmmod",
+        "csrutil",
+        "spctl",
+        "tmutil",
+        "hostnamectl",
+        "timedatectl"
+      ],
+      [
+        {
+          "source": "\\bmkfs(\\.\\w+)?\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(systemctl|launchctl)\\s+(-{1,2}\\S+\\s+)*(start|stop|restart|reload|enable|disable|mask|unmask|kill|daemon-reload|set-default|isolate|load|unload|bootstrap|bootout|kickstart|remove|submit)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bservice\\s+\\S+\\s+(start|stop|restart|reload|force-reload)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bdefaults\\s+(-\\S+\\s+)*(write|delete|import|rename)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bcrontab\\s+(?!-l\\b)[^\\s|;&]",
+          "flags": ""
+        },
+        {
+          "source": "\\bsysctl\\s+(-w|--write)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bdiskutil\\s+(?!list\\b|info\\b|activity\\b)\\w",
+          "flags": ""
+        },
+        {
+          "source": "\\bnetworksetup\\s+-set",
+          "flags": ""
+        },
+        {
+          "source": "\\bpmset\\s+(?!-g\\b)[^\\s|;&]",
+          "flags": ""
+        },
+        {
+          "source": "\\bscutil\\s+--set\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bnvram\\s+(-d|-c|\\S+=)",
+          "flags": ""
+        },
+        {
+          "source": "\\bufw\\s+(?!status\\b)\\w",
+          "flags": ""
+        },
+        {
+          "source": "\\b(iptables|ip6tables)\\s+(\\S+\\s+)*-[ADIFXNPRZ]\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bnft\\s+(add|delete|flush|insert|replace|create|destroy)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bfirewall-cmd\\s+(?!--(list|state|get|query))\\S",
+          "flags": ""
+        },
+        {
+          "source": "\\bmount\\s+[^\\s|;&]",
+          "flags": ""
+        },
+        {
+          "source": "\\bip\\s+(-\\S+\\s+)*(link|addr|address|route|rule|neigh)\\s+(add|del|delete|set|flush|change|replace)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bifconfig\\s+\\S+\\s+(up|down|inet6?|alias|-alias|mtu|ether|lladdr)\\b",
+          "flags": ""
+        }
+      ]
+    ],
+    [
+      "install",
+      [],
+      [
+        {
+          "source": "\\bbrew\\s+(-\\S+\\s+)*(install|uninstall|reinstall|upgrade|remove|rm|tap|untap|link|unlink)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(apt|apt-get|aptitude)\\s+(-\\S+\\s+)*(install|reinstall|remove|purge|upgrade|full-upgrade|dist-upgrade|autoremove)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(dnf|yum|microdnf)\\s+(-\\S+\\s+)*(install|reinstall|remove|erase|upgrade|update|downgrade|autoremove)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bzypper\\s+(-\\S+\\s+)*(install|in|remove|rm|update|up|dist-upgrade|dup)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(pacman|yay|paru)\\s+-[A-Za-z]*[SRU]",
+          "flags": ""
+        },
+        {
+          "source": "\\bapk\\s+(add|del|upgrade)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(snap|flatpak)\\s+(install|remove|uninstall|refresh|update)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bport\\s+(install|uninstall|upgrade)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\bsoftwareupdate\\s+(\\S+\\s+)*(-i|--install|-a|--all)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(npm|pnpm|yarn|bun)\\s+(i|install|add|remove|uninstall|ci|update)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(pip3?|pipx)\\s+(install|uninstall)\\b|\\bpython3?\\s+-m\\s+pip\\s+(install|uninstall)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\buv\\s+(pip\\s+(install|uninstall)|add|remove|sync|tool\\s+install)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(gem|cargo)\\s+(install|uninstall)\\b|\\bgo\\s+install\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(conda|mamba|micromamba)\\s+(install|remove|update|create)\\b|\\bpoetry\\s+(add|remove|install)\\b",
+          "flags": ""
+        },
+        {
+          "source": "\\b(curl|wget)\\b[^\\n;|]*\\|\\s*(sudo\\s+)?(ba|z|da)?sh\\b",
+          "flags": ""
+        }
+      ]
+    ],
+    [
+      "change",
+      [
+        "cp",
+        "mv",
+        "mkdir",
+        "touch",
+        "ln",
+        "tee",
+        "install",
+        "rsync",
+        "truncate",
+        "unzip",
+        "zip",
+        "gzip",
+        "gunzip",
+        "bzip2",
+        "bunzip2",
+        "xz",
+        "unxz",
+        "zstd",
+        "unzstd",
+        "7z",
+        "patch",
+        "split",
+        "csplit",
+        "ditto",
+        "rename",
+        "mktemp",
+        "chmod",
+        "chown",
+        "chgrp",
+        "chflags",
+        "chattr",
+        "setfacl",
+        "xattr"
+      ],
+      [
+        {
+          "source": "(^|[^<>&\\d])(\\d*|&)>>?\\|?\\s*(?!&|\\/dev\\/(null|stdout|stderr|tty)\\b|\\()[^\\s;|&<>]",
+          "flags": ""
+        },
+        {
+          "source": "\\bsed\\b[^\\n;|&]*\\s(-[a-zA-Z]*i|--in-place)",
+          "flags": ""
+        },
+        {
+          "source": "\\bperl\\s+-[a-zA-Z]*i",
+          "flags": ""
+        },
+        {
+          "source": "\\btar\\s+(-{0,2}[a-zA-Z]*[cxru]|[^\\n;|&]*\\s-[a-zA-Z]*[cxru]|[^\\n;|&]*\\s--(create|extract|get|append|update)\\b)",
+          "flags": ""
+        }
+      ]
+    ],
+    [
+      "online",
+      [
+        "curl",
+        "wget",
+        "ssh",
+        "scp",
+        "sftp",
+        "ftp",
+        "lftp",
+        "mosh",
+        "nc",
+        "netcat",
+        "ncat",
+        "telnet",
+        "ping",
+        "ping6",
+        "dig",
+        "nslookup",
+        "host",
+        "whois",
+        "traceroute",
+        "tracepath",
+        "mtr",
+        "http",
+        "https",
+        "aria2c",
+        "gh"
+      ],
+      [
+        {
+          "source": "\\b(npm|pnpm|yarn)\\s+publish\\b|\\bdocker\\s+(pull|push|login)\\b",
+          "flags": ""
+        }
+      ]
+    ]
+  ],
+  "POSIX_READS": [
+    "ls",
+    "ll",
+    "la",
+    "l",
+    "dir",
+    "vdir",
+    "cat",
+    "bat",
+    "batcat",
+    "head",
+    "tail",
+    "less",
+    "more",
+    "grep",
+    "egrep",
+    "fgrep",
+    "zgrep",
+    "rg",
+    "ag",
+    "ack",
+    "find",
+    "fd",
+    "fdfind",
+    "locate",
+    "mdfind",
+    "mdls",
+    "wc",
+    "echo",
+    "printf",
+    "print",
+    "pwd",
+    "cd",
+    "pushd",
+    "popd",
+    "dirs",
+    "stat",
+    "file",
+    "du",
+    "df",
+    "which",
+    "whereis",
+    "type",
+    "hash",
+    "command",
+    "whoami",
+    "id",
+    "groups",
+    "users",
+    "who",
+    "w",
+    "last",
+    "uname",
+    "hostname",
+    "arch",
+    "sw_vers",
+    "lsb_release",
+    "date",
+    "cal",
+    "uptime",
+    "env",
+    "printenv",
+    "export",
+    "set",
+    "unset",
+    "local",
+    "declare",
+    "typeset",
+    "readonly",
+    "alias",
+    "unalias",
+    "shopt",
+    "setopt",
+    "read",
+    "sort",
+    "uniq",
+    "cut",
+    "tr",
+    "awk",
+    "gawk",
+    "mawk",
+    "sed",
+    "column",
+    "nl",
+    "fold",
+    "fmt",
+    "paste",
+    "join",
+    "comm",
+    "diff",
+    "cmp",
+    "colordiff",
+    "tree",
+    "realpath",
+    "readlink",
+    "dirname",
+    "basename",
+    "test",
+    "[",
+    "[[",
+    "]",
+    "]]",
+    "true",
+    "false",
+    ":",
+    "sleep",
+    "wait",
+    "ps",
+    "pgrep",
+    "pidof",
+    "lsof",
+    "top",
+    "htop",
+    "free",
+    "vm_stat",
+    "iostat",
+    "vmstat",
+    "jq",
+    "yq",
+    "xxd",
+    "hexdump",
+    "od",
+    "strings",
+    "md5",
+    "md5sum",
+    "shasum",
+    "sha1sum",
+    "sha256sum",
+    "sha512sum",
+    "cksum",
+    "b2sum",
+    "seq",
+    "history",
+    "man",
+    "help",
+    "info",
+    "apropos",
+    "whatis",
+    "tty",
+    "locale",
+    "getconf",
+    "nproc",
+    "lscpu",
+    "lsblk",
+    "lsusb",
+    "lspci",
+    "ioreg",
+    "system_profiler",
+    "sysctl",
+    "defaults",
+    "systemctl",
+    "launchctl",
+    "service",
+    "crontab",
+    "diskutil",
+    "networksetup",
+    "pmset",
+    "scutil",
+    "nvram",
+    "ufw",
+    "iptables",
+    "ip6tables",
+    "nft",
+    "firewall-cmd",
+    "mount",
+    "ip",
+    "ifconfig",
+    "netstat",
+    "ss",
+    "tar",
+    "clear",
+    "tput",
+    "if",
+    "then",
+    "else",
+    "elif",
+    "fi",
+    "for",
+    "while",
+    "until",
+    "do",
+    "done",
+    "case",
+    "esac",
+    "in",
+    "function",
+    "return",
+    "exit",
+    "break",
+    "continue",
+    "select"
+  ],
+  "POSIX_FILES": [
+    "rm",
+    "rmdir",
+    "unlink",
+    "shred",
+    "srm",
+    "trash",
+    "cp",
+    "mv",
+    "mkdir",
+    "touch",
+    "ln",
+    "tee",
+    "install",
+    "rsync",
+    "scp",
+    "truncate",
+    "tar",
+    "unzip",
+    "zip",
+    "gzip",
+    "gunzip",
+    "bzip2",
+    "bunzip2",
+    "xz",
+    "unxz",
+    "zstd",
+    "unzstd",
+    "7z",
+    "split",
+    "ditto",
+    "chmod",
+    "chown",
+    "chgrp",
+    "chflags",
+    "chattr",
+    "xattr",
+    "cat",
+    "bat",
+    "batcat",
+    "head",
+    "tail",
+    "less",
+    "more",
+    "ls",
+    "ll",
+    "la",
+    "stat",
+    "file",
+    "du",
+    "tree",
+    "wc",
+    "diff",
+    "cmp",
+    "md5",
+    "md5sum",
+    "shasum",
+    "sha256sum",
+    "realpath",
+    "readlink",
+    "open",
+    "xdg-open",
+    "grep",
+    "egrep",
+    "fgrep",
+    "zgrep",
+    "rg",
+    "ag",
+    "sed",
+    "awk",
+    "find",
+    "source",
+    ".",
+    "python",
+    "python3",
+    "node",
+    "bash",
+    "sh",
+    "zsh",
+    "ruby",
+    "perl",
+    "php",
+    "gcc",
+    "g++",
+    "clang",
+    "clang++",
+    "cc",
+    "rustc"
+  ],
+  "POSIX_FIRST": [
+    "python",
+    "python3",
+    "node",
+    "bash",
+    "sh",
+    "zsh",
+    "ruby",
+    "perl",
+    "php",
+    "source",
+    "."
+  ],
+  "POSIX_LEADING": {
+    "chmod": 1,
+    "chown": 1,
+    "chgrp": 1,
+    "chflags": 1,
+    "grep": 1,
+    "egrep": 1,
+    "fgrep": 1,
+    "zgrep": 1,
+    "rg": 1,
+    "ag": 1,
+    "sed": 1,
+    "awk": 1
+  },
+  "POSIX_VALUES": {
+    "head": [
+      "-n",
+      "-c"
+    ],
+    "tail": [
+      "-n",
+      "-c"
+    ],
+    "grep": [
+      "-e",
+      "-f",
+      "-m",
+      "-A",
+      "-B",
+      "-C",
+      "--regexp",
+      "--file",
+      "--max-count"
+    ],
+    "egrep": [
+      "-e",
+      "-f",
+      "-m",
+      "-A",
+      "-B",
+      "-C",
+      "--regexp",
+      "--file",
+      "--max-count"
+    ],
+    "fgrep": [
+      "-e",
+      "-f",
+      "-m",
+      "-A",
+      "-B",
+      "-C",
+      "--regexp",
+      "--file",
+      "--max-count"
+    ],
+    "zgrep": [
+      "-e",
+      "-f",
+      "-m",
+      "-A",
+      "-B",
+      "-C",
+      "--regexp",
+      "--file",
+      "--max-count"
+    ],
+    "rg": [
+      "-e",
+      "-f",
+      "-m",
+      "-A",
+      "-B",
+      "-C",
+      "--regexp",
+      "--file",
+      "--max-count",
+      "-g",
+      "-t",
+      "-T",
+      "-j",
+      "--glob",
+      "--type"
+    ],
+    "ag": [
+      "-A",
+      "-B",
+      "-C",
+      "-G",
+      "-m"
+    ],
+    "sed": [
+      "-e",
+      "-f",
+      "--expression",
+      "--file"
+    ],
+    "awk": [
+      "-F",
+      "-v",
+      "-f"
+    ],
+    "cut": [
+      "-d",
+      "-f",
+      "-c",
+      "-b"
+    ],
+    "sort": [
+      "-k",
+      "-t",
+      "-S"
+    ],
+    "du": [
+      "-d",
+      "-t",
+      "-B"
+    ],
+    "ls": [
+      "-I",
+      "-w"
+    ],
+    "tree": [
+      "-L",
+      "-I",
+      "-P"
+    ],
+    "mkdir": [
+      "-m"
+    ],
+    "install": [
+      "-m",
+      "-o",
+      "-g"
+    ],
+    "touch": [
+      "-t",
+      "-d"
+    ],
+    "split": [
+      "-l",
+      "-b",
+      "-n",
+      "-a"
+    ],
+    "unzip": [
+      "-x"
+    ],
+    "zip": [
+      "-x",
+      "-i"
+    ],
+    "stat": [
+      "-f",
+      "-c",
+      "--format"
+    ],
+    "diff": [
+      "-U",
+      "-C",
+      "--label"
+    ],
+    "rsync": [
+      "-e",
+      "--exclude",
+      "--include",
+      "-f",
+      "--filter"
+    ],
+    "tar": [
+      "-b",
+      "--exclude"
+    ],
+    "open": [
+      "-a",
+      "-b"
+    ],
+    "scp": [
+      "-P",
+      "-o",
+      "-c",
+      "-l"
+    ]
+  },
+  "POSIX_PATH_OPTIONS": {
+    "tar": [
+      "-f",
+      "-C",
+      "-T",
+      "-X",
+      "--file",
+      "--directory",
+      "--files-from",
+      "--exclude-from"
+    ],
+    "git": [
+      "-C"
+    ],
+    "make": [
+      "-C",
+      "-f",
+      "--directory",
+      "--file"
+    ],
+    "unzip": [
+      "-d"
+    ],
+    "wget": [
+      "-O",
+      "-P",
+      "--output-document",
+      "--directory-prefix"
+    ],
+    "curl": [
+      "-o",
+      "--output",
+      "-T",
+      "--upload-file"
+    ],
+    "cp": [
+      "-t",
+      "--target-directory"
+    ],
+    "mv": [
+      "-t",
+      "--target-directory"
+    ],
+    "ln": [
+      "-t",
+      "--target-directory"
+    ],
+    "install": [
+      "-t",
+      "--target-directory"
+    ],
+    "sort": [
+      "-o",
+      "--output"
+    ],
+    "touch": [
+      "-r",
+      "--reference"
+    ],
+    "gcc": [
+      "-o"
+    ],
+    "g++": [
+      "-o"
+    ],
+    "clang": [
+      "-o"
+    ],
+    "clang++": [
+      "-o"
+    ],
+    "cc": [
+      "-o"
+    ],
+    "go": [
+      "-o"
+    ],
+    "rustc": [
+      "-o"
+    ],
+    "ssh": [
+      "-i",
+      "-F"
+    ],
+    "scp": [
+      "-i",
+      "-F"
+    ],
+    "sftp": [
+      "-i",
+      "-F"
+    ],
+    "pip": [
+      "-r",
+      "--requirement",
+      "-t",
+      "--target"
+    ],
+    "pip3": [
+      "-r",
+      "--requirement",
+      "-t",
+      "--target"
+    ],
+    "patch": [
+      "-i",
+      "-o",
+      "-d",
+      "--input",
+      "--output",
+      "--directory"
+    ],
+    "openssl": [
+      "-in",
+      "-out",
+      "-keyout"
+    ],
+    "ffmpeg": [
+      "-i"
+    ]
+  },
+  "POSIX_STOPS": {
+    "python": [
+      "-c",
+      "-m"
+    ],
+    "python3": [
+      "-c",
+      "-m"
+    ],
+    "node": [
+      "-e",
+      "-p",
+      "--eval",
+      "--print"
+    ],
+    "bash": [
+      "-c"
+    ],
+    "sh": [
+      "-c"
+    ],
+    "zsh": [
+      "-c"
+    ],
+    "ruby": [
+      "-e"
+    ],
+    "perl": [
+      "-e"
+    ],
+    "php": [
+      "-r"
+    ]
+  },
+  "POSIX_PREFIXES": {
+    "sudo": [
+      "-u",
+      "-g",
+      "-C",
+      "-D",
+      "-h",
+      "-p",
+      "-r",
+      "-t",
+      "-U"
+    ],
+    "doas": [
+      "-u",
+      "-C"
+    ],
+    "nohup": [],
+    "time": [],
+    "nice": [
+      "-n"
+    ],
+    "ionice": [
+      "-c",
+      "-n",
+      "-p"
+    ],
+    "exec": [
+      "-a"
+    ],
+    "builtin": [],
+    "noglob": [],
+    "caffeinate": [
+      "-t",
+      "-w"
+    ],
+    "env": [
+      "-u",
+      "-C",
+      "-S"
+    ],
+    "command": [],
+    "xargs": [
+      "-n",
+      "-I",
+      "-P",
+      "-L",
+      "-s",
+      "-d",
+      "-E",
+      "-a"
+    ],
+    "timeout": [
+      "-s",
+      "-k",
+      "--signal",
+      "--kill-after"
+    ],
+    "watch": [
+      "-n",
+      "-d"
+    ],
+    "stdbuf": [
+      "-i",
+      "-o",
+      "-e"
+    ],
+    "unbuffer": [],
+    "if": [],
+    "then": [],
+    "else": [],
+    "elif": [],
+    "while": [],
+    "until": [],
+    "do": [],
+    "!": []
+  }
+}

@@ -50,7 +50,9 @@ but the current native filesystem backend still rejects paths outside its worksp
 Wider external-file scope and attachment-specific exceptions remain required work;
 this unit does not silently widen those execution boundaries. Browser/media tool
 classification and the full source purpose/Always Allow card UI remain separate
-work as those tools and presentations are ported.
+work as those tools and presentations are ported. The subsequent
+[purpose-card and durable ASK exception unit](approval.md) implements the scoped
+Always Allow storage, reset and composer card for the currently implemented tools.
 
 Validation includes the unchanged-source matrix, real loopback agent turns for
 Ask/Auto/Full, risky Auto denial, live downgrade, MCP helpers/hints and independent
@@ -63,9 +65,11 @@ Xvfb/lavapipe. `smoke-native-commands.py` now follows source read-only Git behav
 while retaining shell Allow/Decline/Stop/Quit coverage; its earlier e9a5236 evidence
 is historical, not a claim about the revised classifier.
 
-The refreshed physical suites pass **27/27 permission checks** and **14/14 command
+The classifier checkpoint's historical physical suites passed **27/27 permission checks** and **14/14 command
 checks** against the same pinned executable, SHA-256
 `557a4cfacf85e3d11dfdddb8bc6e813c26d4aa1365ef4dda8fec8b05f8517ccf`.
+The directories below now hold refreshed purpose-card reports, documented in
+`approval.md`; the following hashes identify the earlier classifier evidence.
 Reports and actual native captures are in `visual/native/permissions-smoke/` and
 `visual/native/commands-smoke/`. Their report SHA-256 values are respectively
 `7c9bf9a3254f73199c973e9bd6ce1b2608ba5b5873308199860367481f0ea647`

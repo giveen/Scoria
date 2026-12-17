@@ -106,6 +106,7 @@ fn scope(f: &Fixture, originals: &[Value], limit: u64) -> AgentContext {
         cwd: f.0.join("workspace"),
         private_root: f.0.join("profile"),
         permission_mode: scoria::permissions::ModeHandle::default(),
+        permission_grants: None,
         mcp: Default::default(),
         skills: None,
         routines: None,
