@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('copilot_card_controls',Path(__file__).with_name('smoke-native-controls.py'))
 controls=importlib.util.module_from_spec(spec);spec.loader.exec_module(controls);state=controls.state
 def main():
-    output=ROOT/'rust/visual/native/copilot-card-smoke';output.mkdir(parents=True,exist_ok=True);report={'checks':[],'error':None}
+    output=Path(os.environ.get('SCORIA_COPILOT_CARD_OUTPUT',ROOT/'rust/visual/native/copilot-card-smoke'));output.mkdir(parents=True,exist_ok=True);report={'checks':[],'error':None}
     try:
         with state.capture.NativeCapture(Path(os.environ.get('SCORIA_COPILOT_BINARY',str(ROOT/'rust/app/target/debug/scoria'))),output,software=True)as ui:
             report['binary_sha256']=ui.binary_sha256;cli=ui.temporary/'copilot';cli.write_bytes((ROOT/'rust/app/tests/support/copilot_fixture.py').read_bytes());cli.chmod(0o700);options=cli.with_suffix('.config.json');options.write_text('{}')

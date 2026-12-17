@@ -1,0 +1,651 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-antigravity-card-idle.png",
+    "electron-basalt-antigravity-card-connected.png",
+    "electron-basalt-antigravity-card-waiting.png",
+    "electron-basalt-antigravity-card-refused.png",
+    "electron-basalt-antigravity-card-key-masked.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {
+    "antigravityIdle": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nAntigravity\n\nThrough agy CLI · Not connected\n\nAntigravity CLI\n\nUses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google.\n\nConnect\nSign in with key\n\nagy path (optional)\n\nLeave empty to use the agy on your PATH.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 554.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "antigravity.google",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "antigravity.google",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 607.046875,
+            "width": 110.4375,
+            "height": 18
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary",
+          "label": "Connect",
+          "dataset": {
+            "action": "login"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Connect",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 910.515625,
+            "y": 347.546875,
+            "width": 87.484375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "",
+          "class": "settings-key antigravity-key",
+          "label": "Gemini API key",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Gemini API key",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 591.34375,
+            "y": 390.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button",
+          "label": "Sign in with key",
+          "dataset": {
+            "action": "apikey"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Sign in with key",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 859.34375,
+            "y": 391.546875,
+            "width": 138.65625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-antigravity-address",
+          "class": "settings-key settings-field",
+          "label": "agy path (optional)",
+          "dataset": {
+            "hand": "antigravity.address"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "agy",
+          "value": "/tmp/scoria-native-visual-nllgzdzt/agy",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 654.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Antigravity Through agy CLI · Not connected Antigravity CLI Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google. Connect Sign in with key agy path (optional) Leave empty to use the agy on your PATH.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 452.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Antigravity CLI Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google. Connect Sign in with key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 307.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Antigravity CLI",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 113.34375,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 113.34375,
+            "height": 252
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "agy path (optional) Leave empty to use the agy on your PATH.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 639.046875,
+            "width": 544,
+            "height": 73.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "agy path (optional)",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 654.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Leave empty to use the agy on your PATH.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 680.546875,
+            "width": 260,
+            "height": 18
+          }
+        }
+      ]
+    }
+  },
+  "lastScript": "(()=>{const root=document.documentElement,before=root.dataset.theme,colors={};for(const theme of ['light','dark','basalt']){root.dataset.theme=theme;const style=getComputedStyle(root);colors[theme]={foreground:style.getPropertyValue('--fg-rgb').trim(),success:style.getPropertyValue('--success-rgb').trim(),danger:style.getPropertyValue('--danger-rgb').trim()};}root.dataset.theme=before;return colors})()",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "antigravityMetrics": {
+    "idle": {
+      "back": {
+        "x": 448,
+        "y": 216,
+        "width": 101.09375,
+        "height": 26,
+        "minHeight": "0px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "4px 10px 4px 4px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "center",
+        "maxWidth": "none",
+        "margin": "0px 0px 0px -6px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "hero": {
+        "x": 454,
+        "y": 260.5,
+        "width": 544,
+        "height": 53.046875,
+        "minHeight": "0px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "18px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "row": {
+        "x": 910.515625,
+        "y": 346.546875,
+        "width": 87.484375,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "keyRow": {
+        "x": 591.34375,
+        "y": 390.546875,
+        "width": 406.65625,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "8px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "who": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "minHeight": "0px",
+        "fontSize": "13px",
+        "lineHeight": "19.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "220px",
+        "margin": "0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "status": {
+        "x": 982,
+        "y": 432.546875,
+        "width": 0,
+        "height": 18,
+        "minHeight": "18px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "right",
+        "maxWidth": "260px",
+        "margin": "6px 16px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      }
+    },
+    "waiting": {
+      "back": {
+        "x": 448,
+        "y": 216,
+        "width": 101.09375,
+        "height": 26,
+        "minHeight": "0px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "4px 10px 4px 4px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "center",
+        "maxWidth": "none",
+        "margin": "0px 0px 0px -6px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "hero": {
+        "x": 454,
+        "y": 260.5,
+        "width": 544,
+        "height": 53.046875,
+        "minHeight": "0px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "18px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "row": {
+        "x": 839.296875,
+        "y": 346.546875,
+        "width": 158.703125,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "keyRow": {
+        "x": 591.34375,
+        "y": 390.546875,
+        "width": 406.65625,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "8px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "who": {
+        "x": 839.296875,
+        "y": 354.796875,
+        "width": 158.703125,
+        "height": 19.5,
+        "minHeight": "auto",
+        "fontSize": "13px",
+        "lineHeight": "19.5px",
+        "padding": "0px",
+        "color": "rgba(0, 0, 0, 0)",
+        "textAlign": "start",
+        "maxWidth": "220px",
+        "margin": "0px",
+        "animationDuration": "1.9s",
+        "animationTimingFunction": "cubic-bezier(0.45, 0.05, 0.55, 0.95)",
+        "backgroundImage": "linear-gradient(90deg, rgba(233, 236, 238, 0.58) 0px, rgba(233, 236, 238, 0.58) 34%, rgba(233, 236, 238, 0.14) 50%, rgba(233, 236, 238, 0.58) 66%, rgba(233, 236, 238, 0.58) 100%)",
+        "backgroundSize": "250% 100%"
+      },
+      "status": {
+        "x": 982,
+        "y": 432.546875,
+        "width": 0,
+        "height": 18,
+        "minHeight": "18px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "right",
+        "maxWidth": "260px",
+        "margin": "6px 16px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      }
+    }
+  },
+  "accountWave": {
+    "duration": "1.9s",
+    "easing": "cubic-bezier(0.45, 0.05, 0.55, 0.95)",
+    "image": "linear-gradient(90deg, rgba(233, 236, 238, 0.58) 0px, rgba(233, 236, 238, 0.58) 34%, rgba(233, 236, 238, 0.14) 50%, rgba(233, 236, 238, 0.58) 66%, rgba(233, 236, 238, 0.58) 100%)",
+    "size": "250% 100%",
+    "samples": [
+      {
+        "milliseconds": 0,
+        "position": 1
+      },
+      {
+        "milliseconds": 1,
+        "position": 0.9999410000000001
+      },
+      {
+        "milliseconds": 95,
+        "position": 0.990664
+      },
+      {
+        "milliseconds": 190,
+        "position": 0.973266
+      },
+      {
+        "milliseconds": 285,
+        "position": 0.9470449999999999
+      },
+      {
+        "milliseconds": 380,
+        "position": 0.911284
+      },
+      {
+        "milliseconds": 475,
+        "position": 0.8654179999999999
+      },
+      {
+        "milliseconds": 570,
+        "position": 0.809199
+      },
+      {
+        "milliseconds": 665,
+        "position": 0.742931
+      },
+      {
+        "milliseconds": 760,
+        "position": 0.667731
+      },
+      {
+        "milliseconds": 855,
+        "position": 0.5857220000000001
+      },
+      {
+        "milliseconds": 950,
+        "position": 0.5
+      },
+      {
+        "milliseconds": 1045,
+        "position": 0.414278
+      },
+      {
+        "milliseconds": 1140,
+        "position": 0.332269
+      },
+      {
+        "milliseconds": 1235,
+        "position": 0.257069
+      },
+      {
+        "milliseconds": 1330,
+        "position": 0.19080100000000003
+      },
+      {
+        "milliseconds": 1425,
+        "position": 0.134582
+      },
+      {
+        "milliseconds": 1520,
+        "position": 0.0887156
+      },
+      {
+        "milliseconds": 1615,
+        "position": 0.052955300000000004
+      },
+      {
+        "milliseconds": 1710,
+        "position": 0.026734300000000003
+      },
+      {
+        "milliseconds": 1805,
+        "position": 0.009335949999999999
+      },
+      {
+        "milliseconds": 1899,
+        "position": 0.000058884899999999996
+      },
+      {
+        "milliseconds": 1900,
+        "position": 1
+      },
+      {
+        "milliseconds": 1995,
+        "position": 0.990664
+      },
+      {
+        "milliseconds": 2850,
+        "position": 0.5
+      }
+    ]
+  },
+  "accountColors": {
+    "light": {
+      "foreground": "0, 0, 0",
+      "success": "22, 138, 70",
+      "danger": "214, 48, 40"
+    },
+    "dark": {
+      "foreground": "255, 255, 255",
+      "success": "110, 205, 140",
+      "danger": "255, 115, 105"
+    },
+    "basalt": {
+      "foreground": "233, 236, 238",
+      "success": "163, 184, 75",
+      "danger": "217, 58, 91"
+    }
+  },
+  "antigravityScreens": "Actual original antigravityRows, setAntigravity and paint with owned account/catalogue values. Status/model transport callbacks inert; no CLI, credentials, auth or external requests invoked."
+}

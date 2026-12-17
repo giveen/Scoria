@@ -1,0 +1,437 @@
+{
+  "scope": "Source typography/spacing and native account-waiting gradient follow-up. These raw full-frame pairs do not attest pixel-identical rendering.",
+  "native_binary_sha256": "59ed8c8719df7ed5016b89d2e26eb26e7cec74073b70c817ad6cec058dcd801a",
+  "native_capture": "Guarded private-profile binary from the full working tree; no claim that a clean HEAD alone produced it.",
+  "source_owners": {
+    "src/settings/settings.js": "22ea8754bb09de0922bab9bc40d3cb488fe4ec2f0adddb0d64d408be456800fb",
+    "desktop/antigravity.js": "2f0cb03a55869c1eb4e0238ced4041c117ea36fce48b5185c44b9b9e2a5e067e",
+    "src/styles/media-settings.css": "80ed731c1df0206192ba4d43d481cc41a547fc06753c6984a96c0fd14f085f28"
+  },
+  "reports": {
+    "source": "014d695f197c3c06fc602dee2330cc4b45268d371fea66877dceb9d84f7b8555",
+    "native": "e4a95c9db7e0532c03e3f02379b80fe808f3f3ec01d54ce62f0f5143178bd72e"
+  },
+  "pairs": [
+    {
+      "state": "idle",
+      "description": "Disabled; no account probe or transient key.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original-visual/electron-basalt-antigravity-card-idle.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "0d67128ec20348a2047aa58f4f41dee5602092a7a4d62ab5c95bafac20dd5e03"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-visual/gpui-state-antigravity-card-idle.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "2124b496c595415bf18ddbe758b7f48591d4ddb83f1e64456d4e2795b87decc4"
+      }
+    },
+    {
+      "state": "connected",
+      "description": "Connected via agy, Owned tier, one model, transient key cleared.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original-visual/electron-basalt-antigravity-card-connected.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "e23aaa52993409c76df33d2a9fac63579776138dce157a3219bf3570206e65ed"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-visual/gpui-state-antigravity-card-key-connected.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "922e2b2b51f04aa08d0474feaf53cd42e3e14ec12ed701159b2240989b75d841"
+      }
+    },
+    {
+      "state": "waiting",
+      "description": "Disconnected account; Gemini login pending with owned-delayed-key still masked.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original-visual/electron-basalt-antigravity-card-waiting.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "dd03ed5489381964d000e876e235fc3541af1bf63592dc95569ff826f53e42c5"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-visual/gpui-state-antigravity-card-waiting.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "01441e88478d8b04b95d8f9218034de3d6603451aa03be03c54b8b25ce40992e"
+      }
+    },
+    {
+      "state": "refused",
+      "description": "Connect refused as not signed in; empty key field.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original-visual/electron-basalt-antigravity-card-refused.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "aa909f68bda90b2effa88dcc3ff6c49ec2d17261102c2577012256f48f365f5d"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-visual/gpui-state-antigravity-card-refused.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "0780d3c1ff5b4df9328a2b24a57b1a3344fa7e7e80bf66ee16a0bec876121b2e"
+      }
+    },
+    {
+      "state": "key-masked",
+      "description": "Not-signed-in explanation plus the same typed owned-rejected-key, masked before submit.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original-visual/electron-basalt-antigravity-card-key-masked.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "4d336df4b7e2b7f93a8c1f132d1de12390e327c0a85ce96dfc0f30a5bd77e198"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-visual/gpui-state-antigravity-card-key-masked.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "cb3b68fc851e2f66cf1fc16057545e35777297a4899874f5be83a7be5d3825a7"
+      }
+    }
+  ],
+  "remaining_visual_work": [
+    "Source title letter-spacing is -0.01em. Native GPUI title text currently uses its default letter spacing; glyph metrics/rasterization can still differ.",
+    "Shared settings glass remains an explicit opaque fallback; full live blur is not implemented. Shared frame/scrollbar behavior is reviewed in its own checkpoint.",
+    "The native waiting component honors GPUI reduced motion and stops requesting frames when hidden. Production OS-to-GPUI reduced-motion synchronization remains a separate gap.",
+    "The native gradient uses actual Source timing/gradient values with physical-pixel glyph clipping, not a CSS renderer. Antialiasing/text-input rendering still belongs to each platform renderer."
+  ],
+  "source_geometry": {
+    "idle": {
+      "back": {
+        "x": 448,
+        "y": 216,
+        "width": 101.09375,
+        "height": 26,
+        "minHeight": "0px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "4px 10px 4px 4px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "center",
+        "maxWidth": "none",
+        "margin": "0px 0px 0px -6px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "hero": {
+        "x": 454,
+        "y": 260.5,
+        "width": 544,
+        "height": 53.046875,
+        "minHeight": "0px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "18px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "row": {
+        "x": 910.515625,
+        "y": 346.546875,
+        "width": 87.484375,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "keyRow": {
+        "x": 591.34375,
+        "y": 390.546875,
+        "width": 406.65625,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "8px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "who": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "minHeight": "0px",
+        "fontSize": "13px",
+        "lineHeight": "19.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "220px",
+        "margin": "0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "status": {
+        "x": 982,
+        "y": 432.546875,
+        "width": 0,
+        "height": 18,
+        "minHeight": "18px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "right",
+        "maxWidth": "260px",
+        "margin": "6px 16px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      }
+    },
+    "waiting": {
+      "back": {
+        "x": 448,
+        "y": 216,
+        "width": 101.09375,
+        "height": 26,
+        "minHeight": "0px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "4px 10px 4px 4px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "center",
+        "maxWidth": "none",
+        "margin": "0px 0px 0px -6px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "hero": {
+        "x": 454,
+        "y": 260.5,
+        "width": 544,
+        "height": 53.046875,
+        "minHeight": "0px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "18px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "row": {
+        "x": 839.296875,
+        "y": 346.546875,
+        "width": 158.703125,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "keyRow": {
+        "x": 591.34375,
+        "y": 390.546875,
+        "width": 406.65625,
+        "height": 36,
+        "minHeight": "36px",
+        "fontSize": "15px",
+        "lineHeight": "22.5px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.92)",
+        "textAlign": "start",
+        "maxWidth": "none",
+        "margin": "8px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      },
+      "who": {
+        "x": 839.296875,
+        "y": 354.796875,
+        "width": 158.703125,
+        "height": 19.5,
+        "minHeight": "auto",
+        "fontSize": "13px",
+        "lineHeight": "19.5px",
+        "padding": "0px",
+        "color": "rgba(0, 0, 0, 0)",
+        "textAlign": "start",
+        "maxWidth": "220px",
+        "margin": "0px",
+        "animationDuration": "1.9s",
+        "animationTimingFunction": "cubic-bezier(0.45, 0.05, 0.55, 0.95)",
+        "backgroundImage": "linear-gradient(90deg, rgba(233, 236, 238, 0.58) 0px, rgba(233, 236, 238, 0.58) 34%, rgba(233, 236, 238, 0.14) 50%, rgba(233, 236, 238, 0.58) 66%, rgba(233, 236, 238, 0.58) 100%)",
+        "backgroundSize": "250% 100%"
+      },
+      "status": {
+        "x": 982,
+        "y": 432.546875,
+        "width": 0,
+        "height": 18,
+        "minHeight": "18px",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "padding": "0px",
+        "color": "rgba(233, 236, 238, 0.65)",
+        "textAlign": "right",
+        "maxWidth": "260px",
+        "margin": "6px 16px 0px 0px",
+        "animationDuration": "0s",
+        "animationTimingFunction": "ease",
+        "backgroundImage": "none",
+        "backgroundSize": "auto"
+      }
+    }
+  },
+  "source_wave": {
+    "duration": "1.9s",
+    "easing": "cubic-bezier(0.45, 0.05, 0.55, 0.95)",
+    "image": "linear-gradient(90deg, rgba(233, 236, 238, 0.58) 0px, rgba(233, 236, 238, 0.58) 34%, rgba(233, 236, 238, 0.14) 50%, rgba(233, 236, 238, 0.58) 66%, rgba(233, 236, 238, 0.58) 100%)",
+    "size": "250% 100%",
+    "samples": [
+      {
+        "milliseconds": 0,
+        "position": 1
+      },
+      {
+        "milliseconds": 1,
+        "position": 0.9999410000000001
+      },
+      {
+        "milliseconds": 95,
+        "position": 0.990664
+      },
+      {
+        "milliseconds": 190,
+        "position": 0.973266
+      },
+      {
+        "milliseconds": 285,
+        "position": 0.9470449999999999
+      },
+      {
+        "milliseconds": 380,
+        "position": 0.911284
+      },
+      {
+        "milliseconds": 475,
+        "position": 0.8654179999999999
+      },
+      {
+        "milliseconds": 570,
+        "position": 0.809199
+      },
+      {
+        "milliseconds": 665,
+        "position": 0.742931
+      },
+      {
+        "milliseconds": 760,
+        "position": 0.667731
+      },
+      {
+        "milliseconds": 855,
+        "position": 0.5857220000000001
+      },
+      {
+        "milliseconds": 950,
+        "position": 0.5
+      },
+      {
+        "milliseconds": 1045,
+        "position": 0.414278
+      },
+      {
+        "milliseconds": 1140,
+        "position": 0.332269
+      },
+      {
+        "milliseconds": 1235,
+        "position": 0.257069
+      },
+      {
+        "milliseconds": 1330,
+        "position": 0.19080100000000003
+      },
+      {
+        "milliseconds": 1425,
+        "position": 0.134582
+      },
+      {
+        "milliseconds": 1520,
+        "position": 0.0887156
+      },
+      {
+        "milliseconds": 1615,
+        "position": 0.052955300000000004
+      },
+      {
+        "milliseconds": 1710,
+        "position": 0.026734300000000003
+      },
+      {
+        "milliseconds": 1805,
+        "position": 0.009335949999999999
+      },
+      {
+        "milliseconds": 1899,
+        "position": 5.8884899999999996e-05
+      },
+      {
+        "milliseconds": 1900,
+        "position": 1
+      },
+      {
+        "milliseconds": 1995,
+        "position": 0.990664
+      },
+      {
+        "milliseconds": 2850,
+        "position": 0.5
+      }
+    ]
+  },
+  "source_field_values": {
+    "address": "/tmp/scoria-native-visual-nllgzdzt/agy",
+    "waiting_key": "owned-delayed-key",
+    "masked_key": "owned-rejected-key"
+  }
+}

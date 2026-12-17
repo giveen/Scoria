@@ -700,7 +700,12 @@ if connect&&state.view["connected"]==true{state.enabled=true;save=true;}state.re
             .gap(design(8.))
             .min_h(design(36.));
         if display["state"] == "waiting" {
-            account_row = account_row.child(self.hint(self.copilot_text(&display["who"])));
+            account_row = account_row.child(scoria::waiting_text::waiting(
+                "copilot-waiting",
+                self.copilot_text(&display["who"]),
+                scoria::waiting_text::colors(&self.prefs.theme, self.system_dark).foreground,
+                cx.reduce_motion(),
+            ));
         } else if display["state"] == "connected" {
             account_row = account_row
                 .child(

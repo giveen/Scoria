@@ -66,4 +66,5 @@ pub mod tools;
 pub mod tray;
 pub mod usage;
 pub mod user_context;
+pub mod waiting_text;
 pub mod workspace_mode;

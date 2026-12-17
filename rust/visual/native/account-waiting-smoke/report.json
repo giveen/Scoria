@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "stage": "account-waiting",
+      "name": "The native component schedules and renders changing live frames",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "The actual waiting glyph pixels move across the shared component",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "Removing the waiting element stops its frame requests",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "A new visible waiting element resumes its owned animation",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "Reduced motion leaves a static frame without requesting more frames",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "Reduced-motion full frames are pixel-stable",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "Re-enabling motion resumes the same native component",
+      "passed": true
+    },
+    {
+      "stage": "account-waiting",
+      "name": "Physical quit drops the animation owner cleanly",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "1e40aa75dd63cc18f2ad7c24c3f471e71557a53e909dd2a0d454f7ba4c382036",
+  "active_frames": 43,
+  "hidden_frames": 0,
+  "reduced_frames": 0
+}

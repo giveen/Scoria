@@ -84,3 +84,6 @@ __pycache__/
 !visual/native/rules-gesture-checkpoint/
 !visual/native/rules-editor-controls-checkpoint/
 !visual/native/ask-checkpoint/
+!visual/native/antigravity-card-visual/
+!visual/native/account-waiting-smoke/
+!visual/native/copilot-card-wave/

@@ -1,0 +1,161 @@
+{
+  "checks": [
+    {
+      "stage": "copilot-card",
+      "name": "An unconnected card never probes or reads the official CLI",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Source card has account and optional token controls without generic provider fields",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "CLI refusal uses the original translated sign-in explanation",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "A refused CLI connection never enables the provider",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Connect displays the official CLI account",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Successful account connection shows its catalogue count",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Connect persists only the app opt-in flag",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Disconnect disables CLI-only Copilot availability",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Disconnect retains CLI sign-in and cached catalogue",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "The original waiting account state remains responsive",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "An edited token cannot accept a stale CLI account result",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Optional token validation enables its source catalogue route",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Token validation leaves the CLI account row disconnected",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "The native token eye reveals only after activation",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Keyboard activation conceals the token",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Connect can explicitly enable the validated token account",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Disconnect retains an accepted optional-token route",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Token disconnect clears only the CLI-enabled flag",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Clearing the token removes its accepted badge",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "An empty token with CLI disabled never falls back to the real CLI",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Rejected PAT uses the original provider-error wording",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "An invalid token cannot retain accepted account state",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "CLI account reconnects after a rejected optional token",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Account/card operations preserve global preference and opaque provider metadata",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "No CLI login/logout or device-auth request is invented",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "No optional token is written into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "A Copilot tool turn still uses the native approval gate",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Approval has not executed before disconnect",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Disconnect stops the owned pending process while settings remain open",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Source Disconnect cancels the owned turn and removes its pending approval",
+      "passed": true
+    },
+    {
+      "stage": "copilot-card",
+      "name": "Disconnect preserves the requested global model after revoking a turn",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "59ed8c8719df7ed5016b89d2e26eb26e7cec74073b70c817ad6cec058dcd801a"
+}

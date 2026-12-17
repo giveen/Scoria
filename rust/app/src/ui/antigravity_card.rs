@@ -127,12 +127,34 @@ impl Scoria {
     }
     pub(super) fn open_antigravity(&mut self, cx: &mut Context<Self>) {
         let placeholder = self.t("settings.antigravity.apiKey");
+        let names = cx.text_system().all_font_names();
+        let candidates: &[&str] = if cfg!(target_os = "linux") {
+            &["DejaVu Sans Mono", "Liberation Mono"]
+        } else if cfg!(target_os = "windows") {
+            &["Consolas", "Cascadia Mono", "Cascadia Code"]
+        } else {
+            &["Menlo", "SF Mono", "Monaco"]
+        };
+        let mono = candidates
+            .iter()
+            .find(|family| names.iter().any(|name| name.eq_ignore_ascii_case(family)))
+            .map(|family| SharedString::from((*family).to_owned()));
         self.inputs["antigravity_key"].update(cx, |input, cx| {
             input.set_masked(true, cx);
+            input.set_typography(13., 18., true, cx);
+            if let Some(family) = &mono {
+                input.set_font_family(family.clone(), cx);
+            }
             input.set_external_text(String::new(), cx);
             input.set_placeholder(placeholder, cx);
         });
-        self.inputs["base_url"].update(cx, |input, cx| input.set_placeholder("agy".into(), cx));
+        self.inputs["base_url"].update(cx, |input, cx| {
+            input.set_placeholder("agy".into(), cx);
+            input.set_typography(13., 18., true, cx);
+            if let Some(family) = &mono {
+                input.set_font_family(family.clone(), cx);
+            }
+        });
         self.sync_antigravity(cx);
     }
     pub(super) fn sync_antigravity(&mut self, cx: &mut Context<Self>) {
@@ -427,6 +449,7 @@ impl Scoria {
         account["waiting"] = json!(state.waiting);
         let display = policy::presentation(&account);
         let p = self.palette();
+        let colors = scoria::waiting_text::colors(&self.prefs.theme, self.system_dark);
         let count = self
             .models
             .iter()
@@ -445,10 +468,16 @@ impl Scoria {
             self.t("settings.off")
         };
         let mut rows = vec![
-            self.hint(self.t("settings.lead")),
             div()
-                .mt(design(12.))
-                .mb(design(8.))
+                .text_size(design(13.5))
+                .line_height(design(20.))
+                .text_color(rgb(p.muted))
+                .child(self.t("settings.lead"))
+                .into_any_element(),
+            div()
+                .mt(design(18.))
+                .flex()
+                .items_start()
                 .child(
                     div()
                         .id("agy-back")
@@ -457,12 +486,26 @@ impl Scoria {
                         .role(Role::Button)
                         .aria_label(self.t("settings.back"))
                         .text_size(design(13.))
+                        .line_height(design(18.))
+                        .py(design(4.))
+                        .pl(design(4.))
+                        .pr(design(10.))
+                        .ml(design(-6.))
+                        .flex()
+                        .items_center()
+                        .gap(design(4.))
                         .text_color(rgb(p.muted))
                         .cursor_pointer()
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.command(Command::Page("providers".into()), window, cx)
                         }))
-                        .child(format!("‹ {}", self.t("settings.back"))),
+                        .child(
+                            svg()
+                                .path("provider-back.svg")
+                                .size(design(16.))
+                                .text_color(rgb(p.muted)),
+                        )
+                        .child(self.t("settings.back")),
                 )
                 .into_any_element(),
             div()
@@ -484,22 +527,47 @@ impl Scoria {
                         .child(
                             div()
                                 .text_size(design(27.))
+                                .line_height(design(31.05))
                                 .font_weight(FontWeight::LIGHT)
                                 .child("Antigravity"),
                         )
                         .child(
                             div()
                                 .text_size(design(13.))
+                                .line_height(design(18.))
+                                .flex()
+                                .gap(design(4.))
                                 .text_color(rgb(p.muted))
-                                .child(format!("{} · {word}", self.t("settings.sub.antigravity"))),
+                                .child(format!("{} ·", self.t("settings.sub.antigravity")))
+                                .child(
+                                    div()
+                                        .text_color(rgb(if state.view["connected"] == true {
+                                            colors.success
+                                        } else {
+                                            p.muted
+                                        }))
+                                        .child(word),
+                                ),
                         ),
                 )
                 .into_any_element(),
         ];
-        let mut controls = div().flex().flex_col().gap(design(8.));
-        let mut account_row = div().flex().items_center().justify_end().gap(design(8.));
+        let mut controls = div().flex().flex_col().items_end();
+        let mut account_row = div()
+            .flex()
+            .items_center()
+            .justify_end()
+            .gap(design(8.))
+            .min_h(design(36.));
         let who = self.agy_text(&display["who"]);
-        if !who.is_empty() {
+        if state.waiting {
+            account_row = account_row.child(scoria::waiting_text::waiting(
+                "antigravity-waiting",
+                who,
+                colors.foreground,
+                cx.reduce_motion(),
+            ));
+        } else if !who.is_empty() {
             account_row = account_row.child(
                 div()
                     .text_size(design(13.))
@@ -534,10 +602,11 @@ impl Scoria {
                 .flex()
                 .items_center()
                 .gap(design(8.))
+                .mt(design(8.))
                 .child(
                     div()
-                        .flex_1()
-                        .min_w_0()
+                        .w(design(260.))
+                        .flex_shrink_0()
                         .child(self.field("antigravity_key", 36.)),
                 )
                 .child(self.agy_button(
@@ -549,7 +618,20 @@ impl Scoria {
                 )),
         );
         if !state.status.is_null() && state.status != "" {
-            controls = controls.child(self.hint(self.agy_text(&state.status)));
+            controls = controls.child(
+                div()
+                    .id("antigravity-status")
+                    .role(Role::Status)
+                    .max_w(design(260.))
+                    .mr(design(16.))
+                    .mt(design(6.))
+                    .min_h(design(18.))
+                    .text_align(TextAlign::Right)
+                    .text_size(design(13.))
+                    .line_height(design(18.))
+                    .text_color(rgb(colors.danger))
+                    .child(self.agy_text(&state.status)),
+            );
         }
         let hint = div()
             .flex()
@@ -575,13 +657,13 @@ impl Scoria {
             self.t("settings.antigravity.label"),
             hint.into_any_element(),
             controls.into_any_element(),
-            408.,
+            None,
         ));
         rows.push(self.agy_row(
             self.t("settings.antigravity.address"),
             self.agy_hint(self.t("settings.antigravity.address.hint")),
             self.field("base_url", 36.),
-            260.,
+            Some(260.),
         ));
         rows
     }
@@ -590,12 +672,12 @@ impl Scoria {
         label: String,
         hint: AnyElement,
         control: AnyElement,
-        width: f32,
+        width: Option<f32>,
     ) -> AnyElement {
         div()
             .border_t(design(1.))
             .border_color(rgb(self.palette().border))
-            .py(design(18.))
+            .py(design(14.))
             .flex()
             .gap(design(24.))
             .child(
@@ -607,20 +689,26 @@ impl Scoria {
                     .gap(design(4.))
                     .child(
                         div()
-                            .text_size(design(14.))
-                            .line_height(design(20.))
+                            .text_size(design(15.))
+                            .line_height(design(22.5))
                             .font_weight(FontWeight::MEDIUM)
                             .child(label),
                     )
                     .child(hint),
             )
-            .child(div().w(design(width)).flex_shrink_0().child(control))
+            .child(
+                div()
+                    .when_some(width, |el, width| el.w(design(width)))
+                    .flex_shrink_0()
+                    .child(control),
+            )
             .into_any_element()
     }
     fn agy_hint(&self, text: String) -> AnyElement {
         div()
             .text_size(design(13.))
             .line_height(design(18.))
+            .font_weight(FontWeight::NORMAL)
             .text_color(rgb(self.palette().muted))
             .child(text)
             .into_any_element()
