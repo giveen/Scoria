@@ -14,8 +14,8 @@
         840
       ],
       "status": "captured; requires visual and functional review",
-      "mean_absolute_rgb_error": 7.093,
-      "pixels_changed_more_than_16_levels_pct": 6.767,
+      "mean_absolute_rgb_error": 7.449,
+      "pixels_changed_more_than_16_levels_pct": 6.666,
       "difference": "/mnt/storage/Projects/Scoria/rust/visual/mcp-form-comparison/difference-basalt-mcp-add-http.png"
     },
     {
@@ -31,8 +31,8 @@
         840
       ],
       "status": "captured; requires visual and functional review",
-      "mean_absolute_rgb_error": 7.521,
-      "pixels_changed_more_than_16_levels_pct": 8.094,
+      "mean_absolute_rgb_error": 8.292,
+      "pixels_changed_more_than_16_levels_pct": 8.084,
       "difference": "/mnt/storage/Projects/Scoria/rust/visual/mcp-form-comparison/difference-basalt-mcp-add-stdio.png"
     },
     {
@@ -48,8 +48,8 @@
         840
       ],
       "status": "captured; requires visual and functional review",
-      "mean_absolute_rgb_error": 6.944,
-      "pixels_changed_more_than_16_levels_pct": 6.184,
+      "mean_absolute_rgb_error": 6.947,
+      "pixels_changed_more_than_16_levels_pct": 6.187,
       "difference": "/mnt/storage/Projects/Scoria/rust/visual/mcp-form-comparison/difference-basalt-mcp-import.png"
     }
   ]

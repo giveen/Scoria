@@ -77,6 +77,6 @@
     }
   ],
   "error": null,
-  "binary_sha256": "d0039568e0c5fb3203f75280e1d98fa1446253ffade18086dbaad0b36ca282fd",
+  "binary_sha256": "a9eb92fba55694dcb6f28bf2718d667e2505b476e0e1ea213c0029524a42067d",
   "limits": "Private loopback MCP only; source visual comparison and remaining transport/discovery settings gaps are separate."
 }

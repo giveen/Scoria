@@ -2356,7 +2356,7 @@ impl Scoria {
             .h(px(height))
             .w_full()
             .px(px(15.))
-            .py(px(12.))
+            .py(px(((height - 26.) * 0.5).clamp(0., 12.)))
             .bg(rgb(p.raised))
             .border_1()
             .border_color(rgb(p.border))

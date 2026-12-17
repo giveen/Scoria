@@ -548,7 +548,7 @@ impl Scoria {
                     "settings.mcp.addTitle"
                 })),
                 self.label(self.t("settings.mcp.name")),
-                self.field("mcp-name", 50.),
+                self.field("mcp-name", 38.),
                 self.label(self.t("settings.mcp.transport")),
                 div()
                     .flex()
@@ -579,9 +579,9 @@ impl Scoria {
             ];
             if form.transport == "stdio" {
                 for (key, label, height) in [
-                    ("mcp-command", "settings.mcp.command", 50.),
-                    ("mcp-args", "settings.mcp.args", 50.),
-                    ("mcp-cwd", "settings.mcp.cwd", 50.),
+                    ("mcp-command", "settings.mcp.command", 38.),
+                    ("mcp-args", "settings.mcp.args", 38.),
+                    ("mcp-cwd", "settings.mcp.cwd", 38.),
                     ("mcp-env", "settings.mcp.env", 76.),
                 ] {
                     fields.push(self.label(self.t(label)));
@@ -589,7 +589,7 @@ impl Scoria {
                 }
             } else {
                 fields.push(self.label(self.t("settings.mcp.url")));
-                fields.push(self.field("mcp-url", 50.));
+                fields.push(self.field("mcp-url", 38.));
                 fields.push(self.label(self.t("settings.mcp.headers")));
                 fields.push(self.field("mcp-headers", 76.));
                 if form.transport == "sse" {
