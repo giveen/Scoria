@@ -23,6 +23,7 @@ visual/native/*
 !visual/native/awake-smoke/
 !visual/native/notifications-smoke/
 !visual/native/copilot-smoke/
+!visual/native/opencode-smoke/
 !visual/native/notification-preview-smoke/
 !visual/native/agent-compaction-smoke/
 !visual/native/notes-smoke/

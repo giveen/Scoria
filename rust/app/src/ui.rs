@@ -82,12 +82,8 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
     ("anthropic", "Anthropic", "https://api.anthropic.com/v1"),
     ("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
     ("openrouter", "OpenRouter", "https://openrouter.ai/api/v1"),
-    (
-        "opencode-go",
-        "OpenCode Go",
-        "https://opencode.ai/zen/go/v1",
-    ),
-    ("opencode", "OpenCode", "https://opencode.ai/zen/v1"),
+    ("opencode-go", "OpenCode Go", "https://opencode.ai"),
+    ("opencode", "OpenCode", "https://opencode.ai"),
     ("copilot", "GitHub Copilot", ""),
     ("antigravity", "Antigravity", ""),
     ("basalt", "Basalt", "http://127.0.0.1:8080/v1"),
@@ -1607,31 +1603,8 @@ impl Scoria {
                                             model["id"] = json!(format!("{provider_id}:{api}"));
                                             model["provider"] = json!(provider_id);
                                         }
-                                        if let Some(object) = model.as_object_mut() {
-                                            object.retain(|key, _| {
-                                                [
-                                                    "id",
-                                                    "api",
-                                                    "provider",
-                                                    "name",
-                                                    "context",
-                                                    "output",
-                                                    "efforts",
-                                                    "defaultEffort",
-                                                    "ultraEffort",
-                                                    "fast",
-                                                    "fastBeta",
-                                                    "thinking",
-                                                    "vision",
-                                                    "tools",
-                                                    "pricing",
-                                                    "description",
-                                                    "steps",
-                                                    "price",
-                                                ]
-                                                .contains(&key.as_str())
-                                            });
-                                        }
+                                        // Protocol routes and provider metadata must survive
+                                        // catalogue refresh/save instead of becoming generic chat.
                                     }
                                     this.models.retain(|model| model["provider"] != provider_id);
                                     this.models.extend(models);
@@ -1877,6 +1850,8 @@ impl Scoria {
             .iter()
             .find(|model| model["id"] == self.pane_model);
         let completion = providers::CompletionOptions {
+            session: self.active.clone().unwrap_or_default(),
+            route: model_metadata.and_then(|model| model.get("route")).cloned(),
             usage: Some(scoria::usage::Usage(self.store.clone())),
             usage_name: model_metadata
                 .and_then(|model| model["name"].as_str())

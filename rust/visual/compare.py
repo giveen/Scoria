@@ -11,11 +11,13 @@ from urllib.parse import quote
 from PIL import Image, ImageChops, ImageStat
 
 
-def compare(baseline: Path, native: Path, output: Path, pairs=None) -> dict:
+def compare(baseline: Path, native: Path, output: Path, pairs=None, only=None) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     rows = []
     for original in sorted(baseline.glob("electron-*.png")):
         name = original.name.removeprefix("electron-")
+        if only is not None and name.removesuffix('.png') not in only:
+            continue
         replacement = native / (pairs or {}).get(name.removesuffix('.png'), f"gpui-{name}")
         row = {"screen": name.removesuffix(".png"), "electron": str(original.resolve())}
         if not replacement.is_file():
@@ -63,5 +65,6 @@ if __name__ == "__main__":
     parser.add_argument("--native", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path(__file__).parent / "comparison")
     parser.add_argument("--pairs", type=Path, help="Explicit reference-screen to native-filename mapping")
+    parser.add_argument("--only", action="append", help="Limit this comparison to named baseline screens")
     args = parser.parse_args()
-    print(json.dumps(compare(args.baseline, args.native, args.output, json.loads(args.pairs.read_text()) if args.pairs else None)))
+    print(json.dumps(compare(args.baseline, args.native, args.output, json.loads(args.pairs.read_text()) if args.pairs else None, args.only)))

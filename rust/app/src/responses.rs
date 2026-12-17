@@ -423,6 +423,7 @@ impl Drop for ChatGptCredentials {
 
 #[derive(Clone, Debug)]
 pub struct ResponsesOptions {
+    pub extra_headers: HeaderMap,
     pub tools: Vec<Value>,
     pub max_tokens: Option<u32>,
     pub output_limit: Option<u32>,
@@ -439,6 +440,7 @@ pub struct ResponsesOptions {
 impl Default for ResponsesOptions {
     fn default() -> Self {
         Self {
+            extra_headers: Default::default(),
             tools: Vec::new(),
             max_tokens: None,
             output_limit: None,
@@ -716,6 +718,7 @@ fn headers(config: &ProviderConfig, options: &ResponsesOptions) -> Result<Header
     } else {
         insert("authorization", &format!("Bearer {}", config.api_key))?;
     }
+    headers.extend(options.extra_headers.clone());
     Ok(headers)
 }
 

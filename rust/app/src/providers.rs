@@ -163,6 +163,9 @@ fn checked(response: Response) -> Result<Response> {
 }
 
 pub fn models(config: &ProviderConfig) -> Result<Vec<Value>> {
+    if matches!(config.id.as_str(), "opencode" | "opencode-go") {
+        return crate::opencode::models(config, &AtomicBool::new(false));
+    }
     if config.id == "antigravity" {
         return crate::antigravity::models(config, &AtomicBool::new(false));
     }
@@ -228,6 +231,10 @@ pub fn complete(
 
 #[derive(Clone, Debug, Default)]
 pub struct CompletionOptions {
+    /// Opaque chat session identifier, shared across tool turns and side requests.
+    pub session: String,
+    /// Advertised model protocol metadata; retain it when saving catalogue entries.
+    pub route: Option<Value>,
     pub usage: Option<crate::usage::Usage>,
     pub usage_name: Option<String>,
     pub antigravity_context: Option<crate::antigravity::SessionContext>,
@@ -282,6 +289,9 @@ fn complete_inner(
     }
     let messages = prepare_messages(messages)?;
     let messages = messages.as_slice();
+    if matches!(config.id.as_str(), "opencode" | "opencode-go") {
+        return crate::opencode::complete(config, messages, system, options, on_delta, cancel);
+    }
     if config.id == "antigravity" {
         return crate::antigravity::complete(config, messages, system, options, on_delta, cancel);
     }
@@ -330,6 +340,7 @@ fn complete_inner(
                 fast: options.fast,
                 vision: options.vision.unwrap_or(true),
                 account: options.account.clone(),
+                session: options.session.clone(),
                 ..Default::default()
             },
             |event| {

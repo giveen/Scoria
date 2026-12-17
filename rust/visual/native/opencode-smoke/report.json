@@ -1,0 +1,69 @@
+{
+  "checks": [
+    {
+      "stage": "opencode",
+      "name": "Physical connection verifies the key then loads the public paid chat catalogue",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Discovery preserves all four advertised routes plus group and pricing metadata",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "A real native send completes over the advertised OpenCode protocol",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Inference goes to the advertised route rather than the old Zen endpoint",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Native inference sends an opaque session and named client",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Successive native turns retain the same chat session",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "A second reply completes without reselecting the model",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "API credentials never persist into profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "opencode",
+      "name": "Public catalogue reads omit authentication after the native key check",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "9a79dd171c4c886f06015fe824cd867be06a21a85753e4113fb651467ef3706a",
+  "requests": [
+    {
+      "path": "/console/api/v1/models",
+      "model": null
+    },
+    {
+      "path": "/inference/v1/models",
+      "model": null
+    },
+    {
+      "path": "/advertised/v1/chat/completions",
+      "model": "owned-chat"
+    },
+    {
+      "path": "/advertised/v1/chat/completions",
+      "model": "owned-chat"
+    }
+  ]
+}

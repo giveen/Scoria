@@ -26,6 +26,7 @@ static REFUSALS: OnceLock<Mutex<Refusals>> = OnceLock::new();
 
 #[derive(Clone, Debug)]
 pub struct AnthropicOptions {
+    pub extra_headers: reqwest::header::HeaderMap,
     pub tools: Vec<Value>,
     pub max_tokens: Option<u32>,
     pub output_limit: Option<u32>,
@@ -43,6 +44,7 @@ pub struct AnthropicOptions {
 impl Default for AnthropicOptions {
     fn default() -> Self {
         Self {
+            extra_headers: Default::default(),
             tools: Vec::new(),
             max_tokens: None,
             output_limit: None,
@@ -518,6 +520,7 @@ pub fn complete(
                 .header("x-api-key", &config.api_key)
                 .header("anthropic-version", "2023-06-01")
                 .header("Accept", "text/event-stream")
+                .headers(options.extra_headers.clone())
                 .json(&body);
             if !betas.is_empty() {
                 request = request.header("anthropic-beta", betas.join(","));

@@ -1,0 +1,15 @@
+# OpenCode native provider
+
+Protocol owner: `desktop/opencode.js`. Native owner: `app/src/opencode.rs`, `opencode/helpers.rs`, and `opencode/state.rs`.
+
+The native catalogue validates the API key first (Go usage, legacy Go usage, then console models on 404 only) and fetches the public inference catalogue without credentials. Paid chat entries retain protocol routes, model groups, vision/tool/reasoning capabilities, prices, and context pricing steps. Go retains subscription pricing semantics. Old native Zen base addresses normalize to the same service origin.
+
+Every inference request sends the source OpenGhost User-Agent and `x-opencode-session`. The UI supplies an opaque chat ID; non-UI callers use the original first-two-message SHA-256 fallback. Routes are retained in the saved model cache. Missing routes consult the catalogue then use the source model-family fallback. Route/compatibility caches include the service origin to avoid contaminating another deployment or isolated fixture.
+
+Messages and Responses reuse the existing native SDK-compatible adapters with additive headers. Messages disables server-side fallback as the source does. Chat Completions preserves indexed/implicit tool fragments, model-specific reasoning replay, finish semantics, and usage. Gemini preserves signed thought/function parts, consecutive-turn merging, tool IDs/results, schema cleanup, and thought-token usage. Parameter fallback is allowed only after an explicit pre-stream HTTP 400 rejects the corresponding optional field; the source last-dropped-parameter cache behavior is retained. Accepted streams and uncertain effects are never replayed.
+
+All own HTTP futures are cancellable during headers and body reads. Redirects and credential-bearing URLs are rejected. Catalogue/error/event bodies are limited to 16 MiB; an answer is limited to 256 MiB. Invalid or excessive executable tool indexes produce an explicit error instead of being attached to a different tool call. These resource/security limits tighten unbounded source inputs. Provider-supplied error text redacts the configured credential.
+
+Verification uses 53 structured results from the actual unchanged Electron helper functions, eight actual-source stream/body results, and one actual-source compatibility retry case. Native owned-loopback tests cover all four transports, auth/session/client headers, public catalogue filtering, 404-only verification fallback, cache reuse/isolation, pre-stream parameter omissions, family fallback, stalled headers/body cancellation, incomplete streams, and byte-split Unicode/invalid SSE rows. Existing Anthropic/Responses/rate/imported-content regressions also run. No real API keys or paid inference are used.
+
+Physical evidence: `visual/native/opencode-smoke/report.json` and `visual/opencode-comparison/index.html`. The first protocol checkpoint retains the native generic provider settings layout; the source provider-specific balance/subscription card, key hint, and layout are a follow-up UI unit, not a claimed visual pass. Real OpenCode account entitlement, billing, throughput, and cross-platform runtime remain unverified by these isolated fixtures.

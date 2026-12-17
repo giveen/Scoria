@@ -1,0 +1,22 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-provider-opencode",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline/electron-basalt-provider-opencode.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/opencode-smoke/gpui-state-opencode-settings-disconnected.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.837,
+      "pixels_changed_more_than_16_levels_pct": 7.158,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/opencode-comparison/difference-basalt-provider-opencode.png"
+    }
+  ]
+}

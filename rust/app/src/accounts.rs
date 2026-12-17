@@ -242,7 +242,7 @@ impl Http<'_> {
         }
     }
 }
-fn opencode_user_agent() -> String {
+pub(crate) fn opencode_user_agent() -> String {
     let platform = if cfg!(windows) {
         "win32"
     } else if cfg!(target_os = "macos") {
