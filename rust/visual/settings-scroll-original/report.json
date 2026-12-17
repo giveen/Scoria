@@ -1,0 +1,697 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-settings-scroll-top.png",
+    "electron-basalt-settings-scroll-paged.png",
+    "electron-basalt-settings-scroll-bottom.png",
+    "electron-basalt-settings-scroll-restored.png",
+    "electron-basalt-settings-scroll-fitting.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "(()=>{const bar=settingsScrollbar,rect=element=>{const r=element.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}},edge=which=>{const s=getComputedStyle(settings.dialog,which);return{background:s.backgroundImage,opacity:s.opacity,height:s.height,left:s.left,right:s.right,top:s.top,bottom:s.bottom,transition:s.transition}};return{viewport:rect(bar.viewport),track:rect(bar.track),thumb:rect(bar.thumb),scrollTop:bar.viewport.scrollTop,scrollHeight:bar.viewport.scrollHeight,",
+  "scrollbarSourceHashes": {
+    "src/core/scrollbar.js": "9466881ded07d7040059a52e75bdc382469d939d4cc020ff7916f76d5f693dd6",
+    "src/settings/settings.js": "22ea8754bb09de0922bab9bc40d3cb488fe4ec2f0adddb0d64d408be456800fb",
+    "src/styles/media-settings.css": "80ed731c1df0206192ba4d43d481cc41a547fc06753c6984a96c0fd14f085f28",
+    "src/styles/diagrams.css": "b502ba18def8023f893fa31605de6a31d246e010511b69cdb77073e753fe91fa",
+    "src/styles/tokens.css": "e6a1779b2ec640deae9e5b6e1406b51d38e08ad0560b59f0dbb5b897a1ad6ca7",
+    "rust/visual/fixtures/settings-scroll.json": "a5fb9f054726b7997fd5c52707d302e651af65224a773d0b7de4d4421f2d4409"
+  },
+  "scrollbarRuntime": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Scoria/0.0 Chrome/152.0.7977.169 Electron/44.12.1 Safari/537.36",
+  "scrollbarStates": {
+    "top": {
+      "viewport": {
+        "x": 430,
+        "y": 108,
+        "width": 592,
+        "height": 624
+      },
+      "track": {
+        "x": 1008,
+        "y": 120,
+        "width": 12,
+        "height": 600
+      },
+      "thumb": {
+        "x": 1012,
+        "y": 122,
+        "width": 4,
+        "height": 230.265625
+      },
+      "scrollTop": 0,
+      "scrollHeight": 1615,
+      "clientHeight": 624,
+      "topFade": {
+        "background": "linear-gradient(rgb(21, 26, 31), rgba(0, 0, 0, 0) 70%)",
+        "opacity": "0",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "8px",
+        "bottom": "604px",
+        "transition": "opacity 0.3s"
+      },
+      "bottomFade": {
+        "background": "linear-gradient(rgba(0, 0, 0, 0), rgb(21, 26, 31) 70%)",
+        "opacity": "1",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "604px",
+        "bottom": "8px",
+        "transition": "opacity 0.3s"
+      },
+      "thumbCss": {
+        "width": "4px",
+        "background": "rgba(233, 236, 238, 0.38)",
+        "transition": "width 0.2s, background-color 0.2s"
+      }
+    },
+    "paged": {
+      "viewport": {
+        "x": 430,
+        "y": 108,
+        "width": 592,
+        "height": 624
+      },
+      "track": {
+        "x": 1008,
+        "y": 120,
+        "width": 12,
+        "height": 600
+      },
+      "thumb": {
+        "x": 1012,
+        "y": 329.400634765625,
+        "width": 4,
+        "height": 230.265625
+      },
+      "scrollTop": 562,
+      "scrollHeight": 1615,
+      "clientHeight": 624,
+      "topFade": {
+        "background": "linear-gradient(rgb(21, 26, 31), rgba(0, 0, 0, 0) 70%)",
+        "opacity": "1",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "8px",
+        "bottom": "604px",
+        "transition": "opacity 0.3s"
+      },
+      "bottomFade": {
+        "background": "linear-gradient(rgba(0, 0, 0, 0), rgb(21, 26, 31) 70%)",
+        "opacity": "1",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "604px",
+        "bottom": "8px",
+        "transition": "opacity 0.3s"
+      },
+      "thumbCss": {
+        "width": "4px",
+        "background": "rgba(233, 236, 238, 0.38)",
+        "transition": "width 0.2s, background-color 0.2s"
+      }
+    },
+    "bottom": {
+      "viewport": {
+        "x": 430,
+        "y": 108,
+        "width": 592,
+        "height": 624
+      },
+      "track": {
+        "x": 1008,
+        "y": 120,
+        "width": 12,
+        "height": 600
+      },
+      "thumb": {
+        "x": 1012,
+        "y": 487.7188720703125,
+        "width": 4,
+        "height": 230.265625
+      },
+      "scrollTop": 991,
+      "scrollHeight": 1615,
+      "clientHeight": 624,
+      "topFade": {
+        "background": "linear-gradient(rgb(21, 26, 31), rgba(0, 0, 0, 0) 70%)",
+        "opacity": "1",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "8px",
+        "bottom": "604px",
+        "transition": "opacity 0.3s"
+      },
+      "bottomFade": {
+        "background": "linear-gradient(rgba(0, 0, 0, 0), rgb(21, 26, 31) 70%)",
+        "opacity": "0",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "604px",
+        "bottom": "8px",
+        "transition": "opacity 0.3s"
+      },
+      "thumbCss": {
+        "width": "4px",
+        "background": "rgba(233, 236, 238, 0.38)",
+        "transition": "width 0.2s, background-color 0.2s"
+      }
+    },
+    "restored": {
+      "viewport": {
+        "x": 430,
+        "y": 108,
+        "width": 592,
+        "height": 624
+      },
+      "track": {
+        "x": 1008,
+        "y": 120,
+        "width": 12,
+        "height": 600
+      },
+      "thumb": {
+        "x": 1012,
+        "y": 122,
+        "width": 4,
+        "height": 230.265625
+      },
+      "scrollTop": 0,
+      "scrollHeight": 1615,
+      "clientHeight": 624,
+      "topFade": {
+        "background": "linear-gradient(rgb(21, 26, 31), rgba(0, 0, 0, 0) 70%)",
+        "opacity": "0",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "8px",
+        "bottom": "604px",
+        "transition": "opacity 0.3s"
+      },
+      "bottomFade": {
+        "background": "linear-gradient(rgba(0, 0, 0, 0), rgb(21, 26, 31) 70%)",
+        "opacity": "1",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "604px",
+        "bottom": "8px",
+        "transition": "opacity 0.3s"
+      },
+      "thumbCss": {
+        "width": "4px",
+        "background": "rgba(233, 236, 238, 0.38)",
+        "transition": "width 0.2s, background-color 0.2s"
+      }
+    },
+    "fitting": {
+      "viewport": {
+        "x": 430,
+        "y": 108,
+        "width": 592,
+        "height": 624
+      },
+      "track": {
+        "x": 1008,
+        "y": 120,
+        "width": 12,
+        "height": 600
+      },
+      "thumb": {
+        "x": 1012,
+        "y": 122.02044677734375,
+        "width": 4,
+        "height": 595.6875
+      },
+      "scrollTop": 0,
+      "scrollHeight": 624,
+      "clientHeight": 624,
+      "topFade": {
+        "background": "linear-gradient(rgb(21, 26, 31), rgba(0, 0, 0, 0) 70%)",
+        "opacity": "0",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "8px",
+        "bottom": "604px",
+        "transition": "opacity 0.3s"
+      },
+      "bottomFade": {
+        "background": "linear-gradient(rgba(0, 0, 0, 0), rgb(21, 26, 31) 70%)",
+        "opacity": "0",
+        "height": "28px",
+        "left": "180px",
+        "right": "8px",
+        "top": "604px",
+        "bottom": "8px",
+        "transition": "opacity 0.3s"
+      },
+      "thumbCss": {
+        "width": "4px",
+        "background": "rgba(233, 236, 238, 0.38)",
+        "transition": "width 0.2s, background-color 0.2s"
+      }
+    }
+  },
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "scrollbarSmooth": {
+    "requested": 561.6,
+    "samples": [
+      {
+        "milliseconds": -0.49999998211842467,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 16.10000001788103,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 32.70000001788139,
+        "scrollTop": 2
+      },
+      {
+        "milliseconds": 49.40000001788121,
+        "scrollTop": 11
+      },
+      {
+        "milliseconds": 66.00000001788158,
+        "scrollTop": 30
+      },
+      {
+        "milliseconds": 82.7000000178814,
+        "scrollTop": 67
+      },
+      {
+        "milliseconds": 116.10000001788103,
+        "scrollTop": 236
+      },
+      {
+        "milliseconds": 132.80000001788176,
+        "scrollTop": 316
+      },
+      {
+        "milliseconds": 149.4000000178812,
+        "scrollTop": 371
+      },
+      {
+        "milliseconds": 166.00000001788158,
+        "scrollTop": 412
+      },
+      {
+        "milliseconds": 182.80000001788176,
+        "scrollTop": 442
+      },
+      {
+        "milliseconds": 216.10000001788103,
+        "scrollTop": 487
+      },
+      {
+        "milliseconds": 232.80000001788176,
+        "scrollTop": 503
+      },
+      {
+        "milliseconds": 249.4000000178812,
+        "scrollTop": 516
+      },
+      {
+        "milliseconds": 266.10000001788103,
+        "scrollTop": 527
+      },
+      {
+        "milliseconds": 299.4000000178812,
+        "scrollTop": 543
+      },
+      {
+        "milliseconds": 316.0000000178816,
+        "scrollTop": 548
+      },
+      {
+        "milliseconds": 332.7000000178814,
+        "scrollTop": 553
+      },
+      {
+        "milliseconds": 349.4000000178812,
+        "scrollTop": 556
+      },
+      {
+        "milliseconds": 366.10000001788103,
+        "scrollTop": 559
+      },
+      {
+        "milliseconds": 399.4000000178812,
+        "scrollTop": 561
+      },
+      {
+        "milliseconds": 416.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 432.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 449.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 466.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 482.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 516.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 532.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 549.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 566.100000017881,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 582.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 599.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 649.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 666.100000017881,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 682.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 716.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 732.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 749.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 782.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 799.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 832.7000000178814,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 849.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 866.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 899.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 916.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 949.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 966.0000000178816,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 999.4000000178812,
+        "scrollTop": 562
+      },
+      {
+        "milliseconds": 1016.0000000178816,
+        "scrollTop": 562
+      }
+    ]
+  },
+  "scrollbarRetarget": {
+    "commands": [
+      {
+        "milliseconds": 0.30000001192092896,
+        "target": 561.6,
+        "before": 0
+      },
+      {
+        "milliseconds": 125,
+        "target": 797.6,
+        "before": 236
+      },
+      {
+        "milliseconds": 279.09999999403954,
+        "target": 0,
+        "before": 552
+      }
+    ],
+    "samples": [
+      {
+        "milliseconds": 11.700000011920565,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 45.10000001192111,
+        "scrollTop": 11
+      },
+      {
+        "milliseconds": 61.700000011920565,
+        "scrollTop": 30
+      },
+      {
+        "milliseconds": 95.10000001192111,
+        "scrollTop": 137
+      },
+      {
+        "milliseconds": 111.70000001192057,
+        "scrollTop": 236
+      },
+      {
+        "milliseconds": 145.00000001192075,
+        "scrollTop": 236
+      },
+      {
+        "milliseconds": 161.70000001192057,
+        "scrollTop": 238
+      },
+      {
+        "milliseconds": 195.1000000119211,
+        "scrollTop": 266
+      },
+      {
+        "milliseconds": 211.70000001192057,
+        "scrollTop": 303
+      },
+      {
+        "milliseconds": 245.1000000119211,
+        "scrollTop": 472
+      },
+      {
+        "milliseconds": 261.70000001192057,
+        "scrollTop": 552
+      },
+      {
+        "milliseconds": 295.1000000119211,
+        "scrollTop": 552
+      },
+      {
+        "milliseconds": 328.4000000119213,
+        "scrollTop": 541
+      },
+      {
+        "milliseconds": 345.1000000119211,
+        "scrollTop": 522
+      },
+      {
+        "milliseconds": 378.4000000119213,
+        "scrollTop": 413
+      },
+      {
+        "milliseconds": 395.00000001192075,
+        "scrollTop": 315
+      },
+      {
+        "milliseconds": 428.4000000119213,
+        "scrollTop": 184
+      },
+      {
+        "milliseconds": 445.1000000119211,
+        "scrollTop": 145
+      },
+      {
+        "milliseconds": 478.4000000119213,
+        "scrollTop": 91
+      },
+      {
+        "milliseconds": 495.00000001192075,
+        "scrollTop": 72
+      },
+      {
+        "milliseconds": 528.4000000119213,
+        "scrollTop": 44
+      },
+      {
+        "milliseconds": 545.1000000119211,
+        "scrollTop": 33
+      },
+      {
+        "milliseconds": 578.4000000119213,
+        "scrollTop": 18
+      },
+      {
+        "milliseconds": 595.0000000119207,
+        "scrollTop": 12
+      },
+      {
+        "milliseconds": 628.4000000119213,
+        "scrollTop": 5
+      },
+      {
+        "milliseconds": 645.1000000119211,
+        "scrollTop": 2
+      },
+      {
+        "milliseconds": 678.4000000119213,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 695.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 728.3000000119209,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 745.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 778.3000000119209,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 795.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 828.3000000119209,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 845.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 878.4000000119213,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 895.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 928.4000000119213,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 945.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 978.3000000119209,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 995.1000000119211,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 1028.300000011921,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 1045.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 1078.4000000119213,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 1095.0000000119207,
+        "scrollTop": 0
+      },
+      {
+        "milliseconds": 1111.7000000119206,
+        "scrollTop": 0
+      }
+    ]
+  },
+  "scrollbarCssMidpoint": {
+    "width": 5.59375,
+    "background": "rgba(233, 236, 238, 0.596)",
+    "properties": [
+      "background-color",
+      "width"
+    ],
+    "reverseDuration": 160.48067821196875
+  },
+  "scrollbarReducedPaging": {
+    "reduced": true,
+    "at100": 67,
+    "requested": 561.6
+  },
+  "scrollbarScreens": "Unchanged Source Scrollbar, Settings edge handlers and real CSS/Chromium smooth paging. Thirty owned rules; temporary home/profile; no models, account calls or rule actions."
+}

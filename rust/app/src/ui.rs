@@ -57,6 +57,7 @@ mod routine_panel;
 mod rule_compaction;
 mod rules_panel;
 mod rules_view;
+mod settings_scroll;
 mod size_panel;
 mod skills_panel;
 mod split_panel;
@@ -223,6 +224,7 @@ enum StreamEvent {
 pub struct Scoria {
     ask: ask_panel::AskUi,
     rules_ui: rules_panel::RulesUi,
+    settings_scroll: Entity<settings_scroll::SettingsScroll>,
     pending_rule_notes: BTreeMap<String, Arc<Mutex<Vec<String>>>>,
     rule_notes: BTreeMap<(String, usize), Vec<String>>,
     size_state: size_ui::WindowSize,
@@ -548,6 +550,7 @@ impl Scoria {
             subscriptions: Vec::new(),
             rule_notes: BTreeMap::new(),
             rules_ui: rules_panel::RulesUi::default(),
+            settings_scroll: cx.new(|cx| settings_scroll::SettingsScroll::new(window, cx)),
             pending_rule_notes: BTreeMap::new(),
             settings: screen
                 .as_ref()
@@ -645,6 +648,9 @@ impl Scoria {
             pending_fork: None,
         };
         this.restore_manual_models();
+        let scroll_page = this.settings.as_deref().unwrap_or("general").to_owned();
+        this.settings_scroll
+            .update(cx, |scroll, _| scroll.select(&scroll_page));
         this.init_ask(window, cx);
         this.subscriptions
             .push(cx.observe_window_activation(window, |this, window, cx| {
@@ -1151,6 +1157,8 @@ impl Scoria {
         }
     }
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        self.settings_scroll
+            .update(cx, |scroll, cx| scroll.cancel(cx));
         if matches!(command, Command::Close) && self.ask.active() {
             self.ask.request_focus();
         }
@@ -1348,6 +1356,11 @@ impl Scoria {
                     return;
                 }
                 let opening = self.settings.is_none();
+                if page == "providers" && self.provider_page.is_some() {
+                    self.settings_scroll.read(cx).reset();
+                }
+                self.settings_scroll
+                    .update(cx, |scroll, _| scroll.select(&page));
                 if page == "rules" {
                     self.open_rules(window, cx);
                 }
@@ -1366,6 +1379,11 @@ impl Scoria {
                 window.focus(&self.focus, cx);
             }
             Command::Page(page) => {
+                if page == "providers" && self.provider_page.is_some() {
+                    self.settings_scroll.read(cx).reset();
+                }
+                self.settings_scroll
+                    .update(cx, |scroll, _| scroll.select(&page));
                 if page == "rules" {
                     self.open_rules(window, cx);
                 }
@@ -1531,6 +1549,11 @@ impl Scoria {
                 self.overlay = None;
             }
             Command::Provider(id) => {
+                if self.provider_page.as_deref() != Some(id.as_str()) {
+                    self.settings_scroll.read(cx).reset();
+                }
+                self.settings_scroll
+                    .update(cx, |scroll, _| scroll.select("providers"));
                 self.start_model_credentials(cx);
                 if let Ok(shared) = self.shared_providers.lock()
                     && let Some(config) = shared.get(&id)
@@ -3594,6 +3617,29 @@ impl Scoria {
                     .into_any_element()
             }));
         let body = self.settings_body(page, window, cx);
+        let settings_surface = scoria::theme_preview::colors(if light {
+            "light"
+        } else if basalt {
+            "basalt"
+        } else {
+            "dark"
+        })
+        .expect("resolved settings theme")
+        .ground;
+        let scroll_handle = self.settings_scroll.read(cx).handle.clone();
+        self.settings_scroll.read(cx).color.set(foreground);
+        self.settings_scroll
+            .read(cx)
+            .background
+            .set(settings_surface);
+        self.settings_scroll.read(cx).alpha.set(if light {
+            (0.32, 0.6)
+        } else if basalt {
+            (0.38, 0.65)
+        } else {
+            (0.25, 0.55)
+        });
+        let scroll_wheel = self.settings_scroll.clone();
         div()
             .id("settings-dialog")
             .role(Role::Dialog)
@@ -3617,6 +3663,7 @@ impl Scoria {
             .child(
                 div()
                     .w(design(780.))
+                    .relative()
                     .max_w(relative(0.96))
                     .h(design(640.))
                     .max_h(relative(0.94))
@@ -3653,7 +3700,12 @@ impl Scoria {
                             .pt(design(10.))
                             .pb(design(24.))
                             .overflow_y_scroll()
-                            .bg(rgb(p.surface))
+                            .track_scroll(&scroll_handle)
+                            .on_scroll(move |event, window, cx| {
+                                scroll_wheel
+                                    .update(cx, |scroll, cx| scroll.wheel(event, window, cx))
+                            })
+                            .bg(rgb(settings_surface))
                             .rounded(design(12.))
                             .shadow(rim)
                             .child(
@@ -3718,7 +3770,8 @@ impl Scoria {
                                     ),
                             )
                             .children(body),
-                    ),
+                    )
+                    .child(self.settings_scroll.clone()),
             )
             .when(page == "rules", |dialog| {
                 dialog.children(self.rules_popover(window, cx))

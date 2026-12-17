@@ -1,0 +1,284 @@
+{
+  "checks": [
+    {
+      "label": "Size 0.8: Scrollable settings shows a measured thumb",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: Pressing track pages the real settings viewport",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: Dragging the thumb reaches the actual bottom",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: An actual wheel at the bottom produces a temporary force-based squish",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: The edge squish settles without a synthetic repeating pulse",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: Dragging outside the track clamps and restores the real first rule",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: Scrolling does not mutate the owned rules",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: A fitting page has no fake scrollbar or edge-compression indicator",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Scrollable settings shows a measured thumb",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Rapid repeated paging can be reversed back to the actual top",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Pressing track pages the real settings viewport",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Dragging the thumb reaches the actual bottom",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: An actual wheel at the bottom produces a temporary force-based squish",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: The edge squish settles without a synthetic repeating pulse",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Dragging outside the track clamps and restores the real first rule",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Scrolling does not mutate the owned rules",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: Changing Settings pages resets the viewport to the real first rule",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: A fitting page has no fake scrollbar or edge-compression indicator",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: Scrollable settings shows a measured thumb",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: Pressing track pages the real settings viewport",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: Dragging the thumb reaches the actual bottom",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: An actual wheel at the bottom produces a temporary force-based squish",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: The edge squish settles without a synthetic repeating pulse",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: Dragging outside the track clamps and restores the real first rule",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: Scrolling does not mutate the owned rules",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: A fitting page has no fake scrollbar or edge-compression indicator",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: Scrollable settings shows a measured thumb",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: Pressing track pages the real settings viewport",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: Dragging the thumb reaches the actual bottom",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: An actual wheel at the bottom produces a temporary force-based squish",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: The edge squish settles without a synthetic repeating pulse",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: Dragging outside the track clamps and restores the real first rule",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: Scrolling does not mutate the owned rules",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: A fitting page has no fake scrollbar or edge-compression indicator",
+      "passed": true
+    }
+  ],
+  "frames": {
+    "size-0.8-scroll-top": "gpui-size-0.8-scroll-top.png",
+    "size-0.8-track-paged": "gpui-size-0.8-track-paged.png",
+    "size-0.8-thumb-bottom": "gpui-size-0.8-thumb-bottom.png",
+    "size-0.8-wheel-edge": "gpui-size-0.8-wheel-edge.png",
+    "size-0.8-wheel-settled": "gpui-size-0.8-wheel-settled.png",
+    "size-0.8-thumb-top": "gpui-size-0.8-thumb-top.png",
+    "size-0.8-fitting-page": "gpui-size-0.8-fitting-page.png",
+    "scroll-top": "gpui-scroll-top.png",
+    "rapid-return": "gpui-rapid-return.png",
+    "track-paged": "gpui-track-paged.png",
+    "thumb-bottom": "gpui-thumb-bottom.png",
+    "wheel-edge": "gpui-wheel-edge.png",
+    "wheel-settled": "gpui-wheel-settled.png",
+    "thumb-top": "gpui-thumb-top.png",
+    "page-reset": "gpui-page-reset.png",
+    "fitting-page": "gpui-fitting-page.png",
+    "size-1.25-scroll-top": "gpui-size-1.25-scroll-top.png",
+    "size-1.25-track-paged": "gpui-size-1.25-track-paged.png",
+    "size-1.25-thumb-bottom": "gpui-size-1.25-thumb-bottom.png",
+    "size-1.25-wheel-edge": "gpui-size-1.25-wheel-edge.png",
+    "size-1.25-wheel-settled": "gpui-size-1.25-wheel-settled.png",
+    "size-1.25-thumb-top": "gpui-size-1.25-thumb-top.png",
+    "size-1.25-fitting-page": "gpui-size-1.25-fitting-page.png",
+    "size-2.0-scroll-top": "gpui-size-2.0-scroll-top.png",
+    "size-2.0-track-paged": "gpui-size-2.0-track-paged.png",
+    "size-2.0-thumb-bottom": "gpui-size-2.0-thumb-bottom.png",
+    "size-2.0-wheel-edge": "gpui-size-2.0-wheel-edge.png",
+    "size-2.0-wheel-settled": "gpui-size-2.0-wheel-settled.png",
+    "size-2.0-thumb-top": "gpui-size-2.0-thumb-top.png",
+    "size-2.0-fitting-page": "gpui-size-2.0-fitting-page.png"
+  },
+  "sizes": [
+    {
+      "zoom": 0.8,
+      "window": [
+        1024,
+        672
+      ],
+      "initial_thumb": [
+        123.75,
+        350.0
+      ],
+      "paged_thumb": [
+        331.25,
+        557.5
+      ],
+      "bottom_thumb": [
+        488.75,
+        715.0
+      ],
+      "edge_thumb": [
+        528.75,
+        715.0
+      ],
+      "restored_thumb": [
+        123.75,
+        350.0
+      ]
+    },
+    {
+      "zoom": 1.0,
+      "window": [
+        1280,
+        840
+      ],
+      "initial_thumb": [
+        123.0,
+        349.0
+      ],
+      "paged_thumb": [
+        329.0,
+        556.0
+      ],
+      "bottom_thumb": [
+        490.0,
+        716.0
+      ],
+      "edge_thumb": [
+        528.0,
+        716.0
+      ],
+      "restored_thumb": [
+        123.0,
+        349.0
+      ]
+    },
+    {
+      "zoom": 1.25,
+      "window": [
+        1600,
+        1050
+      ],
+      "initial_thumb": [
+        122.4,
+        350.4
+      ],
+      "paged_thumb": [
+        330.4,
+        557.6
+      ],
+      "bottom_thumb": [
+        488.8,
+        716.0
+      ],
+      "edge_thumb": [
+        527.2,
+        716.0
+      ],
+      "restored_thumb": [
+        122.4,
+        350.4
+      ]
+    },
+    {
+      "zoom": 2.0,
+      "window": [
+        2560,
+        1680
+      ],
+      "initial_thumb": [
+        122.5,
+        350.0
+      ],
+      "paged_thumb": [
+        328.5,
+        556.5
+      ],
+      "bottom_thumb": [
+        489.5,
+        717.0
+      ],
+      "edge_thumb": [
+        529.5,
+        717.0
+      ],
+      "restored_thumb": [
+        122.5,
+        350.0
+      ]
+    }
+  ],
+  "error": null,
+  "binary_sha256": "a418b2020aaf45f2520ad29b2b551241b29162fc6ba3cfaec25cd57511918ba5"
+}

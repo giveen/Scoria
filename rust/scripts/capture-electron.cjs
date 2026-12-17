@@ -127,6 +127,10 @@ app.whenReady().then(async () => {
    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/ask-user.json'),'utf8'));
    await require('./capture-ask.cjs')({js,wait,shot,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;
   }
+  if(process.argv.includes('--settings-scroll-screens')){
+   const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/settings-scroll.json'),'utf8'));
+   await require('./capture-settings-scroll.cjs')({js,wait,shot,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;
+  }
   if(process.argv.includes('--rules-screens')){
    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/rules-editor.json'),'utf8'));
    await require('./capture-rules.cjs')({js,wait,shot,schema,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;

@@ -1,0 +1,6 @@
+{
+  "count": 30,
+  "name": "Owned scrollbar rule",
+  "event": "PreToolUse",
+  "action": { "type": "log" }
+}

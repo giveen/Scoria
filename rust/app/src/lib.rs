@@ -56,6 +56,7 @@ pub mod routine_words;
 pub mod routines;
 pub mod rules;
 pub mod rules_store;
+pub mod scrollbar;
 pub mod served_catalog;
 pub mod served_inference;
 pub mod sidebar_model;

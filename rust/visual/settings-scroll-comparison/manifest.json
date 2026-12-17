@@ -1,0 +1,54 @@
+{
+  "source_report_sha256": "ce052cf73425f4f9c8f78a7270c652cd3a7511f9ccd762d324eb2c5f49187a67",
+  "native_report_sha256": "6b89009b56ba9e67aee3e85a05b48762999107f4fbd5154506b19ef6f28827bc",
+  "native_binary_sha256": "a418b2020aaf45f2520ad29b2b551241b29162fc6ba3cfaec25cd57511918ba5",
+  "source_runtime": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Scoria/0.0 Chrome/152.0.7977.169 Electron/44.12.1 Safari/537.36",
+  "source_hashes": {
+    "src/core/scrollbar.js": "9466881ded07d7040059a52e75bdc382469d939d4cc020ff7916f76d5f693dd6",
+    "src/settings/settings.js": "22ea8754bb09de0922bab9bc40d3cb488fe4ec2f0adddb0d64d408be456800fb",
+    "src/styles/media-settings.css": "80ed731c1df0206192ba4d43d481cc41a547fc06753c6984a96c0fd14f085f28",
+    "src/styles/diagrams.css": "b502ba18def8023f893fa31605de6a31d246e010511b69cdb77073e753fe91fa",
+    "src/styles/tokens.css": "e6a1779b2ec640deae9e5b6e1406b51d38e08ad0560b59f0dbb5b897a1ad6ca7",
+    "rust/visual/fixtures/settings-scroll.json": "a5fb9f054726b7997fd5c52707d302e651af65224a773d0b7de4d4421f2d4409"
+  },
+  "source_hashes_verified": true,
+  "full_parity_attested": false,
+  "pairs": {
+    "top": {
+      "source": "settings-scroll-original/electron-basalt-settings-scroll-top.png",
+      "source_sha256": "7303dfe69f8ec411d819169487d53c36c77ea436db96493a54992210af2a1a70",
+      "native": "native/settings-scroll-smoke/gpui-scroll-top.png",
+      "native_sha256": "35c59a41bd7d4746c1a680eee9397f0c403755cd61a9dea02a69f9ae39be70e5"
+    },
+    "paged": {
+      "source": "settings-scroll-original/electron-basalt-settings-scroll-paged.png",
+      "source_sha256": "19423e3026e8465adc2fd5ec78da8d881a1bf9851368b8109d04a5eb3afb95ba",
+      "native": "native/settings-scroll-smoke/gpui-track-paged.png",
+      "native_sha256": "5f61454bb52242d9fdca410ad1556023f6978daba6b9c1fde6fc8cef082c9fac"
+    },
+    "bottom": {
+      "source": "settings-scroll-original/electron-basalt-settings-scroll-bottom.png",
+      "source_sha256": "fd1aa13c096433ad49105b3afd876658dba8d56e08f3a69d88a2cdd68b8c1fb3",
+      "native": "native/settings-scroll-smoke/gpui-thumb-bottom.png",
+      "native_sha256": "47975cbac0bd9c9e386f6dbaa9e687b1120356a870103f503dd5c8e356424d3b"
+    },
+    "restored": {
+      "source": "settings-scroll-original/electron-basalt-settings-scroll-restored.png",
+      "source_sha256": "7303dfe69f8ec411d819169487d53c36c77ea436db96493a54992210af2a1a70",
+      "native": "native/settings-scroll-smoke/gpui-thumb-top.png",
+      "native_sha256": "0ba5cb8f575bbf38b1612fca87e329244253da3c26aead962278f48314c82709"
+    },
+    "fitting": {
+      "source": "settings-scroll-original/electron-basalt-settings-scroll-fitting.png",
+      "source_sha256": "b53f0b0e14d97ec815b49c857928b388744384db0fae841e9b203c1028d98857",
+      "native": "native/settings-scroll-smoke/gpui-fitting-page.png",
+      "native_sha256": "755ed9deda90d03b54aaab0ca6722d17012e18a7f673aa74b9aec278f7f838a6"
+    }
+  },
+  "residuals": [
+    "Shared Rules content geometry still differs (including wall grid baseline and therefore total scroll height); the thumb follows each actual viewport/content measurement.",
+    "Main window/sidebar/toolbars outside Settings still differ in the surrounding frames.",
+    "OS reduced-motion synchronization into the GPUI app flag remains separate; the adapter consumes the existing public flag.",
+    "Other Source scrollbar users and their actual alpha masks, plus physical Windows/macOS UI, are not attested by this Settings-only proof."
+  ]
+}
