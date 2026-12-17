@@ -28,7 +28,7 @@ impl<'a> Matcher<'a> {
             patterns: BTreeMap::new(),
         }
     }
-    fn check(&self) -> Result<()> {
+    pub(super) fn check(&self) -> Result<()> {
         if self.cancel.load(Ordering::Acquire) {
             bail!("Rule matching cancelled")
         }

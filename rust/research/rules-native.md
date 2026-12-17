@@ -16,11 +16,10 @@ malformed JSON, plain text, permission responses, verdicts, long Unicode text an
 three-result merge combinations. The oracle decodes stdin as streaming UTF-8 so
 a multibyte character split between pipe chunks cannot corrupt fixture data.
 
-This is a pure backend foundation. It does not yet execute a handler, trust a
-project file, contact a model, change agent execution or add a settings control.
-Remaining units include project-file trust, bounded command/HTTP/prompt
-execution and cancellation, all agent event
-hooks, journals, composition/adaptation, history trials and the complete editor.
+These interpretation APIs are a backend foundation. Separate storage and handler
+modules now provide exact-content project trust and bounded command/HTTP execution
+with owned cancellation; see `rules-backend.md`. Live agent event hooks, prompt
+execution, journals, composition/adaptation and the complete editor remain open.
 Native strings replace a lone surrogate created at a UTF-16 cut boundary with
 the replacement character; full invalid-surrogate round trips remain unverified.
 
@@ -49,8 +48,8 @@ values plus 512 deterministic binary64 candidates, nested arrays, escaping and
 integer-key order. Rules' JSON fallback matching uses this serializer. This
 changes value coercion only; source behavior is the reference for regressions.
 
-These matching APIs remain a backend foundation until storage, trust, handler
-execution and agent event hooks are connected. They do not make the existing
+These matching APIs remain a backend foundation until the storage, trust and
+handler modules are connected to agent event hooks. They do not make the existing
 native Rules page an enforcement engine.
 
 The schema/import unit records the original event/action/operator tables and
@@ -66,4 +65,13 @@ strict comparisons for command/path handling.
 Native schemas accept only source-defined event/operator names, excluding
 inherited Object prototype properties. Invalid-surrogate string spread/cut
 round trips remain unverified. These core APIs still need the live Rules editor,
-composition callbacks, storage/trust service and all agent event hooks.
+composition callbacks, live storage/trust service and all agent event hooks.
+
+History preview compares 480 cases against the original `past` function: messages,
+Stop summaries, all four tool events, duplicate tool results, failure prefixes,
+rule-free tools, malformed call arguments, matcher/condition filtering, path
+mapping and timestamp ordering. It takes already-loaded histories and cannot
+execute actions. The caller must select the last seven days and exclude protected
+chats. Cancellation, deadline and a 100,000-entry/step/call limit abort the preview
+with an error, without returning partial matches. The settings trial UI and its
+safe history loader are still pending.
