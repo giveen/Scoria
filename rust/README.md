@@ -208,6 +208,23 @@ load [bounded project instructions](research/project-guide.md) and expose
 [MCP resources and prompts](research/mcp-agent-catalog.md); their remaining policy and
 harness gaps are recorded separately.
 
+[Workspace modes and drafts](research/workspace-modes.md) cover separate Chat/Scoria
+records, temporary/private chat behavior and ownership of unsent composer data.
+[Native commands](research/commands.md) cover approved shell/Git execution, bounded
+output, cancellation and owned process cleanup. [Permission modes](research/permissions.md)
+compare 1,818 decisions with the original classifier and physically exercise live
+mode changes, stale cards and read-only Git. Saved Always Allow grants and the
+original approval-card presentation remain a separate implementation task.
+
+[OpenCode protocol and settings evidence](research/opencode-native.md) covers the four
+request routes, catalogue selection and debounced key verification. The shared
+model picker and history-preserving model-switch flow are still being completed.
+[MCP configuration forms](research/mcp-settings.md) include 15 physical checks,
+41 original-parser cases and three original/native form comparisons; OAuth, SSE,
+discovery and automatic connection ownership remain open.
+[Markdown photo promotion](research/photo-markdown.md) records 40 original-renderer
+comparisons and the remaining transcript/media differences.
+
 Native skills support discovery, reviewed installation and agent resource tools. Routines
 support persisted schedules and native agent dispatch; their UI and system integration
 still need parity work. ChatGPT sign-in uses PKCE and the system keyring; it has been

@@ -1,4 +1,5 @@
 //! Source main/Quick photo geometry, remote consent and bounded owner-scoped decoding.
+mod markdown;
 use crate::{crypto::SecretKey, quick_config::Area};
 use anyhow::{Context, Result};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -123,39 +124,7 @@ pub fn message_items(message: &serde_json::Value) -> Vec<Item> {
             .as_str()
             .or_else(|| message["content"].as_str())
     {
-        let mut link = String::new();
-        let mut pending: Option<Item> = None;
-        for event in pulldown_cmark::Parser::new(text) {
-            use pulldown_cmark::{Event, Tag, TagEnd};
-            match event {
-                Event::Start(Tag::Link { dest_url, .. }) => link = dest_url.into_string(),
-                Event::End(TagEnd::Link) => link.clear(),
-                Event::Start(Tag::Image { dest_url, .. })
-                    if ["ogpic:", "data:image/", "http://", "https://"]
-                        .iter()
-                        .any(|prefix| dest_url.starts_with(prefix)) =>
-                {
-                    pending = Some(Item {
-                        url: dest_url.into_string(),
-                        href: link.clone(),
-                        width: 400.,
-                        height: 300.,
-                        ..Item::default()
-                    });
-                }
-                Event::Text(text) | Event::Code(text) => {
-                    if let Some(item) = pending.as_mut() {
-                        item.name.push_str(&text);
-                    }
-                }
-                Event::End(TagEnd::Image) => {
-                    if let Some(item) = pending.take() {
-                        items.push(item);
-                    }
-                }
-                _ => {}
-            }
-        }
+        items.extend(markdown::items(text));
     }
     let mut seen = std::collections::BTreeSet::new();
     items.retain(|item| seen.insert(item.url.clone()));
