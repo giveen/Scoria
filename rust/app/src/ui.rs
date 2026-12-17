@@ -4216,9 +4216,26 @@ impl Render for Scoria {
                 self.overlay_view(overlay, cx)
             });
         }
-        root.when(self.parent.is_none() && self.window_photo_active(cx), |s| {
+        let root = root.when(self.parent.is_none() && self.window_photo_active(cx), |s| {
             s.child(self.photo_layer(cx))
-        })
+        });
+        #[cfg(target_os = "windows")]
+        let root = root.when(
+            crate::caption::visible(
+                true,
+                self.quick.is_quick,
+                self.is_pane,
+                window.is_fullscreen(),
+            ),
+            |root| {
+                root.pt(design(36.)).child(crate::caption_ui::view(
+                    &self.prefs.theme,
+                    self.system_dark,
+                    window,
+                ))
+            },
+        );
+        root
     }
 }
 

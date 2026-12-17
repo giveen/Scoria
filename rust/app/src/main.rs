@@ -1,4 +1,8 @@
 mod assets;
+#[cfg(target_os = "windows")]
+mod caption;
+#[cfg(target_os = "windows")]
+mod caption_ui;
 mod input;
 mod markdown;
 mod native_window;
@@ -117,6 +121,7 @@ fn main() -> anyhow::Result<()> {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
                     title: Some("Scoria GPUI".into()),
+                    appears_transparent: cfg!(target_os = "windows"),
                     ..Default::default()
                 }),
                 // Dynamic source minima are installed by the Size controller.

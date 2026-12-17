@@ -1,0 +1,139 @@
+{
+  "checks": [
+    {
+      "theme": "dark",
+      "zoom": 0.8,
+      "height": 29,
+      "glyph_pixels": [
+        40,
+        28,
+        8
+      ],
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "zoom": 1.0,
+      "height": 36,
+      "glyph_pixels": [
+        52,
+        36,
+        10
+      ],
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "zoom": 1.25,
+      "height": 45,
+      "glyph_pixels": [
+        64,
+        80,
+        24
+      ],
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "zoom": 2.0,
+      "height": 72,
+      "glyph_pixels": [
+        176,
+        144,
+        40
+      ],
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "zoom": 0.8,
+      "height": 29,
+      "glyph_pixels": [
+        40,
+        28,
+        8
+      ],
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "zoom": 1.0,
+      "height": 36,
+      "glyph_pixels": [
+        52,
+        36,
+        10
+      ],
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "zoom": 1.25,
+      "height": 45,
+      "glyph_pixels": [
+        64,
+        80,
+        24
+      ],
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "zoom": 2.0,
+      "height": 72,
+      "glyph_pixels": [
+        176,
+        144,
+        40
+      ],
+      "passed": true
+    },
+    {
+      "theme": "basalt",
+      "zoom": 0.8,
+      "height": 29,
+      "glyph_pixels": [
+        40,
+        28,
+        8
+      ],
+      "passed": true
+    },
+    {
+      "theme": "basalt",
+      "zoom": 1.0,
+      "height": 36,
+      "glyph_pixels": [
+        52,
+        36,
+        10
+      ],
+      "passed": true
+    },
+    {
+      "theme": "basalt",
+      "zoom": 1.25,
+      "height": 45,
+      "glyph_pixels": [
+        64,
+        80,
+        24
+      ],
+      "passed": true
+    },
+    {
+      "theme": "basalt",
+      "zoom": 2.0,
+      "height": 72,
+      "glyph_pixels": [
+        176,
+        144,
+        40
+      ],
+      "passed": true
+    }
+  ],
+  "error": null,
+  "scope": "Real caption UI rendered under private software X11. This is visual/layout evidence only; Windows nonclient hit tests/snap/close remain Windows runtime requirements.",
+  "binary_sha256": "6d78d115f802e6f84f8501537dd0c8fee30739189debaa74b76b05b8670436b1"
+}
