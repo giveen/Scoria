@@ -1,0 +1,144 @@
+{
+  "checks": [
+    {
+      "label": "Size 0.8: below five design points does not lift",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: five design points lifts the owned block",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: a lift without crossing a neighbor keeps order",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: horizontal motion never reorders Source blocks",
+      "passed": true
+    },
+    {
+      "label": "Size 0.8: crossing the frozen neighbor center persists order",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: below five design points does not lift",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: five design points lifts the owned block",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: a lift without crossing a neighbor keeps order",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: horizontal motion never reorders Source blocks",
+      "passed": true
+    },
+    {
+      "label": "Size 1.0: crossing the frozen neighbor center persists order",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: below five design points does not lift",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: five design points lifts the owned block",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: a lift without crossing a neighbor keeps order",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: horizontal motion never reorders Source blocks",
+      "passed": true
+    },
+    {
+      "label": "Size 1.25: crossing the frozen neighbor center persists order",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: below five design points does not lift",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: five design points lifts the owned block",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: a lift without crossing a neighbor keeps order",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: horizontal motion never reorders Source blocks",
+      "passed": true
+    },
+    {
+      "label": "Size 2.0: crossing the frozen neighbor center persists order",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "sizes": [
+    {
+      "zoom": 0.8,
+      "window": [
+        1024,
+        672
+      ],
+      "below_window_points": 3,
+      "lift_window_points": 4,
+      "frames": [
+        "gpui-size-0.8-below.png",
+        "gpui-size-0.8-lifted.png",
+        "gpui-size-0.8-horizontal.png"
+      ]
+    },
+    {
+      "zoom": 1.0,
+      "window": [
+        1280,
+        840
+      ],
+      "below_window_points": 4,
+      "lift_window_points": 5,
+      "frames": [
+        "gpui-size-1.0-below.png",
+        "gpui-size-1.0-lifted.png",
+        "gpui-size-1.0-horizontal.png"
+      ]
+    },
+    {
+      "zoom": 1.25,
+      "window": [
+        1600,
+        1050
+      ],
+      "below_window_points": 6,
+      "lift_window_points": 7,
+      "frames": [
+        "gpui-size-1.25-below.png",
+        "gpui-size-1.25-lifted.png",
+        "gpui-size-1.25-horizontal.png"
+      ]
+    },
+    {
+      "zoom": 2.0,
+      "window": [
+        2560,
+        1680
+      ],
+      "below_window_points": 9,
+      "lift_window_points": 10,
+      "frames": [
+        "gpui-size-2.0-below.png",
+        "gpui-size-2.0-lifted.png",
+        "gpui-size-2.0-horizontal.png"
+      ]
+    }
+  ],
+  "binary_sha256": "0cc21e6d165bcb0fdecbfe39b036387d21c7d249d1bfa09b4ed12f1a261ca7bc"
+}

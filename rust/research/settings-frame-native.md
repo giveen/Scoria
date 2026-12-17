@@ -29,6 +29,14 @@ capture report identities and exact binary identity are in
 `visual/settings-frame-comparison/manifest.json`; the adjacent HTML is the
 side-by-side gallery. These are Linux software-rendered X11 windows.
 
+The broader Rules follow-up found that a newly focused popover could lose focus
+before its first render, and the menu was outside the modal's focus subtree.
+The follow-up moves it into the dialog and only chooses initial navigation focus
+from the app/root handle. Binary
+`0cc21e6d165bcb0fdecbfe39b036387d21c7d249d1bfa09b4ed12f1a261ca7bc`
+passes the eleven settings checks and all eleven editor controls together. The
+36-frame gallery intentionally retains its earlier, separately identified pin.
+
 Page-specific controls/spacing, scrollbar and edge fades, responsive narrow/short
 layout, live glass, spring navigation and panel/close-button motion still need
 their own implementation and validation. The captures do not attest those gaps

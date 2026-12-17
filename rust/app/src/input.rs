@@ -200,6 +200,37 @@ impl TextInput {
     pub fn is_multiline(&self) -> bool {
         self.multiline
     }
+    /// Intrinsic one-line ink width in unzoomed design points, with the same
+    /// configured font/run used by Rules painting. This does not change layout.
+    pub fn design_ink_width(&self, window: &Window) -> Pixels {
+        let (size, _, mono) = self.typography.unwrap_or((15., 24., false));
+        let font = gpui::Font {
+            family: self
+                .family
+                .clone()
+                .unwrap_or_else(|| if mono { "monospace" } else { ".SystemUIFont" }.into()),
+            weight: self.weight.unwrap_or_default(),
+            ..Default::default()
+        };
+        let zoom = crate::size_ui::zoom(window);
+        window
+            .text_system()
+            .shape_line(
+                self.content.clone(),
+                px(size * zoom),
+                &[TextRun {
+                    len: self.content.len(),
+                    font,
+                    color: rgb(self.text_color).into(),
+                    background_color: None,
+                    underline: None,
+                    strikethrough: None,
+                }],
+                None,
+            )
+            .width()
+            / zoom
+    }
     pub fn set_font_weight(&mut self, weight: FontWeight, cx: &mut Context<Self>) {
         if self.weight != Some(weight) {
             self.weight = Some(weight);

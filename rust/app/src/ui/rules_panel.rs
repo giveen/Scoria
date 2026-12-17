@@ -66,6 +66,7 @@ pub(super) struct RulesUi {
     pub(super) past: Vec<Value>,
     pub(super) authoring: Option<Arc<AtomicBool>>,
     pub(super) model: String,
+    pub(super) authoring_note: Option<String>,
     pub(super) checked_rule: String,
     pub(super) issues: Vec<Value>,
     pub(super) validation_error: Option<String>,
@@ -337,18 +338,28 @@ impl Scoria {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(input) = self.inputs.get(key) {
-            if input.read(cx).text() != text {
-                input.update(cx, |input, cx| input.set_text(text.to_owned(), window, cx));
-            }
+        let text = if multiline {
+            text.to_owned()
         } else {
-            self.make_input(key, text, multiline, window, cx)
+            text.replace(['\r', '\n'], " ")
+        };
+        if self
+            .inputs
+            .get(key)
+            .is_none_or(|input| input.read(cx).is_multiline() != multiline)
+        {
+            self.make_input(key, &text, multiline, window, cx)
+        } else if let Some(input) = self.inputs.get(key) {
+            input.update(cx, |input, cx| input.set_external_text(text, cx));
         }
         self.inputs[key].update(cx, |input, cx| {
             super::rules_view::configure_rule_input(key, input, cx)
         });
     }
     fn rule_edit(&mut self, rule: Value, draft: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.cancel_rules_drag(cx);
+        self.rules_ui.authoring_note = None;
+        self.rules_ui.status.clear();
         self.rules_ui.edit_epoch = self.rules_ui.edit_epoch.wrapping_add(1);
         self.rules_ui.editing = Some(Editing {
             id: rule["id"].clone(),
@@ -529,6 +540,7 @@ impl Scoria {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.cancel_rules_drag(cx);
         if self.rules_ui.loading {
             return;
         }
@@ -570,9 +582,11 @@ impl Scoria {
                         rule["id"] = edit.id.clone();
                         list[at] = rule;
                     } else {
-                        if rule["id"].is_null() {
-                            rule["id"] = ed::new_rule()["id"].clone()
-                        }
+                        rule["id"] = if scoria::localization::js_truthy(&edit.id) {
+                            edit.id.clone()
+                        } else {
+                            ed::new_rule()["id"].clone()
+                        };
                         rule["on"] = json!(true);
                         list.push(rule)
                     }
@@ -1006,7 +1020,11 @@ impl Scoria {
         let places = self.rules_places(cx);
         let cancel = Arc::new(AtomicBool::new(false));
         self.rules_ui.authoring = Some(cancel.clone());
-        self.rules_ui.status.clear();
+        self.rules_ui.status = if !revise && !adapt {
+            self.rule_t("building")
+        } else {
+            String::new()
+        };
         let current = cancel.clone();
         let words = text.clone();
         let edit_epoch = self.rules_ui.edit_epoch;
@@ -1071,6 +1089,15 @@ impl Scoria {
                 match result {
                     Ok(got) => {
                         if let Some(rule) = got.get("rule").filter(|rule| rule.is_object()) {
+                            this.cancel_rules_drag(cx);
+                            this.rules_ui.status.clear();
+                            if revise || adapt {
+                                this.rules_ui.authoring_note = Some(if adapt {
+                                    this.rule_t("adapted")
+                                } else {
+                                    this.rule_t("revised").replace("{words}", &words)
+                                });
+                            }
                             if revise || adapt {
                                 if let Some(edit) = &mut this.rules_ui.editing {
                                     edit.rule = rule.clone();
@@ -1084,11 +1111,27 @@ impl Scoria {
                             }
                         } else {
                             this.rules_ui.status = this
-                                .rule_t("notBuilt")
+                                .rule_t(if adapt {
+                                    "notAdapted"
+                                } else if revise {
+                                    "notRevised"
+                                } else {
+                                    "notBuilt"
+                                })
                                 .replace("{why}", got["error"].as_str().unwrap_or_default());
                         }
                     }
-                    Err(error) => this.rules_ui.status = error.to_string(),
+                    Err(error) => {
+                        this.rules_ui.status = this
+                            .rule_t(if adapt {
+                                "notAdapted"
+                            } else if revise {
+                                "notRevised"
+                            } else {
+                                "notBuilt"
+                            })
+                            .replace("{why}", &error.to_string())
+                    }
                 }
                 cx.notify();
             },

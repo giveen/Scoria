@@ -80,3 +80,6 @@ __pycache__/
 !visual/native/settings-frame-final/
 !visual/native/settings-frame-bottom/
 !visual/native/settings-frame-controls/
+!visual/native/rules-authoring-checkpoint/
+!visual/native/rules-gesture-checkpoint/
+!visual/native/rules-editor-controls-checkpoint/

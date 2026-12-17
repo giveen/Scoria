@@ -636,6 +636,22 @@ impl Scoria {
             pending_fork: None,
         };
         this.restore_manual_models();
+        this.subscriptions
+            .push(cx.observe_window_activation(window, |this, window, cx| {
+                if !window.is_window_active() {
+                    this.cancel_rules_drag(cx);
+                }
+            }));
+        this.subscriptions
+            .push(cx.observe_window_visibility(window, |this, _, window, cx| {
+                if !window.is_visible() {
+                    this.cancel_rules_drag(cx);
+                }
+            }));
+        this.subscriptions
+            .push(cx.observe_window_bounds(window, |this, _, cx| {
+                this.cancel_rules_drag(cx);
+            }));
         if this.settings.as_deref() == Some("rules") {
             this.open_rules(window, cx);
         }
@@ -1123,6 +1139,7 @@ impl Scoria {
         }
     }
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        self.cancel_rules_drag(cx);
         if matches!(
             command,
             Command::Close | Command::Page(_) | Command::Provider(_) | Command::Settings(_)
@@ -3633,6 +3650,9 @@ impl Scoria {
                             .children(body),
                     ),
             )
+            .when(page == "rules", |dialog| {
+                dialog.children(self.rules_popover(window, cx))
+            })
             .into_any_element()
     }
 
@@ -4376,10 +4396,7 @@ impl Render for Scoria {
             >= 970.
             || !self.split_open
                 && f32::from(size_ui::area(window, cx).size.width) / self.size_state.zoom >= 970.;
-        if self.settings.is_some()
-            && self.overlay.is_none()
-            && !self.switch_focus["settings-dialog"].contains_focused(window, cx)
-        {
+        if self.settings.is_some() && self.overlay.is_none() && self.focus.is_focused(window) {
             window.focus(&self.switch_focus["settings-tab"], cx);
         }
         let p = self.palette();
@@ -4619,11 +4636,6 @@ impl Render for Scoria {
             );
         if self.settings.is_some() {
             root = root.child(self.settings_view(window, cx));
-            if self.settings.as_deref() == Some("rules")
-                && let Some(popover) = self.rules_popover(window, cx)
-            {
-                root = root.child(popover);
-            }
         }
         if let Some(overlay) = &self.overlay {
             root = root.child(if overlay == "notes" {
