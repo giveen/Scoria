@@ -1,0 +1,41 @@
+# Migration map
+
+Goal: replace Scoria's Electron desktop application with GPUI, preserving all screens and behavior.
+
+Decision index: [DECISIONS.md](DECISIONS.md). Original source remains reference and fallback during development.
+
+| Unit | State | Evidence / owner |
+| --- | --- | --- |
+| Original UI capture and control inventory | reference captured | 68 actual Electron windows, settings schema and seven dictionaries; `visual/baseline/` |
+| GPUI API and native input | implemented in part | `input.rs`: Unicode/IME, selection/wrapping/clipboard/history; physical editing and restart checks |
+| Feature / integration inventory | recorded | `research/feature-inventory.md`; unchecked items still require implementation and evidence |
+| JSON store and pane merging | implemented and tested | Atomic compatible JSON, symlink checks, chat-index and preference field merges, temporary chat exclusion |
+| Provider transport | implemented in part | Native OpenAI Responses/catalogue and Anthropic thinking/Fast/native blocks; compatible Chat Completions; ChatGPT PKCE/keyring/refresh and settings integration with isolated OAuth tests; real account validation, remaining account/CLI adapters and balances remain open |
+| Scoped native tools and agent loop | implemented in part | File/MCP calls, checkpoints, cancellation and explicit effect approval; physical approved-write check; full harness/compaction open |
+| Native application shell / sidebar / chat | implemented in part | GPUI renders directly; many original navigation/edit/export/multi-model interactions still open |
+| Split panes | implemented in part | Concurrent turns, separate histories/drafts, hidden-pane retention, divider resize and existing-chat focus; physical split checks; paired sidebar/multi-chat/scroll parity open |
+| All settings and provider screens | implemented in part | Ten tab routes and provider details; persisted values do not prove every control has operational behavior |
+| General standing instructions and files | implemented in part | Original context metadata/payloads, UTF16 limits, cached text/images, replacement/removal, image thumbnails, source prompt/size/token differential checks and request-only image injection; nine real picker/drop/restart/request/removal checks; full previews, unusual media and external selected-file tool access open |
+| Embedded browser / CDP / file transfer | implemented in part | Sandboxed owned Chrome, per-chat tabs, DOM/input/capture/transfers; native address/viewport controls and physical typing/click checks; dialogs/takeover/auth/transfer UI/IME parity open |
+| MCP transports / tools / OAuth | implemented in part | Official stdio and Streamable HTTP, trust/discovery/resources/prompts/roots/logs/cancellation; protocol tests; OAuth/legacy SSE/full settings parity open |
+| Calendar | implemented in part | Compatible recurrence/ICS/zones; day/week/month/tasks editor; physical CRUD/import/cancel and recurrence/custom-zone preservation checks; reminders/feeds/UI parity open |
+| Basalt | implemented in part | Owned-child discovery/config/launch/log/stop/status/metrics/models/tokenizer and provider panel; mock engine tests; real model workflows still open |
+| Attachments | implemented in part | Bounded text/image/Office/PDF/video/audio readers; native picker/drop/composer and provider-history integration; converter/security tests; full gallery/preview/clipboard/sealed-media UI open |
+| Protected chats and notes | implemented in part | Original PBKDF2/AES-GCM, two-stage password creation, immediate lock, unlock/relock/removal, all seven side stores and OGPS1 media resealing with rollback; WebCrypto/physical/restart checks; hidden/busy split privacy, rich notes and full sealed-media UI open |
+| Localization | implemented in part | Seven dictionaries/fallback/interpolation/plurals, native selector/persistence; full hardcoded-label translation and preference migration open |
+| Appearance | implemented in part | Theme/look/bubble/ground selection; cached chat pictures with centered thumbnails, 2560px fitting, per-theme selections, native picker/drop/rendering and persistence/removal; lossless WebP differs from source lossy encoding; scaling/orientation/artwork/glass/animations, complete keyboard behavior and exact layout open |
+| Markdown / diagrams / media / export | implemented in part | Inline styles, safe links, nested/task lists, quotes/callouts, tables, syntax colors, source-compatible heading tones and working exact code copy; math/diagrams/interactive blocks/media/export and selection parity open |
+| Skills | implemented in part | Project/global discovery, frontmatter compatibility, reviewed GitHub installation, managed update rollback, explicit mentions and read-only agent resource tools; physical installation/use checks; chat-card and full tool/UI parity open |
+| Routines | implemented in part | Original rule differential tests across DST/month ends, durable claims, cancellation/recovery, native editor/list and agent dispatch; approved chat-scoped agent tool, physical scheduling and draft preservation checks; model selection, full localization/UI and system inhibitor integration open |
+| Economy / compaction | implemented in part | Source differential budget/Ghost Max/estimate/retained-turn checks, original-format settings, native control, bounded multipart summaries with exact-data retry, preserved saved transcripts and wire history, manual and pre-send automatic compaction; mid-tool-loop compaction, hooks, full price discovery, Ghost Max record integration and animated arc parity open |
+| Notifications / quick chat | open | Original system services and secondary windows required |
+| Remote web access | open | Original network authentication and protocols required |
+| Packaging / CI / release / updates | build workflow added | Linux development verified; Linux/Windows/macOS artifacts, update flow, tray/global shortcuts/inhibitor unverified |
+| Complete functional and visual parity | open | Not complete until every feature is verified |
+
+No features have been waived. No behavior differences have been approved. No obligations have been attested or bound by hand.
+
+Run instructions and verification commands: [README.md](README.md). Functional reports record
+their exact binary hashes. [The comparison gallery](visual/comparison/index.html) and
+[visual findings](visual/native/state-smoke/visual-review.md) record gaps; a captured screen
+does not establish functional or visual parity.

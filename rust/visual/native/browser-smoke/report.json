@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "Physical address entry navigates a real isolated Chrome tab displayed inside GPUI",
+    "Physical page input and click reach the actual DOM without losing queued keystrokes"
+  ],
+  "error": null,
+  "binary_sha256": "d074dd99bf8eff9f57c1be771aa60986fd77f86a9ac49df3427494e7c09d87d9"
+}

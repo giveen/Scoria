@@ -1,0 +1,18 @@
+{
+  "password": "Café 火山 🦆",
+  "salt": "AAECAwQFBgcICQoLDA0ODw==",
+  "sealed": {
+    "iv": "GBkaGxwdHh8gISIj",
+    "data": "EsHOG724vNhaede0F2OoBn+jhzhdG+p4zEBBS2VNr74WoIxLIFpEdoqZVSpXaFYrYCg6PS0AYZ3iSqhXO8He4qOiQ+M8xcxNge6FtSeGeDXd5LrQobMshIFWtMqp3Ypk11IOYKIhSqtKEu2CRuf3B6XNnQ35EjhHL8Q0"
+  },
+  "value": {
+    "title": "A private chat 火山 🦆",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Keep café private"
+      }
+    ],
+    "tokens": 42
+  }
+}

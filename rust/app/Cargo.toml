@@ -1,0 +1,46 @@
+[package]
+name = "scoria"
+version = "1.6.2"
+edition = "2024"
+license = "MIT"
+description = "Scoria native GPUI desktop application"
+
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["x11", "wayland"] }
+unicode-segmentation = "1.12"
+env_logger = "0.11"
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+dirs = "6"
+uuid = { version = "1", features = ["v4", "serde"] }
+pulldown-cmark = "0.13"
+keyring = { version = "=4.2.0", default-features = false, features = ["v1"] }
+rmcp = { version = "=3.15.0", default-features = false, features = ["client", "transport-child-process", "transport-streamable-http-client-reqwest", "reqwest"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros", "process"] }
+aes-gcm = "0.10"
+pbkdf2 = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+unicode-normalization = "0.1"
+zeroize = "1.8"
+tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico"] }
+quick-xml = "0.39"
+flate2 = "=1.1.11"
+crc32fast = "1"
+percent-encoding = "2"
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31", features = ["signal", "process"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+lto = "thin"
+strip = true

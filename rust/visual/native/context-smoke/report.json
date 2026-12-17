@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "name": "Real Settings picker caches a global text file",
+      "passed": true
+    },
+    {
+      "name": "Physical Settings drop caches a global image",
+      "passed": true
+    },
+    {
+      "name": "Standing instructions and cached file text reach model system",
+      "passed": true
+    },
+    {
+      "name": "Cached global picture reaches first user request",
+      "passed": true
+    },
+    {
+      "name": "Global file bytes stay out of saved chat messages",
+      "passed": true
+    },
+    {
+      "name": "Restart sends cached text after original files are deleted",
+      "passed": true
+    },
+    {
+      "name": "Restart sends cached image after original files are deleted",
+      "passed": true
+    },
+    {
+      "name": "Physical remove buttons delete global metadata and cached payloads",
+      "passed": true
+    },
+    {
+      "name": "Removed files stay out of later model requests",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "1ef5b871b2a731bcd4e988026ce9c6f721f3dc6e56a2b64215cbca581082d945",
+  "portal_isolation": {
+    "private_bus": true,
+    "private_x11": ":3",
+    "xdg_config_data_runtime_cache_isolated": true,
+    "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
+  },
+  "window_lifetimes": [
+    {
+      "pid": 2474659,
+      "window": "4194305",
+      "window_pid": "2474659",
+      "exit_after_open": null
+    },
+    {
+      "pid": 2479187,
+      "window": "4194305",
+      "window_pid": "2479187",
+      "exit_after_open": null
+    }
+  ]
+}

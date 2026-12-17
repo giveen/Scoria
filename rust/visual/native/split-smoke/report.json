@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "Two panes send concurrent turns with separate histories",
+    "Closing split preserves the running primary turn and secondary conversation",
+    "Both conversations and per-chat model settings persist without overwriting the index",
+    "Existing-chat focus preserves the secondary draft and clipboard editing sends to its own history"
+  ],
+  "error": null,
+  "binary_sha256": "3fbc8fc998a60be26dcaa203f24eb41412d8f3f936f8a407b9da5e1b4056ffe4"
+}

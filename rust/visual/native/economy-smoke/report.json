@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "stage": "economy",
+      "name": "Economy selection persists in global defaults and chat metadata",
+      "passed": true
+    },
+    {
+      "stage": "economy",
+      "name": "Successful compaction retains the complete original transcript",
+      "passed": true
+    },
+    {
+      "stage": "economy",
+      "name": "Summary request is bounded and has no executable tools",
+      "passed": true
+    },
+    {
+      "stage": "economy",
+      "name": "Next model request uses the summary context",
+      "passed": true
+    },
+    {
+      "stage": "economy",
+      "name": "Agent checkpoint preserves old messages and summary marker",
+      "passed": true
+    },
+    {
+      "stage": "economy",
+      "name": "Empty summary is reported in the native app",
+      "passed": true
+    },
+    {
+      "stage": "economy",
+      "name": "Failed compaction leaves the complete saved conversation unchanged",
+      "passed": true
+    },
+    {
+      "stage": "automatic-economy",
+      "name": "Oversized context is summarized in multiple complete requests before sending",
+      "passed": true
+    },
+    {
+      "stage": "automatic-economy",
+      "name": "Automatic compaction keeps every original saved message",
+      "passed": true
+    },
+    {
+      "stage": "automatic-economy",
+      "name": "Automatic compaction resumes the pending user message with summary context",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "3fbc8fc998a60be26dcaa203f24eb41412d8f3f936f8a407b9da5e1b4056ffe4"
+}

@@ -1,0 +1,124 @@
+{
+  "checks": [
+    {
+      "stage": "protected",
+      "name": "Wrong password is visibly rejected",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Wrong password leaves encrypted chat untouched",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Exact original WebCrypto fixture unlocks physically",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Protected native note is sealed and original WebCrypto decrypts it",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Physical Lock chat returns to empty conversation",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Relock saves only encrypted conversation payload",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Original WebCrypto decrypts native re-sealed conversation",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Public private body is absent from sealed files",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Relocked chat asks for password again",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Relocked original chat unlocks again",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Protected notes reload through native decryption after relock",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Application restart drops protected chat unlock key",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "Password is absent from every isolated profile JSON file",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "probe": false,
+  "binary_sha256": "aa8d2499bb977fc8d5cc45898b7b81379418801cc47912202bf84642d57ade0b",
+  "protected_store": {
+    "chat": {
+      "version": 1,
+      "sealed": {
+        "iv": "YlnGWJgRiNsWA9/U",
+        "data": "ewEmcgHwvAInY7aSY2HsMRBPgymS0sZ1vB/NIKixkFXYnbPwHYp9sR/C/OYanWfbNdpwXuiAlxkHFBz7j5c5w66SpKpMTI1UNsKBWVBAOindF2+3olsgPcWcXQlVe/y9zu3m2spWkl/Hh6TePaGHQ5UK/RV7LW3Aark0TMXdf0psx/9sQOOoRIyDaA=="
+      }
+    },
+    "notes": {
+      "version": 1,
+      "sealed": {
+        "iv": "6nSBehL/nnv+0gzC",
+        "data": "ivGh5kjdfkcUnfW+23fYaaUqbiykbvuzPNqVIguytsbMrST8kMEzvjCyvKSSoHlzFQryckNZ9uK4BhUxa3h9UQiHv63qo7Oh03UdWor+JjcKGq2DNEfKMEc/xOtAJff8bESPLaM79DE2FHrGw8Z2jjY14iMDATmHxSO3wgv8lPIyKmp9V2x+Xbwi2OIExSvEahmTtTMZJq1o3YwkUHOTm2GCbV5LTo69hH4W2bSs3A=="
+      }
+    },
+    "index": {
+      "version": 1,
+      "folders": [],
+      "chats": [
+        {
+          "id": "protected-native-smoke",
+          "title": "Protected chat",
+          "folder": "",
+          "space": null,
+          "created": 0,
+          "updated": 0,
+          "pinned": false,
+          "archived": false,
+          "trashed": false,
+          "temporary": false,
+          "lock": {
+            "version": 1,
+            "salt": "4EIEB1T2S1KKRqDr9VpURQ==",
+            "iterations": 600000,
+            "title": {
+              "iv": "Zk4VUjgKOh7WuKFq",
+              "data": "4xESR153cSzkGpPSf3mC6yvpBbPiXuMUscdIXQIfJIu401FFYjTogyrJHhWNfw=="
+            }
+          },
+          "effort": "high",
+          "mode": "ask",
+          "model": "",
+          "nativeBrowserSession": "protected-native-smoke",
+          "nativeProvider": "basalt",
+          "speed": "standard"
+        }
+      ],
+      "home": {
+        "collapsed": false
+      }
+    }
+  }
+}

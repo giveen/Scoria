@@ -1,0 +1,73 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-password-confirm",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-confirm.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-filled-dialog.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 18.886,
+      "pixels_changed_more_than_16_levels_pct": 79.972,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/password-comparison/difference-basalt-password-confirm.png"
+    },
+    {
+      "screen": "basalt-password-guard",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-guard.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-remove-dialog.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 18.436,
+      "pixels_changed_more_than_16_levels_pct": 78.903,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/password-comparison/difference-basalt-password-guard.png"
+    },
+    {
+      "screen": "basalt-password-locked",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-locked.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-created-and-locked.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 11.623,
+      "pixels_changed_more_than_16_levels_pct": 8.156,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/password-comparison/difference-basalt-password-locked.png"
+    },
+    {
+      "screen": "basalt-password-set",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-set.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-set-dialog.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 19.944,
+      "pixels_changed_more_than_16_levels_pct": 84.301,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/password-comparison/difference-basalt-password-set.png"
+    }
+  ]
+}

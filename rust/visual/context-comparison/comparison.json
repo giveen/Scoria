@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-context-removed",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/context-baseline/electron-basalt-context-removed.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/context-smoke/gpui-attachments-settings-files-removed.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.178,
+      "pixels_changed_more_than_16_levels_pct": 8.327,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/context-comparison/difference-basalt-context-removed.png"
+    },
+    {
+      "screen": "basalt-context-text",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/context-baseline/electron-basalt-context-text.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/context-smoke/gpui-attachments-settings-text-file.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.67,
+      "pixels_changed_more_than_16_levels_pct": 6.809,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/context-comparison/difference-basalt-context-text.png"
+    },
+    {
+      "screen": "basalt-context-two-files",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/context-baseline/electron-basalt-context-two-files.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/context-smoke/gpui-attachments-settings-two-files.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.926,
+      "pixels_changed_more_than_16_levels_pct": 6.7,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/context-comparison/difference-basalt-context-two-files.png"
+    }
+  ]
+}

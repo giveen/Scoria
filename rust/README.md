@@ -1,0 +1,102 @@
+# Scoria GPUI migration
+
+The native port is being developed on `codex/gpui-port`. It is **incomplete**;
+Electron remains the default application while native behavior and appearance are verified.
+[The inventory](research/feature-inventory.md) records the remaining scope.
+
+## Run
+
+Install Rust 1.100.1 and the Linux GPUI build dependencies listed in
+[the workflow](../.github/workflows/gpui.yml). PDF, Office, and media readers use
+`poppler-utils`, `unzip`, and `ffmpeg`. The browser uses an installed Chrome or Chromium
+with its standard sandbox and a separate Scoria-owned profile.
+
+```sh
+rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+npm run start:gpui -- -- --profile /tmp/scoria-native-review
+npm run test:gpui
+```
+
+Use a separate profile while reviewing. Native preferences and secrets do not yet migrate
+automatically from Electron. Credentials use the system keyring, and unsupported sign-in
+adapters return an explicit error. Existing protected conversation/notes formats are supported;
+password creation/removal reseals the original side stores and OGPS1 picture files.
+Protected hidden/busy split-pane lifetimes and the complete media UI still need review.
+
+The Linux wrapper supplies a temporary linker alias when the xkbcommon-X11 runtime is
+installed without its development symlink. It does not change system libraries or the
+global Rust toolchain. Windows/macOS builds and packaging remain unverified.
+
+## Verify
+
+```sh
+rust/scripts/native.sh test
+rust/scripts/native.sh clippy --all-targets -- -D warnings
+cargo +1.100.1 fmt --manifest-path rust/app/Cargo.toml -- --check
+python3 rust/scripts/smoke-native.py
+python3 rust/scripts/smoke-native-split.py
+python3 rust/scripts/smoke-native-browser.py
+python3 rust/scripts/smoke-native-controls.py
+python3 rust/scripts/smoke-native-state.py
+python3 rust/scripts/smoke-native-skills.py
+python3 rust/scripts/smoke-native-attachments.py
+python3 rust/scripts/smoke-native-routines.py
+python3 rust/scripts/smoke-native-economy.py
+python3 rust/scripts/smoke-native-passwords.py
+python3 rust/scripts/smoke-native-context.py
+python3 rust/scripts/smoke-native-backdrops.py
+python3 rust/scripts/capture-native.py --software --baseline-matrix --interactions --instruction-point 650,540 --output rust/visual/current
+python3 rust/visual/compare.py --native rust/visual/current --output rust/visual/comparison
+python3 rust/visual/compare.py --baseline rust/visual/context-baseline --native rust/visual/native/context-smoke --pairs rust/visual/context-pairs.json --output rust/visual/context-comparison
+python3 rust/visual/compare.py --baseline rust/visual/password-baseline --native rust/visual/native/passwords-smoke --pairs rust/visual/password-pairs.json --output rust/visual/password-comparison
+python3 rust/visual/compare.py --baseline rust/visual/backdrop-baseline --native rust/visual/native/backdrops-smoke --pairs rust/visual/backdrop-pairs.json --output rust/visual/backdrop-comparison
+```
+
+UI checks require Xvfb, xdotool, ImageMagick, Pillow, and Tesseract. They create isolated
+profiles and use Mesa software rendering and loopback fixture servers. They do not contact
+real model services or launch the user's inference engine. Each capture report records its
+binary hash; evidence from different hashes is not interchangeable.
+
+## Evidence and limits
+
+- [Electron reference](visual/baseline/report.json): 68 real window captures, settings schema,
+  and all seven locale dictionaries.
+- [Comparison gallery](visual/comparison/index.html): matched screenshots and explicit missing
+  routes. A matching filename or low pixel difference is not a functional parity pass.
+- [State checks](visual/native/state-smoke/state-smoke-report.json): physical calendar,
+  notes and password-protected conversation workflows, plus a compatibility regression for
+  recurrence details, exclusions and custom zones on title edits.
+- [Split checks](visual/native/split-smoke/report.json): concurrent turns, separate histories,
+  retained hidden panes, per-chat settings and existing-pane focus.
+- [Browser checks](visual/native/browser-smoke/report.json): native address entry and page
+  typing/clicks reaching real Chrome DOM.
+- [Routine checks](visual/native/routines-smoke/report.json): physical schedule creation,
+  pause/manual/due runs, durable outcomes, retained chat history and visible drafts.
+- [Economy checks](visual/native/economy-smoke/report.json): original-format settings,
+  non-destructive manual compaction, resumed context, and failure preservation.
+- [Password checks](visual/native/passwords-smoke/report.json): two-stage password creation,
+  immediate lock, original WebCrypto compatibility, restart and removal with media resealing.
+- [Global context checks](visual/native/context-smoke/report.json): real Settings picker/drop,
+  cached text/image request delivery, restart without original files, and removal.
+- [Chat picture checks](visual/native/backdrops-smoke/report.json): real Appearance picker,
+  visible background, restart, theme isolation, keyboard selection and removal.
+
+General settings use the original context store for standing instructions and cached text/image
+files with thumbnails. These files are injected into requests without modifying saved conversation messages.
+Unsupported media, externally selected file tool permissions and full previews remain open.
+
+Appearance supports importing up to twelve chat pictures, centered thumbnails, independent
+light/dark selections, restart persistence and removal. Picture payloads and the index use the
+original JSON shape; native per-theme selections live in `backdrops/picks.json` because Electron
+keeps those picks in localStorage. Native WebP output is lossless; Electron uses lossy quality
+settings. Orientation/animation, tile layout and complete keyboard parity remain open.
+
+Native skills support discovery, reviewed installation and agent resource tools. Routines
+support persisted schedules and native agent dispatch; their UI and system integration
+still need parity work. ChatGPT sign-in uses PKCE and the system keyring; it has been
+tested against isolated OAuth fixtures, not a real account.
+
+Large gaps remain: interactive blocks, math/diagrams and media UI;
+compaction during tool loops and the full agent harness; remaining account/CLI adapters; native system services,
+quick chat and packaging; complete settings behavior; and exact layout/icon/animation parity.
+See [the migration map](MAP.md) and [visual findings](visual/native/state-smoke/visual-review.md).

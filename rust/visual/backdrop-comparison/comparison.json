@@ -1,0 +1,90 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-backdrop-settings",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-baseline/electron-basalt-backdrop-settings.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/backdrops-smoke/gpui-attachments-appearance-picture-selected.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 13.011,
+      "pixels_changed_more_than_16_levels_pct": 50.922,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-comparison/difference-basalt-backdrop-settings.png"
+    },
+    {
+      "screen": "basalt-backdrop-visible",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-baseline/electron-basalt-backdrop-visible.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/backdrops-smoke/gpui-attachments-picture-visible.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 3.805,
+      "pixels_changed_more_than_16_levels_pct": 7.612,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-comparison/difference-basalt-backdrop-visible.png"
+    },
+    {
+      "screen": "light-backdrop-removed",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-baseline/electron-light-backdrop-removed.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/backdrops-smoke/gpui-attachments-picture-removed.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 3.476,
+      "pixels_changed_more_than_16_levels_pct": 4.523,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-comparison/difference-light-backdrop-removed.png"
+    },
+    {
+      "screen": "light-backdrop-selected",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-baseline/electron-light-backdrop-selected.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/backdrops-smoke/gpui-attachments-light-picture-visible.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 4.777,
+      "pixels_changed_more_than_16_levels_pct": 7.148,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-comparison/difference-light-backdrop-selected.png"
+    },
+    {
+      "screen": "light-backdrop-unselected",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-baseline/electron-light-backdrop-unselected.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/backdrops-smoke/gpui-attachments-light-unselected.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 5.128,
+      "pixels_changed_more_than_16_levels_pct": 12.15,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/backdrop-comparison/difference-light-backdrop-unselected.png"
+    }
+  ]
+}

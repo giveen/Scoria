@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Physical settings locale changes and effort selection through Responses transport."""
+import csv
+import importlib.util
+import io
+import json
+from pathlib import Path
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from PIL import Image,ImageOps
+
+ROOT=Path(__file__).resolve().parents[2]
+spec=importlib.util.spec_from_file_location('native_state',Path(__file__).with_name('smoke-native-state.py'))
+state=importlib.util.module_from_spec(spec);spec.loader.exec_module(state)
+
+class Peer(BaseHTTPRequestHandler):
+    requests=[]
+    def log_message(self,*_):pass
+    def do_POST(self):
+        body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));self.requests.append(body)
+        events=[{'type':'response.output_text.delta','item_id':'fixture','delta':'Selected effort reached Responses'},{'type':'response.completed','response':{'usage':{'input_tokens':1,'output_tokens':1,'total_tokens':2}}}]
+        reply=''.join('data: '+json.dumps(event)+'\n\n' for event in events).encode()
+        self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Content-Length',str(len(reply)));self.end_headers();self.wfile.write(reply)
+
+def click_word(flow,text,last=False):
+    screenshot=flow.ui.output/flow.shot('find-'+text)
+    observed=flow.ui.temporary/'ocr-controls.png'
+    with Image.open(screenshot) as image:ImageOps.invert(image.convert('L')).point(lambda p:255 if p>170 else 0).save(observed)
+    words=[]
+    for path,mode in [(screenshot,'11'),(observed,'6'),(observed,'11')]:
+        tsv=subprocess.run(['tesseract',str(path),'stdout','--psm',mode,'tsv'],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True).stdout
+        words.extend(csv.DictReader(io.StringIO(tsv),delimiter='\t',quoting=csv.QUOTE_NONE))
+        matches=[word for word in words if word['text'].strip().casefold()==text.casefold()]
+        if matches:
+            word=max(matches,key=lambda word:int(word['top'])) if last else matches[0]
+            flow.click(int(word['left'])+int(word['width'])//2,int(word['top'])+int(word['height'])//2);return
+    raise AssertionError(f'{text!r} is not visible: '+str([word['text'] for word in words if word['text'].strip()][:80]))
+
+def main():
+    output=ROOT/'rust/visual/native/controls-smoke';output.mkdir(parents=True,exist_ok=True)
+    report={'checks':[],'error':None};server=ThreadingHTTPServer(('127.0.0.1',0),Peer)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        with state.capture.NativeCapture(ROOT/'rust/app/target/debug/scoria',output,software=True) as ui:
+            report['binary_sha256']=ui.binary_sha256
+            f=state.Flow(ui,report,'locale').start('settings-general')
+            profile=f.profile
+            try:
+                f.click(950,215);f.keys('Escape');f.expect_text('General','Closing the language menu preserves the settings window')
+                f.click(950,215);click_word(f,'Italiano')
+                state.wait(lambda:state.read(profile/'store/native-preferences.json',{}).get('language')=='it','Language did not persist')
+                f.expect_text('Generali','Physical language selection translates the native settings')
+                f.shot('italian-settings')
+            finally:f.close()
+            f=state.Flow(ui,report,'locale-restart').start('settings-general',profile)
+            try:f.expect_text('Generali','Native language choice survives process restart')
+            finally:f.close()
+            profile=ui.temporary/'responses-profile';(profile/'store/providers').mkdir(parents=True)
+            (profile/'store/native-preferences.json').write_text(json.dumps({'provider':'custom','model':'effort-fixture','effort':'high'}))
+            (profile/'store/providers/custom.json').write_text(json.dumps({'id':'custom','name':'Local Responses fixture','kind':'responses','base_url':f'http://127.0.0.1:{server.server_port}/v1','model':'effort-fixture'}))
+            f=state.Flow(ui,report,'effort').start('empty',profile)
+            try:
+                click_word(f,'high');f.click(875,736);f.keys('Escape')
+                state.wait(lambda:state.read(profile/'store/native-preferences.json',{}).get('effort')=='low','Effort selection did not persist')
+                f.click(650,500);f.text('Verify selected effort');f.shot('typed-request');f.keys('Return')
+                state.wait(lambda:bool(Peer.requests),'Native effort turn never reached Responses')
+                f.check('Selected native effort reaches the Responses reasoning options',Peer.requests[0].get('reasoning',{}).get('effort')=='low')
+                state.wait(lambda:any('Selected effort reached Responses' in path.read_text() for path in (profile/'store/chats').glob('*.json')),'Responses answer was not persisted')
+                index=state.read(profile/'store/index.json',{})
+                f.check('The chat saves its own reasoning effort',index['chats'][0]['effort']=='low')
+                f.shot('response-completed')
+            finally:f.close()
+    except BaseException as error:report['error']=repr(error);raise
+    finally:server.shutdown();(output/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if __name__=='__main__':main()

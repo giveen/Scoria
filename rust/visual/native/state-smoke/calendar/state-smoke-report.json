@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "stage": "calendar",
+      "name": "Physical calendar create saves original calendar store",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Physical calendar edit updates saved entry",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Calendar cancel returns to saved entry",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Calendar cancel does not modify saved data",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Physical calendar delete removes saved entry",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Physical iCalendar import saves parsed event",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Duplicate physical iCalendar import retains one event",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Calendar import Back exits import form",
+      "passed": true
+    },
+    {
+      "stage": "calendar",
+      "name": "Cancelled iCalendar import keeps saved calendar unchanged",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "probe": false,
+  "binary_sha256": "a993da2db6eb2ca35be1fb11681c30089a86650fd1cded592a5f5ce982366b15"
+}

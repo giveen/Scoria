@@ -1,0 +1,3540 @@
+use crate::{
+    input::{InputEvent, TextInput},
+    preferences::Preferences,
+    theme::Palette,
+};
+use gpui::{prelude::*, *};
+use scoria::{
+    model::{Conversation, Library},
+    providers::{self, ProviderConfig},
+    store::Store,
+};
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    path::PathBuf,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::Duration,
+};
+mod appearance_panel;
+mod attachment_panel;
+mod auth_panel;
+mod backdrop_panel;
+mod basalt_panel;
+mod browser_panel;
+mod calendar_panel;
+mod context_panel;
+mod economy_panel;
+mod effort_panel;
+mod mcp_panel;
+mod notes_panel;
+mod protection_panel;
+mod routine_panel;
+mod skills_panel;
+mod split_panel;
+
+actions!(
+    scoria,
+    [
+        NewChat,
+        Settings,
+        Search,
+        Dismiss,
+        Quit,
+        FocusNext,
+        FocusPrevious
+    ]
+);
+
+const TABS: [&str; 10] = [
+    "general",
+    "composer",
+    "notifications",
+    "memory",
+    "rules",
+    "providers",
+    "mcp",
+    "usage",
+    "appearance",
+    "about",
+];
+const PROVIDERS: [(&str, &str, &str); 12] = [
+    (
+        "chatgpt",
+        "ChatGPT",
+        "https://chatgpt.com/backend-api/codex",
+    ),
+    ("openai", "OpenAI", "https://api.openai.com/v1"),
+    ("anthropic", "Anthropic", "https://api.anthropic.com/v1"),
+    ("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
+    ("openrouter", "OpenRouter", "https://openrouter.ai/api/v1"),
+    (
+        "opencode-go",
+        "OpenCode Go",
+        "https://opencode.ai/zen/go/v1",
+    ),
+    ("opencode", "OpenCode", "https://opencode.ai/zen/v1"),
+    ("copilot", "GitHub Copilot", "https://api.githubcopilot.com"),
+    ("antigravity", "Antigravity", ""),
+    ("basalt", "Basalt", "http://127.0.0.1:8080/v1"),
+    ("local", "Local server", "http://127.0.0.1:11434/v1"),
+    ("custom", "Custom server", "http://127.0.0.1:8000/v1"),
+];
+
+#[derive(Clone)]
+pub enum Command {
+    New(bool),
+    Open(String),
+    ToggleSidebar,
+    Settings(String),
+    Close,
+    Search,
+    Page(String),
+    Provider(String),
+    Theme(String),
+    Width(String),
+    Compact(f64),
+    Toggle(String),
+    Send,
+    Model,
+    Effort,
+    SelectEffort(String),
+    Speed,
+    Mode,
+    SelectModel(String),
+    Archive,
+    Trash,
+    Pin,
+    Restore,
+    View(String),
+    Remember,
+    AddRule,
+    RemoveMemory(usize),
+    RemoveRule(usize),
+    SaveProvider,
+    DiscoverModels,
+    Copy(String),
+    Starter(String),
+    DeleteAll(bool),
+    Notes,
+    Calendar(calendar_panel::CalendarCommand),
+    Mcp(mcp_panel::McpCommand),
+    Basalt(basalt_panel::BasaltCommand),
+    ChooseFolder,
+    Approval(bool),
+    Unlock,
+    Relock,
+    Menu,
+    Look(String, String),
+    Split,
+    Attach,
+    RemoveAttachment(usize),
+    Browser(browser_panel::BrowserCommand),
+    LanguageMenu,
+    Language(String),
+    Skill(skills_panel::SkillCommand),
+    Auth(auth_panel::AuthCommand),
+    Note(notes_panel::NoteCommand),
+    Routine(routine_panel::RoutineCommand),
+    Economy,
+    EconomySize(u64, u8),
+    CompactNow,
+    PasswordMenu,
+    SetPassword,
+    RemovePassword,
+    ContextFiles,
+    RemoveContextFile(String),
+    BackdropFiles,
+    BackdropPick(String),
+    BackdropRemove(String),
+}
+
+enum StreamEvent {
+    Delta(String),
+    Finished(std::result::Result<Value, String>),
+    Checkpoint(Vec<Value>),
+    Approval(String, Value, mpsc::Sender<bool>),
+}
+
+pub struct Scoria {
+    store: Store,
+    profile: PathBuf,
+    library: Library,
+    prefs: Preferences,
+    preferences_baseline: Value,
+    dictionaries: BTreeMap<String, String>,
+    providers: BTreeMap<String, ProviderConfig>,
+    shared_providers: Arc<Mutex<BTreeMap<String, ProviderConfig>>>,
+    shared_models: Arc<Mutex<Vec<Value>>>,
+    active: Option<String>,
+    conversation: Conversation,
+    composer: Entity<TextInput>,
+    inputs: BTreeMap<String, Entity<TextInput>>,
+    subscriptions: Vec<Subscription>,
+    settings: Option<String>,
+    provider_page: Option<String>,
+    overlay: Option<String>,
+    view: String,
+    sidebar: bool,
+    temporary: bool,
+    busy: bool,
+    cancel: Arc<AtomicBool>,
+    status: String,
+    models: Vec<Value>,
+    system_dark: bool,
+    focus: FocusHandle,
+    confirm_delete: bool,
+    read_only: bool,
+    calendar: calendar_panel::CalendarUi,
+    mcp: mcp_panel::McpUi,
+    basalt: basalt_panel::BasaltUi,
+    pending_approval: Option<(String, Value, mpsc::Sender<bool>)>,
+    unlocked: BTreeMap<String, (scoria::crypto::SecretKey, String)>,
+    password_target: Option<String>,
+    unlocking: bool,
+    notes: notes_panel::NotesUi,
+    pane_model: String,
+    pane_provider: String,
+    pane_effort: String,
+    pane_mode: String,
+    pane_speed: String,
+    split: Option<Entity<Scoria>>,
+    split_open: bool,
+    split_ratio: f32,
+    split_dragging: bool,
+    is_pane: bool,
+    parent: Option<WeakEntity<Scoria>>,
+    last_revision: u64,
+    attachments: Vec<scoria::attachments::Attachment>,
+    attachments_loading: bool,
+    draft_epoch: u64,
+    browser: browser_panel::BrowserUi,
+    skills: skills_panel::SkillsUi,
+    auth: auth_panel::AuthUi,
+    routines: routine_panel::RoutineUi,
+    routine_worker: bool,
+    protection_changing: Arc<AtomicBool>,
+    password_remove_confirm: bool,
+    password_step: u8,
+    password_first: Option<zeroize::Zeroizing<String>>,
+    user_context: context_panel::ContextUi,
+    backdrops: backdrop_panel::BackdropUi,
+}
+
+impl Scoria {
+    pub fn new(
+        profile: PathBuf,
+        screen: Option<String>,
+        theme: Option<String>,
+        fixture: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let store = Store::new(profile.join("store"));
+        let mut status = String::new();
+        let mut read_only = false;
+        let library = Library::load(&store).unwrap_or_else(|e| {
+            status = e.to_string();
+            read_only = true;
+            Library::default()
+        });
+        let mut prefs: Preferences = match store.read("native-preferences") {
+            Ok(Some(v)) => serde_json::from_value(v).unwrap_or_else(|e| {
+                status = e.to_string();
+                read_only = true;
+                Preferences::default()
+            }),
+            Ok(None) => Preferences::default(),
+            Err(e) => {
+                status = e.to_string();
+                read_only = true;
+                Preferences::default()
+            }
+        };
+        let user_context =
+            context_panel::ContextUi::load(store.clone(), &prefs.instructions, !read_only)
+                .unwrap_or_else(|error| {
+                    status = error.to_string();
+                    read_only = true;
+                    context_panel::ContextUi::fallback(store.clone(), prefs.instructions.clone())
+                });
+        prefs.instructions = user_context.instructions.clone();
+        let backdrops = backdrop_panel::BackdropUi::new(store.clone(), profile.clone());
+        let preferences_baseline = serde_json::to_value(&prefs).unwrap_or_else(|_| json!({}));
+        if let Some(theme) = theme {
+            prefs.theme = theme;
+        }
+        let mut configs = BTreeMap::new();
+        for (id, name, address) in PROVIDERS {
+            let mut config = ProviderConfig {
+                id: id.into(),
+                name: name.into(),
+                base_url: address.into(),
+                api_key: String::new(),
+                model: String::new(),
+                kind: if id == "anthropic" {
+                    "anthropic"
+                } else {
+                    "openai"
+                }
+                .into(),
+            };
+            if let Ok(Some(value)) = store.read(&format!("providers/{id}"))
+                && let Ok(saved) = serde_json::from_value(value)
+            {
+                config = saved;
+            }
+            configs.insert(id.into(), config);
+        }
+        let models: Vec<Value> = match store.read("native-models") {
+            Ok(Some(value)) => serde_json::from_value(value).unwrap_or_else(|error| {
+                status = format!("Model cache could not be read: {error}");
+                Vec::new()
+            }),
+            Ok(None) => Vec::new(),
+            Err(error) => {
+                status = format!("Model cache could not be read: {error}");
+                Vec::new()
+            }
+        };
+        let shared_providers = Arc::new(Mutex::new(configs.clone()));
+        let shared_models = Arc::new(Mutex::new(models.clone()));
+        let composer = cx.new(|cx| TextInput::new("Ask anything", true, cx));
+        let calendar = calendar_panel::CalendarUi::load(&store).unwrap_or_else(|e| {
+            status = e.to_string();
+            read_only = true;
+            calendar_panel::CalendarUi::default()
+        });
+        let mcp = mcp_panel::McpUi::load(&store).unwrap_or_else(|e| {
+            status = e.to_string();
+            read_only = true;
+            mcp_panel::McpUi::default()
+        });
+        let basalt = basalt_panel::BasaltUi::load(&store).unwrap_or_else(|e| {
+            status = e.to_string();
+            read_only = true;
+            basalt_panel::BasaltUi::default()
+        });
+        let pane_model = prefs.model.clone();
+        let pane_provider = prefs.provider.clone();
+        let pane_effort = prefs.effort.clone();
+        let pane_mode = prefs.mode.clone();
+        let pane_speed = prefs
+            .extra
+            .get("speed")
+            .and_then(Value::as_str)
+            .unwrap_or("standard")
+            .to_owned();
+        let dictionaries = match scoria::localization::Localizer::new(&prefs.language) {
+            Ok(locale) => locale.merged_dictionary(),
+            Err(error) => {
+                status = error.to_string();
+                read_only = true;
+                BTreeMap::new()
+            }
+        };
+        let skills = skills_panel::SkillsUi::new(&profile, fixture);
+        let routines = routine_panel::RoutineUi::new(store.clone());
+        let auth = auth_panel::AuthUi::new(&profile);
+        let mut this = Self {
+            store,
+            profile,
+            library,
+            prefs,
+            preferences_baseline,
+            dictionaries,
+            providers: configs,
+            shared_providers,
+            shared_models,
+            active: None,
+            conversation: Conversation::default(),
+            composer: composer.clone(),
+            inputs: BTreeMap::new(),
+            subscriptions: Vec::new(),
+            settings: screen
+                .as_ref()
+                .and_then(|s| s.strip_prefix("settings-"))
+                .map(str::to_owned)
+                .or_else(|| {
+                    screen
+                        .as_deref()
+                        .filter(|s| s.starts_with("provider-"))
+                        .map(|_| "providers".into())
+                }),
+            provider_page: screen
+                .as_deref()
+                .and_then(|s| s.strip_prefix("provider-"))
+                .map(str::to_owned),
+            overlay: None,
+            view: if screen.as_deref() == Some("calendar") {
+                "calendar"
+            } else {
+                "chats"
+            }
+            .into(),
+            sidebar: true,
+            temporary: false,
+            busy: false,
+            cancel: Arc::new(AtomicBool::new(false)),
+            status,
+            models,
+            system_dark: matches!(
+                window.appearance(),
+                WindowAppearance::Dark | WindowAppearance::VibrantDark
+            ),
+            focus: cx.focus_handle(),
+            confirm_delete: false,
+            read_only,
+            calendar,
+            mcp,
+            basalt,
+            pending_approval: None,
+            unlocked: BTreeMap::new(),
+            password_target: None,
+            unlocking: false,
+            notes: notes_panel::NotesUi::default(),
+            pane_model,
+            pane_provider,
+            pane_effort,
+            pane_mode,
+            pane_speed,
+            split: None,
+            split_open: false,
+            split_ratio: 0.5,
+            split_dragging: false,
+            is_pane: false,
+            parent: None,
+            last_revision: 0,
+            attachments: Vec::new(),
+            attachments_loading: false,
+            draft_epoch: 0,
+            browser: browser_panel::BrowserUi::new(cx),
+            skills,
+            auth,
+            routines,
+            routine_worker: false,
+            protection_changing: Arc::new(AtomicBool::new(false)),
+            password_remove_confirm: false,
+            password_step: 1,
+            password_first: None,
+            user_context,
+            backdrops,
+        };
+        this.subscriptions
+            .push(cx.subscribe(&composer, |_this, _, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            }));
+        // Submit requires a window to clear/focus the native input.
+        this.subscriptions.push(cx.subscribe_in(
+            &composer,
+            window,
+            |this, _, event, window, cx| {
+                if matches!(event, InputEvent::Submit) {
+                    this.send(window, cx);
+                }
+            },
+        ));
+        this.make_input(
+            "instructions",
+            &this.prefs.instructions.clone(),
+            true,
+            window,
+            cx,
+        );
+        this.make_input("memory", "", false, window, cx);
+        this.make_input("rule", "", false, window, cx);
+        this.make_input("search", "", false, window, cx);
+        this.make_input("notes", "", true, window, cx);
+        this.make_input("base_url", "", false, window, cx);
+        this.make_input("api_key", "", false, window, cx);
+        this.make_input("password", "", false, window, cx);
+        this.make_input("confirm-password", "", false, window, cx);
+        this.make_input("provider_model", "", false, window, cx);
+        this.make_input("browser-url", "", false, window, cx);
+        this.make_input("skill-search", "", false, window, cx);
+        this.make_input("skill-url", "", false, window, cx);
+        this.make_input("skill-name", "", false, window, cx);
+        for key in [
+            "event-title",
+            "event-date",
+            "event-time",
+            "event-duration",
+            "event-place",
+            "event-zone",
+            "event-repeat",
+        ] {
+            this.make_input(key, "", false, window, cx);
+        }
+        for key in ["event-note", "calendar-ics", "mcp-json", "mcp-arguments"] {
+            this.make_input(key, "", true, window, cx);
+        }
+        for key in ["basalt-dir", "basalt-config", "basalt-reserve"] {
+            this.make_input(key, "", false, window, cx);
+        }
+        if let Some(id) = &this.provider_page
+            && let Some(config) = this.providers.get(id)
+        {
+            for (key, value) in [
+                ("base_url", config.base_url.clone()),
+                ("provider_model", config.model.clone()),
+            ] {
+                this.inputs[key].update(cx, |i, cx| i.set_text(value, window, cx));
+            }
+        }
+        if fixture {
+            let id = this
+                .library
+                .create("Planning a native workspace", false, "");
+            this.active = Some(id);
+            let text = "## A focused workspace\n\nKeep your conversations, notes, and tools close at hand.\n\n- Review the project\n- Choose the next task\n- Check the result\n\n~~~rust\nfn main() { println!(\"Hello, Scoria!\"); }\n~~~";
+            this.conversation.messages = vec![
+                json!({"role":"user","text":"Help me plan a native workspace.","content":"Help me plan a native workspace."}),
+                json!({"role":"assistant","text":text,"content":text}),
+            ];
+            this.prefs.provider = "fixture".into();
+            this.prefs.model = "visual-model".into();
+            this.pane_model = "visual-model".into();
+            this.pane_provider = "fixture".into();
+            this.providers.insert(
+                "fixture".into(),
+                ProviderConfig {
+                    id: "fixture".into(),
+                    name: "Visual fixture".into(),
+                    model: "visual-model".into(),
+                    ..ProviderConfig::default()
+                },
+            );
+            this.models = vec![
+                json!({"id":"visual-model","api":"visual-model","provider":"fixture","name":"Visual model","context":128000,"efforts":["low","medium","high"],"defaultEffort":"high","tools":true,"vision":true}),
+            ];
+        }
+        if let Ok(mut providers) = this.shared_providers.lock() {
+            *providers = this.providers.clone();
+        }
+        if let Ok(mut models) = this.shared_models.lock() {
+            *models = this.models.clone();
+        }
+        this.refresh_backdrops();
+        this.start_store_refresh(cx);
+        this.start_routines(window, cx);
+        for key in [
+            "routine-text",
+            "routine-time",
+            "routine-days",
+            "routine-interval",
+            "routine-date",
+            "routine-from",
+            "routine-to",
+        ] {
+            this.make_input(key, "", key == "routine-text", window, cx);
+        }
+        if screen.as_deref() == Some("routine") {
+            this.view = "routines".into();
+        }
+        if screen.as_deref() == Some("skills") {
+            this.overlay = Some("skills".into());
+            this.skill_command(skills_panel::SkillCommand::Refresh, window, cx);
+        }
+        if screen.as_deref() == Some("effort") {
+            this.overlay = Some("effort".into());
+        }
+        if screen.as_deref() == Some("economy") {
+            this.overlay = Some("economy".into());
+        }
+        if screen.as_deref() == Some("split") {
+            this.toggle_split(window, cx);
+            if fixture && let Some(pane) = &this.split {
+                pane.update(cx,|pane,_|{
+                    let id=pane.library.create("A second conversation",false,"");
+                    pane.active=Some(id);
+                    pane.conversation.messages=vec![json!({"role":"user","text":"Keep two conversations in view.","content":"Keep two conversations in view."}),json!({"role":"assistant","text":"Both conversations stay independent.","content":"Both conversations stay independent."})];
+                    pane.persist();
+                });
+            }
+        }
+        this
+    }
+
+    fn make_input(
+        &mut self,
+        key: &str,
+        value: &str,
+        multiline: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let placeholders = match key {
+            "instructions" => self.t("settings.instructions.placeholder"),
+            "memory" => self.t("settings.memory.add"),
+            "rule" => "Add a rule".into(),
+            "search" => "Search chats".into(),
+            "notes" => "Write a note…".into(),
+            "api_key" => "API key".into(),
+            "base_url" => "Server address".into(),
+            "provider_model" => "Model name".into(),
+            "password" => self.t("lock.password"),
+            "confirm-password" => self.t("lock.repeat"),
+            "skill-search" => self.t("skills.search"),
+            "skill-url" => "https://…/SKILL.md".into(),
+            "skill-name" => "Skill name (optional)".into(),
+            _ => String::new(),
+        };
+        let entity = cx.new(|cx| TextInput::new(placeholders, multiline, cx));
+        entity.update(cx, |input, cx| input.set_text(value.to_owned(), window, cx));
+        if matches!(key, "api_key" | "password" | "confirm-password") {
+            entity.update(cx, |input, cx| input.set_masked(true, cx));
+        }
+        if multiline {
+            entity.update(cx, |input, cx| input.set_submit_on_enter(false, cx));
+        }
+        if matches!(
+            key,
+            "memory" | "rule" | "password" | "confirm-password" | "browser-url"
+        ) {
+            let command = if key == "memory" {
+                Command::Remember
+            } else if key == "confirm-password" {
+                Command::SetPassword
+            } else if key == "password" {
+                Command::Unlock
+            } else if key == "browser-url" {
+                Command::Browser(browser_panel::BrowserCommand::Go(String::new()))
+            } else {
+                Command::AddRule
+            };
+            self.subscriptions.push(cx.subscribe_in(
+                &entity,
+                window,
+                move |this, _, event, window, cx| {
+                    if matches!(event, InputEvent::Submit) {
+                        let command = if matches!(
+                            &command,
+                            Command::Browser(browser_panel::BrowserCommand::Go(_))
+                        ) {
+                            Command::Browser(browser_panel::BrowserCommand::Go(
+                                this.input_text("browser-url", cx),
+                            ))
+                        } else {
+                            command.clone()
+                        };
+                        this.command(command, window, cx);
+                    }
+                },
+            ));
+        }
+        let name = key.to_string();
+        self.subscriptions.push(
+            cx.subscribe(&entity, move |this, input, event, cx| match event {
+                InputEvent::Change => {
+                    let value = input.read(cx).text().to_owned();
+                    if name == "instructions" {
+                        this.change_instructions(value, cx);
+                    } else if name == "notes" {
+                        this.update_note_text(value);
+                    }
+                    cx.notify();
+                }
+                InputEvent::Submit => {}
+            }),
+        );
+        self.inputs.insert(key.into(), entity);
+    }
+
+    fn t(&self, key: &str) -> String {
+        self.dictionaries
+            .get(key)
+            .cloned()
+            .unwrap_or_else(|| key.into())
+    }
+    fn palette(&self) -> Palette {
+        Palette::for_choice(&self.prefs.theme, self.system_dark)
+    }
+    fn save_preferences(&mut self) {
+        if self.read_only {
+            return;
+        }
+        if let Err(error) = self.prefs.save(&self.store, &mut self.preferences_baseline) {
+            self.status = error.to_string();
+        }
+    }
+    fn persist(&mut self) {
+        if self.read_only || self.protection_changing.load(Ordering::Acquire) {
+            return;
+        }
+        self.save_active_settings();
+        if let Err(error) = self.library.save(&self.store) {
+            self.status = error.to_string();
+            return;
+        }
+        if let Some(id) = &self.active {
+            if !self.routine_worker && self.routines.chat_busy(id) {
+                return;
+            }
+            let locked = self
+                .library
+                .chats
+                .iter()
+                .any(|chat| &chat.id == id && chat.extra.contains_key("lock"));
+            let result = if let Some((key, _)) = self.unlocked.get(id).filter(|_| locked) {
+                serde_json::to_value(&self.conversation)
+                    .map_err(anyhow::Error::from)
+                    .and_then(|v| key.seal(&v))
+                    .and_then(|sealed| {
+                        self.store.write(
+                            &format!("chats/{id}"),
+                            &json!({"version":1,"sealed":sealed}),
+                        )
+                    })
+            } else {
+                self.library
+                    .save_conversation(&self.store, id, &self.conversation)
+            };
+            if let Err(error) = result {
+                self.status = error.to_string();
+            }
+        }
+    }
+    fn input_text(&self, key: &str, cx: &App) -> String {
+        self.inputs
+            .get(key)
+            .map(|e| e.read(cx).text().to_owned())
+            .unwrap_or_default()
+    }
+    fn open_chat(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        if self.routines.chat_busy(&id) {
+            self.status =
+                "A routine is running in this chat. Its reply will appear when finished.".into();
+            return;
+        }
+        if self.focus_other_pane(&id, window, cx) {
+            return;
+        }
+        if self.active.as_deref() == Some(&id) {
+            self.view = "chats".into();
+            self.overlay = None;
+            window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+            cx.notify();
+            return;
+        }
+        if self.busy {
+            self.status = "End the current reply before switching chats.".into();
+            return;
+        }
+        self.password_target = None;
+        self.notes = notes_panel::NotesUi::default();
+        self.persist();
+        if self.active.as_ref().is_some_and(|id| {
+            self.library
+                .chats
+                .iter()
+                .any(|chat| &chat.id == id && chat.extra.contains_key("lock"))
+        }) {
+            self.clear_locked_chat(window, cx);
+        }
+        if self
+            .library
+            .chats
+            .iter()
+            .any(|c| c.id == id && c.extra.contains_key("lock"))
+            && !self.unlocked.contains_key(&id)
+        {
+            self.password_target = Some(id);
+            self.overlay = Some("unlock".into());
+            self.inputs["password"].update(cx, |i, cx| i.clear(window, cx));
+            return;
+        }
+        let result = if let Some((key, _)) = self.unlocked.get(&id) {
+            self.store.read(&format!("chats/{id}")).and_then(|value| {
+                let value = value.unwrap_or_else(|| json!({"messages":[],"tokens":0}));
+                let body = if let Some(sealed) = value.get("sealed") {
+                    key.open(&serde_json::from_value(sealed.clone())?)?
+                } else {
+                    value
+                };
+                Ok(serde_json::from_value(body)?)
+            })
+        } else {
+            self.library.conversation(&self.store, &id)
+        };
+        match result {
+            Ok(conversation) => {
+                self.active = Some(id);
+                self.load_active_settings();
+                self.conversation = conversation;
+                self.temporary = false;
+                self.view = "chats".into();
+                self.overlay = None;
+                self.status.clear();
+                self.composer.update(cx, |i, cx| i.clear(window, cx));
+                self.clear_attachments();
+            }
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+    pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        if self.protection_changing.load(Ordering::Acquire) {
+            return;
+        }
+        if self.overlay.as_deref() == Some("protect")
+            && !matches!(
+                command,
+                Command::SetPassword | Command::Unlock | Command::Close
+            )
+        {
+            self.password_first = None;
+            self.password_step = 1;
+            for key in ["password", "confirm-password"] {
+                self.inputs[key].update(cx, |input, cx| input.clear(window, cx));
+            }
+        }
+        match command {
+            Command::BackdropFiles => self.choose_backdrops(cx),
+            Command::BackdropPick(id) => self.pick_backdrop(id),
+            Command::BackdropRemove(id) => self.remove_backdrop(id, window, cx),
+            Command::ContextFiles => self.choose_context_files(window, cx),
+            Command::RemoveContextFile(id) => {
+                self.remove_context_file(id, cx);
+                // The removed row owns the focused button; keep shortcuts in the live tree.
+                window.focus(&self.focus, cx);
+            }
+            Command::PasswordMenu => self.password_menu(window, cx),
+            Command::SetPassword => self.change_password(false, window, cx),
+            Command::RemovePassword => self.change_password(true, window, cx),
+            Command::Economy => self.overlay = Some("economy".into()),
+            Command::EconomySize(value, ghost) => self.set_economy(value, ghost),
+            Command::CompactNow => self.compact_now(cx),
+            Command::Routine(command) => self.routine_command(command, window, cx),
+            Command::Auth(command) => self.auth_command(command, cx),
+            Command::Skill(command) => self.skill_command(command, window, cx),
+            Command::LanguageMenu => self.overlay = Some("language".into()),
+            Command::Language(language) => {
+                if scoria::localization::Locale::from_code(&language).is_some() {
+                    match scoria::localization::Localizer::new(&language) {
+                        Ok(locale) => {
+                            self.dictionaries = locale.merged_dictionary();
+                            self.prefs.language = language;
+                            self.save_preferences();
+                            self.overlay = None;
+                        }
+                        Err(error) => self.status = error.to_string(),
+                    }
+                }
+            }
+            Command::Browser(command) => self.browser_command(command, cx),
+            Command::Attach => self.choose_attachments(window, cx),
+            Command::RemoveAttachment(index) => {
+                if index < self.attachments.len() {
+                    self.attachments.remove(index);
+                }
+            }
+            Command::Split => self.toggle_split(window, cx),
+            Command::Look(part, id) => self.set_look(&part, &id),
+            Command::Menu => self.overlay = Some("chat-menu".into()),
+            Command::Note(command) => self.note_command(command, window, cx),
+            Command::Unlock => {
+                if self.overlay.as_deref() == Some("protect") {
+                    self.change_password(false, window, cx)
+                } else {
+                    self.unlock_chat(window, cx)
+                }
+            }
+            Command::Relock => {
+                if !self.busy {
+                    self.persist();
+                    self.clear_locked_chat(window, cx);
+                }
+            }
+            Command::Approval(allowed) => {
+                if let Some((_, _, reply)) = self.pending_approval.take() {
+                    let _ = reply.send(allowed);
+                }
+            }
+            Command::ChooseFolder => {
+                let paths = cx.prompt_for_paths(PathPromptOptions {
+                    files: false,
+                    directories: true,
+                    multiple: false,
+                    prompt: Some("Choose a workspace folder".into()),
+                });
+                cx.spawn(async move|this,cx|{match paths.await{Ok(Ok(Some(paths)))=>{if let Some(path)=paths.first(){let path=path.clone();let _=this.update(cx,|this,cx|{this.prefs.workspace=path.to_string_lossy().into_owned();if !this.library.folders.iter().any(|f|f["path"].as_str()==path.to_str()){this.library.folders.push(json!({"path":path,"name":path.file_name().map(|s|s.to_string_lossy().into_owned()).unwrap_or_default(),"collapsed":false}));}this.save_preferences();this.persist();cx.notify();});}},Ok(Ok(None))=>{},result=>{let _=this.update(cx,|this,cx|{this.status=format!("Could not open folder picker: {result:?}");cx.notify();});}}}).detach();
+            }
+            Command::Calendar(command) => self.calendar_command(command, window, cx),
+            Command::Mcp(command) => self.mcp_command(command, window, cx),
+            Command::Basalt(command) => self.basalt_command(command, cx),
+            Command::New(temporary) => {
+                if self.busy {
+                    self.status = "End the current reply before starting a new chat.".into();
+                } else {
+                    self.persist();
+                    if self.active.as_ref().is_some_and(|id| {
+                        self.library
+                            .chats
+                            .iter()
+                            .any(|chat| &chat.id == id && chat.extra.contains_key("lock"))
+                    }) {
+                        self.clear_locked_chat(window, cx);
+                    }
+                    self.active = None;
+                    self.browser.reset(uuid::Uuid::new_v4().to_string());
+                    self.status.clear();
+                    self.clear_attachments();
+                    self.reset_pane_settings();
+                    self.conversation = Conversation::default();
+                    self.notes = notes_panel::NotesUi::default();
+                    self.password_target = None;
+                    self.temporary = temporary;
+                    self.view = "chats".into();
+                    self.overlay = None;
+                    self.composer.update(cx, |i, cx| i.clear(window, cx));
+                    window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                }
+            }
+            Command::Open(id) => self.open_chat(id, window, cx),
+            Command::ToggleSidebar => self.sidebar = !self.sidebar,
+            Command::Settings(page) => {
+                self.settings = Some(page);
+                self.provider_page = None;
+                self.overlay = None;
+            }
+            Command::Page(page) => {
+                self.settings = Some(page);
+                self.provider_page = None;
+            }
+            Command::Close => {
+                if matches!(
+                    self.overlay.as_deref(),
+                    Some("protect" | "protection" | "unlock")
+                ) {
+                    for key in ["password", "confirm-password"] {
+                        self.inputs[key].update(cx, |input, cx| input.clear(window, cx));
+                    }
+                    self.password_remove_confirm = false;
+                    self.password_first = None;
+                    self.password_step = 1;
+                }
+                if self.overlay.as_deref() == Some("skills") {
+                    self.dismiss_skills(cx);
+                }
+                if self.overlay.take().is_none() {
+                    self.settings = None;
+                }
+                if let Some((_, _, reply)) = self.pending_approval.take() {
+                    let _ = reply.send(false);
+                }
+                self.password_target = None;
+                self.status.clear();
+                if self.settings.is_some() {
+                    window.focus(&self.focus, cx);
+                } else {
+                    window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                }
+            }
+            Command::Search => self.overlay = Some("search".into()),
+            Command::Theme(theme) => {
+                self.prefs.theme = theme;
+                self.save_preferences();
+            }
+            Command::Width(width) => {
+                self.prefs.width = width;
+                self.save_preferences();
+            }
+            Command::Compact(value) => {
+                self.prefs.compact_at = value;
+                if let Ok(mut economy) = scoria::economy::Economy::load(&self.store) {
+                    economy.compact_at = value;
+                    if let Err(error) = economy.save(&self.store) {
+                        self.status = error.to_string();
+                    }
+                }
+                self.save_preferences();
+            }
+            Command::Toggle(key) => {
+                match key.as_str() {
+                    "predictions" => self.prefs.predictions = !self.prefs.predictions,
+                    "notifications" => self.prefs.notifications = !self.prefs.notifications,
+                    "sound" => self.prefs.sound = !self.prefs.sound,
+                    "memory" => self.prefs.memory = !self.prefs.memory,
+                    "transparency" => self.prefs.transparency = !self.prefs.transparency,
+                    _ => {}
+                }
+                self.save_preferences();
+            }
+            Command::Send => self.send(window, cx),
+            Command::Model => self.overlay = Some("models".into()),
+            Command::Effort => {
+                if !self.busy {
+                    self.overlay = if self.overlay.as_deref() == Some("effort") {
+                        None
+                    } else {
+                        Some("effort".into())
+                    };
+                }
+            }
+            Command::SelectEffort(effort) => {
+                if !self.busy && self.effort_levels().contains(&effort) {
+                    self.pane_effort = effort;
+                    self.prefs.effort = self.pane_effort.clone();
+                    self.persist();
+                    self.save_preferences();
+                }
+            }
+            Command::Speed => {
+                if !self.busy
+                    && self
+                        .models
+                        .iter()
+                        .find(|model| model["id"] == self.pane_model)
+                        .is_some_and(|model| model["fast"] == true)
+                {
+                    self.pane_speed = if self.pane_speed == "fast" {
+                        "standard"
+                    } else {
+                        "fast"
+                    }
+                    .into();
+                    self.prefs
+                        .extra
+                        .insert("speed".into(), json!(self.pane_speed));
+                    self.persist();
+                    self.save_preferences();
+                }
+            }
+            Command::Mode => {
+                self.pane_mode = match self.pane_mode.as_str() {
+                    "ask" => "auto",
+                    "auto" => "full",
+                    _ => "ask",
+                }
+                .into();
+                self.prefs.mode = self.pane_mode.clone();
+                self.persist();
+                self.save_preferences();
+            }
+            Command::SelectModel(model) => {
+                self.pane_model = model.clone();
+                if let Some(provider) = self
+                    .models
+                    .iter()
+                    .find(|m| m["id"] == model)
+                    .and_then(|m| m["provider"].as_str())
+                {
+                    self.pane_provider = provider.to_owned();
+                }
+                self.prefs.model = model;
+                self.prefs.provider = self.pane_provider.clone();
+                self.normalize_model_options();
+                self.prefs.effort = self.pane_effort.clone();
+                self.prefs
+                    .extra
+                    .insert("speed".into(), json!(self.pane_speed));
+                self.persist();
+                self.save_preferences();
+                self.overlay = None;
+            }
+            Command::View(view) => {
+                if view == "skills" {
+                    self.overlay = Some("skills".into());
+                    self.skill_command(skills_panel::SkillCommand::Refresh, window, cx);
+                    return;
+                }
+                self.view = view;
+                self.overlay = None;
+            }
+            Command::Provider(id) => {
+                if id != "chatgpt"
+                    && let Some(config) = self.providers.get_mut(&id)
+                    && config.api_key.is_empty()
+                {
+                    match providers::credential_get(&id) {
+                        Ok(Some(key)) => config.api_key = key,
+                        Ok(None) => {}
+                        Err(error) => self.status = error.to_string(),
+                    }
+                }
+                if let Some(config) = self.providers.get(&id) {
+                    for (name, value) in [
+                        ("base_url", config.base_url.clone()),
+                        ("provider_model", config.model.clone()),
+                        ("api_key", config.api_key.clone()),
+                    ] {
+                        if let Some(entity) = self.inputs.get(name) {
+                            entity.update(cx, |i, cx| i.set_text(value, window, cx));
+                        }
+                    }
+                }
+                if matches!(id.as_str(), "openai" | "chatgpt") {
+                    self.auth_command(auth_panel::AuthCommand::Status, cx);
+                }
+                self.provider_page = Some(id);
+                if self.provider_page.as_deref() == Some("basalt") {
+                    for (key, name) in [("basalt-dir", "dir"), ("basalt-config", "config")] {
+                        let value = self.basalt.info[name].as_str().unwrap_or("").to_owned();
+                        self.inputs[key].update(cx, |i, cx| i.set_text(value, window, cx));
+                    }
+                }
+            }
+            Command::SaveProvider => self.save_provider(cx),
+            Command::DiscoverModels => self.discover_models(cx),
+            Command::Remember => {
+                let value = self.input_text("memory", cx).trim().to_string();
+                if !value.is_empty() {
+                    self.prefs.memories.push(value);
+                    self.save_preferences();
+                    self.inputs["memory"].update(cx, |i, cx| i.clear(window, cx));
+                }
+            }
+            Command::AddRule => {
+                let value = self.input_text("rule", cx).trim().to_string();
+                if !value.is_empty() {
+                    self.prefs.rules.push(value);
+                    self.save_preferences();
+                    self.inputs["rule"].update(cx, |i, cx| i.clear(window, cx));
+                }
+            }
+            Command::RemoveMemory(at) => {
+                if at < self.prefs.memories.len() {
+                    self.prefs.memories.remove(at);
+                    self.save_preferences();
+                }
+            }
+            Command::RemoveRule(at) => {
+                if at < self.prefs.rules.len() {
+                    self.prefs.rules.remove(at);
+                    self.save_preferences();
+                }
+            }
+            Command::Copy(value) => cx.write_to_clipboard(ClipboardItem::new_string(value)),
+            Command::Starter(value) => self
+                .composer
+                .update(cx, |input, cx| input.set_text(value, window, cx)),
+            Command::DeleteAll(confirmed) => {
+                if !confirmed {
+                    self.confirm_delete = true;
+                } else if !self.busy {
+                    if self.read_only
+                        || self.split.as_ref().is_some_and(|pane| pane.read(cx).busy)
+                        || self
+                            .routines
+                            .busy
+                            .lock()
+                            .map(|busy| !busy.is_empty())
+                            .unwrap_or(true)
+                    {
+                        self.status =
+                            "End running replies and routines before deleting chats.".into();
+                        return;
+                    }
+                    for chat in self.library.chats.iter().filter(|c| !c.temporary) {
+                        if let Some(service) = &self.routines.service
+                            && let Err(error) = service.forget_chat(&chat.id)
+                        {
+                            self.status = error.to_string();
+                            return;
+                        }
+                        if let Err(error) = self.store.remove(&format!("chats/{}", chat.id)) {
+                            self.status = error.to_string();
+                            return;
+                        }
+                    }
+                    self.library.chats.clear();
+                    self.active = None;
+                    self.conversation = Conversation::default();
+                    self.persist();
+                    self.confirm_delete = false;
+                }
+            }
+            Command::Notes => {
+                self.open_notes();
+                self.overlay = Some("notes".into());
+            }
+            Command::Archive | Command::Trash | Command::Pin | Command::Restore => {
+                if let Some(chat) = self
+                    .library
+                    .chats
+                    .iter_mut()
+                    .find(|c| Some(&c.id) == self.active.as_ref())
+                {
+                    match command {
+                        Command::Archive => chat.archived = !chat.archived,
+                        Command::Trash => chat.trashed = true,
+                        Command::Pin => chat.pinned = !chat.pinned,
+                        Command::Restore => {
+                            chat.trashed = false;
+                            chat.archived = false;
+                        }
+                        _ => {}
+                    }
+                    self.persist();
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    fn save_provider(&mut self, cx: &App) {
+        if self.read_only {
+            return;
+        }
+        let Some(id) = self.provider_page.clone() else {
+            return;
+        };
+        let address = self.input_text("base_url", cx);
+        let api_key = self.input_text("api_key", cx);
+        let model = self.input_text("provider_model", cx);
+        if !address.starts_with("http://") && !address.starts_with("https://") {
+            self.status = "Server address must start with http:// or https://".into();
+            return;
+        }
+        let secret_saved = match providers::credential_set(&id, &api_key) {
+            Ok(()) => true,
+            Err(error) => {
+                self.status = format!(
+                    "Credential storage failed: {error}. The key is only available for this session."
+                );
+                false
+            }
+        };
+        if let Some(config) = self.providers.get_mut(&id) {
+            config.base_url = address;
+            config.api_key = api_key;
+            config.model = model.clone();
+            let mut saved = config.clone();
+            saved.api_key.clear();
+            match serde_json::to_value(saved)
+                .map_err(anyhow::Error::from)
+                .and_then(|v| self.store.write(&format!("providers/{id}"), &v))
+            {
+                Ok(()) => {
+                    self.prefs.provider = id.clone();
+                    self.pane_provider = id;
+                    self.prefs.model = model.clone();
+                    self.pane_model = model;
+                    self.persist();
+                    self.save_preferences();
+                    if secret_saved {
+                        self.status =
+                            "Provider saved. Credentials are stored in the system keychain.".into();
+                    }
+                }
+                Err(error) => self.status = error.to_string(),
+            }
+        }
+        if let Ok(mut providers) = self.shared_providers.lock() {
+            *providers = self.providers.clone();
+        }
+    }
+    fn unlock_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.unlocking {
+            return;
+        }
+        let Some(id) = self.password_target.clone() else {
+            return;
+        };
+        let Some(lock) = self
+            .library
+            .chats
+            .iter()
+            .find(|c| c.id == id)
+            .and_then(|c| c.extra.get("lock"))
+            .cloned()
+        else {
+            return;
+        };
+        let password = zeroize::Zeroizing::new(self.input_text("password", cx));
+        self.inputs["password"].update(cx, |i, cx| i.clear(window, cx));
+        self.unlocking = true;
+        let store = self.store.clone();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = (|| -> anyhow::Result<_> {
+                let salt = lock["salt"]
+                    .as_str()
+                    .ok_or_else(|| anyhow::anyhow!("Chat password salt is missing"))?;
+                let iterations = lock["iterations"]
+                    .as_u64()
+                    .unwrap_or(scoria::crypto::ITERATIONS as u64);
+                let iterations = u32::try_from(iterations)?;
+                let key = scoria::crypto::SecretKey::derive(&password, salt, iterations)?;
+                let title = key.open(&serde_json::from_value(lock["title"].clone())?)?["title"]
+                    .as_str()
+                    .ok_or_else(|| anyhow::anyhow!("Encrypted chat title is invalid"))?
+                    .to_owned();
+                let value = store
+                    .read(&format!("chats/{id}"))?
+                    .unwrap_or_else(|| json!({"messages":[],"tokens":0}));
+                let body = if let Some(sealed) = value.get("sealed") {
+                    key.open(&serde_json::from_value(sealed.clone())?)?
+                } else {
+                    value
+                };
+                let conversation: Conversation = serde_json::from_value(body)?;
+                Ok((id, key, title, conversation))
+            })()
+            .map_err(|e| e.to_string());
+            let _ = tx.send(result);
+        });
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(30))
+                    .await;
+                match rx.try_recv() {
+                    Ok(result) => {
+                        let _ = this.update_in(cx, |this, window, cx| {
+                            this.unlocking = false;
+                            match result {
+                                Ok((id, key, title, conversation)) => {
+                                    if this.password_target.as_deref() != Some(id.as_str()) {
+                                        return;
+                                    }
+                                    this.unlocked.insert(id.clone(), (key, title));
+                                    this.active = Some(id);
+                                    this.load_active_settings();
+                                    this.conversation = conversation;
+                                    this.overlay = None;
+                                    this.status.clear();
+                                    this.view = "chats".into();
+                                    this.password_target = None;
+                                    window.focus(&this.composer.read(cx).focus_handle(cx), cx);
+                                }
+                                Err(e) => this.status = e,
+                            };
+                            cx.notify();
+                        });
+                        break;
+                    }
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.unlocking = false;
+                            this.status = "Password check ended unexpectedly.".into();
+                            cx.notify();
+                        });
+                        break;
+                    }
+                    Err(mpsc::TryRecvError::Empty) => {}
+                }
+            }
+        })
+        .detach();
+    }
+    fn discover_models(&mut self, cx: &mut Context<Self>) {
+        if self.provider_page.as_deref() == Some("chatgpt") {
+            self.auth_command(auth_panel::AuthCommand::Models, cx);
+            return;
+        }
+        self.save_provider(cx);
+        let Some(id) = &self.provider_page else {
+            return;
+        };
+        let Some(config) = self.providers.get(id).cloned() else {
+            return;
+        };
+        self.status = "Looking for models…".into();
+        let (tx, rx) = mpsc::channel();
+        let provider_id = config.id.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(providers::models(&config).map_err(|e| e.to_string()));
+        });
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(40))
+                    .await;
+                match rx.try_recv() {
+                    Ok(result) => {
+                        let _ = this.update(cx, |this, cx| {
+                            match result {
+                                Ok(mut models) => {
+                                    this.status = format!("{} models found", models.len());
+                                    for model in &mut models {
+                                        if let Some(api) = model["api"]
+                                            .as_str()
+                                            .or_else(|| model["id"].as_str())
+                                            .map(str::to_owned)
+                                        {
+                                            model["api"] = json!(api);
+                                            model["id"] = json!(format!("{provider_id}:{api}"));
+                                            model["provider"] = json!(provider_id);
+                                        }
+                                        if let Some(object) = model.as_object_mut() {
+                                            object.retain(|key, _| {
+                                                [
+                                                    "id",
+                                                    "api",
+                                                    "provider",
+                                                    "name",
+                                                    "context",
+                                                    "output",
+                                                    "efforts",
+                                                    "defaultEffort",
+                                                    "ultraEffort",
+                                                    "fast",
+                                                    "fastBeta",
+                                                    "thinking",
+                                                    "vision",
+                                                    "tools",
+                                                    "pricing",
+                                                    "description",
+                                                    "steps",
+                                                    "price",
+                                                ]
+                                                .contains(&key.as_str())
+                                            });
+                                        }
+                                    }
+                                    this.models.retain(|model| model["provider"] != provider_id);
+                                    this.models.extend(models);
+                                    this.publish_models();
+                                }
+                                Err(error) => this.status = error,
+                            };
+                            cx.notify();
+                        });
+                        break;
+                    }
+                    Err(mpsc::TryRecvError::Disconnected) => break,
+                    Err(mpsc::TryRecvError::Empty) => {}
+                }
+            }
+        })
+        .detach();
+    }
+    fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.notify();
+        if self.protection_changing.load(Ordering::Acquire) {
+            return;
+        }
+        if self.pending_approval.is_some() && !self.busy {
+            self.status =
+                "Respond to the pending tool approval before sending a new message.".into();
+            return;
+        }
+        if !self.routine_worker
+            && self
+                .active
+                .as_ref()
+                .is_some_and(|id| self.routines.chat_busy(id))
+        {
+            self.status = "Wait for this chat’s routine to finish, or stop it in Routines.".into();
+            return;
+        }
+        if self.read_only {
+            self.status="This profile could not be loaded completely. Resolve its data error before sending or saving changes.".into();
+            return;
+        }
+        if self.busy {
+            self.cancel.store(true, Ordering::SeqCst);
+            self.status = "Stopping…".into();
+            return;
+        }
+        let text = self.composer.read(cx).text().trim().to_string();
+        if self.attachments_loading {
+            self.status = "Wait for the selected files to finish loading.".into();
+            return;
+        }
+        if text.is_empty() && self.attachments.is_empty() {
+            return;
+        }
+        let config = match self.shared_providers.lock() {
+            Ok(providers) => providers.get(&self.pane_provider).cloned(),
+            Err(_) => {
+                self.status = "Provider settings are unavailable.".into();
+                return;
+            }
+        };
+        let Some(mut config) = config else {
+            self.status = "Connect a provider in Settings first.".into();
+            return;
+        };
+        config.model = self.pane_model.clone();
+        if config.id == "chatgpt" {
+            config.base_url = "https://chatgpt.com/backend-api/codex".into();
+        }
+        if let Some(api) = self
+            .models
+            .iter()
+            .find(|model| model["id"] == self.pane_model)
+            .and_then(|model| model["api"].as_str())
+        {
+            config.model = api.into();
+        } else if let Some(api) = self.pane_model.strip_prefix(&format!("{}:", config.id)) {
+            config.model = api.into();
+        }
+        if self.active.as_ref().is_some_and(|id| {
+            self.library
+                .chats
+                .iter()
+                .any(|c| &c.id == id && c.extra.contains_key("lock"))
+                && !self.unlocked.contains_key(id)
+        }) {
+            self.status = "Unlock this chat before sending.".into();
+            return;
+        }
+        if config.id == "fixture" {
+            self.status = "Visual fixtures do not make provider requests.".into();
+            return;
+        }
+        if config.api_key.is_empty()
+            && !matches!(
+                config.id.as_str(),
+                "basalt" | "local" | "custom" | "chatgpt"
+            )
+        {
+            match providers::credential_get(&config.id) {
+                Ok(Some(key)) => config.api_key = key,
+                Ok(None) => {}
+                Err(error) => {
+                    self.status = error.to_string();
+                    return;
+                }
+            }
+        }
+        if config.model.is_empty() {
+            self.settings = Some("providers".into());
+            self.status = "Choose a provider and model before sending.".into();
+            return;
+        }
+        if matches!(config.id.as_str(), "copilot" | "antigravity") {
+            self.status = "This provider’s native sign-in adapter is not implemented yet.".into();
+            return;
+        }
+        if self.active.is_none() {
+            self.active = Some(self.library.create(
+                if text.is_empty() {
+                    &self.attachments[0].name
+                } else {
+                    &text
+                },
+                self.temporary,
+                &self.prefs.workspace,
+            ));
+        }
+        let agent_mode = self.view != "consumer";
+        let workspace = self
+            .active
+            .as_ref()
+            .and_then(|id| self.library.chats.iter().find(|c| &c.id == id))
+            .map(|chat| {
+                let folder = PathBuf::from(&chat.folder);
+                if let Some(space) = &chat.space {
+                    folder.join(space)
+                } else {
+                    folder
+                }
+            })
+            .unwrap_or_default();
+        if agent_mode && let Err(error) = std::fs::create_dir_all(&workspace) {
+            self.status = format!("Cannot create chat workspace: {error}");
+            return;
+        }
+        let scope = scoria::agent::AgentContext {
+            cwd: workspace,
+            private_root: self.profile.clone(),
+            full_access: self.pane_mode == "full",
+            mcp: self.mcp.clients.clone(),
+            skills: Some(self.skills.service.clone()),
+            routines: self.active.as_ref().and_then(|id| {
+                self.library
+                    .chats
+                    .iter()
+                    .find(|chat| &chat.id == id)
+                    .filter(|chat| !chat.temporary && !chat.extra.contains_key("lock"))
+                    .and_then(|_| self.routines.service.clone())
+                    .map(|service| scoria::agent::RoutineContext {
+                        service,
+                        chat: id.clone(),
+                        effort: self.pane_effort.clone(),
+                    })
+            }),
+        };
+        self.conversation
+            .messages
+            .push(json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode}));
+        self.clear_attachments();
+        let messages = self.conversation.messages.clone();
+        self.conversation
+            .messages
+            .push(json!({"role":"assistant","text":"","content":""}));
+        self.composer
+            .update(cx, |input, cx| input.clear(window, cx));
+        self.cancel = Arc::new(AtomicBool::new(false));
+        let cancel = self.cancel.clone();
+        let mut system = String::new();
+        if self.prefs.memory && !self.prefs.memories.is_empty() {
+            system.push_str("\n\nMemory:\n");
+            system.push_str(&self.prefs.memories.join("\n"));
+        }
+        if !self.prefs.rules.is_empty() {
+            system.push_str("\n\nRules:\n");
+            system.push_str(&self.prefs.rules.join("\n"));
+        }
+        let (tx, rx) = mpsc::channel();
+        self.busy = true;
+        self.status.clear();
+        self.persist();
+        let model_metadata = self
+            .models
+            .iter()
+            .find(|model| model["id"] == self.pane_model);
+        let completion = providers::CompletionOptions {
+            effort: if matches!(config.id.as_str(), "openai" | "chatgpt")
+                || config.kind == "responses"
+                || model_metadata.is_some_and(|model| model["efforts"].is_array())
+            {
+                Some(self.pane_effort.clone())
+            } else {
+                None
+            },
+            ultra_effort: model_metadata
+                .and_then(|model| model["ultraEffort"].as_str())
+                .map(str::to_owned),
+            fast: model_metadata.is_some_and(|model| model["fast"] == true),
+            speed: Some(self.pane_speed.clone()),
+            vision: model_metadata.and_then(|model| model["vision"].as_bool()),
+            thinking: model_metadata
+                .and_then(|model| model["thinking"].as_str())
+                .map(str::to_owned),
+            output_limit: model_metadata
+                .and_then(|model| model["output"].as_u64())
+                .and_then(|value| u32::try_from(value).ok()),
+            fast_beta: model_metadata
+                .and_then(|model| model["fastBeta"].as_str())
+                .map(str::to_owned),
+            ..Default::default()
+        };
+        let auth = self.auth.service.clone();
+        let user_context = self.user_context.service.clone();
+        let economy = self.economy_plan();
+        let window_size = model_metadata
+            .and_then(|model| model["context"].as_u64())
+            .unwrap_or(0);
+        let output_size = model_metadata
+            .and_then(|model| model["output"].as_u64())
+            .unwrap_or(0);
+        std::thread::spawn(move || {
+            let mut messages = messages;
+            let mut system = system;
+            let mut completion = completion;
+            let preparation = if let Some(skills) = &scope.skills {
+                skills.prepare_turn(
+                    &mut messages,
+                    &mut system,
+                    if agent_mode { Some(&scope.cwd) } else { None },
+                    agent_mode,
+                )
+            } else {
+                Ok(false)
+            };
+            let result = preparation
+                .and_then(|changed| {
+                    let context = user_context.snapshot()?;
+                    let own = context.prompt();
+                    if !own.is_empty() {
+                        system = format!("{own}\n\n{system}");
+                    }
+                    if config.id == "chatgpt" {
+                        let auth = auth
+                            .as_ref()
+                            .ok_or_else(|| anyhow::anyhow!("ChatGPT sign-in is unavailable"))?;
+                        completion.account =
+                            Some(auth.credentials(&cancel)?.responses_credentials());
+                    }
+                    let plan = economy
+                        .as_ref()
+                        .map_err(|error| anyhow::anyhow!(error.to_string()))?;
+                    if !plan.0.manual && plan.0.limit > 0 {
+                        let estimate = scoria::compaction::estimate(
+                            &context.with_pictures(&scoria::compaction::history(&messages)),
+                        ) + (system.encode_utf16().count() as f64 / 3.2).ceil()
+                            as u64;
+                        let mut at = messages.len();
+                        while at > 0 && messages[at - 1]["role"] == "user" {
+                            at -= 1;
+                        }
+                        if estimate >= plan.0.limit && at > 0 {
+                            let marker = scoria::compaction::summarize(
+                                &config,
+                                &messages[..at],
+                                window_size,
+                                output_size,
+                                plan.1,
+                                &completion,
+                                &cancel,
+                            )?;
+                            messages.insert(at, marker);
+                            let _ = tx.send(StreamEvent::Checkpoint(messages.clone()));
+                        }
+                    }
+                    if changed {
+                        let _ = tx.send(StreamEvent::Checkpoint(messages.clone()));
+                    }
+                    let wire = context.with_pictures(&scoria::compaction::history(&messages));
+                    let wire_len = wire.len();
+                    let originals = messages.clone();
+                    if agent_mode {
+                        let mut result = scoria::agent::run_with_options(
+                            &config,
+                            &wire,
+                            &system,
+                            &scope,
+                            &completion,
+                            |event| {
+                                let event = match event {
+                                    scoria::agent::AgentEvent::Delta(text) => {
+                                        StreamEvent::Delta(text)
+                                    }
+                                    scoria::agent::AgentEvent::Checkpoint(messages) => {
+                                        StreamEvent::Checkpoint(scoria::compaction::append_steps(
+                                            &originals, &messages, wire_len,
+                                        ))
+                                    }
+                                    scoria::agent::AgentEvent::Approval {
+                                        name,
+                                        arguments,
+                                        reply,
+                                    } => StreamEvent::Approval(name, arguments, reply),
+                                };
+                                let _ = tx.send(event);
+                            },
+                            &cancel,
+                        )?;
+                        if let Some(history) = result["messages"].as_array() {
+                            result["messages"] = json!(scoria::compaction::append_steps(
+                                &messages, history, wire_len
+                            ));
+                        }
+                        Ok(result)
+                    } else {
+                        providers::complete_with_options(
+                            &config,
+                            &wire,
+                            &system,
+                            &completion,
+                            |delta| {
+                                let _ = tx.send(StreamEvent::Delta(delta));
+                            },
+                            &cancel,
+                        )
+                    }
+                })
+                .map_err(|e| e.to_string());
+            let _ = tx.send(StreamEvent::Finished(result));
+        });
+        cx.spawn(async move |this,cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_millis(25)).await;
+                let mut done = false;
+                let result = this.update(cx, |this,cx| {
+                    loop {
+                        let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
+                        match event {
+                            StreamEvent::Approval(name,args,reply)=>this.pending_approval=Some((name,args,reply)),
+                            StreamEvent::Checkpoint(messages)=>{this.conversation.messages=messages;this.persist();},
+                            StreamEvent::Delta(text) => if let Some(message) = this.conversation.messages.last_mut() {
+                                if message["role"]!="assistant"{this.conversation.messages.push(json!({"role":"assistant","content":text.clone(),"text":text}));continue;}
+                                let mut content = message["content"].as_str().unwrap_or_default().to_owned(); content.push_str(&text);
+                                message["content"] = content.clone().into(); message["text"] = content.into();
+                            },
+                            StreamEvent::Finished(result) => {
+                                this.busy = false; done = true;
+                                this.pending_approval=None;
+                                match result {
+                                    Ok(value) => {
+                                        if let Some(messages)=value["messages"].as_array(){this.conversation.messages=messages.clone();}
+                                        if let Some(message) = this.conversation.messages.last_mut() {
+                                            if let Some(content) = value["content"].as_str() { message["content"] = content.into(); message["text"] = content.into(); }
+                                            message["usage"] = value["usage"].clone();
+                                            message["reasoning"] = value["reasoning"].clone();
+                                            message["native"] = value["native"].clone();
+                                        }
+                                        if let Some(tokens) = value["usage"]["total_tokens"].as_u64() { this.conversation.tokens += tokens; }
+                                        this.status.clear();
+                                    },
+                                    Err(error) => this.status = error,
+                                }
+                                this.persist();
+                            },
+                        }
+                    }
+                    cx.notify();
+                });
+                if done || result.is_err() { break; }
+            }
+        }).detach();
+    }
+
+    fn button(
+        &self,
+        id: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        command: Command,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        self.button_colored(id, label, command, self.palette().muted, cx)
+    }
+    fn button_colored(
+        &self,
+        id: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        command: Command,
+        foreground: u32,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let p = self.palette();
+        let id = id.into();
+        let label = label.into();
+        let accessible = if label.chars().count() <= 2 {
+            SharedString::from(id.replace('-', " "))
+        } else {
+            label.clone()
+        };
+        let key_command = command.clone();
+        div()
+            .id(ElementId::Name(id))
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(accessible)
+            .flex()
+            .items_center()
+            .justify_center()
+            .px(px(12.))
+            .h(px(32.))
+            .rounded(px(18.))
+            .cursor_pointer()
+            .text_size(px(14.))
+            .text_color(rgb(foreground))
+            .hover(move |s| s.bg(rgb(p.raised)).text_color(rgb(p.text)))
+            .on_click(
+                cx.listener(move |this, _, window, cx| this.command(command.clone(), window, cx)),
+            )
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    cx.stop_propagation();
+                    this.command(key_command.clone(), window, cx);
+                }
+            }))
+            .child(label)
+            .into_any_element()
+    }
+    fn hint(&self, text: impl Into<SharedString>) -> AnyElement {
+        div()
+            .text_size(px(13.))
+            .line_height(px(19.))
+            .text_color(rgb(self.palette().muted))
+            .child(text.into())
+            .into_any_element()
+    }
+    fn label(&self, text: impl Into<SharedString>) -> AnyElement {
+        div()
+            .text_size(px(15.))
+            .font_weight(FontWeight::MEDIUM)
+            .child(text.into())
+            .into_any_element()
+    }
+    fn block(&self, children: Vec<AnyElement>) -> AnyElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .py(px(20.))
+            .border_b_1()
+            .border_color(rgb(self.palette().border))
+            .children(children)
+            .into_any_element()
+    }
+    fn field(&self, key: &str, height: f32) -> AnyElement {
+        let p = self.palette();
+        div()
+            .h(px(height))
+            .w_full()
+            .px(px(15.))
+            .py(px(12.))
+            .bg(rgb(p.raised))
+            .border_1()
+            .border_color(rgb(p.border))
+            .rounded(px(16.))
+            .child(self.inputs[key].clone())
+            .into_any_element()
+    }
+    fn switch(&self, key: &str, on: bool, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let name = key.to_owned();
+        div()
+            .id(SharedString::from(format!("switch-{key}")))
+            .flex()
+            .items_center()
+            .w(px(36.))
+            .h(px(22.))
+            .px(px(3.))
+            .rounded_full()
+            .cursor_pointer()
+            .bg(rgb(if on { p.accent } else { p.border }))
+            .when(on, |s| s.justify_end())
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.command(Command::Toggle(name.clone()), window, cx)
+            }))
+            .child(div().size(px(16.)).rounded_full().bg(rgb(if on {
+                p.on_accent
+            } else {
+                p.muted
+            })))
+            .into_any_element()
+    }
+    fn switch_row(&self, title: &str, key: &str, on: bool, cx: &Context<Self>) -> AnyElement {
+        div()
+            .flex()
+            .justify_between()
+            .items_center()
+            .child(self.label(title.to_owned()))
+            .child(self.switch(key, on, cx))
+            .into_any_element()
+    }
+
+    fn sidebar(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let mut items = Vec::new();
+        items.push(
+            div()
+                .flex()
+                .justify_between()
+                .items_center()
+                .mb(px(12.))
+                .child(self.button("search", "⌕", Command::Search, cx))
+                .child(self.button(
+                    "chat-workspace",
+                    "Chat",
+                    Command::View("consumer".into()),
+                    cx,
+                ))
+                .child(self.button(
+                    "scoria-workspace",
+                    "Scoria",
+                    Command::View("chats".into()),
+                    cx,
+                ))
+                .child(self.button("new", "+", Command::New(false), cx))
+                .child(self.button("temporary", "◌", Command::New(true), cx))
+                .into_any_element(),
+        );
+        for (name, icon, title) in [
+            ("skills", "♧", "Skills"),
+            ("calendar", "▦", "Calendar"),
+            ("routines", "◷", "Routines"),
+        ] {
+            items.push(
+                div()
+                    .flex()
+                    .child(self.button(
+                        name,
+                        format!("{icon}   {title}"),
+                        Command::View(name.into()),
+                        cx,
+                    ))
+                    .into_any_element(),
+            );
+        }
+        items.push(
+            div()
+                .ml(px(38.))
+                .mr(px(20.))
+                .mt(px(4.))
+                .mb(px(12.))
+                .child(self.hint("Tasks Scoria does on its own, on time"))
+                .into_any_element(),
+        );
+        items.push(
+            div()
+                .px(px(12.))
+                .py(px(8.))
+                .text_size(px(14.))
+                .child("♧   Chats")
+                .into_any_element(),
+        );
+        let query = self.input_text("search", cx).to_lowercase();
+        let mut chats: Vec<_> = self
+            .library
+            .chats
+            .iter()
+            .filter(|c| {
+                !c.temporary
+                    && match self.view.as_str() {
+                        "archive" => c.archived && !c.trashed,
+                        "trash" => c.trashed,
+                        _ => !c.archived && !c.trashed,
+                    }
+            })
+            .filter(|c| query.is_empty() || c.title.to_lowercase().contains(&query))
+            .collect();
+        chats.sort_by_key(|c| (!c.pinned, std::cmp::Reverse(c.updated)));
+        if chats.is_empty() {
+            items.push(
+                div()
+                    .h(px(32.))
+                    .px(px(18.))
+                    .flex()
+                    .items_center()
+                    .bg(rgb(p.raised))
+                    .rounded(px(12.))
+                    .text_size(px(14.))
+                    .text_color(rgb(p.muted))
+                    .child("•   New chat")
+                    .into_any_element(),
+            );
+        }
+        for chat in chats {
+            let id = chat.id.clone();
+            items.push(
+                div()
+                    .id(SharedString::from(format!("chat-{}", chat.id)))
+                    .flex()
+                    .items_center()
+                    .h(px(34.))
+                    .px(px(14.))
+                    .rounded(px(12.))
+                    .cursor_pointer()
+                    .text_size(px(14.))
+                    .truncate()
+                    .when(self.active.as_ref() == Some(&chat.id), |s| {
+                        s.bg(rgb(p.raised))
+                    })
+                    .hover(move |s| s.bg(rgb(p.raised)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.command(Command::Open(id.clone()), window, cx)
+                    }))
+                    .child(format!(
+                        "{}{}",
+                        if chat.extra.contains_key("lock") {
+                            "♙  "
+                        } else if chat.pinned {
+                            "⌖  "
+                        } else {
+                            "•   "
+                        },
+                        self.unlocked
+                            .get(&chat.id)
+                            .map(|(_, title)| title.as_str())
+                            .unwrap_or(if chat.extra.contains_key("lock") {
+                                "Protected chat"
+                            } else {
+                                &chat.title
+                            })
+                    ))
+                    .into_any_element(),
+            );
+        }
+        items.push(
+            div()
+                .mt(px(18.))
+                .px(px(10.))
+                .flex()
+                .justify_between()
+                .items_center()
+                .child(self.hint("Folders"))
+                .child(self.button("choose-folder", "▱+", Command::ChooseFolder, cx))
+                .into_any_element(),
+        );
+        if self.library.folders.is_empty() {
+            items.push(
+                div()
+                    .px(px(10.))
+                    .mt(px(12.))
+                    .opacity(0.6)
+                    .child(self.hint("No folders yet"))
+                    .into_any_element(),
+            );
+        }
+        for folder in &self.library.folders {
+            items.push(
+                div()
+                    .px(px(10.))
+                    .py(px(8.))
+                    .text_size(px(14.))
+                    .child(format!(
+                        "▱ {}",
+                        folder["name"]
+                            .as_str()
+                            .or_else(|| folder["path"].as_str())
+                            .unwrap_or("Folder")
+                    ))
+                    .into_any_element(),
+            );
+        }
+        div()
+            .w(px(240.))
+            .h_full()
+            .flex_shrink_0()
+            .px(px(10.))
+            .pt(px(10.))
+            .pb(px(16.))
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .id("sidebar-list")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .children(items),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .child(self.button(
+                        "settings",
+                        "⚙  Settings",
+                        Command::Settings("general".into()),
+                        cx,
+                    ))
+                    .child(self.button("usage", "◴", Command::Settings("usage".into()), cx)),
+            )
+            .into_any_element()
+    }
+
+    fn composer(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.chat_palette();
+        let model = if self.pane_model.is_empty() {
+            "Model"
+        } else {
+            self.models
+                .iter()
+                .find(|m| m["id"] == self.pane_model)
+                .and_then(|m| m["name"].as_str())
+                .unwrap_or(&self.pane_model)
+        };
+        div()
+            .w_full()
+            .max_w(px(if self.prefs.width == "narrow" {
+                680.
+            } else {
+                1320.
+            }))
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .when(self.temporary, |s| {
+                s.child(self.hint("Temporary chat — nothing is saved"))
+            })
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .child(self.button(
+                        "folder",
+                        if self.prefs.workspace.is_empty() {
+                            "♧  Chats".into()
+                        } else {
+                            format!(
+                                "▱ {}",
+                                PathBuf::from(&self.prefs.workspace)
+                                    .file_name()
+                                    .map(|s| s.to_string_lossy().into_owned())
+                                    .unwrap_or_default()
+                            )
+                        },
+                        Command::ChooseFolder,
+                        cx,
+                    ))
+                    .child(self.button("economy", "◔", Command::Economy, cx)),
+            )
+            .child(
+                div()
+                    .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+                        cx.stop_propagation();
+                        this.load_attachments(paths.paths().to_vec(), cx);
+                    }))
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .bg(rgb(p.raised))
+                    .border_1()
+                    .border_color(rgb(p.border))
+                    .rounded(px(24.))
+                    .px(px(18.))
+                    .pt(px(13.))
+                    .pb(px(10.))
+                    .when(self.attachments_loading, |s| {
+                        s.child(self.hint("Reading files…"))
+                    })
+                    .when(!self.attachments.is_empty(), |s| {
+                        s.child(self.attachment_chips(cx))
+                    })
+                    .child(
+                        div()
+                            .min_h(px(26.))
+                            .max_h(px(160.))
+                            .child(self.composer.clone()),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .mt(px(6.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .child(self.button("attach", "+", Command::Attach, cx))
+                                    .child(self.button(
+                                        "mode",
+                                        format!("♙  {}", self.pane_mode.to_uppercase()),
+                                        Command::Mode,
+                                        cx,
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(5.))
+                                    .child(self.button(
+                                        "model",
+                                        model.to_owned(),
+                                        Command::Model,
+                                        cx,
+                                    ))
+                                    .child(self.button(
+                                        "effort",
+                                        self.pane_effort.clone(),
+                                        Command::Effort,
+                                        cx,
+                                    ))
+                                    .child(
+                                        div()
+                                            .id("send")
+                                            .h(px(34.))
+                                            .min_w(px(34.))
+                                            .px(px(10.))
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .rounded_full()
+                                            .cursor_pointer()
+                                            .bg(rgb(if self.busy { 0xff4d57 } else { p.accent }))
+                                            .text_color(rgb(p.on_accent))
+                                            .text_size(px(20.))
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.command(Command::Send, window, cx)
+                                            }))
+                                            .child(if self.busy { "■ End" } else { "↑" }),
+                                    ),
+                            ),
+                    ),
+            )
+            .into_any_element()
+    }
+    fn chat_view(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.chat_palette();
+        let empty = self.conversation.messages.is_empty();
+        let mut content = div().flex().flex_col().size_full().relative();
+        content = content.child(
+            div()
+                .flex()
+                .justify_between()
+                .items_center()
+                .px(px(10.))
+                .pt(px(8.))
+                .flex_shrink_0()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .when(!self.is_pane, |s| {
+                            s.child(self.button("sidebar-toggle", "◫", Command::ToggleSidebar, cx))
+                        })
+                        .when(self.active.is_some(), |s| {
+                            s.child(self.button("notes", "Notes", Command::Notes, cx))
+                        }),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .child(self.button(
+                            "split-chat",
+                            if self.is_pane || self.split_open {
+                                "Close split"
+                            } else {
+                                "Split"
+                            },
+                            Command::Split,
+                            cx,
+                        ))
+                        .when(self.active.is_some(), |s| {
+                            s.child(self.button("chat-menu", "•••", Command::Menu, cx))
+                        })
+                        .child(self.button("browser", "◎", Command::View("browser".into()), cx)),
+                ),
+        );
+        if empty {
+            content = content.child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .justify_center()
+                    .items_center()
+                    .px(px(32.))
+                    .pb(px(54.))
+                    .when(!self.is_pane && !self.split_open, |s| {
+                        s.child(
+                            div().flex().gap(px(8.)).mb(px(24.)).children(
+                                [
+                                    "Explain something clearly",
+                                    "Help me draft a message",
+                                    "Summarize a document I attach",
+                                ]
+                                .into_iter()
+                                .enumerate()
+                                .map(|(i, text)| {
+                                    div()
+                                        .border_1()
+                                        .border_color(rgb(p.border))
+                                        .rounded_full()
+                                        .bg(rgb(p.raised))
+                                        .child(self.button(
+                                            format!("starter-{i}"),
+                                            text,
+                                            Command::Starter(text.into()),
+                                            cx,
+                                        ))
+                                        .into_any_element()
+                                }),
+                            ),
+                        )
+                    })
+                    .child(
+                        img(SharedString::from(format!(
+                            "welcome-{}.svg",
+                            if self.prefs.theme == "system" {
+                                if self.system_dark { "dark" } else { "light" }
+                            } else {
+                                &self.prefs.theme
+                            }
+                        )))
+                        .size(px(96.))
+                        .mb(px(16.)),
+                    )
+                    .child(self.composer(cx)),
+            );
+        } else {
+            let mut messages = Vec::new();
+            for (at, message) in self.conversation.messages.iter().enumerate() {
+                if message["role"] == "compact" {
+                    messages.push(
+                        div()
+                            .py(px(16.))
+                            .child(self.hint(format!(
+                                "Conversation compacted · {} messages",
+                                message["count"].as_u64().unwrap_or(0)
+                            )))
+                            .into_any_element(),
+                    );
+                    continue;
+                }
+                if message["role"] == "tool" {
+                    if self.prefs.transparency {
+                        messages.push(
+                            div()
+                                .py(px(8.))
+                                .child(self.hint(format!(
+                                    "Activity · {}",
+                                    message["name"].as_str().unwrap_or("Tool")
+                                )))
+                                .into_any_element(),
+                        );
+                    }
+                    continue;
+                }
+                let user = message["role"] == "user";
+                let text = message["text"]
+                    .as_str()
+                    .or_else(|| message["content"].as_str())
+                    .unwrap_or_default();
+                let bubble = div()
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .when(user, |s| s.items_end().mb(px(52.)))
+                    .when(!user, |s| s.py(px(12.)))
+                    .when(user, |s| {
+                        let names = message["attachments"]
+                            .as_array()
+                            .map(|items| {
+                                items
+                                    .iter()
+                                    .filter_map(|a| a["name"].as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(" · ")
+                            })
+                            .unwrap_or_default();
+                        s.when(!names.is_empty(), |s| {
+                            s.child(self.hint(format!("Attached: {names}")))
+                        })
+                    })
+                    .child(
+                        div()
+                            .when(user, |s| s.max_w(relative(0.9)))
+                            .when(!user, |s| s.w_full())
+                            .child(crate::markdown::render(
+                                text,
+                                if user { self.bubble_palette() } else { p },
+                                user,
+                            )),
+                    )
+                    .when(!user, |s| {
+                        s.child(div().flex().child(self.button(
+                            format!("copy-{at}"),
+                            "Copy",
+                            Command::Copy(text.into()),
+                            cx,
+                        )))
+                    });
+                messages.push(bubble.into_any_element());
+            }
+            content = content.child(
+                div()
+                    .id("thread")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .px(px(48.))
+                    .py(px(8.))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .child(
+                        div()
+                            .w_full()
+                            .max_w(px(if self.prefs.width == "narrow" {
+                                680.
+                            } else {
+                                1320.
+                            }))
+                            .children(messages),
+                    ),
+            );
+            content = content.child(
+                div()
+                    .flex_shrink_0()
+                    .px(px(24.))
+                    .pb(px(16.))
+                    .flex()
+                    .justify_center()
+                    .child(self.composer(cx)),
+            );
+        }
+        content.into_any_element()
+    }
+
+    fn settings_view(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let page = self.settings.as_deref().unwrap_or("general");
+        let nav = div()
+            .w(px(180.))
+            .flex_shrink_0()
+            .px(px(10.))
+            .pt(px(18.))
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(
+                div()
+                    .h(px(32.))
+                    .px(px(12.))
+                    .mb(px(6.))
+                    .flex()
+                    .items_center()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_size(px(15.))
+                    .child("Settings"),
+            )
+            .children(TABS.into_iter().map(|tab| {
+                let title = self.t(&format!("settings.{tab}"));
+                let name = tab.to_owned();
+                div()
+                    .id(SharedString::from(format!("tab-{tab}")))
+                    .h(px(34.))
+                    .px(px(12.))
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .rounded(px(17.))
+                    .cursor_pointer()
+                    .text_size(px(14.))
+                    .text_color(rgb(if page == tab { p.text } else { p.muted }))
+                    .when(page == tab, |s| s.bg(rgb(p.raised)))
+                    .hover(move |s| s.bg(rgb(p.raised)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.command(Command::Page(name.clone()), window, cx)
+                    }))
+                    .child(
+                        svg()
+                            .path(SharedString::from(format!("{tab}.svg")))
+                            .size(px(16.))
+                            .text_color(rgb(if page == tab { p.text } else { p.muted })),
+                    )
+                    .child(title)
+                    .into_any_element()
+            }));
+        let body = self.settings_body(page, cx);
+        div()
+            .absolute()
+            .inset_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(rgba(0x00000094))
+            .child(
+                div()
+                    .w(px(780.))
+                    .max_w(relative(0.96))
+                    .h(px(640.))
+                    .max_h(relative(0.94))
+                    .flex()
+                    .bg(rgb(if self.prefs.theme == "basalt" {
+                        0x394147
+                    } else {
+                        p.background
+                    }))
+                    .rounded(px(20.))
+                    .shadow_lg()
+                    .overflow_hidden()
+                    .child(nav)
+                    .child(
+                        div()
+                            .id(SharedString::from(format!("settings-scroll-{page}")))
+                            .flex_1()
+                            .min_w_0()
+                            .m(px(8.))
+                            .ml_0()
+                            .px(px(24.))
+                            .pt(px(10.))
+                            .pb(px(24.))
+                            .overflow_y_scroll()
+                            .bg(rgb(p.surface))
+                            .rounded(px(12.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .h(px(32.))
+                                    .mb(px(8.))
+                                    .child(
+                                        div()
+                                            .text_size(px(17.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(self.t(&format!("settings.{page}"))),
+                                    )
+                                    .child(self.button("close-settings", "×", Command::Close, cx)),
+                            )
+                            .children(body),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    fn settings_body(&self, page: &str, cx: &Context<Self>) -> Vec<AnyElement> {
+        let mut out = Vec::new();
+        let p = self.palette();
+        match page {
+            "general" => {
+                out.push(self.hint(self.t("settings.general.lead")));
+                out.push(self.block(vec![
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(self.label(self.t("settings.language")))
+                            .child(
+                                self.button(
+                                    "language",
+                                    format!(
+                                        "{}  ⌄",
+                                        scoria::localization::LANGUAGES
+                                            .iter()
+                                            .find(|language| language.code == self.prefs.language)
+                                            .map(|language| language.name)
+                                            .unwrap_or("English")
+                                    ),
+                                    Command::LanguageMenu,
+                                    cx,
+                                ),
+                            )
+                            .into_any_element(),
+                        self.hint(self.t("settings.language.hint")),
+                    ]));
+                out.push(self.block(vec![
+                        self.label(self.t("settings.compact")),
+                        self.hint(self.t("settings.compact.hint")),
+                        div()
+                            .flex()
+                            .gap(px(6.))
+                            .children(
+                                [0.75, 0.8, 0.85, 0.9, 0.95, 0.]
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(i, value)| {
+                                        div()
+                                            .id(SharedString::from(format!("compact-{i}")))
+                                            .h(px(30.))
+                                            .flex()
+                                            .items_center()
+                                            .px(px(12.))
+                                            .cursor_pointer()
+                                            .text_size(px(13.))
+                                            .border_1()
+                                            .border_color(rgb(if self.prefs.compact_at == value {
+                                                p.muted
+                                            } else {
+                                                p.border
+                                            }))
+                                            .rounded(px(8.))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.command(Command::Compact(value), window, cx)
+                                            }))
+                                            .child(if value > 0. {
+                                                format!("{}%", (value * 100.) as i32)
+                                            } else {
+                                                "Manual".into()
+                                            })
+                                            .into_any_element()
+                                    }),
+                            )
+                            .into_any_element(),
+                    ]));
+                out.push(self.block(vec![
+                    self.label(self.t("settings.instructions")),
+                    self.hint(self.t("settings.instructions.hint")),
+                    self.field("instructions", 116.),
+                ]));
+                out.push(self.context_files_view(cx));
+                out.push(self.block(vec![
+                    self.label(self.t("settings.quick")),
+                    self.hint(self.t("settings.quick.hint")),
+                    self.hint("Native global shortcut and tray integration pending."),
+                ]));
+                out.push(self.block(vec![
+                    self.label(self.t("settings.awake")),
+                    self.hint(self.t("settings.awake.hint")),
+                ]));
+                out.push(self.block(vec![
+                    self.label(self.t("settings.web")),
+                    self.hint(self.t("settings.web.hint")),
+                ]));
+                out.push(self.block(vec![
+                    self.label("Delete chats"),
+                    self.button(
+                        "delete-all",
+                        "Delete all chats",
+                        Command::DeleteAll(false),
+                        cx,
+                    ),
+                ]));
+                if self.confirm_delete {
+                    out.push(self.block(vec![
+                        self.label("Delete all chats permanently?"),
+                        self.button("confirm-delete", "Delete", Command::DeleteAll(true), cx),
+                    ]));
+                }
+            }
+            "composer" => {
+                out.push(self.hint(self.t("settings.composer.lead")));
+                out.push(self.block(vec![
+                        self.switch_row(
+                            &self.t("settings.composer.predictions"),
+                            "predictions",
+                            self.prefs.predictions,
+                            cx,
+                        ),
+                        div()
+                            .h(px(170.))
+                            .bg(rgb(p.raised))
+                            .rounded(px(16.))
+                            .p(px(20.))
+                            .flex()
+                            .flex_col()
+                            .justify_between()
+                            .child(self.hint("Scoria   ━━━━━━━━━━━━━\n             ━━━━━━━━━"))
+                            .child(
+                                div()
+                                    .text_color(rgb(p.muted))
+                                    .child("Ask anything                      Tab"),
+                            )
+                            .into_any_element(),
+                        self.hint(self.t("settings.composer.predictions.hint")),
+                        self.hint(self.t("settings.composer.predictions.cost")),
+                    ]));
+            }
+            "notifications" => {
+                out.push(self.block(vec![
+                        self.switch_row(
+                            "Notifications",
+                            "notifications",
+                            self.prefs.notifications,
+                            cx,
+                        ),
+                        self.hint(self.t("settings.notifications.hint")),
+                        div()
+                            .bg(rgb(p.raised))
+                            .rounded(px(16.))
+                            .p(px(24.))
+                            .mt(px(16.))
+                            .mb(px(16.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(8.))
+                            .child(self.hint("Scoria · now"))
+                            .child(self.label(self.t("settings.notifications.demo.title")))
+                            .child(self.hint(self.t("settings.notifications.demo.text")))
+                            .into_any_element(),
+                        self.hint(self.t("settings.notifications.count")),
+                        self.switch_row("Sound", "sound", self.prefs.sound, cx),
+                    ]));
+            }
+            "memory" => {
+                out.push(self.hint(self.t("settings.memory.lead")));
+                out.push(self.block(vec![
+                    self.switch_row(
+                        &self.t("settings.memory.switch"),
+                        "memory",
+                        self.prefs.memory,
+                        cx,
+                    ),
+                    self.hint(self.t("settings.memory.hint")),
+                ]));
+                if self.prefs.memories.is_empty() {
+                    out.push(self.block(vec![self.hint(self.t("settings.memory.empty"))]));
+                }
+                for (i, memory) in self.prefs.memories.iter().enumerate() {
+                    out.push(
+                        div()
+                            .flex()
+                            .justify_between()
+                            .py(px(10.))
+                            .child(memory.clone())
+                            .child(self.button(
+                                format!("remove-memory-{i}"),
+                                "×",
+                                Command::RemoveMemory(i),
+                                cx,
+                            ))
+                            .into_any_element(),
+                    );
+                }
+                out.push(self.field("memory", 60.));
+                out.push(self.button("add-memory", "Add", Command::Remember, cx));
+            }
+            "rules" => {
+                out.push(self.hint("Rules for every chat. Changes save on this computer."));
+                for (i, rule) in self.prefs.rules.iter().enumerate() {
+                    out.push(
+                        div()
+                            .flex()
+                            .justify_between()
+                            .py(px(10.))
+                            .child(rule.clone())
+                            .child(self.button(
+                                format!("remove-rule-{i}"),
+                                "×",
+                                Command::RemoveRule(i),
+                                cx,
+                            ))
+                            .into_any_element(),
+                    );
+                }
+                out.push(self.block(vec![
+                    self.field("rule", 70.),
+                    self.button("add-rule", "Add rule", Command::AddRule, cx),
+                ]));
+            }
+            "providers" => {
+                if let Some(id) = &self.provider_page {
+                    out.push(self.button(
+                        "all-providers",
+                        "‹ All services",
+                        Command::Page("providers".into()),
+                        cx,
+                    ));
+                    if let Some(config) = self.providers.get(id) {
+                        out.push(self.block(vec![
+                            self.label(config.name.clone()),
+                            self.hint("Connect this provider to use its models."),
+                        ]));
+                    }
+                    if id == "basalt" {
+                        out.extend(self.basalt_settings(cx));
+                    }
+                    if matches!(id.as_str(), "openai" | "chatgpt") {
+                        out.extend(self.chatgpt_settings(cx));
+                    }
+                    if id != "chatgpt" {
+                        out.push(self.block(vec![
+                            self.label("Server address"),
+                            self.field("base_url", 52.),
+                        ]));
+                        out.push(self.block(vec![self.label("API key"),self.field("api_key",52.),self.hint("Keys are saved in the system keychain. If it is unavailable, the key stays in memory for this session.")]));
+                        out.push(self.block(vec![
+                            self.label("Model name"),
+                            self.field("provider_model", 52.),
+                        ]));
+                        out.push(
+                            div()
+                                .flex()
+                                .gap(px(8.))
+                                .child(self.button(
+                                    "save-provider",
+                                    "Save",
+                                    Command::SaveProvider,
+                                    cx,
+                                ))
+                                .child(self.button(
+                                    "discover-models",
+                                    "Check connection",
+                                    Command::DiscoverModels,
+                                    cx,
+                                ))
+                                .into_any_element(),
+                        );
+                    }
+                    for (i, model) in self.models.iter().enumerate() {
+                        if model["provider"] != id.as_str() {
+                            continue;
+                        }
+                        if let Some(id) = model["id"].as_str() {
+                            out.push(self.button(
+                                format!("provider-model-{i}"),
+                                id.to_owned(),
+                                Command::SelectModel(id.into()),
+                                cx,
+                            ));
+                        }
+                    }
+                } else {
+                    out.push(self.hint(self.t("settings.lead")));
+                    let cards = [
+                        (
+                            "openai",
+                            "OpenAI",
+                            "ChatGPT or an API key",
+                            "openai",
+                            p.text,
+                        ),
+                        (
+                            "anthropic",
+                            "Anthropic",
+                            "Claude with an API key",
+                            "anthropic",
+                            0xd97757,
+                        ),
+                        ("deepseek", "DeepSeek", "API key", "deepseek", 0x5786fe),
+                        (
+                            "openrouter",
+                            "OpenRouter",
+                            "Hundreds of models, one key",
+                            "openrouter",
+                            0x94a3b8,
+                        ),
+                        (
+                            "opencode-go",
+                            "OpenCode Go",
+                            "Subscription",
+                            "opencode",
+                            p.text,
+                        ),
+                        (
+                            "opencode",
+                            "OpenCode",
+                            "Paid from your balance",
+                            "opencode",
+                            p.text,
+                        ),
+                        (
+                            "copilot",
+                            "GitHub Copilot",
+                            "Through Copilot CLI",
+                            "copilot",
+                            p.text,
+                        ),
+                        (
+                            "antigravity",
+                            "Antigravity",
+                            "Through agy CLI",
+                            "antigravity",
+                            p.text,
+                        ),
+                        (
+                            "basalt",
+                            "Basalt",
+                            "Local Blackwell engine",
+                            "basalt",
+                            0xf2662b,
+                        ),
+                        ("local", "Local models", "Ollama, LM Studio", "", p.text),
+                        (
+                            "custom",
+                            "Custom API",
+                            "Any OpenAI-style address",
+                            "",
+                            p.text,
+                        ),
+                    ];
+                    out.push(
+                        div()
+                            .grid()
+                            .grid_cols(3)
+                            .gap(px(4.))
+                            .mx(px(-14.))
+                            .mt(px(24.))
+                            .children(cards.into_iter().map(|(id, name, hint, mark, color)| {
+                                let target = id.to_owned();
+                                div()
+                                    .id(SharedString::from(format!("provider-{id}")))
+                                    .h(px(114.))
+                                    .p(px(14.))
+                                    .rounded(px(18.))
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(rgb(p.raised)))
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.command(Command::Provider(target.clone()), window, cx)
+                                    }))
+                                    .child(
+                                        div()
+                                            .h(px(30.))
+                                            .mb(px(12.))
+                                            .when(!mark.is_empty(), |s| {
+                                                s.child(
+                                                    svg()
+                                                        .path(SharedString::from(format!(
+                                                            "brand-{mark}.svg"
+                                                        )))
+                                                        .size(px(26.))
+                                                        .text_color(rgb(color)),
+                                                )
+                                            })
+                                            .when(mark.is_empty(), |s| {
+                                                s.text_size(px(24.)).child(if id == "local" {
+                                                    "▣"
+                                                } else {
+                                                    "◎"
+                                                })
+                                            }),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(14.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(name),
+                                    )
+                                    .child(
+                                        div()
+                                            .mt(px(2.))
+                                            .text_size(px(12.))
+                                            .line_height(px(17.))
+                                            .text_color(rgb(p.muted))
+                                            .child(hint),
+                                    )
+                                    .into_any_element()
+                            }))
+                            .into_any_element(),
+                    );
+                }
+            }
+            "mcp" => {
+                out.extend(self.mcp_settings(cx));
+            }
+            "usage" => {
+                out.push(self.hint(self.t("usage.lead")));
+                out.push(self.block(vec![
+                        div()
+                            .flex()
+                            .justify_between()
+                            .children(
+                                ["Today", "7 days", "30 days", "All time"]
+                                    .into_iter()
+                                    .map(|s| self.label(s)),
+                            )
+                            .into_any_element(),
+                        self.label(format!(
+                            "{} tokens in this conversation",
+                            self.conversation.tokens
+                        )),
+                    ]));
+            }
+            "appearance" => {
+                out.push(self.hint(self.t("settings.appearance.lead")));
+                out.push(self.block(vec![
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .children(["basalt", "dark", "light", "system"].into_iter().map(
+                                |choice| {
+                                    let palette = Palette::for_choice(choice, self.system_dark);
+                                    div()
+                                        .w(px(115.))
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(8.))
+                                        .border_1()
+                                        .border_color(rgb(if self.prefs.theme == choice {
+                                            p.accent
+                                        } else {
+                                            p.border
+                                        }))
+                                        .rounded(px(12.))
+                                        .p(px(6.))
+                                        .child(
+                                            div()
+                                                .h(px(70.))
+                                                .rounded(px(8.))
+                                                .bg(rgb(palette.background))
+                                                .flex()
+                                                .pl(px(20.))
+                                                .py(px(7.))
+                                                .pr(px(5.))
+                                                .child(
+                                                    div()
+                                                        .size_full()
+                                                        .rounded(px(5.))
+                                                        .bg(rgb(palette.surface)),
+                                                ),
+                                        )
+                                        .child(self.button(
+                                            format!("theme-{choice}"),
+                                            self.t(&format!("settings.theme.{choice}")),
+                                            Command::Theme(choice.into()),
+                                            cx,
+                                        ))
+                                        .into_any_element()
+                                },
+                            ))
+                            .into_any_element(),
+                    ]));
+                out.extend(self.look_settings(cx));
+                out.push(self.backdrop_settings(cx));
+                out.push(self.block(vec![
+                        self.label(self.t("settings.width")),
+                        self.hint(self.t("settings.width.hint")),
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .children(["narrow", "wide", "full"].into_iter().map(|w| {
+                                self.button(
+                                    format!("width-{w}"),
+                                    self.t(&format!("settings.width.{w}")),
+                                    Command::Width(w.into()),
+                                    cx,
+                                )
+                            }))
+                            .into_any_element(),
+                    ]));
+                out.push(self.block(vec![
+                    self.switch_row(
+                        "Activity panels",
+                        "transparency",
+                        self.prefs.transparency,
+                        cx,
+                    ),
+                    self.hint(self.t("settings.transparency.hint")),
+                ]));
+            }
+            "about" => {
+                out.push(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(12.))
+                        .child(img(SharedString::from("scoria.png")).size(px(64.)))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(6.))
+                                .child(
+                                    div()
+                                        .text_size(px(24.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child("Scoria"),
+                                )
+                                .child(self.hint("Version 1.6.2 · GPUI migration")),
+                        )
+                        .into_any_element(),
+                );
+                out.push(self.block(vec![
+                    self.hint(self.t("about.text")),
+                    self.label("Engine"),
+                    self.hint("GPUI 0.3.0 · Rust · Native GPU renderer"),
+                    self.label("Your data"),
+                    self.hint(self.profile.display().to_string()),
+                    self.button(
+                        "copy-about",
+                        "Copy details",
+                        Command::Copy(format!(
+                            "Scoria 1.6.2\nGPUI 0.3.0\n{}",
+                            std::env::consts::OS
+                        )),
+                        cx,
+                    ),
+                ]));
+                out.push(self.hint(self.t("about.licence")));
+            }
+            _ => {}
+        }
+        if !self.status.is_empty() {
+            out.push(self.block(vec![self.hint(self.status.clone())]));
+        }
+        out
+    }
+
+    fn overlay_view(&self, overlay: &str, cx: &Context<Self>) -> AnyElement {
+        if matches!(overlay, "protect" | "protection" | "password-changing") {
+            return self.protection_view(overlay, cx);
+        }
+        if overlay == "economy" {
+            return self.economy_view(cx);
+        }
+        if overlay == "skills" {
+            return self.skills_view(cx);
+        }
+        if overlay == "effort" {
+            return self.effort_view(cx);
+        }
+        let p = self.palette();
+        let mut children = vec![
+            div()
+                .flex()
+                .justify_between()
+                .items_center()
+                .child(
+                    self.label(
+                        match overlay {
+                            "search" => "Search chats",
+                            "models" => "Model",
+                            "notes" => "Notes",
+                            "unlock" => "Unlock chat",
+                            "language" => "Language",
+                            _ => overlay,
+                        }
+                        .to_owned(),
+                    ),
+                )
+                .child(self.button("close-overlay", "×", Command::Close, cx))
+                .into_any_element(),
+        ];
+        match overlay {
+            "language" => {
+                for language in scoria::localization::LANGUAGES {
+                    children.push(self.button(
+                        format!("language-{}", language.code),
+                        format!(
+                            "{}{}",
+                            language.name,
+                            if language.code == self.prefs.language {
+                                "  ✓"
+                            } else {
+                                ""
+                            }
+                        ),
+                        Command::Language(language.code.into()),
+                        cx,
+                    ));
+                }
+            }
+            "chat-menu" => {
+                children.extend([
+                    self.button("pin-chat", "Pin or unpin", Command::Pin, cx),
+                    self.button("archive-chat", "Archive or unarchive", Command::Archive, cx),
+                    self.button("trash-chat", "Move to trash", Command::Trash, cx),
+                    self.button("restore-chat", "Restore", Command::Restore, cx),
+                ]);
+                if !self.temporary {
+                    let protected = self.active.as_ref().is_some_and(|id| {
+                        self.library
+                            .chats
+                            .iter()
+                            .any(|chat| &chat.id == id && chat.extra.contains_key("lock"))
+                    });
+                    children.push(self.button(
+                        "password-menu",
+                        self.t(if protected {
+                            "chat.protected"
+                        } else {
+                            "chat.lock"
+                        }),
+                        Command::PasswordMenu,
+                        cx,
+                    ));
+                }
+                if self
+                    .active
+                    .as_ref()
+                    .is_some_and(|id| self.unlocked.contains_key(id))
+                {
+                    children.push(self.button("relock-chat", "Lock chat", Command::Relock, cx));
+                }
+            }
+            "search" => {
+                children.push(self.field("search", 52.));
+                let q = self.input_text("search", cx).to_lowercase();
+                for chat in &self.library.chats {
+                    if !chat.temporary && (q.is_empty() || chat.title.to_lowercase().contains(&q)) {
+                        children.push(self.button(
+                            format!("search-{}", chat.id),
+                            chat.title.clone(),
+                            Command::Open(chat.id.clone()),
+                            cx,
+                        ));
+                    }
+                }
+            }
+            "models" => {
+                for (i, model) in self.models.iter().enumerate() {
+                    if let Some(id) = model["id"].as_str() {
+                        children.push(self.button(
+                            format!("choose-model-{i}"),
+                            id.to_owned(),
+                            Command::SelectModel(id.into()),
+                            cx,
+                        ));
+                    }
+                }
+                if self.models.is_empty() {
+                    children
+                        .push(self.hint("Connect a provider and check its models in Settings."));
+                }
+                children.push(self.button(
+                    "model-settings",
+                    "Providers",
+                    Command::Settings("providers".into()),
+                    cx,
+                ));
+            }
+            "notes" => children.extend(self.notes_view(cx)),
+            "unlock" => {
+                children.push(self.hint("Enter this chat’s password. It is never saved."));
+                children.push(self.field("password", 52.));
+                children.push(self.button(
+                    "unlock-chat",
+                    if self.unlocking {
+                        "Unlocking…"
+                    } else {
+                        "Unlock"
+                    },
+                    Command::Unlock,
+                    cx,
+                ));
+                if !self.status.is_empty() {
+                    children.push(self.hint(self.status.clone()));
+                }
+            }
+            _ => {}
+        }
+        div()
+            .absolute()
+            .inset_0()
+            .bg(rgba(0x00000070))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(
+                div()
+                    .id("overlay-panel")
+                    .w(px(600.))
+                    .max_h(px(600.))
+                    .overflow_y_scroll()
+                    .p(px(24.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.))
+                    .rounded(px(20.))
+                    .border_1()
+                    .border_color(rgb(p.border))
+                    .bg(rgb(p.surface))
+                    .shadow_lg()
+                    .children(children),
+            )
+            .into_any_element()
+    }
+
+    fn secondary_view(&self, cx: &Context<Self>) -> AnyElement {
+        if self.view == "routines" {
+            return self.routines_view(cx);
+        }
+        if self.view == "browser" {
+            return self.browser_view(cx);
+        }
+        if self.view == "calendar" {
+            return self.calendar_view(cx);
+        }
+        let p = self.palette();
+        let title = match self.view.as_str() {
+            "calendar" => "Calendar",
+            "routines" => "Routines",
+            "skills" => "Skills",
+            "browser" => "Browser",
+            "attachments" => "Attachments",
+            "language" => "Language",
+            _ => "Chats",
+        };
+        div().flex_1().p(px(32.)).flex().flex_col().gap(px(16.)).text_color(rgb(p.text))
+            .child(div().flex().items_center().justify_between().child(div().text_size(px(24.)).child(title)).child(self.button("back-chats","Back to chats",Command::View("chats".into()),cx)))
+            .child(self.hint(format!("The native {title} implementation is pending. The Electron version remains available as the migration reference."))).into_any_element()
+    }
+}
+
+impl Render for Scoria {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = self.palette();
+        let placeholder = self.t("composer.placeholder");
+        self.composer
+            .update(cx, |input, cx| input.set_placeholder(placeholder, cx));
+        let placeholder = self.t("settings.instructions.placeholder");
+        self.inputs["instructions"].update(cx, |input, cx| input.set_placeholder(placeholder, cx));
+        for input in self.inputs.values().chain(std::iter::once(&self.composer)) {
+            input.update(cx, |input, cx| input.set_colors(p.text, p.muted, cx));
+        }
+        let main = if matches!(
+            self.view.as_str(),
+            "chats" | "consumer" | "archive" | "trash"
+        ) {
+            self.chat_view(cx)
+        } else {
+            self.secondary_view(cx)
+        };
+        let mut root = div()
+            .id("scoria")
+            .role(Role::Application)
+            .aria_label("Scoria")
+            .key_context("Scoria")
+            .track_focus(&self.focus)
+            .size_full()
+            .relative()
+            .flex()
+            .bg(rgb(p.background))
+            .text_color(rgb(p.text))
+            .font_family(if cfg!(target_os = "linux") {
+                "Noto Sans"
+            } else if cfg!(target_os = "windows") {
+                "Segoe UI"
+            } else {
+                ".SystemUIFont"
+            })
+            .text_size(px(15.))
+            .on_action(cx.listener(|this, _: &NewChat, w, cx| {
+                cx.stop_propagation();
+                this.command(Command::New(false), w, cx)
+            }))
+            .on_action(cx.listener(|this, _: &Settings, w, cx| {
+                cx.stop_propagation();
+                this.command(Command::Settings("general".into()), w, cx)
+            }))
+            .on_action(cx.listener(|this, _: &Search, w, cx| {
+                cx.stop_propagation();
+                this.command(Command::Search, w, cx)
+            }))
+            .on_action(cx.listener(|this, _: &Dismiss, w, cx| {
+                cx.stop_propagation();
+                this.command(Command::Close, w, cx)
+            }))
+            .on_action(cx.listener(|_, _: &FocusNext, w, cx| {
+                cx.stop_propagation();
+                w.focus_next(cx)
+            }))
+            .on_action(cx.listener(|_, _: &FocusPrevious, w, cx| {
+                cx.stop_propagation();
+                w.focus_prev(cx)
+            }))
+            .child(
+                img(SharedString::from(format!(
+                    "frame-{}.svg",
+                    if self.prefs.theme == "system" {
+                        if self.system_dark { "dark" } else { "light" }
+                    } else {
+                        &self.prefs.theme
+                    }
+                )))
+                .absolute()
+                .inset_0()
+                .size_full()
+                .object_fit(ObjectFit::Fill),
+            )
+            .when(self.sidebar, |s| s.child(self.sidebar(cx)))
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(
+                        div()
+                            .flex_1()
+                            .when(self.split_open, |s| {
+                                s.flex_basis(relative(self.split_ratio))
+                            })
+                            .min_w_0()
+                            .h_full()
+                            .py(px(8.))
+                            .pr(px(8.))
+                            .when(!self.sidebar, |s| s.pl(px(8.)))
+                            .child(
+                                div()
+                                    .size_full()
+                                    .relative()
+                                    .flex()
+                                    .flex_col()
+                                    .rounded(px(12.))
+                                    .bg(rgb(self.chat_palette().surface))
+                                    .border_1()
+                                    .border_color(rgb(p.border))
+                                    .overflow_hidden()
+                                    .when_some(self.backdrop_image(), |s, image| {
+                                        s.child(
+                                            div()
+                                                .absolute()
+                                                .inset_0()
+                                                .size_full()
+                                                .child(
+                                                    img(image)
+                                                        .absolute()
+                                                        .inset_0()
+                                                        .size_full()
+                                                        .object_fit(ObjectFit::Cover),
+                                                )
+                                                .child(div().absolute().inset_0().size_full().bg(
+                                                    rgba(
+                                                        (self.chat_palette().surface << 8)
+                                                            | if self.prefs.theme == "light"
+                                                                || (self.prefs.theme == "system"
+                                                                    && !self.system_dark)
+                                                            {
+                                                                158
+                                                            } else {
+                                                                179
+                                                            },
+                                                    ),
+                                                )),
+                                        )
+                                    })
+                                    .child(main)
+                                    .when(!self.status.is_empty(), |s| {
+                                        s.child(
+                                            div()
+                                                .flex_shrink_0()
+                                                .px(px(24.))
+                                                .py(px(10.))
+                                                .text_size(px(13.))
+                                                .text_color(rgb(p.muted))
+                                                .child(self.status.clone()),
+                                        )
+                                    }),
+                            ),
+                    )
+                    .when(self.split_open, |s| {
+                        s.child(
+                            div()
+                                .id("split-divider")
+                                .w(px(6.))
+                                .h_full()
+                                .flex_shrink_0()
+                                .cursor(CursorStyle::ResizeLeftRight)
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|this, _, _, cx| {
+                                        this.split_dragging = true;
+                                        cx.stop_propagation();
+                                    }),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .flex_basis(relative(1. - self.split_ratio))
+                                .min_w_0()
+                                .h_full()
+                                .child(self.split.as_ref().unwrap().clone()),
+                        )
+                    }),
+            );
+        root = root
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, cx| {
+                if this.split_dragging && event.pressed_button == Some(MouseButton::Left) {
+                    let left = if this.sidebar { 240. } else { 0. };
+                    let width = f32::from(window.viewport_size().width) - left;
+                    this.split_ratio =
+                        ((f32::from(event.position.x) - left) / width.max(1.)).clamp(0.25, 0.75);
+                    cx.notify();
+                } else {
+                    this.split_dragging = false;
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| this.split_dragging = false),
+            );
+        if self.settings.is_some() {
+            root = root.child(self.settings_view(cx));
+        }
+        if let Some(overlay) = &self.overlay {
+            root = root.child(self.overlay_view(overlay, cx));
+        }
+        if let Some((name, args, _)) = &self.pending_approval {
+            root = root.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .bg(rgba(0x00000070))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .w(px(600.))
+                            .p(px(24.))
+                            .bg(rgb(p.surface))
+                            .rounded(px(20.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(12.))
+                            .child(self.label(format!("Allow {name}?")))
+                            .child(
+                                self.hint(serde_json::to_string_pretty(args).unwrap_or_default()),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .justify_end()
+                                    .child(self.button(
+                                        "decline-action",
+                                        "Decline",
+                                        Command::Approval(false),
+                                        cx,
+                                    ))
+                                    .child(self.button(
+                                        "approve-action",
+                                        "Allow once",
+                                        Command::Approval(true),
+                                        cx,
+                                    )),
+                            ),
+                    ),
+            );
+        }
+        root
+    }
+}
+
+impl Drop for Scoria {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::SeqCst);
+        self.persist();
+    }
+}

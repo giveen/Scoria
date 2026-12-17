@@ -1,0 +1,51 @@
+{
+  "checks": [
+    {
+      "stage": "routines",
+      "name": "Physical routine creation saves the original routine schema",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Pausing preserves its saved schedule",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Manual run uses its existing chat history",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Routine outcome is durable and contains no transcript",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Manual run keeps paused schedule unchanged",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Completed routine outcome appears in the native list",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Removing a routine retains its conversation",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Due routine runs without a manual click",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Scheduled worker preserves visible draft and loads its saved reply",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "3fbc8fc998a60be26dcaa203f24eb41412d8f3f936f8a407b9da5e1b4056ffe4"
+}

@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Scoria Electron / GPUI comparison</title>
+<style>body{font:15px system-ui;background:#151a1f;color:#ddd;margin:24px}section{margin:30px 0} .pair{display:flex;gap:12px}figure{margin:0;flex:1;min-width:0}img{width:100%;border:1px solid #555}figcaption{padding:8px 0;color:#aaa}p{color:#bbb}</style>
+<h1>Scoria Electron / GPUI comparison</h1><p>Pixel metrics describe visual changes. They do not establish behavioral parity.</p>
+<section><h2>basalt-password-confirm</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-confirm.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-filled-dialog.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 18.886 / 255; changed pixels (&gt;16): 79.972%.</p>
+</section>
+<section><h2>basalt-password-guard</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-guard.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-remove-dialog.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 18.436 / 255; changed pixels (&gt;16): 78.903%.</p>
+</section>
+<section><h2>basalt-password-locked</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-locked.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-created-and-locked.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 11.623 / 255; changed pixels (&gt;16): 8.156%.</p>
+</section>
+<section><h2>basalt-password-set</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/password-baseline/electron-basalt-password-set.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/passwords-smoke/gpui-state-passwords-set-dialog.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 19.944 / 255; changed pixels (&gt;16): 84.301%.</p>
+</section>

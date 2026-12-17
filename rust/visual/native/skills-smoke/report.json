@@ -1,0 +1,51 @@
+{
+  "checks": [
+    {
+      "stage": "skills",
+      "name": "Downloading a skill opens its native review",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "A reviewed skill is not installed before confirmation",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "Discard removes the staged skill without installing it",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "The skill can be reviewed again",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "Physical confirmation installs only in the isolated skills home",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "Installed skill instructions open in the native reader",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "Skill selection sends the actual instructions to the model",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "Skill resource tools are available to the native agent",
+      "passed": true
+    },
+    {
+      "stage": "skills",
+      "name": "Projectless test workspaces remain inside the isolated capture",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "bc39a79d5d8c214bc19276e0dde401a8cb73225d54328e6488a8f84039deed05"
+}

@@ -1,0 +1,30 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-backdrop-settings.png",
+    "electron-basalt-backdrop-visible.png",
+    "electron-light-backdrop-unselected.png",
+    "electron-light-backdrop-selected.png",
+    "electron-light-backdrop-removed.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "backdropScreens": "Real original Backdrops fitting, pick/remove and Appearance control; original lossy WebP differs from native lossless encoder"
+}

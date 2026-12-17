@@ -1,0 +1,68 @@
+use gpui::{AssetSource, SharedString};
+use std::borrow::Cow;
+
+pub struct Assets;
+
+impl AssetSource for Assets {
+    fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
+        Ok(match path {
+            "scoria.png" => Some(Cow::Borrowed(include_bytes!("../../../desktop/icon.png"))),
+            "general.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/general.svg"))),
+            "composer.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/composer.svg"))),
+            "notifications.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/notifications.svg"
+            ))),
+            "memory.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/memory.svg"))),
+            "rules.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/rules.svg"))),
+            "providers.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/providers.svg"))),
+            "mcp.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/mcp.svg"))),
+            "usage.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/usage.svg"))),
+            "appearance.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/appearance.svg"))),
+            "about.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/about.svg"))),
+            "welcome-basalt.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/welcome-basalt.svg"
+            ))),
+            "welcome-dark.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/welcome-dark.svg"
+            ))),
+            "welcome-light.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/welcome-light.svg"
+            ))),
+            "frame-basalt.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/frame-basalt.svg"
+            ))),
+            "frame-dark.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/frame-dark.svg"))),
+            "frame-light.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/frame-light.svg"
+            ))),
+            "brand-openai.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-openai.svg"
+            ))),
+            "brand-anthropic.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-anthropic.svg"
+            ))),
+            "brand-deepseek.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-deepseek.svg"
+            ))),
+            "brand-openrouter.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-openrouter.svg"
+            ))),
+            "brand-opencode.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-opencode.svg"
+            ))),
+            "brand-copilot.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-copilot.svg"
+            ))),
+            "brand-antigravity.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-antigravity.svg"
+            ))),
+            "brand-basalt.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/brand-basalt.svg"
+            ))),
+            _ => None,
+        })
+    }
+    fn list(&self, _path: &str) -> anyhow::Result<Vec<SharedString>> {
+        Ok(vec!["scoria.png".into()])
+    }
+}

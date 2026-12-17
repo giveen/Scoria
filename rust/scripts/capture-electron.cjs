@@ -1,0 +1,274 @@
+'use strict';
+
+// Characterize the real Electron front end with a disposable home and profile.
+// This script never uses the user's saved accounts and blocks external requests.
+const { app, BrowserWindow, session, shell } = require('electron');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const root = path.resolve(__dirname, '../..');
+const output = path.resolve(process.env.SCORIA_VISUAL_OUTPUT || path.join(root, 'rust/visual/baseline'));
+const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'scoria-visual-'));
+for (const dir of ['home', 'profile', 'session', 'workspace']) fs.mkdirSync(path.join(sandbox, dir), { recursive: true });
+fs.mkdirSync(output, { recursive: true });
+// Evaluate the trusted original dictionary with inert platform adapters.
+const dictionary = {window:{},localStorage:{getItem:()=> 'en',setItem:()=>{},length:1},navigator:{languages:['en']}};
+for (const language of ['it','fr','pt','ru','uk','zh']) vm.runInNewContext(fs.readFileSync(path.join(root,`src/i18n/i18n-${language}.js`),'utf8'), dictionary);
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/i18n/i18n.js'),'utf8').replace('window.I18n =', 'window.__STRINGS = STRINGS; window.I18n ='), dictionary);
+for (const [language, strings] of Object.entries(dictionary.window.__STRINGS)) fs.writeFileSync(path.join(output, `i18n-${language}.json`), JSON.stringify(strings,null,2)+'\n');
+if (process.argv.includes('--dictionary-only')) process.exit(0);
+if (process.argv.includes('--schema-from-report')) {
+ const previous = JSON.parse(fs.readFileSync(path.join(output,'report.json'),'utf8'));
+ fs.writeFileSync(path.join(output,'settings-schema.json'),JSON.stringify({tabs:previous.settingsTabs,settings:previous.settings,providers:previous.providers},null,2)+'\n');
+ process.exit(0);
+}
+process.env.HOME = path.join(sandbox, 'home');
+app.setName('Scoria visual baseline');
+app.setPath('home', path.join(sandbox, 'home'));
+app.setPath('userData', path.join(sandbox, 'profile'));
+app.setPath('sessionData', path.join(sandbox, 'session'));
+shell.writeShortcutLink = () => true;
+shell.openExternal = async () => { throw Error('External navigation disabled in visual capture'); };
+const report = { source: 'Electron desktop/main.js and index.html', viewport: { width: 1280, height: 840 }, screenshots: [], errors: [], blockedRequests: [], settings: {}, screens: {} };
+let finished = false;
+function finish(error) {
+ if (finished) return;
+ finished = true;
+ if (error) report.error = String(error.stack || error);
+ if (report.settingsTabs) fs.writeFileSync(path.join(output, 'settings-schema.json'), JSON.stringify({tabs:report.settingsTabs,settings:report.settings,providers:report.providers},null,2)+'\n');
+ fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+ console.log(JSON.stringify({ output, screenshots: report.screenshots.length, error: report.error || null }));
+ app.exit(error ? 1 : 0);
+}
+process.on('uncaughtException', finish);
+process.on('unhandledRejection', finish);
+setTimeout(() => finish(Error('Screenshot capture timeout')), 240000);
+app.on('browser-window-created', (_event, win) => win.webContents.on('console-message', event => {
+ if (event.level === 'error') report.errors.push(event.message);
+}));
+const Update = require(path.join(root, 'desktop/update.js'));
+const originalSetup = Update.setup;
+let mainWindow = () => null;
+Update.setup = host => { mainWindow = host.window; return originalSetup(host); };
+app.whenReady().then(() => {
+ session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+  report.blockedRequests.push(details.url);
+  callback({ cancel: true });
+ });
+});
+require(path.join(root, 'desktop/main.js'));
+
+app.whenReady().then(async () => {
+ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+ let win;
+ for (let attempt = 0; attempt < 400; attempt++) {
+  win = mainWindow();
+  if (win && !win.webContents.isLoading()) break;
+  await pause(50);
+ }
+ assert.ok(win, 'Real main window exists');
+ win.setContentSize(1280, 840);
+ win.webContents.setZoomFactor(1);
+ win.webContents.setBackgroundThrottling(false);
+ win.show();
+ const js = code => { report.lastScript = code.slice(0, 500); return win.webContents.executeJavaScript(code); };
+ const wait = async expression => {
+  for (let attempt = 0; attempt < 400; attempt++) {
+   if (await js(expression).catch(() => false)) return;
+   await pause(40);
+  }
+  throw Error('Not ready: ' + expression);
+ };
+ const settle = async () => {
+  await pause(150);
+  await js(`Promise.race([Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity && a.playState === 'running').map(a => a.finished.catch(() => {}))),new Promise(resolve => setTimeout(resolve, 1600))]).then(() => null)`);
+  await pause(140);
+ };
+ const shot = async name => {
+  await settle();
+  const file = `electron-${name}.png`;
+  const image = await win.webContents.capturePage();
+  report.actualCaptureSize = image.getSize();
+  report.actualViewport = await js(`({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})`);
+  fs.writeFileSync(path.join(output, file), image.toPNG());
+  report.screenshots.push(file);
+ };
+ const schema = selector => js(`(() => {
+  const root = document.querySelector(${JSON.stringify(selector)});
+  if (!root) return null;
+  const visible = el => !!(el.getClientRects().length && !el.closest('[hidden]'));
+  const box = el => { const r = el.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; };
+  const text = el => (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ');
+  const controls = [...root.querySelectorAll('input,textarea,select,button,[role="switch"],[role="radio"],a')].filter(visible).map(el => ({
+   tag:el.tagName.toLowerCase(),type:el.getAttribute('type') || '',role:el.getAttribute('role') || '',
+   id:el.id,class:el.className,label:el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')?.split(/\\s+/).map(id => document.getElementById(id)?.textContent?.trim() || '').join(' ') || root.querySelector('label[for="' + el.id + '"]')?.textContent?.trim() || text(el),
+   dataset:{...el.dataset},name:el.getAttribute('name') || '',title:el.title || '',min:el.min || '',max:el.max || '',step:el.step || '',maxLength:el.maxLength,
+   text:text(el),placeholder:el.getAttribute('placeholder') || '',value:el.value ?? '',checked:el.getAttribute('aria-checked'),
+   disabled:!!el.disabled,visible:visible(el),options:el.tagName === 'SELECT' ? [...el.options].map(o => ({value:o.value,text:o.textContent,selected:o.selected})) : undefined,
+   rect:box(el)
+  }));
+  return {text:root.innerText,rect:box(root),controls,blocks:[...root.querySelectorAll('section,.settings-row,.general-block,.settings-lead,.settings-hint,.settings-label')].filter(visible).map(el => ({tag:el.tagName.toLowerCase(),class:el.className,text:text(el),visible:visible(el),rect:box(el)}))};
+ })()`);
+ await wait(`typeof chat !== 'undefined' && !!chatList && !!library.home`);
+ await js(`library.ready.then(() => null)`);
+ await wait(`!document.documentElement.classList.contains('is-splash')`);
+ await js(`document.querySelector('.tour')?.querySelector('button[data-action="skip"]')?.click(); void 0`);
+ if (await js(`!!document.querySelector('.tour')`)) {
+  await js(`(()=>{const tour=document.querySelector('.tour');[...tour?.querySelectorAll('button') || []].find(b => /skip|pass|ignorer|salta/i.test(b.textContent))?.click()})()`);
+ }
+ await wait(`!document.querySelector('.tour')`);
+ await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+   if (process.argv.includes('--context-screens')) {
+    await js(`(async()=>{
+     await Theme.set('basalt');await UserContext.ready;
+     await UserContext.add([new File(['GLOBAL_CONTEXT_FILE_SENTINEL_2026'],'standing-context.txt',{type:'text/plain'})]);
+     settings.open();settings.page('general',true);
+     const instructions=document.querySelector('#settings-instructions');
+     instructions.value='GLOBAL_STANDING_INSTRUCTIONS_2026';instructions.dispatchEvent(new Event('input',{bubbles:true}));
+     settings.scroller.scrollTop=370;return null;
+    })()`);
+    await shot('basalt-context-text');
+    await js(`(async()=>{
+     const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
+     const context=canvas.getContext('2d');context.fillStyle='#ff7a3d';context.fillRect(0,0,96,64);
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+     await UserContext.add([new File([blob],'standing-picture.png',{type:'image/png'})]);return null;
+    })()`);
+    await shot('basalt-context-two-files');
+    await js(`UserContext.files.map(file=>file.id).forEach(id=>UserContext.remove(id));void 0`);
+    await shot('basalt-context-removed');
+    report.contextScreens='Real original UserContext readers and GeneralSettings, disposable profile, external requests blocked; image encoder differs from native Pillow fixture';
+    finish();return;
+   }
+   if (process.argv.includes('--backdrop-screens')) {
+    await js(`(async()=>{
+     await Theme.set('basalt');await Backdrops.ready();
+     const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;
+     const context=canvas.getContext('2d');context.fillStyle='#ff2020';context.fillRect(0,0,160,100);
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+     await Backdrops.add([new File([blob],'backdrop.png',{type:'image/png'})]);
+     settings.open();settings.page('appearance',true);settings.scroller.scrollTop=400;return null;
+    })()`);
+    await shot('basalt-backdrop-settings');
+    await js(`settings.dialog.close();void 0`);
+    await shot('basalt-backdrop-visible');
+    await js(`Theme.set('light').then(()=>null)`);
+    await shot('light-backdrop-unselected');
+    await js(`Backdrops.pick(Backdrops.items[0].id);void 0`);
+    await shot('light-backdrop-selected');
+    await js(`Backdrops.remove(Backdrops.items[0].id).then(()=>null)`);
+    await shot('light-backdrop-removed');
+    report.backdropScreens='Real original Backdrops fitting, pick/remove and Appearance control; original lossy WebP differs from native lossless encoder';
+    finish();return;
+   }
+   if (process.argv.includes('--password-screens')) {
+   await js(`(async()=>{
+    await Theme.set('basalt');
+    settings.models=[{id:'visual-model',api:'visual-model',provider:'custom',name:'Visual model',context:128000,efforts:['low','medium','high'],defaultEffort:'high',tools:true}];
+    settings.model='visual-model';settings.connected=provider=>provider==='custom';
+    const item=library.create({folder:null,text:'Private creation fixture',attachments:[]});
+    library.update(item.id,{model:'visual-model',effort:'high',title:'Private creation fixture',named:true});window.visualChat=item.id;
+    await ChatStore.write('chats/'+item.id,{messages:[{role:'user',text:'Private creation fixture',content:'Private creation fixture',attachments:[]},{role:'assistant',content:'Native private reply fixture',text:'Native private reply fixture'}],tokens:3});
+    await chat.open(item.id);syncAll();await library.flush();return null;
+   })()`);
+   await js(`lockCard.open(visualChat,chatList.rows.get(visualChat).row);void 0`);
+   await shot('basalt-password-set');
+   await js(`lockCard.field.input.value='Native-cipher-fixture-42';lockCard.submit();void 0`);
+   await wait(`lockCard.step===2`);
+   await shot('basalt-password-confirm');
+   await js(`lockCard.close(true);void 0`);
+   assert.equal(await js(`chat.protect(visualChat,'Native-cipher-fixture-42')`),true);
+   await shot('basalt-password-locked');
+   assert.equal(await js(`chat.unlock(visualChat,'Native-cipher-fixture-42')`),true);
+   await js(`lockCard.open(visualChat,chatList.rows.get(visualChat).row);void 0`);
+   await shot('basalt-password-guard');
+   report.passwordScreens='Real original LockCard and Chat.protect/unlock, disposable profile, external requests blocked';
+   finish();return;
+  }
+ report.settingsTabs = await js(`[...document.querySelectorAll('.settings-tab')].map(el => ({id:el.dataset.page,label:el.textContent.trim()}))`);
+ for (const theme of ['basalt', 'dark', 'light']) {
+  await js(`Theme.set(${JSON.stringify(theme)}).then(() => null)`);
+  await shot(`${theme}-empty`);
+  await js(`settings.open(); void 0`);
+  for (const tab of report.settingsTabs) {
+   await js(`settings.page(${JSON.stringify(tab.id)}, true); void 0`);
+   await settle();
+   if (theme === 'basalt') report.settings[tab.id] = await schema(`#settings-${tab.id}`);
+   await shot(`${theme}-settings-${tab.id}`);
+   const height = await js(`({height:settings.scroller.clientHeight,scroll:settings.scroller.scrollHeight})`);
+   if (height.scroll > height.height + 4) {
+    await js(`settings.scroller.scrollTop = settings.scroller.scrollHeight; void 0`);
+    await shot(`${theme}-settings-${tab.id}-bottom`);
+   }
+  }
+  await js(`settings.dialog.close(); void 0`);
+ }
+ await js(`Theme.set('basalt').then(() => null)`);
+ await js(`settings.open(); settings.page('providers', true); void 0`);
+ const providers = await js(`[...document.querySelectorAll('.provider-cell[data-open]')].map(el => ({id:el.dataset.open,label:el.innerText}))`);
+ report.providers = {};
+ for (const provider of providers) {
+  await js(`settings.service(${JSON.stringify(provider.id)}, true); settings.scroller.scrollTop = 0; void 0`);
+  await shot(`basalt-provider-${provider.id}`);
+  report.providers[provider.id] = await schema('#settings-providers');
+  const height = await js(`({height:settings.scroller.clientHeight,scroll:settings.scroller.scrollHeight})`);
+  if (height.scroll > height.height + 4) {
+   await js(`settings.scroller.scrollTop = settings.scroller.scrollHeight; void 0`);
+   await shot(`basalt-provider-${provider.id}-bottom`);
+  }
+  await js(`settings.service('', true); void 0`);
+ }
+ await js(`settings.dialog.close(); void 0`);
+ await js(`(async () => {
+  settings.models = [{id:'visual-model',api:'visual-model',provider:'custom',name:'Visual model',context:128000,efforts:['low','medium','high'],defaultEffort:'high',tools:true,vision:true}];
+  settings.model='visual-model';settings.shown='';settings.connected=provider=>provider==='custom';
+  settings.hand.custom.address='http://127.0.0.1:1';
+  const item=library.create({folder:null,text:'Planning a native workspace',attachments:[]});
+  library.update(item.id,{model:'visual-model',effort:'high',title:'Planning a native workspace',named:true});
+  window.visualChat=item.id;
+  await ChatStore.write('chats/'+item.id,{messages:[{role:'user',text:'Help me plan a native workspace.',content:'Help me plan a native workspace.',attachments:[]},{role:'assistant',content:'## A focused workspace\\n\\nKeep your conversations, notes, and tools close at hand.\\n\\n- Review the project\\n- Choose the next task\\n- Check the result\\n\\n~~~rust\\nfn main() { println!("Hello, Scoria!"); }\\n~~~',text:'A focused workspace'}],tokens:174});
+  await chat.open(item.id);syncAll();await library.flush();return null;
+ })()`);
+ for (const theme of ['basalt','dark','light']) {
+  await js(`Theme.set(${JSON.stringify(theme)}).then(() => null)`);
+  await shot(`${theme}-conversation`);
+ }
+ await js(`Theme.set('basalt').then(() => null)`);
+ report.screens.conversation = await schema('.app');
+ const extras = [
+  ['model-picker', `modelStage.open(); void 0`, `modelStage.close(); void 0`],
+  ['notes', `notepad.open(); void 0`, `notepad.close(); void 0`],
+  ['search', `spotlight.show(); void 0`, `spotlight.close(); void 0`],
+  ['skills', `spotlight.showSkills(); void 0`, `spotlight.close(); void 0`],
+  ['effort', `effortSlider.open(); void 0`, `effortSlider.close(); void 0`],
+  ['economy', `economyArc.open(); void 0`, `economyArc.close(); void 0`],
+  ['routine', `routineMaker.open({anchor:document.querySelector('[data-action="new-routine"]') || document.querySelector('.sidebar-new-chat')}); void 0`, `routineMaker.close({instant:true}); void 0`],
+  ['calendar', `calendarPage.open(); void 0`, `calendarPage.close(); void 0`],
+ ];
+ for (const [name, open, close] of extras) {
+  try { await js(open); await shot(`basalt-${name}`); report.screens[name] = await schema('body'); }
+  catch (error) { report.screens[name] = {captureError:String(error)}; }
+  finally { await js(close).catch(() => {}); await settle(); }
+ }
+ await js(`settings.dialog.close(); void 0`);
+ await js(`(()=>{const row=chatList.rows.get(visualChat).row;return chatList.menu.open(visualChat,row,row.querySelector('[data-action="more"]'))})()`).then(() => shot('basalt-chat-menu')).catch(error => { report.screens['chat-menu'] = {captureError:String(error)}; });
+ await js(`chatList.menu.close(true); void 0`);
+ await js(`(async () => {
+  const item=library.create({folder:null,text:'A second conversation',attachments:[]});
+  library.update(item.id,{model:'visual-model',effort:'high',title:'A second conversation',named:true});
+  await ChatStore.write('chats/'+item.id,{messages:[{role:'user',text:'Keep two conversations in view.',content:'Keep two conversations in view.',attachments:[]},{role:'assistant',content:'Both conversations stay independent.',text:'Both conversations stay independent.'}],tokens:42});
+  await splitView.open(item.id); syncAll(); return null;
+ })()`);
+ await shot('basalt-split');
+ report.screens.split = await schema('.app');
+ await js(`splitView.close({animate:false}); chat.newTemporary(); syncAll(); void 0`);
+ await shot('basalt-temporary');
+ report.screens.temporary = await schema('.app');
+ await js(`Promise.resolve(library.flush()).then(() => null)`);
+ fs.writeFileSync(path.join(output, 'settings-schema.json'), JSON.stringify({tabs:report.settingsTabs,settings:report.settings,providers:report.providers},null,2)+'\n');
+ assert.deepEqual(report.errors, [], 'No renderer errors during baseline capture');
+ assert.equal(Object.values(report.screens).filter(screen => screen?.captureError).length, 0, 'All requested auxiliary screens captured');
+ finish();
+}).catch(finish);

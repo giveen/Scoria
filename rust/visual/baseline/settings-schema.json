@@ -1,0 +1,5404 @@
+{
+  "tabs": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "composer",
+      "label": "Composer"
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications"
+    },
+    {
+      "id": "memory",
+      "label": "Memory"
+    },
+    {
+      "id": "rules",
+      "label": "Rules"
+    },
+    {
+      "id": "providers",
+      "label": "Providers"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP"
+    },
+    {
+      "id": "usage",
+      "label": "Usage"
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance"
+    },
+    {
+      "id": "about",
+      "label": "About"
+    }
+  ],
+  "settings": {
+    "general": {
+      "text": "What Scoria keeps in mind in every chat.\n\nLanguage\nEnglish\n\nThe language of the app itself. Scoria answers in the language you write in.\n\nAuto-compaction\n\nSummarize earlier messages automatically when a chat reaches this share of the model’s context window.\n\n75%\n80%\n85%\n90%\n95%\nManual\nInstructions\n\nHow to answer and what to know about you. Every chat gets them, and a long chat keeps them after it is compacted.\n\nFiles\n\nNotes, a style guide, a CV: whatever Scoria should always have at hand. Every chat sees what is inside them.\n\nDrop files here or choose them\n\nQuick chat\n\nA small chat that comes up over anything on screen when you press the keys, with the app open or not. For that Scoria stays in the tray after its window is closed. It has no built-in browser; its chats are kept in the list with the others, marked with a bolt.\n\nShortcut\nAlt\nSpace\n\nKeep awake for routines\n\nWhile a routine is on, the computer does not go to sleep, also with nobody at it or its screen off, so routines run on time. With no routine on, it sleeps as before.\n\nWith the lid closed too\n\nWhile routines are on, closing the lid does not put the computer to sleep. Some desktops handle the lid themselves and may still do it.\n\nWeb access on your network\n\nServe this app at an address on your local network, so any device on it can open Scoria in its browser — the same window, talking to this computer. Anyone on the network can use it while it is on, with full access to what the app can do.\n\nDelete everything\n\nEvery chat, message and file goes, for good. There is no undo.\n\nDelete all chats",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 1320.75
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "lang-button",
+          "label": "English",
+          "text": "English",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 904.203125,
+            "y": 202,
+            "width": 93.796875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "compact-option",
+          "label": "75%",
+          "text": "75%",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 369.5,
+            "width": 50.703125,
+            "height": 30.75
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "compact-option",
+          "label": "80%",
+          "text": "80%",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 510.703125,
+            "y": 369.5,
+            "width": 50.703125,
+            "height": 30.75
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "compact-option",
+          "label": "85%",
+          "text": "85%",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 567.40625,
+            "y": 369.5,
+            "width": 50.703125,
+            "height": 30.75
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "compact-option is-active",
+          "label": "90%",
+          "text": "90%",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 624.109375,
+            "y": 369.5,
+            "width": 50.703125,
+            "height": 30.75
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "compact-option",
+          "label": "95%",
+          "text": "95%",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 680.8125,
+            "y": 369.5,
+            "width": 50.703125,
+            "height": 30.75
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "compact-option",
+          "label": "Manual",
+          "text": "Manual",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 737.515625,
+            "y": 369.5,
+            "width": 70.046875,
+            "height": 30.75
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "settings-instructions",
+          "class": "general-input",
+          "label": "Instructions",
+          "text": "",
+          "placeholder": "For example: answer briefly and to the point, explain code step by step, use metric units.",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 513.75,
+            "width": 544,
+            "height": 116
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "general-drop",
+          "label": "Drop files here or choose them",
+          "text": "Drop files here or choose them",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 742.25,
+            "width": 544,
+            "height": 52
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch quick-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 857.25,
+            "width": 40,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "quick-keys",
+          "label": "Alt Space",
+          "text": "Alt Space",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 888.8125,
+            "y": 952.25,
+            "width": 109.1875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch awake-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 1052.25,
+            "width": 40,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch awake-lid-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 1134.25,
+            "width": 40,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch web-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 1245.25,
+            "width": 40,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button danger-delete-all",
+          "label": "Delete all chats",
+          "text": "Delete all chats",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1426.75,
+            "width": 135.84375,
+            "height": 34
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "What Scoria keeps in mind in every chat.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 20
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-language",
+          "text": "Language English The language of the app itself. Scoria answers in the language you write in.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 182,
+            "width": 544,
+            "height": 94
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Language",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 207.75,
+            "width": 70.140625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "The language of the app itself. Scoria answers in the language you write in.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 240,
+            "width": 544,
+            "height": 18
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-compact",
+          "text": "Auto-compaction Summarize earlier messages automatically when a chat reaches this share of the model’s context window. 75% 80% 85% 90% 95% Manual",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 276,
+            "width": 544,
+            "height": 142.25
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Auto-compaction",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 297,
+            "width": 120.953125,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Summarize earlier messages automatically when a chat reaches this share of the model’s context window.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 323.5,
+            "width": 544,
+            "height": 36
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block",
+          "text": "Instructions How to answer and what to know about you. Every chat gets them, and a long chat keeps them after it is compacted.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 418.25,
+            "width": 544,
+            "height": 228.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Instructions",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 439.25,
+            "width": 84.4375,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "How to answer and what to know about you. Every chat gets them, and a long chat keeps them after it is compacted.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 465.75,
+            "width": 544,
+            "height": 36
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-files-block",
+          "text": "Files Notes, a style guide, a CV: whatever Scoria should always have at hand. Every chat sees what is inside them. Drop files here or choose them",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 646.75,
+            "width": 544,
+            "height": 189.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Files",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 667.75,
+            "width": 31.171875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Notes, a style guide, a CV: whatever Scoria should always have at hand. Every chat sees what is inside them.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 694.25,
+            "width": 544,
+            "height": 36
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-quick",
+          "text": "Quick chat A small chat that comes up over anything on screen when you press the keys, with the app open or not. For that Scoria stays in the tray after its window is closed. It has no built-in browser; its chats are kept in the list with the others, marked with a bolt. Shortcut Alt Space",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 836.25,
+            "width": 544,
+            "height": 195
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Quick chat",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 858,
+            "width": 74.265625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "A small chat that comes up over anything on screen when you press the keys, with the app open or not. For that Scoria stays in the tray after its window is closed. It has no built-in browser; its chats are kept in the list with the others, marked with a bolt.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 885.25,
+            "width": 544,
+            "height": 54
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-awake",
+          "text": "Keep awake for routines While a routine is on, the computer does not go to sleep, also with nobody at it or its screen off, so routines run on time. With no routine on, it sleeps as before. With the lid closed too While routines are on, closing the lid does not put the computer to sleep. Some desktops handle the lid themselves and may still do it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1031.25,
+            "width": 544,
+            "height": 193
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Keep awake for routines",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1053,
+            "width": 171.09375,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "While a routine is on, the computer does not go to sleep, also with nobody at it or its screen off, so routines run on time. With no routine on, it sleeps as before.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1080.25,
+            "width": 544,
+            "height": 36
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint awake-lid-hint",
+          "text": "While routines are on, closing the lid does not put the computer to sleep. Some desktops handle the lid themselves and may still do it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1170.25,
+            "width": 544,
+            "height": 36
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-web",
+          "text": "Web access on your network Serve this app at an address on your local network, so any device on it can open Scoria in its browser — the same window, talking to this computer. Anyone on the network can use it while it is on, with full access to what the app can do.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1224.25,
+            "width": 544,
+            "height": 125
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Web access on your network",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1246,
+            "width": 201.34375,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Serve this app at an address on your local network, so any device on it can open Scoria in its browser — the same window, talking to this computer. Anyone on the network can use it while it is on, with full access to what the app can do.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1273.25,
+            "width": 544,
+            "height": 54
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint web-address",
+          "text": "",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1331.25,
+            "width": 544,
+            "height": 0
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block general-danger",
+          "text": "Delete everything Every chat, message and file goes, for good. There is no undo. Delete all chats",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1349.25,
+            "width": 544,
+            "height": 129.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Delete everything",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1370.25,
+            "width": 124.65625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Every chat, message and file goes, for good. There is no undo.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1396.75,
+            "width": 544,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "composer": {
+      "text": "What the message field does for you.\n\nPredict my next message\nAsk anything\nNow add the rear pads too\nTab\n\nWhen Scoria has answered, the message you are likely to send next appears in the empty field as grey words. Tab or → puts it into the field for you to change or send; start typing and it goes away. Nothing is sent by itself.\n\nEach prediction is a short request to the chat’s own model, kept as cheap as the provider allows: where the chat is held in a cache it costs a few words. It counts toward your usage. A local model works on it after every answer, which takes your computer some time; a message you send meanwhile does not wait, the prediction is dropped at once.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 411
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 202,
+            "width": 40,
+            "height": 24
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "What the message field does for you.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 20
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block",
+          "text": "Predict my next message Ask anything Now add the rear pads too Tab When Scoria has answered, the message you are likely to send next appears in the empty field as grey words. Tab or → puts it into the field for you to change or send; start typing and it goes away. Nothing is sent by itself. Each prediction is a short request to the chat’s own model, kept as cheap as the provider allows: where the chat is held in a cache it costs a few words. It counts toward your usage. A local model works on it after every answer, which takes your computer some time; a message you send meanwhile does not wait, the prediction is dropped at once.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 182,
+            "width": 544,
+            "height": 387
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Predict my next message",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 202.75,
+            "width": 176.265625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "When Scoria has answered, the message you are likely to send next appears in the empty field as grey words. Tab or → puts it into the field for you to change or send; start typing and it goes away. Nothing is sent by itself.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 421,
+            "width": 544,
+            "height": 54
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Each prediction is a short request to the chat’s own model, kept as cheap as the provider allows: where the chat is held in a cache it costs a few words. It counts toward your usage. A local model works on it after every answer, which takes your computer some time; a message you send meanwhile does not wait, the prediction is dropped at once.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 479,
+            "width": 544,
+            "height": 72
+          }
+        }
+      ]
+    },
+    "notifications": {
+      "text": "Notifications\n\nWhen a reply is ready or the agent waits for your answer, and you are elsewhere, you hear and see it.\n\nScoria · now\nTrip to Lisbon\nDone. Three days: Alfama, Belém and Sintra by train…\n1\n\nThe number counts replies not read yet, and questions and approvals waiting for you.\n\nSound\nListen",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 368
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch notify-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 178,
+            "width": 40,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "notify-listen",
+          "label": "Listen",
+          "text": "Listen",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 857.359375,
+            "y": 472,
+            "width": 84.640625,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch notify-sound-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 476,
+            "width": 40,
+            "height": 24
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "section",
+          "class": "general-block notify-block",
+          "text": "Notifications When a reply is ready or the agent waits for your answer, and you are elsewhere, you hear and see it. Scoria · now Trip to Lisbon Done. Three days: Alfama, Belém and Sintra by train… 1 The number counts replies not read yet, and questions and approvals waiting for you. Sound Listen",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 368
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Notifications",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 178.75,
+            "width": 89.234375,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "When a reply is ready or the agent waits for your answer, and you are elsewhere, you hear and see it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 206,
+            "width": 544,
+            "height": 36
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint notify-count-hint",
+          "text": "The number counts replies not read yet, and questions and approvals waiting for you.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 440,
+            "width": 544,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "memory": {
+      "text": "What Scoria has learnt about you. Every chat reads it and adds to it.\n\nRemember across chats\n\nScoria keeps what will matter in other chats too: who you are, what you work with, how you like things done. Rewrite a record right here or remove it. Switched off, nothing is read or saved, and what is here stays.\n\nNothing here yet. Tell Scoria about yourself in any chat, or write the first record below.\n\nDelete all memory",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 308
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "memory-switch",
+          "label": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 202,
+            "width": 40,
+            "height": 24
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "memory-new",
+          "label": "Add something to remember",
+          "text": "",
+          "placeholder": "Add something to remember",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 332,
+            "width": 544,
+            "height": 43
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button memory-clear",
+          "label": "Delete all memory",
+          "text": "Delete all memory",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 414,
+            "width": 155.984375,
+            "height": 34
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "What Scoria has learnt about you. Every chat reads it and adds to it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 20
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block memory-block",
+          "text": "Remember across chats Scoria keeps what will matter in other chats too: who you are, what you work with, how you like things done. Rewrite a record right here or remove it. Switched off, nothing is read or saved, and what is here stays. Nothing here yet. Tell Scoria about yourself in any chat, or write the first record below.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 182,
+            "width": 544,
+            "height": 211
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Remember across chats",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 202.75,
+            "width": 168.421875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Scoria keeps what will matter in other chats too: who you are, what you work with, how you like things done. Rewrite a record right here or remove it. Switched off, nothing is read or saved, and what is here stays.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 230,
+            "width": 544,
+            "height": 54
+          }
+        },
+        {
+          "tag": "section",
+          "class": "general-block memory-foot",
+          "text": "Delete all memory",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 393,
+            "width": 544,
+            "height": 73
+          }
+        }
+      ]
+    },
+    "rules": {
+      "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.\n\nNo model\n\nAll Rules\nNew rule\nBring hooks from Claude Code\nShow rules.json",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 361
+      },
+      "controls": [
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-ask-input",
+          "label": "Describe a rule — or paste a hook",
+          "text": "",
+          "placeholder": "Describe a rule — or paste a hook",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 240,
+            "width": 342.71875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "No model",
+          "text": "No model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 852.71875,
+            "y": 243,
+            "width": 94.28125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Make the rule",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 240,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tile is-new",
+          "label": "New rule",
+          "text": "New rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 363,
+            "width": 174.65625,
+            "height": 108
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Bring hooks from Claude Code",
+          "text": "Bring hooks from Claude Code",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 489,
+            "width": 241.328125,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Show rules.json",
+          "text": "Show rules.json",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 703.328125,
+            "y": 489,
+            "width": 125.28125,
+            "height": 30
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead rules-lead",
+          "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 60
+          }
+        }
+      ]
+    },
+    "providers": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nOpenAI\nChatGPT or an API key\nAnthropic\nClaude with an API key\nDeepSeek\nAPI key\nOpenRouter\nHundreds of models, one key\nGo\nOpenCode Go\nSubscription\nOpenCode\nPaid from your balance\nGitHub Copilot\nThrough Copilot CLI\nAntigravity\nThrough agy CLI\nBasalt\nLocal Blackwell engine\nLocal models\nOllama, LM Studio\nCustom API\nAny OpenAI-style address",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 523
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "OpenAI ChatGPT or an API key",
+          "text": "OpenAI ChatGPT or an API key",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 440,
+            "y": 216,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "Anthropic Claude with an API key",
+          "text": "Anthropic Claude with an API key",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 632,
+            "y": 216,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "DeepSeek API key",
+          "text": "DeepSeek API key",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 824,
+            "y": 216,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "OpenRouter Hundreds of models, one key",
+          "text": "OpenRouter Hundreds of models, one key",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 440,
+            "y": 329,
+            "width": 188,
+            "height": 126
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "Go OpenCode Go Subscription",
+          "text": "Go OpenCode Go Subscription",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 632,
+            "y": 329,
+            "width": 188,
+            "height": 126
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "OpenCode Paid from your balance",
+          "text": "OpenCode Paid from your balance",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 824,
+            "y": 329,
+            "width": 188,
+            "height": 126
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "GitHub Copilot Through Copilot CLI",
+          "text": "GitHub Copilot Through Copilot CLI",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 440,
+            "y": 459,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "Antigravity Through agy CLI",
+          "text": "Antigravity Through agy CLI",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 632,
+            "y": 459,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "Basalt Local Blackwell engine",
+          "text": "Basalt Local Blackwell engine",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 824,
+            "y": 459,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "Local models Ollama, LM Studio",
+          "text": "Local models Ollama, LM Studio",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 440,
+            "y": 572,
+            "width": 188,
+            "height": 109
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-cell",
+          "label": "Custom API Any OpenAI-style address",
+          "text": "Custom API Any OpenAI-style address",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 632,
+            "y": 572,
+            "width": 188,
+            "height": 109
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        }
+      ]
+    },
+    "mcp": {
+      "text": "Connect Model Context Protocol servers (Stdio, Streamable HTTP, and SSE) to give Scoria external tools, resources, and prompts.\n\nAdd server\nImport JSON\nDiscover local\n\nNo MCP servers configured yet. Add one manually, import JSON, or discover servers already installed on this computer.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 132
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary mcp-btn-add",
+          "label": "Add server",
+          "text": "Add server",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 202,
+            "width": 104.53125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button mcp-btn-import",
+          "label": "Import JSON",
+          "text": "Import JSON",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 566.53125,
+            "y": 202,
+            "width": 116.546875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button mcp-btn-discover",
+          "label": "Discover local",
+          "text": "Discover local",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 691.078125,
+            "y": 202,
+            "width": 124.828125,
+            "height": 34
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect Model Context Protocol servers (Stdio, Streamable HTTP, and SSE) to give Scoria external tools, resources, and prompts.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        }
+      ]
+    },
+    "usage": {
+      "text": "Tokens sent to the models and written back, as the providers count them. The count is kept on this computer.\n\nToday\n0\n7 days\n0\n30 days\n0\nAll time\n0\nLast 30 days\n0 tokens\nNov 16\nToday\nCounting starts with your next message",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 353.75
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "usage-nav",
+          "label": "Earlier",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "rect": {
+            "x": 928,
+            "y": 317.25,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "usage-nav is-later",
+          "label": "Later",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "rect": {
+            "x": 958,
+            "y": 317.25,
+            "width": 28,
+            "height": 28
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Tokens sent to the models and written back, as the providers count them. The count is kept on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "usage-summary",
+          "text": "Today 0 7 days 0 30 days 0 All time 0 Last 30 days 0 tokens Nov 16 Today Counting starts with your next message",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 216,
+            "width": 544,
+            "height": 295.75
+          }
+        }
+      ]
+    },
+    "appearance": {
+      "text": "Pick a theme. System follows your computer and switches along with it.\n\nBasalt\nDark\nLight\nSystem\nYour messages\nOn the Basalt theme\nDefault\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nAa\nChat background\nOn the Basalt theme\nDefault\nChat picture\nOn the Basalt theme\nNo picture\n\nSize\n\nThe app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.\n\nFit screen\n100%\nChat width\n\nHow wide the column of words is. Wide matches the width of the drawings; the mini and quick chats keep the narrow column.\n\nNarrow\nWide\nFull\nTransparency\n\nUnder each reply, an Activity panel with the model's thinking, the commands and files it used, and what came back.\n\nShow",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 918.609375
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "theme-option",
+          "label": "Basalt",
+          "text": "Basalt",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 200,
+            "width": 125.5,
+            "height": 113.609375
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "theme-option",
+          "label": "Dark",
+          "text": "Dark",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 593.5,
+            "y": 200,
+            "width": 125.5,
+            "height": 113.609375
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "theme-option",
+          "label": "Light",
+          "text": "Light",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 733,
+            "y": 200,
+            "width": 125.5,
+            "height": 113.609375
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "theme-option",
+          "label": "System",
+          "text": "System",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 872.5,
+            "y": 200,
+            "width": 125.5,
+            "height": 113.609375
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch is-stock",
+          "label": "Default",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Ink",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 506,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Graphite",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 558,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Slate",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 610,
+            "y": 395.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Navy",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 662,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Patina",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 714,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Pine",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 766,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Moss",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 818,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Bordeaux",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 870,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Aubergine",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 922,
+            "y": 397.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Tobacco",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Terracotta",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 506,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Bone",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 558,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Sand",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 610,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Plaster",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 662,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Rose ash",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 714,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Celadon",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 766,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Mist",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 818,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Wisteria",
+          "text": "Aa",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 870,
+            "y": 437.109375,
+            "width": 42,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch is-stock",
+          "label": "Default",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Ink",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 492,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Graphite",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 530,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Slate",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 568,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Navy",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 606,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Iron",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 644,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Pine",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 682,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Aubergine",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 720,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Bordeaux",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 758,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "look-swatch",
+          "label": "Espresso",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 796,
+            "y": 544.609375,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "picture-tile is-none",
+          "label": "No picture",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 652.109375,
+            "width": 38,
+            "height": 38
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "picture-add",
+          "label": "Add pictures",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 652.109375,
+            "width": 38,
+            "height": 38
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button size-auto is-primary",
+          "label": "Fit screen",
+          "text": "Fit screen",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 752.765625,
+            "y": 743.109375,
+            "width": 97.234375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "size-step",
+          "label": "Smaller",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 864,
+            "y": 743.109375,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "size-step",
+          "label": "Larger",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 743.109375,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "settings-button width-option is-primary",
+          "label": "Narrow",
+          "text": "Narrow",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 781,
+            "y": 878.609375,
+            "width": 82.765625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "settings-button width-option",
+          "label": "Wide",
+          "text": "Wide",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 869.765625,
+            "y": 878.609375,
+            "width": 65.703125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "radio",
+          "id": "",
+          "class": "settings-button width-option",
+          "label": "Full",
+          "text": "Full",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 941.46875,
+            "y": 878.609375,
+            "width": 56.53125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button transparency-toggle",
+          "label": "Show",
+          "text": "Show",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 922,
+            "y": 996.109375,
+            "width": 76,
+            "height": 34
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Pick a theme. System follows your computer and switches along with it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 20
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row look-row",
+          "text": "Your messages On the Basalt theme Default Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa Aa",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 339.609375,
+            "width": 544,
+            "height": 147.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Your messages",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 358.609375,
+            "width": 106.328125,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row look-row",
+          "text": "Chat background On the Basalt theme Default",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 487.109375,
+            "width": 544,
+            "height": 107.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Chat background",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 506.109375,
+            "width": 121.296875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row look-row picture-row",
+          "text": "Chat picture On the Basalt theme No picture",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 594.609375,
+            "width": 544,
+            "height": 129.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Chat picture",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 613.609375,
+            "width": 85.828125,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint picture-said",
+          "text": "",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 706.109375,
+            "width": 544,
+            "height": 0
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row size-row",
+          "text": "Size The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again. Fit screen 100%",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 724.109375,
+            "width": 544,
+            "height": 135.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 743.109375,
+            "width": 274.765625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 769.609375,
+            "width": 274.765625,
+            "height": 72
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row width-row",
+          "text": "Chat width How wide the column of words is. Wide matches the width of the drawings; the mini and quick chats keep the narrow column. Narrow Wide Full",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 859.609375,
+            "width": 544,
+            "height": 117.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Chat width",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 878.609375,
+            "width": 303,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "How wide the column of words is. Wide matches the width of the drawings; the mini and quick chats keep the narrow column.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 905.109375,
+            "width": 303,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row transparency-row",
+          "text": "Transparency Under each reply, an Activity panel with the model's thinking, the commands and files it used, and what came back. Show",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 977.109375,
+            "width": 544,
+            "height": 99.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Transparency",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 996.109375,
+            "width": 444,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Under each reply, an Activity panel with the model's thinking, the commands and files it used, and what came back.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1022.609375,
+            "width": 444,
+            "height": 36
+          }
+        }
+      ]
+    },
+    "about": {
+      "text": "Scoria\nVersion 0.0\nBeta\n\nA desktop app for chatting and working with AI models: an agent for your files and commands, with a browser of its own.\n\nSystem\nLinux · 7.3.0-15-generic · x64\nEngine\nElectron 44.12.1 · Chromium 152.0.7977.169\nYour data\nChats, keys and settings stay on this computer\nCopy details\nOpen chats folder\nWhat’s new\nEvery version and what changed in it\nSource code\nThe whole app on GitHub\nReport a problem\nSomething broke or could be better\nSupport the project\nScoria is free; sponsors keep it going\n\nScoria is a fork of OpenGhost. The source code is under the original MIT License. The OpenGhost name, the ghost logo, the animations and the visual design are not part of it and stay with Andrew.\n\nForked from Scoria · © 2026 Andrew",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 510
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button about-copy",
+          "label": "Copy details",
+          "text": "Copy details",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 406,
+            "width": 113.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button about-folder",
+          "label": "Open chats folder",
+          "text": "Open chats folder",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 575.90625,
+            "y": 406,
+            "width": 152.046875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "about-link",
+          "label": "What’s new Every version and what changed in it",
+          "text": "What’s new Every version and what changed in it",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 454,
+            "width": 268,
+            "height": 58
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "about-link",
+          "label": "Source code The whole app on GitHub",
+          "text": "Source code The whole app on GitHub",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 730,
+            "y": 454,
+            "width": 268,
+            "height": 58
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "about-link",
+          "label": "Report a problem Something broke or could be better",
+          "text": "Report a problem Something broke or could be better",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 520,
+            "width": 268,
+            "height": 58
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "about-link",
+          "label": "Support the project Scoria is free; sponsors keep it going",
+          "text": "Support the project Scoria is free; sponsors keep it going",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 730,
+            "y": 520,
+            "width": 268,
+            "height": 58
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead about-text",
+          "text": "A desktop app for chatting and working with AI models: an agent for your files and commands, with a browser of its own.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 226,
+            "width": 544,
+            "height": 40
+          }
+        }
+      ]
+    }
+  },
+  "providers": {
+    "openai": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nOpenAI\n\nChatGPT or an API key · Not connected\n\nChatGPT Free, Plus or Pro\n\nSign in with your ChatGPT account: your plan covers GPT models, no API key needed.\n\nSign in with ChatGPT\n\nOpenAI API key\n\nPay as you go, billed by OpenAI. Get a key at platform.openai.com.\n\nNo OS keychain available: API keys are stored in plaintext on this computer.\n\nModel ID\n\nOnly if a model your key can use is missing from the list. Several IDs go with commas.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 481.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary",
+          "label": "Sign in with ChatGPT",
+          "text": "Sign in with ChatGPT",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 825.546875,
+            "y": 347.546875,
+            "width": 172.453125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "platform.openai.com",
+          "text": "platform.openai.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 493.40625,
+            "y": 482.546875,
+            "width": 128.3125,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-openai",
+          "class": "settings-key",
+          "label": "OpenAI API key",
+          "text": "",
+          "placeholder": "sk-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 438.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 446.24688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-openai-models",
+          "class": "settings-key settings-field",
+          "label": "Model ID",
+          "text": "",
+          "placeholder": "gpt-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 545.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "OpenAI ChatGPT or an API key · Not connected ChatGPT Free, Plus or Pro Sign in with your ChatGPT account: your plan covers GPT models, no API key needed. Sign in with ChatGPT OpenAI API key Pay as you go, billed by OpenAI. Get a key at platform.openai.com. No OS keychain available: API keys are stored in plaintext on this computer. Model ID Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 379.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "ChatGPT Free, Plus or Pro Sign in with your ChatGPT account: your plan covers GPT models, no API key needed. Sign in with ChatGPT",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "ChatGPT Free, Plus or Pro",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 347.546875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Sign in with your ChatGPT account: your plan covers GPT models, no API key needed.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 347.546875,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "OpenAI API key Pay as you go, billed by OpenAI. Get a key at platform.openai.com. No OS keychain available: API keys are stored in plaintext on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 423.046875,
+            "width": 544,
+            "height": 107
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "OpenAI API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 438.046875,
+            "width": 244,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Pay as you go, billed by OpenAI. Get a key at platform.openai.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 464.546875,
+            "width": 244,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model ID Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 530.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model ID",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 545.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 571.546875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "anthropic": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nAnthropic\n\nClaude with an API key · Not connected\n\nAnthropic API key\n\nClaude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key.\n\nModel ID\n\nOnly if a model your key can use is missing from the list. Several IDs go with commas.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 428.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "console.anthropic.com",
+          "text": "console.anthropic.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 493.40625,
+            "y": 391.046875,
+            "width": 138.765625,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-anthropic",
+          "class": "settings-key",
+          "label": "Anthropic API key",
+          "text": "",
+          "placeholder": "sk-ant-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-anthropic-models",
+          "class": "settings-key settings-field",
+          "label": "Model ID",
+          "text": "",
+          "placeholder": "claude-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 492.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Anthropic Claude with an API key · Not connected Anthropic API key Claude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key. Model ID Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 326.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Anthropic API key Claude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 145.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Anthropic API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Claude models, billed by Anthropic. Get a key at console.anthropic.com. Anthropic doesn’t let other apps use Claude Pro or Max subscriptions, so Claude works with a key.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 90
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model ID Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 477.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model ID",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 492.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if a model your key can use is missing from the list. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 518.546875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "deepseek": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nDeepSeek\n\nAPI key · Not connected\n\nDeepSeek API key\n\nDeepSeek models. Get a key at platform.deepseek.com.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 265.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "platform.deepseek.com",
+          "text": "platform.deepseek.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 391.046875,
+            "width": 144.921875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-deepseek",
+          "class": "settings-key",
+          "label": "DeepSeek API key",
+          "text": "",
+          "placeholder": "sk-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "DeepSeek API key · Not connected DeepSeek API key DeepSeek models. Get a key at platform.deepseek.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 162.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "DeepSeek API key DeepSeek models. Get a key at platform.deepseek.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "DeepSeek API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "DeepSeek models. Get a key at platform.deepseek.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ]
+    },
+    "openrouter": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nOpenRouter\n\nHundreds of models, one key · Not connected\n\nOpenRouter API key\n\nModels of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 283.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "openrouter.ai",
+          "text": "openrouter.ai",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 409.046875,
+            "width": 81.6875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-openrouter",
+          "class": "settings-key",
+          "label": "OpenRouter API key",
+          "text": "",
+          "placeholder": "sk-or-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "OpenRouter Hundreds of models, one key · Not connected OpenRouter API key Models of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 180.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "OpenRouter API key Models of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "OpenRouter API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Models of many companies with one key, billed by OpenRouter. Get a key at openrouter.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "opencode-go": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nGo\nOpenCode Go\n\nSubscription · Not connected\n\nOpenCode Go (subscription)\n\nPaid models included in your OpenCode Go subscription. Get a key at opencode.ai.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 265.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "opencode.ai",
+          "text": "opencode.ai",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 631.90625,
+            "y": 391.046875,
+            "width": 74.796875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-opencode-go",
+          "class": "settings-key",
+          "label": "OpenCode Go (subscription)",
+          "text": "",
+          "placeholder": "oc_sk_…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Go OpenCode Go Subscription · Not connected OpenCode Go (subscription) Paid models included in your OpenCode Go subscription. Get a key at opencode.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 162.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "OpenCode Go (subscription) Paid models included in your OpenCode Go subscription. Get a key at opencode.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "OpenCode Go (subscription)",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Paid models included in your OpenCode Go subscription. Get a key at opencode.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ]
+    },
+    "opencode": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nOpenCode\n\nPaid from your balance · Not connected\n\nOpenCode API key\n\nPay-as-you-go balance for paid OpenCode models, billed by OpenCode. Get a key at opencode.ai.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 283.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "opencode.ai",
+          "text": "opencode.ai",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 409.046875,
+            "width": 74.796875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-opencode",
+          "class": "settings-key",
+          "label": "OpenCode API key",
+          "text": "",
+          "placeholder": "oc_sk_…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 354.74688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "OpenCode Paid from your balance · Not connected OpenCode API key Pay-as-you-go balance for paid OpenCode models, billed by OpenCode. Get a key at opencode.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 180.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "OpenCode API key Pay-as-you-go balance for paid OpenCode models, billed by OpenCode. Get a key at opencode.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "OpenCode API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Pay-as-you-go balance for paid OpenCode models, billed by OpenCode. Get a key at opencode.ai.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "copilot": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nGitHub Copilot\n\nThrough Copilot CLI · Not connected\n\nGitHub Copilot CLI\n\nUses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com.\n\nConnect\n\nGitHub token (optional)\n\nFine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 374.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "github.com",
+          "text": "github.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 624.953125,
+            "y": 391.046875,
+            "width": 69.859375,
+            "height": 18
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary",
+          "label": "Connect",
+          "text": "Connect",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 910.515625,
+            "y": 347.546875,
+            "width": 87.484375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "github.com",
+          "text": "github.com",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 610.671875,
+            "y": 500.546875,
+            "width": 69.859375,
+            "height": 18
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-copilot",
+          "class": "settings-key",
+          "label": "GitHub token (optional)",
+          "text": "",
+          "placeholder": "github_pat_…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 438.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 446.24688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "GitHub Copilot Through Copilot CLI · Not connected GitHub Copilot CLI Uses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com. Connect GitHub token (optional) Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 272.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "GitHub Copilot CLI Uses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com. Connect",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "GitHub Copilot CLI",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 432.515625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Uses your GitHub Copilot subscription through the official Copilot CLI (run copilot login). Install at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 432.515625,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "GitHub token (optional) Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 423.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "GitHub token (optional)",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 438.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at github.com.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 464.546875,
+            "width": 260,
+            "height": 54
+          }
+        }
+      ]
+    },
+    "antigravity": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nAntigravity\n\nThrough agy CLI · Not connected\n\nAntigravity CLI\n\nUses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google.\n\nConnect\nSign in with key\n\nagy path (optional)\n\nLeave empty to use the agy on your PATH.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 554.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "",
+          "label": "antigravity.google",
+          "text": "antigravity.google",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 607.046875,
+            "width": 110.4375,
+            "height": 18
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary",
+          "label": "Connect",
+          "text": "Connect",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 910.515625,
+            "y": 347.546875,
+            "width": 87.484375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "",
+          "class": "settings-key antigravity-key",
+          "label": "Gemini API key",
+          "text": "",
+          "placeholder": "Gemini API key",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 591.34375,
+            "y": 390.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button",
+          "label": "Sign in with key",
+          "text": "Sign in with key",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 859.34375,
+            "y": 391.546875,
+            "width": 138.65625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-antigravity-address",
+          "class": "settings-key settings-field",
+          "label": "agy path (optional)",
+          "text": "",
+          "placeholder": "agy",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 654.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Antigravity Through agy CLI · Not connected Antigravity CLI Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google. Connect Sign in with key agy path (optional) Leave empty to use the agy on your PATH.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 452.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Antigravity CLI Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google. Connect Sign in with key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 307.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Antigravity CLI",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 113.34375,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria's tools and approvals do not apply there. Install at antigravity.google.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 113.34375,
+            "height": 252
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "agy path (optional) Leave empty to use the agy on your PATH.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 639.046875,
+            "width": 544,
+            "height": 73.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "agy path (optional)",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 654.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Leave empty to use the agy on your PATH.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 680.546875,
+            "width": 260,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "basalt": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nBasalt\n\nLocal Blackwell engine · Not connected\n\nBasalt directory\n\nFolder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt).\n\nBrowse…\nConfig file\n\nPick a Basalt config.json from the directory or browse for one.\n\nNo Basalt configs found\nBrowse…\n\nBasalt server\n\nLaunch basalt serve --config directly from Scoria.\n\nLaunch\nStopped\n\nServer address\n\nFilled automatically from your config’s server.port, or point to an already-running Basalt instance.\n\nModel name\n\nOnly if the models did not show up by themselves. Several names go with commas.\n\nContext size\n\nIn tokens. Empty: uses what Basalt reports from your config.\n\nLive telemetry\n\nPrometheus metrics from Basalt (/metrics?format=prometheus).\n\nWaiting for Basalt…\nRefresh\nThroughput\n—\nRequests & TTFT\n—\nPrefix cache\n—\nTokens\n—\nGPU\n—\nSystem RAM\n—\nLoaded models\n\nHot-load or unload configured Basalt models without restarting the server.\n\nVRAM reserve (MiB)\nApply",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 1208.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-basalt-dir",
+          "class": "settings-key settings-field basalt-dir",
+          "label": "Basalt directory",
+          "text": "",
+          "placeholder": "/mnt/storage/Projects/basalt",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 637.1875,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-pick-dir",
+          "label": "Browse…",
+          "text": "Browse…",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 905.1875,
+            "y": 347.546875,
+            "width": 92.8125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "role": "",
+          "id": "settings-basalt-config",
+          "class": "settings-key settings-field basalt-config-select",
+          "label": "Config file",
+          "text": "No Basalt configs found",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "options": [
+            {
+              "value": "",
+              "text": "No Basalt configs found",
+              "selected": true
+            }
+          ],
+          "rect": {
+            "x": 637.1875,
+            "y": 474.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-pick-config",
+          "label": "Browse…",
+          "text": "Browse…",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 905.1875,
+            "y": 475.046875,
+            "width": 92.8125,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button is-primary basalt-launch",
+          "label": "Launch",
+          "text": "Launch",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "rect": {
+            "x": 857.46875,
+            "y": 583.546875,
+            "width": 81.34375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-key-basalt",
+          "class": "settings-key settings-field",
+          "label": "Server address",
+          "text": "",
+          "placeholder": "http://127.0.0.1:8080",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 670.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-basalt-models",
+          "class": "settings-key settings-field",
+          "label": "Model name",
+          "text": "",
+          "placeholder": "Qwen4-35B-A3B",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 780.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-basalt-context",
+          "class": "settings-key settings-field",
+          "label": "Context size",
+          "text": "",
+          "placeholder": "1048576",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 889.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-button basalt-telemetry-refresh",
+          "label": "Refresh",
+          "text": "Refresh",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 914.46875,
+            "y": 981.046875,
+            "width": 83.53125,
+            "height": 34
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Basalt Local Blackwell engine · Not connected Basalt directory Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt). Browse… Config file Pick a Basalt config.json from the directory or browse for one. No Basalt configs found Browse… Basalt server Launch basalt serve --config directly from Scoria. Launch Stopped Server address Filled automatically from your config’s server.port, or point to an already-running Basalt instance. Model name Only if the models did not show up by themselves. Several names go with commas. Context size In tokens. Empty: uses what Basalt reports from your config. Live telemetry Prometheus metrics from Basalt (/metrics?format=prometheus). Waiting for Basalt… Refresh Throughput — Requests & TTFT — Prefix cache — Tokens — GPU — System RAM — Loaded models Hot-load or unload configured Basalt models without restarting the server. VRAM reserve (MiB) Apply",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 1105.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Basalt directory Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt). Browse…",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 127.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Basalt directory",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 159.1875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt).",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 159.1875,
+            "height": 72
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Config file Pick a Basalt config.json from the directory or browse for one. No Basalt configs found Browse…",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 459.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Config file",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 474.046875,
+            "width": 159.1875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Pick a Basalt config.json from the directory or browse for one.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 500.546875,
+            "width": 159.1875,
+            "height": 54
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint basalt-config-path",
+          "text": "",
+          "visible": true,
+          "rect": {
+            "x": 998,
+            "y": 516.046875,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Basalt server Launch basalt serve --config directly from Scoria. Launch Stopped",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 568.546875,
+            "width": 544,
+            "height": 87
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Basalt server",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 583.546875,
+            "width": 379.46875,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Launch basalt serve --config directly from Scoria.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 610.046875,
+            "width": 379.46875,
+            "height": 18
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Server address Filled automatically from your config’s server.port, or point to an already-running Basalt instance.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 655.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Server address",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 670.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Filled automatically from your config’s server.port, or point to an already-running Basalt instance.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 697.046875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model name Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 765.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model name",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 780.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 806.546875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Context size In tokens. Empty: uses what Basalt reports from your config.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 874.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Context size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 889.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "In tokens. Empty: uses what Basalt reports from your config.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 916.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row basalt-telemetry-row",
+          "text": "Live telemetry Prometheus metrics from Basalt (/metrics?format=prometheus). Waiting for Basalt… Refresh Throughput — Requests & TTFT — Prefix cache — Tokens — GPU — System RAM —",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 966.046875,
+            "width": 544,
+            "height": 290.5
+          }
+        },
+        {
+          "tag": "span",
+          "class": "settings-label",
+          "text": "Live telemetry",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 981.046875,
+            "width": 278.40625,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Prometheus metrics from Basalt (/metrics?format=prometheus).",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1007.546875,
+            "width": 278.40625,
+            "height": 36
+          }
+        }
+      ]
+    },
+    "local": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nLocal models\n\nOllama, LM Studio · Not connected\n\nServer address\n\nModels that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address.\n\nOllama\nLM Studio\n\nModel name\n\nOnly if the models did not show up by themselves. Several names go with commas.\n\nContext size\n\nIn tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 574.046875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-key-local",
+          "class": "settings-key settings-field",
+          "label": "Server address",
+          "text": "",
+          "placeholder": "http://localhost:11434",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-preset",
+          "label": "Ollama",
+          "text": "Ollama",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 840.953125,
+            "y": 390.546875,
+            "width": 66.953125,
+            "height": 26
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-preset",
+          "label": "LM Studio",
+          "text": "LM Studio",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 913.90625,
+            "y": 390.546875,
+            "width": 84.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-local-models",
+          "class": "settings-key settings-field",
+          "label": "Model name",
+          "text": "",
+          "placeholder": "my-model",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 474.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-local-context",
+          "class": "settings-key settings-field",
+          "label": "Context size",
+          "text": "",
+          "placeholder": "131072",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 583.546875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Local models Ollama, LM Studio · Not connected Server address Models that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address. Ollama LM Studio Model name Only if the models did not show up by themselves. Several names go with commas. Context size In tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 471.546875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Server address Models that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address. Ollama LM Studio",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 127.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Server address",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Models that run on this computer, through Ollama, LM Studio, llama.cpp or any program that serves the OpenAI API. Start it, then give its address.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 72
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model name Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 459.046875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model name",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 474.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if the models did not show up by themselves. Several names go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 500.546875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Context size In tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 568.546875,
+            "width": 544,
+            "height": 163.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Context size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 583.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "In tokens, at least what the agent needs to work (about 107,000). Empty: the app takes what the server says, and asks Ollama for 131,072 itself. A larger context takes more memory. LM Studio and llama.cpp set it when the model is loaded.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 610.046875,
+            "width": 260,
+            "height": 108
+          }
+        }
+      ]
+    },
+    "custom": {
+      "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.\n\nAll services\nCustom API\n\nAny OpenAI-style address · Not connected\n\nAPI address\n\nAny service that speaks the OpenAI API. Give its base URL as its documentation writes it.\n\nAPI key\n\nLeave empty if the service asks for none.\n\nModel ID\n\nOnly if the models did not show up by themselves. Several IDs go with commas.\n\nContext size\n\nIn tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 575.546875
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "provider-back",
+          "label": "All services",
+          "text": "All services",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 448,
+            "y": 216,
+            "width": 101.09375,
+            "height": 26
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-custom-address",
+          "class": "settings-key settings-field",
+          "label": "API address",
+          "text": "",
+          "placeholder": "https://api.example.com/v1",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 346.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "password",
+          "role": "",
+          "id": "settings-key-custom",
+          "class": "settings-key",
+          "label": "API key",
+          "text": "",
+          "placeholder": "sk-…",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 456.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "settings-key-eye",
+          "label": "Show key",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 969.2000122070312,
+            "y": 464.24688720703125,
+            "width": 19.5999755859375,
+            "height": 19.5999755859375
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-custom-models",
+          "class": "settings-key settings-field",
+          "label": "Model ID",
+          "text": "",
+          "placeholder": "model-id",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 529.546875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "role": "",
+          "id": "settings-custom-context",
+          "class": "settings-key settings-field",
+          "label": "Context size",
+          "text": "",
+          "placeholder": "131072",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 738,
+            "y": 621.046875,
+            "width": 260,
+            "height": 36
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead",
+          "text": "Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "section",
+          "class": "provider",
+          "text": "Custom API Any OpenAI-style address · Not connected API address Any service that speaks the OpenAI API. Give its base URL as its documentation writes it. API key Leave empty if the service asks for none. Model ID Only if the models did not show up by themselves. Several IDs go with commas. Context size In tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 260.5,
+            "width": 544,
+            "height": 473.046875
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "API address Any service that speaks the OpenAI API. Give its base URL as its documentation writes it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 331.546875,
+            "width": 544,
+            "height": 109.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "API address",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 346.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Any service that speaks the OpenAI API. Give its base URL as its documentation writes it.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 373.046875,
+            "width": 260,
+            "height": 54
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "API key Leave empty if the service asks for none.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 441.046875,
+            "width": 544,
+            "height": 73.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "API key",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 456.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Leave empty if the service asks for none.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 482.546875,
+            "width": 260,
+            "height": 18
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Model ID Only if the models did not show up by themselves. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 514.546875,
+            "width": 544,
+            "height": 91.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Model ID",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 529.546875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "Only if the models did not show up by themselves. Several IDs go with commas.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 556.046875,
+            "width": 260,
+            "height": 36
+          }
+        },
+        {
+          "tag": "div",
+          "class": "settings-row",
+          "text": "Context size In tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 606.046875,
+            "width": 544,
+            "height": 127.5
+          }
+        },
+        {
+          "tag": "label",
+          "class": "settings-label",
+          "text": "Context size",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 621.046875,
+            "width": 260,
+            "height": 22.5
+          }
+        },
+        {
+          "tag": "p",
+          "class": "settings-hint",
+          "text": "In tokens, at least what the agent needs to work (about 107,000). Leave empty to take what the service says; one that says nothing needs it written here.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 647.546875,
+            "width": 260,
+            "height": 72
+          }
+        }
+      ]
+    }
+  }
+}

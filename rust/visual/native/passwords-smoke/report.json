@@ -1,0 +1,106 @@
+{
+  "checks": [
+    {
+      "stage": "passwords",
+      "name": "First entry advances to the original confirmation stage",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Mismatched passwords are visibly rejected",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Mismatched confirmation leaves the original chat unprotected",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Setting a password locks the chat immediately, matching Electron",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Original Electron WebCrypto decrypts the native-created conversation",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Native protection encrypts all six chat-side stores",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Native protection seals the real JPEG and hides the clear title",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Newly protected chat opens with its new password",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Leaving a protected chat drops its unlock key, matching Electron",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Leaving a protected chat keeps its conversation encrypted",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Protected chat reopens after returning from another chat",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Restart drops the newly-created password key",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Native-created password unlocks after restart",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing a password presents the original second-click confirmation",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "First removal click keeps the chat protected",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing protection restores conversation and all side-file payloads",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing protection restores the exact original JPEG",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing protection keeps the active conversation visible",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Follow-up save stays plaintext after the key is discarded",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Password text is absent from every profile JSON file",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "1ef5b871b2a731bcd4e988026ce9c6f721f3dc6e56a2b64215cbca581082d945"
+}

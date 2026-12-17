@@ -1,0 +1,30 @@
+{
+  "source": "real GPUI native X11 window",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "skills",
+      "file": "gpui-basalt-skills.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "conversation",
+      "file": "gpui-basalt-conversation.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "split",
+      "file": "gpui-basalt-split.png",
+      "status": "captured"
+    }
+  ],
+  "missing": [],
+  "binary": "/mnt/storage/Projects/Scoria/rust/app/target/debug/scoria",
+  "binary_sha256": "1fcbaa342fc5b94048528c16390bbdf89fdf241803fd5f93c539f64c3f7a8bd4"
+}

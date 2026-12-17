@@ -1,0 +1,96 @@
+mod assets;
+mod input;
+mod markdown;
+mod preferences;
+mod theme;
+mod ui;
+
+use gpui::{prelude::*, *};
+use std::path::PathBuf;
+
+fn main() -> anyhow::Result<()> {
+    env_logger::init();
+    let mut args = std::env::args().skip(1);
+    let mut profile = dirs::data_local_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("scoria-gpui");
+    let mut screen = None;
+    let mut theme = None;
+    let mut fixture = false;
+    let mut explicit_profile = false;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--profile" => {
+                explicit_profile = true;
+                profile = PathBuf::from(
+                    args.next()
+                        .ok_or_else(|| anyhow::anyhow!("--profile requires a path"))?,
+                )
+            }
+            "--screen" => {
+                screen = Some(
+                    args.next()
+                        .ok_or_else(|| anyhow::anyhow!("--screen requires a name"))?,
+                )
+            }
+            "--theme" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| anyhow::anyhow!("--theme requires a theme"))?;
+                if !["basalt", "dark", "light", "system"].contains(&value.as_str()) {
+                    anyhow::bail!("Unknown theme: {value}");
+                }
+                theme = Some(value);
+            }
+            "--fixture" => fixture = true,
+            "--help" | "-h" => {
+                println!(
+                    "Scoria GPUI\n\n--profile PATH  Isolated native profile\n--theme THEME   basalt, dark, light, system\n--screen NAME   Initial settings-SECTION\n--fixture       Disposable visual test conversation"
+                );
+                return Ok(());
+            }
+            _ => anyhow::bail!("Unknown argument: {arg}"),
+        }
+    }
+    if fixture && !explicit_profile {
+        anyhow::bail!("--fixture requires an explicit disposable --profile path");
+    }
+    std::fs::create_dir_all(&profile)?;
+    gpui_platform::application()
+        .with_assets(assets::Assets)
+        .run(move |cx| {
+            input::init(cx);
+            cx.on_action(|_: &ui::Quit, cx| cx.quit());
+            cx.bind_keys([
+                KeyBinding::new("ctrl-n", ui::NewChat, Some("Scoria")),
+                KeyBinding::new("ctrl-k", ui::Search, Some("Scoria")),
+                KeyBinding::new("ctrl-,", ui::Settings, Some("Scoria")),
+                KeyBinding::new("cmd-n", ui::NewChat, Some("Scoria")),
+                KeyBinding::new("cmd-k", ui::Search, Some("Scoria")),
+                KeyBinding::new("cmd-,", ui::Settings, Some("Scoria")),
+                KeyBinding::new("escape", ui::Dismiss, Some("Scoria")),
+                KeyBinding::new("ctrl-q", ui::Quit, None),
+                KeyBinding::new("cmd-q", ui::Quit, None),
+                KeyBinding::new("tab", ui::FocusNext, None),
+                KeyBinding::new("shift-tab", ui::FocusPrevious, None),
+            ]);
+            let bounds = Bounds::centered(None, size(px(1280.), px(840.)), cx);
+            cx.open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    titlebar: Some(TitlebarOptions {
+                        title: Some("Scoria GPUI".into()),
+                        ..Default::default()
+                    }),
+                    window_min_size: Some(size(px(500.), px(540.))),
+                    ..Default::default()
+                },
+                move |window, cx| {
+                    cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx))
+                },
+            )
+            .detach_and_log_err(cx);
+            cx.activate(true);
+        });
+    Ok(())
+}

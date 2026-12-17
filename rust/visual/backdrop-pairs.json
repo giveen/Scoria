@@ -1,0 +1,7 @@
+{
+  "basalt-backdrop-settings": "gpui-attachments-appearance-picture-selected.png",
+  "basalt-backdrop-visible": "gpui-attachments-picture-visible.png",
+  "light-backdrop-unselected": "gpui-attachments-light-unselected.png",
+  "light-backdrop-selected": "gpui-attachments-light-picture-visible.png",
+  "light-backdrop-removed": "gpui-attachments-picture-removed.png"
+}

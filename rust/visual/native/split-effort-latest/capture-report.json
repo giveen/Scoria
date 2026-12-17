@@ -1,0 +1,24 @@
+{
+  "source": "real GPUI native X11 window",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "split",
+      "file": "gpui-basalt-split.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "effort",
+      "file": "gpui-basalt-effort.png",
+      "status": "captured"
+    }
+  ],
+  "missing": [],
+  "binary": "/mnt/storage/Projects/Scoria/rust/app/target/debug/scoria",
+  "binary_sha256": "c64f07520ed76934251e429376320d57c652b2703d50ad0a62071980eef0aeb6"
+}

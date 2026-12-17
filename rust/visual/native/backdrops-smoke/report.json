@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "name": "Real Appearance picker writes original-format picture and square thumbnail",
+      "passed": true
+    },
+    {
+      "name": "Native chat visibly renders the selected red picture under its veil",
+      "passed": true
+    },
+    {
+      "name": "Picture rendering survives restart and deletion of the original file",
+      "passed": true
+    },
+    {
+      "name": "A dark selection does not leak into the light theme",
+      "passed": true
+    },
+    {
+      "name": "The same cached picture can be selected independently for light",
+      "passed": true
+    },
+    {
+      "name": "Tab and Enter select the native picture tile",
+      "passed": true
+    },
+    {
+      "name": "Removal clears both theme picks and deletes the cached original payload",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "1ef5b871b2a731bcd4e988026ce9c6f721f3dc6e56a2b64215cbca581082d945",
+  "portal_isolation": {
+    "private_bus": true,
+    "private_x11": ":2",
+    "xdg_config_data_runtime_cache_isolated": true,
+    "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
+  },
+  "window_lifetimes": [
+    {
+      "pid": 2456706,
+      "window": "4194305",
+      "window_pid": "2456706",
+      "exit_after_open": null
+    },
+    {
+      "pid": 2460090,
+      "window": "4194305",
+      "window_pid": "2460090",
+      "exit_after_open": null
+    }
+  ]
+}

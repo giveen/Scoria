@@ -1,0 +1,469 @@
+{
+  "source": "real GPUI native X11 window",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "empty",
+      "file": "gpui-basalt-empty.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-general",
+      "file": "gpui-basalt-settings-general.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-general-bottom",
+      "file": "gpui-basalt-settings-general-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-composer",
+      "file": "gpui-basalt-settings-composer.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-notifications",
+      "file": "gpui-basalt-settings-notifications.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-memory",
+      "file": "gpui-basalt-settings-memory.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-rules",
+      "file": "gpui-basalt-settings-rules.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-providers",
+      "file": "gpui-basalt-settings-providers.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-mcp",
+      "file": "gpui-basalt-settings-mcp.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-usage",
+      "file": "gpui-basalt-settings-usage.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance",
+      "file": "gpui-basalt-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance-bottom",
+      "file": "gpui-basalt-settings-appearance-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-about",
+      "file": "gpui-basalt-settings-about.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "empty",
+      "file": "gpui-dark-empty.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-general",
+      "file": "gpui-dark-settings-general.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-general-bottom",
+      "file": "gpui-dark-settings-general-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-composer",
+      "file": "gpui-dark-settings-composer.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-notifications",
+      "file": "gpui-dark-settings-notifications.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-memory",
+      "file": "gpui-dark-settings-memory.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-rules",
+      "file": "gpui-dark-settings-rules.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-providers",
+      "file": "gpui-dark-settings-providers.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-mcp",
+      "file": "gpui-dark-settings-mcp.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-usage",
+      "file": "gpui-dark-settings-usage.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance",
+      "file": "gpui-dark-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance-bottom",
+      "file": "gpui-dark-settings-appearance-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-about",
+      "file": "gpui-dark-settings-about.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "empty",
+      "file": "gpui-light-empty.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-general",
+      "file": "gpui-light-settings-general.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-general-bottom",
+      "file": "gpui-light-settings-general-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-composer",
+      "file": "gpui-light-settings-composer.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-notifications",
+      "file": "gpui-light-settings-notifications.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-memory",
+      "file": "gpui-light-settings-memory.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-rules",
+      "file": "gpui-light-settings-rules.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-providers",
+      "file": "gpui-light-settings-providers.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-mcp",
+      "file": "gpui-light-settings-mcp.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-usage",
+      "file": "gpui-light-settings-usage.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance",
+      "file": "gpui-light-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance-bottom",
+      "file": "gpui-light-settings-appearance-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-about",
+      "file": "gpui-light-settings-about.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-openai",
+      "file": "gpui-basalt-provider-openai.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-anthropic",
+      "file": "gpui-basalt-provider-anthropic.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-deepseek",
+      "file": "gpui-basalt-provider-deepseek.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-openrouter",
+      "file": "gpui-basalt-provider-openrouter.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-opencode-go",
+      "file": "gpui-basalt-provider-opencode-go.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-opencode",
+      "file": "gpui-basalt-provider-opencode.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-copilot",
+      "file": "gpui-basalt-provider-copilot.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-antigravity",
+      "file": "gpui-basalt-provider-antigravity.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-antigravity-bottom",
+      "file": "gpui-basalt-provider-antigravity-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-basalt",
+      "file": "gpui-basalt-provider-basalt.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-basalt-bottom",
+      "file": "gpui-basalt-provider-basalt-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-local",
+      "file": "gpui-basalt-provider-local.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-local-bottom",
+      "file": "gpui-basalt-provider-local-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-custom",
+      "file": "gpui-basalt-provider-custom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "provider-custom-bottom",
+      "file": "gpui-basalt-provider-custom-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "conversation",
+      "file": "gpui-basalt-conversation.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "conversation",
+      "file": "gpui-dark-conversation.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "conversation",
+      "file": "gpui-light-conversation.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "model-picker",
+      "file": "gpui-basalt-model-picker.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "notes",
+      "file": "gpui-basalt-notes.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "search",
+      "file": "gpui-basalt-search.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "skills",
+      "file": "gpui-basalt-skills.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "effort",
+      "file": "gpui-basalt-effort.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "economy",
+      "file": "gpui-basalt-economy.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "routine",
+      "file": "gpui-basalt-routine.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "calendar",
+      "file": "gpui-basalt-calendar.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "chat-menu",
+      "file": "gpui-basalt-chat-menu.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "split",
+      "file": "gpui-basalt-split.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "temporary",
+      "file": "gpui-basalt-temporary.png",
+      "status": "captured"
+    }
+  ],
+  "missing": [],
+  "binary": "/mnt/storage/Projects/Scoria/rust/app/target/debug/scoria",
+  "binary_sha256": "1ef5b871b2a731bcd4e988026ce9c6f721f3dc6e56a2b64215cbca581082d945",
+  "interactions": [
+    {
+      "name": "Native text input saves settings",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Select all and cut update persisted setting",
+      "passed": true,
+      "expected": "",
+      "actual": ""
+    },
+    {
+      "name": "Native clipboard paste restores setting",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Native undo restores prior setting",
+      "passed": true,
+      "expected": "",
+      "actual": ""
+    },
+    {
+      "name": "Native redo restores setting",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Settings survive page navigation",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Physical Enter sent to composer",
+      "status": "screenshot captured for visual verification",
+      "file": "gpui-basalt-enter-check.png"
+    },
+    {
+      "name": "Settings persist after native app restart",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    }
+  ]
+}
