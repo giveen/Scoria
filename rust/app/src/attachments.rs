@@ -124,6 +124,8 @@ pub struct Attachment {
     pub error: Option<String>,
     #[serde(default)]
     pub warnings: Vec<String>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug)]
@@ -1768,7 +1770,7 @@ pub fn openai_content(text: &str, attachments: &[Attachment], agent: bool) -> Va
         return json!(text);
     }
     let (mut parts, mut files, mut pages) = (Vec::new(), Vec::new(), Vec::new());
-    let mut room = 12usize;
+    let mut room = 16usize;
     for item in attachments {
         if item.payload.kind == "image" && item.status != AttachmentStatus::Error {
             parts.push(json!({"type":"text","text":format!("Image {}{}",item.name,if item.note.is_empty(){String::new()}else{format!(". The user's note: {}",item.note)})}));
@@ -1799,7 +1801,9 @@ pub fn openai_content(text: &str, attachments: &[Attachment], agent: bool) -> Va
     }
 }
 pub fn anthropic_content(text: &str, attachments: &[Attachment], agent: bool) -> Value {
-    let openai = openai_content(text, attachments, agent);
+    anthropic_wire_content(openai_content(text, attachments, agent))
+}
+pub(crate) fn anthropic_wire_content(openai: Value) -> Value {
     let Some(parts) = openai.as_array() else {
         return openai;
     };

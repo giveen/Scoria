@@ -356,6 +356,13 @@ impl Snapshot {
         else {
             return messages;
         };
+        // Materialize valid cached native payloads before adding the settings
+        // prefix. Invalid payloads remain for the provider's checked boundary;
+        // context decoration must not authorize or silently send them.
+        match crate::providers::prepared_message(message) {
+            Ok(prepared) => *message = prepared,
+            Err(_) => return messages,
+        }
         let mut parts = pictures;
         if let Some(text) = message["content"].as_str() {
             if !text.is_empty() {

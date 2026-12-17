@@ -232,34 +232,13 @@ pub fn convert_messages(
         let role = message["role"]
             .as_str()
             .context("Conversation message has no role")?;
-        let mut content = message
-            .get("content")
-            .filter(|value| !value.is_null())
-            .cloned()
-            .unwrap_or_else(|| message.get("text").cloned().unwrap_or(json!("")));
+        let mut content = crate::providers::prepared_content(message)?;
         if role == "system" {
             let text = content_text(&content);
             if !text.is_empty() {
                 systems.push(text);
             }
             continue;
-        }
-        if role == "user"
-            && message["attachments"]
-                .as_array()
-                .is_some_and(|items| !items.is_empty())
-        {
-            let attachments: Vec<crate::attachments::Attachment> =
-                serde_json::from_value(message["attachments"].clone())
-                    .context("Invalid saved attachments")?;
-            content = crate::attachments::openai_content(
-                message["text"]
-                    .as_str()
-                    .or_else(|| content.as_str())
-                    .unwrap_or(""),
-                &attachments,
-                message["nativeAttachmentAgent"].as_bool().unwrap_or(false),
-            );
         }
         if role == "user" {
             content = crate::skills::with_instructions(message, content);

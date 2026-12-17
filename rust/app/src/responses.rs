@@ -529,29 +529,7 @@ pub fn convert_messages(messages: &[Value], system: &str, vision: bool) -> Resul
         let role = message["role"]
             .as_str()
             .context("Conversation message has no role")?;
-        let mut content = message
-            .get("content")
-            .filter(|value| !value.is_null())
-            .cloned()
-            .unwrap_or_else(|| message.get("text").cloned().unwrap_or(json!("")));
-        if role == "user"
-            && message["attachments"]
-                .as_array()
-                .is_some_and(|items| !items.is_empty())
-        {
-            let attachments: Vec<crate::attachments::Attachment> =
-                serde_json::from_value(message["attachments"].clone())
-                    .context("Invalid saved attachments")?;
-            let written = message["text"]
-                .as_str()
-                .or_else(|| content.as_str())
-                .unwrap_or("");
-            content = crate::attachments::openai_content(
-                written,
-                &attachments,
-                message["nativeAttachmentAgent"].as_bool().unwrap_or(false),
-            );
-        }
+        let mut content = crate::providers::prepared_content(message)?;
         if role == "user" {
             content = crate::skills::with_instructions(message, content);
         }

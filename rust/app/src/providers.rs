@@ -277,6 +277,11 @@ fn complete_inner(
     mut on_delta: impl FnMut(String),
     cancel: &AtomicBool,
 ) -> Result<Value> {
+    if config.id == "antigravity" && options.copilot_side_job {
+        return crate::antigravity::complete(config, messages, system, options, on_delta, cancel);
+    }
+    let messages = prepare_messages(messages)?;
+    let messages = messages.as_slice();
     if config.id == "antigravity" {
         return crate::antigravity::complete(config, messages, system, options, on_delta, cancel);
     }
@@ -471,6 +476,60 @@ fn complete_inner(
     })
 }
 
+/// Saved Electron attachment cards are only display metadata; their payload
+/// already lives in content. Native payloads are materialized from cached bytes,
+/// never by reopening a path. Serialized content blocks remain authoritative.
+pub(crate) fn prepared_content(message: &Value) -> Result<Value> {
+    let content = message
+        .get("content")
+        .filter(|value| !value.is_null())
+        .cloned()
+        .unwrap_or_else(|| message.get("text").cloned().unwrap_or(json!("")));
+    if message["role"] != "user" || content.is_array() {
+        return Ok(content);
+    }
+    let Some(items) = message["attachments"]
+        .as_array()
+        .filter(|items| !items.is_empty())
+    else {
+        return Ok(content);
+    };
+    if !items.iter().any(|item| item.get("payload").is_some()) {
+        return Ok(content);
+    }
+    if let (Some(saved), Some(written)) = (content.as_str(), message["text"].as_str())
+        && saved != written
+    {
+        return Ok(content);
+    }
+    let attachments: Vec<crate::attachments::Attachment> =
+        serde_json::from_value(message["attachments"].clone())
+            .context("Invalid saved attachments")?;
+    let text = message["text"]
+        .as_str()
+        .or_else(|| content.as_str())
+        .unwrap_or("");
+    Ok(crate::attachments::openai_content(
+        text,
+        &attachments,
+        message["nativeAttachmentAgent"].as_bool().unwrap_or(false),
+    ))
+}
+pub(crate) fn prepared_message(message: &Value) -> Result<Value> {
+    let mut prepared = message.clone();
+    if message["role"] == "user" {
+        prepared["content"] = prepared_content(message)?;
+        if let Some(object) = prepared.as_object_mut() {
+            object.remove("attachments");
+            object.remove("nativeAttachmentAgent");
+        }
+    }
+    Ok(prepared)
+}
+fn prepare_messages(messages: &[Value]) -> Result<Vec<Value>> {
+    messages.iter().map(prepared_message).collect()
+}
+
 fn request_history(messages: &[Value], anthropic: bool) -> Result<Vec<Value>> {
     let mut out = Vec::new();
     for message in messages {
@@ -480,31 +539,9 @@ fn request_history(messages: &[Value], anthropic: bool) -> Result<Vec<Value>> {
         if anthropic && role == "system" {
             continue;
         }
-        let mut content = message
-            .get("content")
-            .filter(|v| !v.is_null())
-            .cloned()
-            .unwrap_or_else(|| message.get("text").cloned().unwrap_or(json!("")));
-        if role == "user"
-            && message
-                .get("attachments")
-                .and_then(Value::as_array)
-                .is_some_and(|items| !items.is_empty())
-        {
-            let files: Vec<crate::attachments::Attachment> =
-                serde_json::from_value(message["attachments"].clone())
-                    .context("Invalid saved attachments")?;
-            let text = message
-                .get("text")
-                .and_then(Value::as_str)
-                .or_else(|| content.as_str())
-                .unwrap_or_default();
-            let agent = message["nativeAttachmentAgent"].as_bool().unwrap_or(false);
-            content = if anthropic {
-                crate::attachments::anthropic_content(text, &files, agent)
-            } else {
-                crate::attachments::openai_content(text, &files, agent)
-            };
+        let mut content = prepared_content(message)?;
+        if role == "user" && anthropic {
+            content = crate::attachments::anthropic_wire_content(content);
         }
         if role == "user" {
             content = crate::skills::with_instructions(message, content);
