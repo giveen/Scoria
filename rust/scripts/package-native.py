@@ -10,19 +10,94 @@ import platform
 import plistlib
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import tarfile
 import tempfile
 import tomllib
 import zipfile
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+REVIEWS = ROOT / "rust/distribution-reviews.json"
+REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
+NOTICE_PREFIXES = ("license", "licence", "copying", "notice", "unlicense")
 
 
 def command_text(arguments, **options):
     # Cargo's JSON is UTF-8 on Windows too; the process locale may still be cp1252.
     return subprocess.check_output(arguments, encoding="utf-8", **options)
+
+
+def distribution_reviews():
+    """Only checked-in, exact public Git commits can cross the nonregistry gate."""
+    data = json.loads(REVIEWS.read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or type(data.get("format")) is not int
+            or data["format"] != 1 or not isinstance(data.get("dependencies"), list)):
+        raise ValueError("Invalid distribution review manifest")
+    reviews = {}
+    for review in data["dependencies"]:
+        fields = {"name", "version", "source", "revision", "license", "repository", "license_file", "authors", "notices"}
+        if not isinstance(review, dict) or set(review) != fields:
+            raise ValueError("Invalid distribution review fields")
+        revision = review.get("revision", "")
+        repository = review.get("repository", "")
+        if (not all(isinstance(review[field], str) and review[field]
+                    for field in ("name", "version", "source", "revision", "license", "repository"))
+                or not isinstance(review["authors"], list)
+                or not all(isinstance(author, str) for author in review["authors"])):
+            raise ValueError("Invalid distribution review metadata")
+        url = urlsplit(repository)
+        if (not re.fullmatch(r"[0-9a-f]{40}", revision) or url.scheme != "https"
+                or not url.hostname or url.username or url.password or url.query or url.fragment
+                or review.get("source") != f"git+{repository}?rev={revision}#{revision}"):
+            raise ValueError("Distribution review must identify an exact public HTTPS Git revision")
+        notices = review.get("notices")
+        if not isinstance(notices, dict) or not notices:
+            raise ValueError("Distribution review requires explicit notice hashes")
+        if review["license_file"] is not None and (not isinstance(review["license_file"], str)
+                                                     or review["license_file"] not in notices):
+            raise ValueError("Declared reviewed license file must be an approved notice")
+        for name, digest in notices.items():
+            if (not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", "..")
+                    or not name.lower().startswith(NOTICE_PREFIXES)
+                    or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                raise ValueError("Invalid reviewed dependency notice")
+        key = tuple(review.get(field) for field in ("name", "version", "source"))
+        if not all(isinstance(value, str) and value for value in key) or key in reviews:
+            raise ValueError("Duplicate or invalid dependency review identity")
+        reviews[key] = review
+    return reviews
+
+
+def reviewed_notices(dependency, source, review):
+    """Return only approved bytes; never archive an entire Git/path checkout."""
+    label = dependency["name"] + "-" + dependency["version"]
+    for field in ("license", "repository", "license_file", "authors"):
+        if dependency.get(field) != review.get(field):
+            raise ValueError(f"Reviewed dependency metadata changed ({field}): {label}")
+    observed = {entry.name for entry in source.iterdir()
+                if entry.name.lower().startswith(NOTICE_PREFIXES)}
+    if observed != set(review["notices"]):
+        raise ValueError(f"Unreviewed or missing dependency notices: {label}")
+    approved = {}
+    for name, expected in review["notices"].items():
+        file = source / name
+        if file.is_symlink() or not file.is_file():
+            raise ValueError(f"Reviewed dependency notice is not a regular file: {label}/{name}")
+        # Read exactly once so checked bytes, rather than a raced second read, are copied.
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with os.fdopen(os.open(file, flags), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError(f"Reviewed dependency notice is not a regular file: {label}/{name}")
+            content = stream.read(1024 * 1024 + 1)
+        if len(content) > 1024 * 1024:
+            raise ValueError(f"Reviewed dependency notice is too large: {label}/{name}")
+        if hashlib.sha256(content).hexdigest() != expected:
+            raise ValueError(f"Reviewed dependency notice content changed: {label}/{name}")
+        approved[name] = content
+    return approved
 
 
 def dependency_notices(metadata, destination):
@@ -36,6 +111,7 @@ def dependency_notices(metadata, destination):
             selected.add(current)
             pending.extend(dep["pkg"] for dep in nodes[current]["deps"])
     records = []
+    reviews = distribution_reviews()
     destination.mkdir()
     for dependency in metadata["packages"]:
         if dependency["id"] not in selected or dependency["id"] == metadata["resolve"]["root"]:
@@ -44,20 +120,31 @@ def dependency_notices(metadata, destination):
         if not re.fullmatch(r"[A-Za-z0-9_.+-]+", label):
             raise ValueError("Invalid dependency archive name")
         # A packaging invocation must never accidentally distribute a private path/git checkout.
-        if dependency["source"] != "registry+https://github.com/rust-lang/crates.io-index":
-            raise ValueError(f"Explicit distribution review required for dependency {label}")
+        reviewed = None
+        if dependency["source"] != REGISTRY:
+            reviewed = reviews.get((dependency["name"], dependency["version"], dependency["source"]))
+            if reviewed is None:
+                raise ValueError(f"Explicit distribution review required for dependency {label}")
         source = Path(dependency["manifest_path"]).parent.resolve()
+        target = destination / label
+        record = {key: dependency.get(key) for key in ("name", "version", "source", "license", "authors", "repository")}
+        if reviewed is not None:
+            approved = reviewed_notices(dependency, source, reviewed)
+            target.mkdir()
+            for name, content in approved.items():
+                (target / name).write_bytes(content)
+            record["distribution_review"] = {"manifest": "rust/distribution-reviews.json", **reviewed}
+            records.append(record)
+            continue
         notices = [entry for entry in source.iterdir() if entry.name.lower().startswith(
-            ("license", "licence", "copying", "notice", "unlicense")
+            NOTICE_PREFIXES
         )]
         if dependency.get("license_file"):
             declared = (source / dependency["license_file"]).resolve(strict=True)
             if not declared.is_relative_to(source):
                 raise ValueError(f"License outside dependency {label}")
             notices.append(declared)
-        target = destination / label
         target.mkdir()
-        record = {key: dependency.get(key) for key in ("name", "version", "license", "authors", "repository")}
         if notices:
             for notice in set(notices):
                 if notice.is_symlink():

@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "dependencies": [
+    {
+      "name": "regress",
+      "version": "0.12.0",
+      "source": "git+https://github.com/ridiculousfish/regress?rev=95c04041cd9b30249961eb80d950102c29c9586c#95c04041cd9b30249961eb80d950102c29c9586c",
+      "revision": "95c04041cd9b30249961eb80d950102c29c9586c",
+      "license": "MIT OR Apache-2.0",
+      "authors": ["ridiculousfish <corydoras@ridiculousfish.com>"],
+      "repository": "https://github.com/ridiculousfish/regress",
+      "license_file": null,
+      "notices": {
+        "LICENSE-MIT": "3f8a05fc8617c5ce569fa5a4f2301cd847fe00fa011bdaa8f353fd55a2691a54",
+        "LICENSE-APACHE": "e36d55837170195cdf934aa6a48c0ad6efba1bde3f5b4a1b9259c171d5aeb647"
+      }
+    }
+  ]
+}
