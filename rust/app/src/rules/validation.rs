@@ -116,9 +116,8 @@ pub fn import_claude(hooks: &Value, from: &Value) -> Vec<Value> {
                     }
                 };
                 let mut rest = object(handler);
-                for key in ["if", "statusMessage", "once"] {
-                    rest.remove(key);
-                }
+                // Source object rest preserves the order of surviving fields.
+                rest.retain(|key, _| !matches!(key.as_str(), "if" | "statusMessage" | "once"));
                 let name = if !what.is_empty() {
                     json!(what)
                 } else if !matches!(
@@ -130,13 +129,16 @@ pub fn import_claude(hooks: &Value, from: &Value) -> Vec<Value> {
                 } else {
                     json!(event)
                 };
-                let mut rule = json!({"id":uid(),"on":true,"event":event,"name":name,"if":[],"then":[rest],"from":{"kind":"claude-code"}});
+                let mut rule = json!({"id":uid(),"on":true,"event":event,"name":name});
                 if truthy(&group["matcher"]) {
                     rule["matcher"] = json!(string(&group["matcher"]));
                 }
                 if truthy(&handler["if"]) {
                     rule["ccIf"] = json!(string(&handler["if"]));
                 }
+                rule["if"] = json!([]);
+                rule["then"] = json!([rest]);
+                rule["from"] = json!({"kind":"claude-code"});
                 for key in ["file", "scope"] {
                     if truthy(&from[key]) {
                         rule["from"][key] = from[key].clone();
