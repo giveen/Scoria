@@ -253,7 +253,7 @@ app.whenReady().then(async () => {
    finish();return;
   }
  report.settingsTabs = await js(`[...document.querySelectorAll('.settings-tab')].map(el => ({id:el.dataset.page,label:el.textContent.trim()}))`);
-  for (const theme of process.argv.some(arg=>['--notes-screens','--notes-rich-screens'].includes(arg)) ? [] : ['basalt', 'dark', 'light']) {
+  for (const theme of process.argv.some(arg=>['--notes-screens','--notes-rich-screens','--export-screens'].includes(arg)) ? [] : ['basalt', 'dark', 'light']) {
   await js(`Theme.set(${JSON.stringify(theme)}).then(() => null)`);
   await shot(`${theme}-empty`);
   await js(`settings.open(); void 0`);
@@ -274,7 +274,7 @@ app.whenReady().then(async () => {
  await js(`settings.open(); settings.page('providers', true); void 0`);
  const providers = await js(`[...document.querySelectorAll('.provider-cell[data-open]')].map(el => ({id:el.dataset.open,label:el.innerText}))`);
  report.providers = {};
-  for (const provider of process.argv.some(arg=>['--notes-screens','--notes-rich-screens'].includes(arg)) ? [] : providers) {
+   for (const provider of process.argv.some(arg=>['--notes-screens','--notes-rich-screens','--export-screens'].includes(arg)) ? [] : providers) {
   await js(`settings.service(${JSON.stringify(provider.id)}, true); settings.scroller.scrollTop = 0; void 0`);
   await shot(`basalt-provider-${provider.id}`);
   report.providers[provider.id] = await schema('#settings-providers');
@@ -296,7 +296,23 @@ app.whenReady().then(async () => {
   await ChatStore.write('chats/'+item.id,{messages:[{role:'user',text:'Help me plan a native workspace.',content:'Help me plan a native workspace.',attachments:[]},{role:'assistant',content:'## A focused workspace\\n\\nKeep your conversations, notes, and tools close at hand.\\n\\n- Review the project\\n- Choose the next task\\n- Check the result\\n\\n~~~rust\\nfn main() { println!("Hello, Scoria!"); }\\n~~~',text:'A focused workspace'}],tokens:174});
   await chat.open(item.id);syncAll();await library.flush();return null;
  })()`);
-  if (process.argv.includes('--notes-rich-screens')) {
+   if (process.argv.includes('--export-screens')) {
+    const messages=[{role:'user',text:'EXPORT_USER_SENTINEL: Preserve <tags> & names.',content:'EXPORT_USER_SENTINEL: Preserve <tags> & names.',attachments:[]},{role:'assistant',content:'EXPORT_ASSISTANT_SENTINEL: Final answer.',steps:[{role:'assistant',content:'Reading selected file',tool_calls:[{id:'export-read',function:{name:'read_file',arguments:'{}'}}]},{role:'tool',content:'PRIVATE_RAW_TOOL_NOT_EXPORTED',name:'read_file',tool_call_id:'export-read'},{role:'assistant',content:'EXPORT_ASSISTANT_SENTINEL: Final answer.'}]},{role:'compact',summary:'PRIVATE_SUMMARY_NOT_EXPORTED',resume:true,count:2},{role:'assistant',content:'Continued after summary.'}];
+    await js(`(async()=>{await Theme.set('basalt');await chat.open(visualChat);chat.active.messages=${JSON.stringify(messages)};chat.restore(chat.active);return null;})()`);
+    await shot('basalt-message-export-controls');
+    const exported=await js(`({md:chat.transcriptOf(chat.active.messages,'Planning a native workspace'),message:chat.transcriptOf([chat.active.messages[1]])})`);
+    fs.writeFileSync(path.join(output,'original-chat.md'),exported.md);
+    fs.writeFileSync(path.join(output,'original-message.md'),exported.message);
+    const html=await js(`chat.transcriptHtml(${JSON.stringify(exported.md)})`);
+    fs.writeFileSync(path.join(output,'original-chat.html'),html);
+    const printer=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+    try {await printer.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));fs.writeFileSync(path.join(output,'original-chat.pdf'),await printer.webContents.printToPDF({printBackground:true}));}finally{printer.destroy();}
+    await js(`(()=>{const row=chatList.rows.get(visualChat).row;return chatList.menu.open(visualChat,row,row.querySelector('[data-action="more"]'))})()`);
+    await shot('basalt-chat-export-menu');
+    report.exportScreens='Actual original renderer, transcriptOf/transcriptHtml output, original PDF print options, isolated sandbox profile; native save-picker evidence is captured separately.';
+    finish();return;
+   }
+   if (process.argv.includes('--notes-rich-screens')) {
    const richHtml='<h1>Native rich note</h1><p>Review <b>bold</b>, <i>italic</i>, <u>underlined</u> and <mark data-tone="pink">coloured words</mark>.</p><h2>Approved checklist</h2><ul class="notepad-checks"><li>Keep <b>exact names</b></li><li data-done="true">Already reviewed</li></ul><pre>let exact = "🦀";</pre><blockquote><p>Quoted context stays.</p></blockquote>';
    const richText='Native rich note\nReview bold, italic, underlined and coloured words.\nApproved checklist\n[ ] Keep exact names\n[x] Already reviewed\nlet exact = "🦀";\nQuoted context stays.';
    await js(`Theme.set('basalt').then(()=>null)`);

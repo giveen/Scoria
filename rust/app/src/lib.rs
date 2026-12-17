@@ -6,6 +6,7 @@ pub mod backdrops;
 pub mod basalt;
 pub mod browser;
 pub mod calendar;
+pub mod chat_export;
 pub mod chatgpt;
 pub mod compaction;
 pub mod copilot;

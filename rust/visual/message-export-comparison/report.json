@@ -1,0 +1,45 @@
+{
+  "checks": {
+    "message Markdown": true,
+    "chat Markdown": true,
+    "chat HTML": true
+  },
+  "pairs": [
+    {
+      "name": "Message download controls",
+      "source_size": [
+        1280,
+        840
+      ],
+      "native_size": [
+        1280,
+        840
+      ],
+      "mean_absolute_rgb_difference": 10.46389663938492
+    },
+    {
+      "name": "Chat export menu",
+      "source_size": [
+        1280,
+        840
+      ],
+      "native_size": [
+        1280,
+        840
+      ],
+      "mean_absolute_rgb_difference": 19.60988746279762
+    },
+    {
+      "name": "Printed transcript",
+      "source_size": [
+        816,
+        1056
+      ],
+      "native_size": [
+        816,
+        1056
+      ],
+      "mean_absolute_rgb_difference": 0.0
+    }
+  ]
+}

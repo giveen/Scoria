@@ -33,6 +33,7 @@ mod copilot_panel;
 mod economy_panel;
 mod effort_panel;
 mod mcp_panel;
+mod message_actions;
 mod note_render;
 mod notes_panel;
 mod notify_panel;
@@ -92,6 +93,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
 
 #[derive(Clone)]
 pub enum Command {
+    Message(message_actions::MessageAction),
     New(bool),
     Open(String),
     ToggleSidebar,
@@ -889,6 +891,7 @@ impl Scoria {
             }
         }
         match command {
+            Command::Message(action) => self.export_action(action, cx),
             Command::Quick(command) => self.quick_command(command, cx),
             Command::NotificationListen => self.listen_notification(),
             Command::BackdropFiles => self.choose_backdrops(cx),
@@ -2599,7 +2602,7 @@ impl Scoria {
                     .w_full()
                     .flex()
                     .flex_col()
-                    .when(user, |s| s.items_end().mb(px(52.)))
+                    .when(user, |s| s.items_end().mb(px(20.)))
                     .when(!user, |s| s.py(px(12.)))
                     .when(user, |s| {
                         let names = message["attachments"]
@@ -2626,14 +2629,7 @@ impl Scoria {
                                 user,
                             )),
                     )
-                    .when(!user, |s| {
-                        s.child(div().flex().child(self.button(
-                            format!("copy-{at}"),
-                            "Copy",
-                            Command::Copy(text.into()),
-                            cx,
-                        )))
-                    });
+                    .child(self.message_actions(at, message, text, cx));
                 messages.push(bubble.into_any_element());
             }
             content = content.child(
@@ -3394,6 +3390,7 @@ impl Scoria {
                 {
                     children.push(self.button("relock-chat", "Lock chat", Command::Relock, cx));
                 }
+                children.extend(self.chat_export_actions(cx));
             }
             "search" => {
                 children.push(self.field("search", 52.));

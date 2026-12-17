@@ -19,6 +19,9 @@ use tungstenite::{Message, WebSocket};
 
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 const PROFILE_MARKER: &str = ".scoria-managed-browser";
+mod process;
+use process::OwnedProcess;
+pub use process::{BrowserShutdown, prepare_shutdown};
 
 #[derive(Clone, Debug)]
 pub struct BrowserOptions {
@@ -64,7 +67,7 @@ struct Tab {
     refs: BTreeMap<String, (i64, usize, String)>,
 }
 struct Inner {
-    child: Option<Child>,
+    child: Option<Arc<OwnedProcess>>,
     socket: WebSocket<TcpStream>,
     next_id: u64,
     tabs: BTreeMap<String, Tab>,
@@ -74,8 +77,8 @@ struct Inner {
 }
 impl Drop for Inner {
     fn drop(&mut self) {
-        if let Some(mut child) = self.child.take() {
-            stop_child(&mut child);
+        if let Some(child) = self.child.take() {
+            child.stop();
         }
     }
 }
@@ -85,11 +88,11 @@ pub struct Browser {
     profile_dir: PathBuf,
 }
 
-struct ChildGuard(Option<Child>);
+struct ChildGuard(Option<Arc<OwnedProcess>>);
 impl Drop for ChildGuard {
     fn drop(&mut self) {
-        if let Some(mut child) = self.0.take() {
-            stop_child(&mut child);
+        if let Some(child) = self.0.take() {
+            child.stop();
         }
     }
 }
@@ -226,9 +229,9 @@ impl Browser {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000);
         }
-        let mut child = command.spawn().context("Start isolated Chrome browser")?;
+        let child = OwnedProcess::spawn(&mut command)?;
         let logs = Arc::new(Mutex::new(VecDeque::new()));
-        if let Some(stderr) = child.stderr.take() {
+        if let Some(stderr) = child.stderr() {
             let logs = logs.clone();
             thread::spawn(move || {
                 for line in BufReader::new(stderr).lines() {
@@ -249,7 +252,7 @@ impl Browser {
         let (port, path) = loop {
             if let Some(status) = guard
                 .0
-                .as_mut()
+                .as_ref()
                 .context("Browser process is missing")?
                 .try_wait()?
             {
@@ -322,7 +325,7 @@ impl Browser {
             .collect())
     }
     pub fn pid(&self) -> Result<Option<u32>> {
-        Ok(self.lock()?.child.as_ref().map(Child::id))
+        Ok(self.lock()?.child.as_ref().and_then(|child| child.id()))
     }
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, Inner>> {
         self.inner
@@ -467,6 +470,44 @@ impl Browser {
     }
     pub fn evaluate(&self, id: &str, expression: &str) -> Result<Value> {
         self.lock()?.evaluate(id, expression, None, true)
+    }
+    /// Render a static export in this owned tab. Block all page resource requests before
+    /// inserting the document; neither model HTML nor the user's host browser is involved.
+    pub fn print_html_pdf(&self, id: &str, html: &str) -> Result<Vec<u8>> {
+        let mut inner = self.lock()?;
+        let session = inner.session(id)?;
+        inner.call(Some(&session), "Network.enable", json!({}))?;
+        inner.call(
+            Some(&session),
+            "Network.setBlockedURLs",
+            json!({"urls":["*"]}),
+        )?;
+        let frame =
+            inner.call(Some(&session), "Page.getFrameTree", json!({}))?["frameTree"]["frame"]["id"]
+                .as_str()
+                .context("PDF page has no root frame")?
+                .to_owned();
+        inner.call(
+            Some(&session),
+            "Page.setDocumentContent",
+            json!({"frameId":frame,"html":html}),
+        )?;
+        inner.evaluate(id, "document.fonts.ready.then(()=>true)", None, true)?;
+        let result = inner.call(
+            Some(&session),
+            "Page.printToPDF",
+            json!({"printBackground":true}),
+        )?;
+        let data = result["data"]
+            .as_str()
+            .context("Chrome did not return a PDF")?;
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .context("Chrome PDF is not valid base64")?;
+        if !bytes.starts_with(b"%PDF-") {
+            bail!("Chrome returned an invalid PDF");
+        }
+        Ok(bytes)
     }
 
     pub fn read(&self, id: &str) -> Result<Value> {
@@ -744,16 +785,8 @@ impl Browser {
     pub fn shutdown(&self) -> Result<()> {
         let mut inner = self.lock()?;
         let _ = inner.call(None, "Browser.close", json!({}));
-        if let Some(mut child) = inner.child.take() {
-            let deadline = Instant::now() + Duration::from_secs(3);
-            while child.try_wait()?.is_none() && Instant::now() < deadline {
-                thread::sleep(Duration::from_millis(20));
-            }
-            if child.try_wait()?.is_none() {
-                stop_child(&mut child);
-            } else {
-                child.wait()?;
-            }
+        if let Some(child) = inner.child.take() {
+            child.wait_gracefully()?;
         }
         Ok(())
     }

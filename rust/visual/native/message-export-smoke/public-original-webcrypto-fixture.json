@@ -1,0 +1,30 @@
+{
+  "password": "native-public-passphrase-2026",
+  "lock": {
+    "version": 1,
+    "salt": "EUKjvJssiHBHlRHVfQ/D0A==",
+    "iterations": 600000,
+    "title": {
+      "iv": "Uk3i2biUd64Osjvk",
+      "data": "Rf2NYQZxt8pIwEIg7gHn+QP2uNdMHWGQSbrt+uI5SmMkb6KEnjja3M0MvSZPQw=="
+    }
+  },
+  "value": {
+    "version": 1,
+    "messages": [
+      {
+        "role": "user",
+        "text": "Original protected body",
+        "content": "Original protected body"
+      }
+    ],
+    "tokens": 42
+  },
+  "chat": {
+    "version": 1,
+    "sealed": {
+      "iv": "8Nmr3axA9vkbkOG6",
+      "data": "eAUKb/ZG4gQn1uF6d7K8SnbJReh09xADhIqMntPN5YbbpGhA7PMuiH7+irZG46wK7sGb3HRzCAsqoziJnk8OwX6LlOA7cGkgxmNpqDp9E5vIadmz1R/H73H8Fg5Tq0KpP8Dbwy2H7mSRN3lQSjeumquaSpXlk+Kcs3Tqu7jjD8cxlvJmt6MCLNrK0Q=="
+    }
+  }
+}

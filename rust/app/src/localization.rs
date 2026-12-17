@@ -429,7 +429,7 @@ fn parameter<'a>(params: &'a Value, name: &str) -> Option<&'a Value> {
         params.get(name)
     }
 }
-fn js_truthy(value: &Value) -> bool {
+pub(crate) fn js_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(value) => *value,
@@ -463,7 +463,7 @@ fn js_number(number: f64) -> String {
         number.to_string()
     }
 }
-fn js_string(value: &Value) -> String {
+pub(crate) fn js_string(value: &Value) -> String {
     match value {
         Value::Null => "null".into(),
         Value::Bool(value) => value.to_string(),

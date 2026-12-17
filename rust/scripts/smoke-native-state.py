@@ -309,7 +309,13 @@ def protected_flow(ui, report, probe):
         f.keys("Escape")
         f.click(1204, 32)
         f.shot("relock-menu")
-        f.click(640, 552)
+        # Menu height changes as native message actions are ported; locate the
+        # actual action instead of relying on its former screen coordinate.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("relock_controls", Path(__file__).with_name("smoke-native-controls.py"))
+        controls = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(controls)
+        controls.click_word(f, "Lock", last=True, min_x=300)
         f.expect_text("Ask anything", "Physical Lock chat returns to empty conversation")
         wait(lambda: chat_file.read_bytes() != initial, "Relock did not write native encrypted conversation")
         saved = read(chat_file)

@@ -7,6 +7,9 @@ impl AssetSource for Assets {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
         Ok(match path {
             "scoria.png" => Some(Cow::Borrowed(include_bytes!("../../../desktop/icon.png"))),
+            "message-download.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/message-download.svg"
+            ))),
             "notify-speaker.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/notify-speaker.svg"
             ))),

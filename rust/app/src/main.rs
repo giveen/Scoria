@@ -68,7 +68,9 @@ fn main() -> anyhow::Result<()> {
             input::init(cx);
             cx.on_action(|_: &ui::Quit, cx| cx.quit());
             cx.on_app_quit(|cx| {
-                cx.background_executor().spawn(async {
+                let browsers = scoria::browser::prepare_shutdown();
+                cx.background_executor().spawn(async move {
+                    browsers.finish();
                     scoria::copilot::shutdown();
                 })
             })
