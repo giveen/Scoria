@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Pinned and descendant families",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 4.906642795138889
+  },
+  {
+    "name": "Flat Archive and Trash",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 3.5589332217261904
+  }
+]

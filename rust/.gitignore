@@ -34,6 +34,7 @@ visual/native/*
 !visual/native/workspace-smoke/
 !visual/native/workspace-quick-smoke/
 !visual/native/fork-smoke/
+!visual/native/chat-tree-smoke/
 !visual/native/instance-smoke/
 !visual/native/antigravity-smoke/
 !visual/native/usage-smoke/

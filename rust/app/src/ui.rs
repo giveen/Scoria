@@ -30,6 +30,7 @@ mod backdrop_panel;
 mod basalt_panel;
 mod browser_panel;
 mod calendar_panel;
+mod chat_list;
 mod context_panel;
 mod copilot_panel;
 mod economy_panel;
@@ -2457,7 +2458,6 @@ impl Scoria {
     }
 
     fn sidebar(&self, cx: &Context<Self>) -> AnyElement {
-        let p = self.palette();
         let mut items = Vec::new();
         items.push(
             div()
@@ -2498,87 +2498,8 @@ impl Scoria {
                 .child(self.hint("Tasks Scoria does on its own, on time"))
                 .into_any_element(),
         );
-        items.push(
-            div()
-                .px(px(12.))
-                .py(px(8.))
-                .text_size(px(14.))
-                .child("♧   Chats")
-                .into_any_element(),
-        );
         let query = self.input_text("search", cx).to_lowercase();
-        let mut chats: Vec<_> = self
-            .library
-            .chats
-            .iter()
-            .filter(|c| {
-                !c.temporary
-                    && self.workspace_matches(c)
-                    && match self.view.as_str() {
-                        "archive" => c.archived && !c.trashed,
-                        "trash" => c.trashed,
-                        _ => !c.archived && !c.trashed,
-                    }
-            })
-            .filter(|c| query.is_empty() || c.title.to_lowercase().contains(&query))
-            .collect();
-        chats.sort_by_key(|c| (!c.pinned, std::cmp::Reverse(c.updated)));
-        if chats.is_empty() {
-            items.push(
-                div()
-                    .h(px(32.))
-                    .px(px(18.))
-                    .flex()
-                    .items_center()
-                    .bg(rgb(p.raised))
-                    .rounded(px(12.))
-                    .text_size(px(14.))
-                    .text_color(rgb(p.muted))
-                    .child("•   New chat")
-                    .into_any_element(),
-            );
-        }
-        for chat in chats {
-            let id = chat.id.clone();
-            items.push(
-                div()
-                    .id(SharedString::from(format!("chat-{}", chat.id)))
-                    .flex()
-                    .items_center()
-                    .h(px(34.))
-                    .px(px(14.))
-                    .rounded(px(12.))
-                    .cursor_pointer()
-                    .text_size(px(14.))
-                    .truncate()
-                    .when(self.active.as_ref() == Some(&chat.id), |s| {
-                        s.bg(rgb(p.raised))
-                    })
-                    .hover(move |s| s.bg(rgb(p.raised)))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.command(Command::Open(id.clone()), window, cx)
-                    }))
-                    .child(format!(
-                        "{}{}",
-                        if chat.extra.contains_key("lock") {
-                            "♙  "
-                        } else if chat.pinned {
-                            "⌖  "
-                        } else {
-                            "•   "
-                        },
-                        self.unlocked
-                            .get(&chat.id)
-                            .map(|(_, title)| title.as_str())
-                            .unwrap_or(if chat.extra.contains_key("lock") {
-                                "Protected chat"
-                            } else {
-                                &chat.title
-                            })
-                    ))
-                    .into_any_element(),
-            );
-        }
+        items.extend(self.sidebar_chats(&query, cx));
         if self.workspace_mode.state.mode == scoria::workspace_mode::Mode::Scoria {
             items.push(
                 div()
@@ -2618,6 +2539,7 @@ impl Scoria {
                 );
             }
         }
+        items.extend(self.sidebar_archived(&query, cx));
         div()
             .w(px(240.))
             .h_full()

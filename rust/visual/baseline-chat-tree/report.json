@@ -1,0 +1,141 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-chat-tree-families.png",
+    "electron-basalt-chat-tree-archive-trash.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "treeRows": [
+    {
+      "id": "pinned-root",
+      "title": "Pinnedroot",
+      "depth": 0,
+      "top": 214,
+      "paddingLeft": "10px",
+      "forked": false
+    },
+    {
+      "id": "pinned-fork",
+      "title": "Pinnedfork",
+      "depth": 1,
+      "top": 266,
+      "paddingLeft": "26px",
+      "forked": true
+    },
+    {
+      "id": "cross-pin",
+      "title": "Crosspin",
+      "depth": 0,
+      "top": 358,
+      "paddingLeft": "10px",
+      "forked": true
+    },
+    {
+      "id": "ancestor",
+      "title": "Ancestor",
+      "depth": 0,
+      "top": 410,
+      "paddingLeft": "10px",
+      "forked": false
+    },
+    {
+      "id": "branch",
+      "title": "Branch",
+      "depth": 1,
+      "top": 462,
+      "paddingLeft": "26px",
+      "forked": true
+    },
+    {
+      "id": "grand",
+      "title": "Grand",
+      "depth": 2,
+      "top": 514,
+      "paddingLeft": "42px",
+      "forked": true
+    },
+    {
+      "id": "deep",
+      "title": "Deep",
+      "depth": 2,
+      "top": 566,
+      "paddingLeft": "42px",
+      "forked": true
+    },
+    {
+      "id": "sibling",
+      "title": "Sibling",
+      "depth": 1,
+      "top": 618,
+      "paddingLeft": "26px",
+      "forked": true
+    },
+    {
+      "id": "separate",
+      "title": "Separate",
+      "depth": 0,
+      "top": 670,
+      "paddingLeft": "10px",
+      "forked": false
+    },
+    {
+      "id": "orphan",
+      "title": "Orphan",
+      "depth": 0,
+      "top": 722,
+      "paddingLeft": "10px",
+      "forked": false
+    },
+    {
+      "id": "archived-new",
+      "title": "ArchiveNew",
+      "depth": 0,
+      "top": 814,
+      "paddingLeft": "10px",
+      "forked": false
+    },
+    {
+      "id": "archived-old",
+      "title": "ArchiveOld",
+      "depth": 0,
+      "top": 866,
+      "paddingLeft": "10px",
+      "forked": true
+    },
+    {
+      "id": "trashed-new",
+      "title": "TrashNew",
+      "depth": 0,
+      "top": 958,
+      "paddingLeft": "10px",
+      "forked": false
+    },
+    {
+      "id": "trashed-old",
+      "title": "TrashOld",
+      "depth": 0,
+      "top": 1010,
+      "paddingLeft": "10px",
+      "forked": true
+    }
+  ],
+  "treeScreens": "Actual original ChatList.render/tree/paint over the same source-format fixture as native; no provider request or host profile."
+}

@@ -1,0 +1,595 @@
+{
+  "checks": [
+    {
+      "stage": "chat-tree",
+      "name": "Tree row opens its saved conversation controls",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Pinned and newest-descendant families follow actual source preorder",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Fork indentation follows two source steps and clamps deeper descendants",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Cross-pinned and missing-parent forks stay at root indentation",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Archive and Trash remain reachable and sort by recency regardless of pins",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Archived and trashed branch rows are flat",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "An archived fork remains openable",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Unarchiving preserves the saved fork parent and conversation",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Search keeps a matching descendant visible as a root when its parent is filtered",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Restoring trash retains pinned state, fork lineage and saved messages",
+      "passed": true
+    },
+    {
+      "stage": "chat-tree",
+      "name": "Tree navigation and archive restore make no completion request",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "0aacd9e1de5e9dc37328abeedaa3c65a60d0162ff710612e1b01cdb33e8b00f0",
+  "initial_boxes": {
+    ".": {
+      "left": 23,
+      "top": 23,
+      "width": 6,
+      "height": 6
+    },
+    "chat": {
+      "left": 55,
+      "top": 20,
+      "width": 30,
+      "height": 11
+    },
+    "scoria": {
+      "left": 85,
+      "top": 162,
+      "width": 36,
+      "height": 9
+    },
+    "+": {
+      "left": 176,
+      "top": 23,
+      "width": 7,
+      "height": 7
+    },
+    "&": {
+      "left": 25,
+      "top": 71,
+      "width": 8,
+      "height": 6
+    },
+    "skills": {
+      "left": 46,
+      "top": 66,
+      "width": 32,
+      "height": 11
+    },
+    "calendar": {
+      "left": 47,
+      "top": 98,
+      "width": 58,
+      "height": 11
+    },
+    "routines": {
+      "left": 46,
+      "top": 131,
+      "width": 56,
+      "height": 10
+    },
+    "tasks": {
+      "left": 48,
+      "top": 161,
+      "width": 32,
+      "height": 10
+    },
+    "does": {
+      "left": 125,
+      "top": 161,
+      "width": 29,
+      "height": 10
+    },
+    "on": {
+      "left": 81,
+      "top": 183,
+      "width": 15,
+      "height": 7
+    },
+    "its": {
+      "left": 178,
+      "top": 163,
+      "width": 13,
+      "height": 8
+    },
+    "\u2018own,": {
+      "left": 48,
+      "top": 183,
+      "width": 28,
+      "height": 9
+    },
+    "time": {
+      "left": 100,
+      "top": 182,
+      "width": 27,
+      "height": 8
+    },
+    "pinned": {
+      "left": 23,
+      "top": 219,
+      "width": 41,
+      "height": 10
+    },
+    "\u00a9": {
+      "left": 24,
+      "top": 251,
+      "width": 10,
+      "height": 10
+    },
+    "pinnedroot": {
+      "left": 47,
+      "top": 252,
+      "width": 72,
+      "height": 11
+    },
+    "p": {
+      "left": 22,
+      "top": 690,
+      "width": 10,
+      "height": 24
+    },
+    "pinnedfork": {
+      "left": 63,
+      "top": 286,
+      "width": 71,
+      "height": 11
+    },
+    "chats": {
+      "left": 22,
+      "top": 322,
+      "width": 34,
+      "height": 10
+    },
+    "crosspin": {
+      "left": 46,
+      "top": 355,
+      "width": 56,
+      "height": 15
+    },
+    "5": {
+      "left": 25,
+      "top": 768,
+      "width": 4,
+      "height": 4
+    },
+    "ancestor": {
+      "left": 46,
+      "top": 390,
+      "width": 58,
+      "height": 10
+    },
+    "branch": {
+      "left": 63,
+      "top": 423,
+      "width": 45,
+      "height": 11
+    },
+    "grand": {
+      "left": 78,
+      "top": 457,
+      "width": 40,
+      "height": 11
+    },
+    "deep": {
+      "left": 79,
+      "top": 492,
+      "width": 33,
+      "height": 14
+    },
+    "sibling": {
+      "left": 62,
+      "top": 525,
+      "width": 44,
+      "height": 15
+    },
+    "separate": {
+      "left": 46,
+      "top": 560,
+      "width": 58,
+      "height": 14
+    },
+    "orphan": {
+      "left": 46,
+      "top": 593,
+      "width": 50,
+      "height": 15
+    },
+    "archived": {
+      "left": 22,
+      "top": 629,
+      "width": 52,
+      "height": 10
+    },
+    "archivenew": {
+      "left": 46,
+      "top": 662,
+      "width": 78,
+      "height": 11
+    },
+    "archiveold": {
+      "left": 46,
+      "top": 696,
+      "width": 71,
+      "height": 11
+    },
+    "trash": {
+      "left": 22,
+      "top": 732,
+      "width": 32,
+      "height": 10
+    },
+    "trashnew": {
+      "left": 46,
+      "top": 765,
+      "width": 65,
+      "height": 11
+    },
+    "\u00ae": {
+      "left": 23,
+      "top": 803,
+      "width": 10,
+      "height": 10
+    },
+    "settings": {
+      "left": 42,
+      "top": 803,
+      "width": 53,
+      "height": 14
+    }
+  },
+  "archive_boxes": {
+    "&": {
+      "left": 25,
+      "top": 37,
+      "width": 6,
+      "height": 5
+    },
+    "skills": {
+      "left": 46,
+      "top": 36,
+      "width": 32,
+      "height": 11
+    },
+    "calendar": {
+      "left": 47,
+      "top": 68,
+      "width": 58,
+      "height": 11
+    },
+    "routines": {
+      "left": 46,
+      "top": 101,
+      "width": 57,
+      "height": 10
+    },
+    "tasks": {
+      "left": 48,
+      "top": 131,
+      "width": 33,
+      "height": 10
+    },
+    "scoria": {
+      "left": 85,
+      "top": 132,
+      "width": 36,
+      "height": 9
+    },
+    "does": {
+      "left": 125,
+      "top": 131,
+      "width": 29,
+      "height": 10
+    },
+    "on": {
+      "left": 81,
+      "top": 153,
+      "width": 15,
+      "height": 7
+    },
+    "its": {
+      "left": 178,
+      "top": 133,
+      "width": 13,
+      "height": 8
+    },
+    "\u2018own,": {
+      "left": 48,
+      "top": 153,
+      "width": 28,
+      "height": 9
+    },
+    "time": {
+      "left": 100,
+      "top": 152,
+      "width": 27,
+      "height": 8
+    },
+    "pinned": {
+      "left": 23,
+      "top": 189,
+      "width": 41,
+      "height": 10
+    },
+    "\u00a9": {
+      "left": 24,
+      "top": 221,
+      "width": 10,
+      "height": 10
+    },
+    "pinnedroot": {
+      "left": 47,
+      "top": 222,
+      "width": 72,
+      "height": 11
+    },
+    "p": {
+      "left": 22,
+      "top": 763,
+      "width": 10,
+      "height": 24
+    },
+    "pinnedfork": {
+      "left": 63,
+      "top": 256,
+      "width": 71,
+      "height": 11
+    },
+    "chats": {
+      "left": 22,
+      "top": 292,
+      "width": 34,
+      "height": 10
+    },
+    "crosspin": {
+      "left": 46,
+      "top": 325,
+      "width": 57,
+      "height": 15
+    },
+    "5": {
+      "left": 25,
+      "top": 738,
+      "width": 4,
+      "height": 4
+    },
+    "ancestor": {
+      "left": 46,
+      "top": 360,
+      "width": 58,
+      "height": 10
+    },
+    "branch": {
+      "left": 63,
+      "top": 393,
+      "width": 45,
+      "height": 11
+    },
+    "grand": {
+      "left": 78,
+      "top": 427,
+      "width": 40,
+      "height": 11
+    },
+    "deep": {
+      "left": 79,
+      "top": 462,
+      "width": 33,
+      "height": 14
+    },
+    "sibling": {
+      "left": 62,
+      "top": 495,
+      "width": 44,
+      "height": 15
+    },
+    "separate": {
+      "left": 46,
+      "top": 530,
+      "width": 58,
+      "height": 14
+    },
+    "orphan": {
+      "left": 46,
+      "top": 563,
+      "width": 50,
+      "height": 15
+    },
+    "archived": {
+      "left": 22,
+      "top": 599,
+      "width": 52,
+      "height": 10
+    },
+    "archivenew": {
+      "left": 46,
+      "top": 632,
+      "width": 78,
+      "height": 11
+    },
+    "archiveold": {
+      "left": 46,
+      "top": 666,
+      "width": 71,
+      "height": 11
+    },
+    "trash": {
+      "left": 22,
+      "top": 702,
+      "width": 32,
+      "height": 10
+    },
+    "trashnew": {
+      "left": 46,
+      "top": 735,
+      "width": 65,
+      "height": 11
+    },
+    "trashold": {
+      "left": 46,
+      "top": 769,
+      "width": 58,
+      "height": 11
+    },
+    "\u00ae": {
+      "left": 23,
+      "top": 803,
+      "width": 10,
+      "height": 10
+    },
+    "settings": {
+      "left": 42,
+      "top": 803,
+      "width": 53,
+      "height": 14
+    }
+  },
+  "search_boxes": {
+    "chat": {
+      "left": 55,
+      "top": 20,
+      "width": 30,
+      "height": 11
+    },
+    "scoria": {
+      "left": 85,
+      "top": 162,
+      "width": 36,
+      "height": 9
+    },
+    "+": {
+      "left": 176,
+      "top": 23,
+      "width": 8,
+      "height": 7
+    },
+    "\u00b0": {
+      "left": 209,
+      "top": 25,
+      "width": 8,
+      "height": 7
+    },
+    "skills": {
+      "left": 46,
+      "top": 66,
+      "width": 32,
+      "height": 11
+    },
+    "calendar": {
+      "left": 47,
+      "top": 98,
+      "width": 58,
+      "height": 11
+    },
+    "routines": {
+      "left": 46,
+      "top": 131,
+      "width": 57,
+      "height": 10
+    },
+    "tasks": {
+      "left": 48,
+      "top": 161,
+      "width": 33,
+      "height": 10
+    },
+    "does": {
+      "left": 125,
+      "top": 161,
+      "width": 29,
+      "height": 10
+    },
+    "on": {
+      "left": 81,
+      "top": 183,
+      "width": 15,
+      "height": 7
+    },
+    "its": {
+      "left": 178,
+      "top": 162,
+      "width": 13,
+      "height": 9
+    },
+    "\u2018own,": {
+      "left": 48,
+      "top": 183,
+      "width": 28,
+      "height": 9
+    },
+    "time": {
+      "left": 100,
+      "top": 181,
+      "width": 27,
+      "height": 9
+    },
+    "chats": {
+      "left": 22,
+      "top": 219,
+      "width": 34,
+      "height": 10
+    },
+    "p": {
+      "left": 22,
+      "top": 246,
+      "width": 10,
+      "height": 24
+    },
+    "grand": {
+      "left": 46,
+      "top": 252,
+      "width": 40,
+      "height": 11
+    },
+    "\u00ae": {
+      "left": 23,
+      "top": 803,
+      "width": 10,
+      "height": 11
+    },
+    "settings": {
+      "left": 42,
+      "top": 803,
+      "width": 53,
+      "height": 14
+    }
+  }
+}

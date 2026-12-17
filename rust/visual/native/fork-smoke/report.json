@@ -192,7 +192,7 @@
     }
   ],
   "error": null,
-  "binary_sha256": "b16c020580d0b20e2ed39e4557d0e949bc7f10947f42a6b5853b099967e5d592",
+  "binary_sha256": "0aacd9e1de5e9dc37328abeedaa3c65a60d0162ff710612e1b01cdb33e8b00f0",
   "image_viewer_point": [
     480,
     626
@@ -221,7 +221,7 @@
         "effort": "high",
         "summary": "auto"
       },
-      "prompt_cache_key": "c8e4b985-7003-49c5-8c08-3c328b4548f3"
+      "prompt_cache_key": "72c214e8-d8c9-4eab-9282-ff3196ddccda"
     },
     {
       "model": "fork-fixture",
@@ -241,7 +241,7 @@
           "content": [
             {
               "type": "output_text",
-              "text": "FORK_ORIGINAL_ANSWER\n\n![picture](ogpic://chat/0e9e8391-367e-4793-927f-d44c001e5316/0123456789abcdef0123.webp)"
+              "text": "FORK_ORIGINAL_ANSWER\n\n![picture](ogpic://chat/b775a3a2-859d-4a95-8ffe-b10297ba6205/0123456789abcdef0123.webp)"
             }
           ]
         },
@@ -264,7 +264,7 @@
         "effort": "high",
         "summary": "auto"
       },
-      "prompt_cache_key": "0e9e8391-367e-4793-927f-d44c001e5316"
+      "prompt_cache_key": "b775a3a2-859d-4a95-8ffe-b10297ba6205"
     },
     {
       "model": "fork-fixture",
@@ -289,7 +289,7 @@
         "effort": "high",
         "summary": "auto"
       },
-      "prompt_cache_key": "7e23af1b-5e78-4068-9b1c-8040fde87cb4"
+      "prompt_cache_key": "8de7cbdd-b10b-4e63-93e4-c6b5cb1881af"
     },
     {
       "model": "fork-fixture",
@@ -323,7 +323,7 @@
         "effort": "high",
         "summary": "auto"
       },
-      "prompt_cache_key": "ba9a7944-ffdc-4d71-9a0d-0cf1752c1f7e"
+      "prompt_cache_key": "8438b917-0047-428b-9e9d-f10a20316abe"
     }
   ]
 }

@@ -429,7 +429,7 @@ fn parameter<'a>(params: &'a Value, name: &str) -> Option<&'a Value> {
         params.get(name)
     }
 }
-pub(crate) fn js_truthy(value: &Value) -> bool {
+pub fn js_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(value) => *value,

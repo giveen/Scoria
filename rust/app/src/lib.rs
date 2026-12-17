@@ -11,6 +11,7 @@ pub mod browser;
 pub mod calendar;
 pub mod chat_export;
 pub mod chat_fork;
+pub mod chat_tree;
 pub mod chatgpt;
 pub mod cli_rpc;
 pub mod commands;

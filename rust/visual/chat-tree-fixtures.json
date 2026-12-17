@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "home": {"collapsed": false},
+  "folders": [],
+  "chats": [
+    {"id":"pinned-root","title":"Pinnedroot","pinned":true,"updated":1},
+    {"id":"pinned-fork","title":"Pinnedfork","pinned":true,"fork":"pinned-root","updated":50},
+    {"id":"ancestor","title":"Ancestor","updated":5},
+    {"id":"branch","title":"Branch","fork":"ancestor","updated":30},
+    {"id":"grand","title":"Grand","fork":"branch","updated":90},
+    {"id":"deep","title":"Deep","fork":"grand","updated":80},
+    {"id":"sibling","title":"Sibling","fork":"ancestor","updated":70},
+    {"id":"separate","title":"Separate","updated":75},
+    {"id":"orphan","title":"Orphan","fork":"missing-source","updated":60},
+    {"id":"cross-pin","title":"Crosspin","fork":"pinned-root","updated":95},
+    {"id":"archived-old","title":"ArchiveOld","pinned":true,"archived":true,"fork":"ancestor","updated":100},
+    {"id":"archived-new","title":"ArchiveNew","archived":true,"updated":150},
+    {"id":"trashed-old","title":"TrashOld","pinned":true,"trashed":true,"fork":"ancestor","updated":110},
+    {"id":"trashed-new","title":"TrashNew","trashed":true,"updated":160}
+  ]
+}
