@@ -13,3 +13,28 @@ The chooser virtualizes rows, opens the chosen company, supports directional and
 Verification: six model-catalogue tests cover 149 original-source outputs (collection/resolve/connection, grouped DOM, locale sorting, history/window/summarizer, manual context/model overrides, and the explicit native compatibility counterexample), plus native ownership assertions. Nine related OpenCode tests retain all protocol and helper fixtures, including three duplicate pricing override counterexamples. All-target Clippy and these 15 tests passed before the final catalogue stale-reply/CLI synchronization hooks. The subsequent shared-tree rerun stopped on concurrent permission-worker lints; exact staged validation is required for the checkpoint. Physical native report `visual/native/model-picker-smoke/report.json` records 23 passed checks on binary `5e24caf0c4fef90984501e99692737d934ef3a402017a08fd5cd40b14ffb61fb`. The existing message editor regression also passes all 40 checks on binary `d0039568e0c5fb3203f75280e1d98fa1446253ffade18086dbaad0b36ca282fd` after the resolver guard.
 
 Original screenshots and the side-by-side gallery are in `visual/model-picker-original` and `visual/model-picker-comparison`. Remaining visual work is visible: source composer anchoring, fonts, focus/background blur and drum/letter animations differ from the native centered virtual list and dim veil. Source multi-model slot selection/dock behavior and four-slot architecture remain outside this bounded catalogue/single-choice checkpoint and remain required for the full port. These are recorded gaps, not approved omissions or pixel-parity claims. Generic served-backend discovery/metadata beyond current transports, full effort fallback parity, and source foreign-model native-ledger filtering also require subsequent units.
+
+# Canonical model disappearance follow-up
+
+`Settings.resolve` (`src/settings/settings.js`) explicitly falls back when a
+chat's canonical model is no longer offered. `Chat.modelOf` uses that resolver,
+and the send path persists `model: this.modelOf(conv)` rather than the vanished
+requested ID. Native `resolve_saved` now distinguishes a canonical ID belonging
+to its known explicit provider from pre-canonical manual API names: the former
+follows the original fallback; the latter retains provider ownership safeguards.
+Four actual-source cases cover preferred, DeepSeek-first and first-available
+selection. After readiness/resend validation, the native sender materializes
+the effective model/provider on the chat without changing the global preference.
+`scripts/smoke-native-model-fallback.py` exercises two real turns for both a new
+chat and an existing project chat against an owned HTTP peer, including on-disk
+canonical choice and unchanged global preferences. Its report pins the binary.
+
+Follow-up verification: seven catalogue tests pass, including four new original
+resolver outputs. All-target Clippy passes. The two-turn native report records
+six checks on binary `3ccebfb776d95b251c2f27b50c1a9b01ee05e43703ceeb532bd3fc4e42c7d1e2`.
+The existing editor regression passes all 40 checks on binary
+`eda867066638c02c2259df25443a09a7ff49741c95174ab77d41d8934c6b6ae3`,
+including missing-provider/model/key/address protection before history mutation.
+Its legacy project records retain `folders: []`: the sidebar unit independently
+restores original `Library.load` automatic project registration, and fixture
+navigation now selects the actual title rather than a fixed sidebar coordinate.

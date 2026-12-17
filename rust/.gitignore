@@ -59,3 +59,4 @@ visual/native/*
 __pycache__/
 *.pyc
 !visual/native/provider-cards-smoke/
+!visual/native/model-fallback-smoke/

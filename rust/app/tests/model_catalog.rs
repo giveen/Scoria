@@ -51,6 +51,37 @@ fn native_manual_api_names_do_not_cross_missing_saved_providers() {
         catalogue.first()
     );
 }
+#[test]
+fn missing_canonical_choices_follow_original_fallback_order() {
+    let catalog = json!([
+        {"id":"custom:available","api":"available","provider":"custom","context":131072},
+        {"id":"deepseek:preferred","api":"preferred","provider":"deepseek","context":131072}
+    ]);
+    let mut cases = ["", "custom:available", "deepseek:preferred"]
+        .map(|preferred|json!({"kind":"collect","catalog":catalog,"address":"http://owned","keys":{"deepseek":"owned-key"},"requested":"local:removed","preferred":preferred})).to_vec();
+    cases.push(json!({"kind":"collect","catalog":[catalog[0].clone()],"address":"http://owned","requested":"local:removed"}));
+    for (case, want) in cases.iter().zip(oracle(&cases)) {
+        let models: Vec<Value> = serde_json::from_value(want["models"].clone()).unwrap();
+        let actual = model_catalog::resolve_saved(
+            &models,
+            "local:removed",
+            case["preferred"].as_str().unwrap_or(""),
+            Some("local"),
+        )
+        .unwrap();
+        assert_eq!(actual["id"], want["resolved"]);
+        // The persisted effective choice remains usable on the second turn.
+        assert_eq!(
+            model_catalog::resolve_saved(
+                &models,
+                actual["id"].as_str().unwrap(),
+                "local:removed",
+                actual["provider"].as_str()
+            ),
+            Some(actual)
+        );
+    }
+}
 fn oracle(cases: &[Value]) -> Vec<Value> {
     oracle_locale(cases, "en-US")
 }

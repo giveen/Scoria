@@ -96,7 +96,11 @@ pub fn resolve_saved<'a>(
                 && model["nativeManualModel"] != true
                 && (model["id"] == requested || model["api"] == requested)
         });
-        if !authoritative {
+        let canonical = requested
+            .strip_prefix(provider)
+            .is_some_and(|suffix| suffix.starts_with(':'))
+            && ORDER.contains(&provider);
+        if !authoritative && !canonical {
             return models.iter().find(|model| {
                 model["provider"] == provider
                     && (model["api"] == requested || model["id"] == requested)

@@ -2038,6 +2038,11 @@ impl Scoria {
             self.conversation.messages.push(fork_entry.unwrap_or_else(||json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode})));
             self.clear_attachments();
         }
+        // Source Chat.send persists modelOf(conv), including its unavailable-model
+        // fallback. Keep the global preference unchanged, but give this chat the
+        // effective canonical choice before its first and subsequent saves.
+        self.pane_model = resolved_model["id"].as_str().unwrap_or("").into();
+        self.pane_provider = config.id.clone();
         let messages = self.conversation.messages.clone();
         self.conversation
             .messages
