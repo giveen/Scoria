@@ -120,9 +120,9 @@ class NativeCapture:
             command.extend(["--screen", base_screen])
         elif base_screen in ["calendar", "split", "effort", "skills", "routine", "economy"]:
             command.extend(["--fixture", "--screen", base_screen])
-        elif base_screen in ["conversation", "notes", "model-picker", "chat-menu"]:
+        elif base_screen in ["conversation", "notes", "model-picker", "chat-menu", "search"]:
             command.append("--fixture")
-        elif base_screen not in ["empty", "search", "temporary"]:
+        elif base_screen not in ["empty", "temporary"]:
             raise RuntimeError(f"No implemented native capture route for {screen}")
         logfile = self.output / f"native-{theme}-{screen}.log"
         log = logfile.open("w")
@@ -179,6 +179,8 @@ class NativeCapture:
             elif screen in ["notes", "model-picker", "search", "temporary", "chat-menu"]:
                 point = {"notes": (328, 32), "model-picker": (943, 786), "search": (26, 29), "temporary": (213, 29), "chat-menu": (1204,32)}[screen]
                 run(["xdotool", "mousemove", "--window", window, str(point[0]), str(point[1]), "click", "1"], self.env)
+            elif screen == "routine":
+                run(["xdotool", "mousemove", "--window", window, "1180", "56", "click", "1"], self.env)
             time.sleep(0.4)
             return {"theme": theme, "screen": screen, "file": self.shot(window, f"{theme}-{screen}"), "status": "captured"}
         finally:

@@ -90,6 +90,10 @@ binary hash; evidence from different hashes is not interchangeable.
   and all seven locale dictionaries.
 - [Comparison gallery](visual/comparison/index.html): matched screenshots and explicit missing
   routes. A matching filename or low pixel difference is not a functional parity pass.
+- [Current 68-screen review](visual/current-port-comparison/index.html) refreshes every
+  original matrix view; [review findings](visual/current-port-review/visual-review.md)
+  identify remaining controls/layout gaps and two corrected capture routes. Reports
+  retain their separate binary hashes.
 - [State checks](visual/native/state-smoke/state-smoke-report.json): physical calendar,
   notes and password-protected conversation workflows, plus a compatibility regression for
   recurrence details, exclusions and custom zones on title edits.
@@ -217,8 +221,13 @@ mode changes, stale cards and read-only Git. Saved Always Allow grants and the
 original approval-card presentation remain a separate implementation task.
 
 [OpenCode protocol and settings evidence](research/opencode-native.md) covers the four
-request routes, catalogue selection and debounced key verification. The shared
-model picker and history-preserving model-switch flow are still being completed.
+request routes, catalogue selection and debounced key verification. The
+[shared model picker](research/model-picker-native.md) resolves the source catalogue,
+supports grouped keyboard navigation and confirms/compacts before a model switch
+with history, with 23 physical checks. Drum/blur/placement and multi-model slots
+still need work. [Chat forks](research/chat-fork.md) preserve cached attachments,
+protected media and durable pending questions, with 38 physical checks;
+branch/sidebar presentation remains a separate task.
 [MCP configuration forms](research/mcp-settings.md) include 15 physical checks,
 41 original-parser cases and three original/native form comparisons; OAuth, SSE,
 discovery and automatic connection ownership remain open.
@@ -231,6 +240,6 @@ still need parity work. ChatGPT sign-in uses PKCE and the system keyring; it has
 tested against isolated OAuth fixtures, not a real account.
 
 Large gaps remain: interactive blocks, math/diagrams and media UI;
-model-switch compaction recovery and the full agent harness; remaining account/CLI adapters; native system services,
+multi-model slots and the full agent harness; remaining account/CLI adapters; native system services,
 quick chat and packaging; complete settings behavior; and exact layout/icon/animation parity.
 See [the migration map](MAP.md) and [visual findings](visual/native/state-smoke/visual-review.md).
