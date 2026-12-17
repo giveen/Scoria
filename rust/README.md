@@ -38,6 +38,7 @@ python3 rust/scripts/smoke-native-split.py
 python3 rust/scripts/smoke-native-browser.py
 python3 rust/scripts/smoke-native-controls.py
 python3 rust/scripts/smoke-native-state.py
+python3 rust/scripts/smoke-native-notes.py
 python3 rust/scripts/smoke-native-skills.py
 python3 rust/scripts/smoke-native-attachments.py
 python3 rust/scripts/smoke-native-routines.py
@@ -58,6 +59,7 @@ python3 rust/visual/compare.py --baseline rust/visual/backdrop-baseline --native
 python3 rust/visual/compare.py --baseline rust/visual/awake-baseline --native rust/visual/native/awake-smoke --pairs rust/visual/awake-pairs.json --output rust/visual/awake-comparison
 python3 rust/visual/compare.py --baseline rust/visual/notification-baseline --native rust/visual/native/notifications-smoke --pairs rust/visual/notification-pairs.json --output rust/visual/notification-comparison
 python3 rust/visual/compare.py --baseline rust/visual/agent-compaction-baseline --native rust/visual/native/agent-compaction-smoke --pairs rust/visual/agent-compaction-pairs.json --output rust/visual/agent-compaction-comparison
+python3 rust/visual/compare.py --baseline rust/visual/notes-baseline --native rust/visual/native/notes-smoke --pairs rust/visual/notes-pairs.json --output rust/visual/notes-comparison
 ```
 
 UI checks require Xvfb, xdotool, ImageMagick, Pillow, and Tesseract. They create isolated
@@ -74,6 +76,10 @@ binary hash; evidence from different hashes is not interchangeable.
 - [State checks](visual/native/state-smoke/state-smoke-report.json): physical calendar,
   notes and password-protected conversation workflows, plus a compatibility regression for
   recurrence details, exclusions and custom zones on title edits.
+- [Notes shelf checks](visual/native/notes-smoke/report.json): original empty explanation,
+  gallery/card navigation, pinned/newest list ordering, view persistence and narrow windows.
+  The native layout choice uses `notesLayout` in native preferences; Electron's localStorage
+  preference is not automatically migrated. Rich text, dates, glass and animations remain open.
 - [Split checks](visual/native/split-smoke/report.json): concurrent turns, separate histories,
   retained hidden panes, per-chat settings and existing-pane focus.
 - [Browser checks](visual/native/browser-smoke/report.json): native address entry and page

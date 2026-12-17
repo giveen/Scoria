@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "stage": "notes",
+      "name": "The native shelf shows the original empty heading",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "The native shelf shows the original notes explanation",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Gallery renders stored per-chat notes",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Selecting a gallery card opens that note",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "List ordering keeps pinned notes first, then newest notes",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Switching modes and opening cards preserves note contents",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Persisted list layout renders its second-line previews after restart",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Keyboard activation preserves gallery selection without a duplicate toggle",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Notes remain readable after narrowing the window",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Shelf navigation preserves original JSON and its item identifiers",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "a0485b3b8c68f2c205ea0c996ef9db24733ad7b6854f27503f48b81bf4b454f6"
+}

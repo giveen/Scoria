@@ -2,6 +2,7 @@ use super::*;
 
 #[derive(Clone)]
 pub enum NoteCommand {
+    Layout(bool),
     Add,
     Edit(String),
     Back,
@@ -110,6 +111,13 @@ impl Scoria {
     ) {
         let done = matches!(&command, NoteCommand::Done(_));
         match command {
+            NoteCommand::Layout(list) => {
+                self.prefs.extra.insert(
+                    "notesLayout".into(),
+                    json!(if list { "list" } else { "grid" }),
+                );
+                self.save_preferences();
+            }
             NoteCommand::Back => {
                 self.notes.current = None;
                 self.notes.confirm = None;
@@ -175,12 +183,6 @@ impl Scoria {
     pub(super) fn notes_view(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         if let Some(id) = &self.notes.current {
             return vec![
-                self.button(
-                    "notes-back",
-                    "‹ All notes",
-                    Command::Note(NoteCommand::Back),
-                    cx,
-                ),
                 self.field("notes", 300.),
                 div()
                     .flex()
@@ -211,47 +213,337 @@ impl Scoria {
                     .into_any_element(),
             ];
         }
-        let mut rows = vec![self.button(
-            "add-note",
-            "+ New note",
-            Command::Note(NoteCommand::Add),
-            cx,
-        )];
+        Vec::new()
+    }
+
+    fn note_tool(
+        &self,
+        name: &'static str,
+        label: String,
+        command: Command,
+        selected: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let p = self.palette();
+        div()
+            .id(name)
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(label)
+            .when(matches!(name, "notes-list" | "notes-grid"), |s| {
+                s.role(Role::RadioButton).aria_toggled(if selected {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                })
+            })
+            .size(px(34.))
+            .rounded(px(10.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .when(selected, |s| s.bg(rgb(p.raised)))
+            .hover(move |s| s.bg(rgb(p.raised)))
+            .on_click(
+                cx.listener(move |this, _, window, cx| this.command(command.clone(), window, cx)),
+            )
+            .child(
+                svg()
+                    .path(SharedString::from(format!("{name}.svg")))
+                    .size(px(20.))
+                    .text_color(rgb(if name == "notes-compose" {
+                        0xffcc00
+                    } else {
+                        p.text
+                    })),
+            )
+            .into_any_element()
+    }
+
+    pub(super) fn notes_panel(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let width = (f32::from(window.viewport_size().width) - 16.).clamp(0., 560.);
+        let left = (if self.sidebar { 300_f32 } else { 60. })
+            .min((f32::from(window.viewport_size().width) - width - 8.).max(8.));
+        let list = self.prefs.extra.get("notesLayout").and_then(Value::as_str) == Some("list");
         let mut notes: Vec<_> = self.notes.data["items"]
             .as_array()
             .into_iter()
             .flatten()
             .collect();
-        notes.sort_by_key(|n| !n["pinned"].as_bool().unwrap_or(false));
-        if notes.is_empty() {
-            rows.push(self.hint("No notes yet."));
-        }
-        for note in notes {
-            if let Some(id) = note["id"].as_str() {
-                rows.push(self.block(vec![
-                        self.button(
-                            format!("note-{id}"),
-                            note["text"]
-                                .as_str()
-                                .unwrap_or("")
-                                .lines()
-                                .next()
-                                .filter(|s| !s.is_empty())
-                                .unwrap_or("New note")
-                                .to_owned(),
-                            Command::Note(NoteCommand::Edit(id.into())),
-                            cx,
-                        ),
-                        self.hint(if note["done"] == true {
-                            "Done"
-                        } else if note["pinned"] == true {
-                            "Pinned"
-                        } else {
-                            ""
+        notes.sort_by_key(|note| {
+            (
+                std::cmp::Reverse(note["pinned"].as_bool().unwrap_or(false)),
+                std::cmp::Reverse(
+                    note["edited"]
+                        .as_i64()
+                        .filter(|t| *t != 0)
+                        .or_else(|| note["at"].as_i64())
+                        .unwrap_or(0),
+                ),
+            )
+        });
+        let mut body = div()
+            .id("notes-content")
+            .overflow_y_scroll()
+            .min_h_0()
+            .flex_1();
+        let header = if self.notes.current.is_some() {
+            div()
+                .h(px(58.))
+                .flex()
+                .items_center()
+                .px(px(12.))
+                .child(self.button(
+                    "notes-back",
+                    format!("‹ {}", self.t("notes.title")),
+                    Command::Note(NoteCommand::Back),
+                    cx,
+                ))
+                .child(div().flex_1())
+                .child(self.note_tool(
+                    "notes-close",
+                    self.t("notes.close"),
+                    Command::Close,
+                    false,
+                    cx,
+                ))
+        } else {
+            div()
+                .h(px(58.))
+                .flex()
+                .items_center()
+                .pl(px(20.))
+                .pr(px(12.))
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .gap(px(8.))
+                        .text_size(px(18.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(self.t("notes.title"))
+                        .when(!notes.is_empty(), |s| {
+                            s.child(
+                                div()
+                                    .text_color(rgb(p.muted))
+                                    .child(notes.len().to_string()),
+                            )
                         }),
-                    ]));
+                )
+                .child(
+                    div()
+                        .flex()
+                        .rounded(px(12.))
+                        .bg(rgba((p.text << 8) | 12))
+                        .child(self.note_tool(
+                            "notes-list",
+                            self.t("notes.view.list"),
+                            Command::Note(NoteCommand::Layout(true)),
+                            list,
+                            cx,
+                        ))
+                        .child(self.note_tool(
+                            "notes-grid",
+                            self.t("notes.view.grid"),
+                            Command::Note(NoteCommand::Layout(false)),
+                            !list,
+                            cx,
+                        )),
+                )
+                .child(self.note_tool(
+                    "notes-compose",
+                    self.t("notes.new"),
+                    Command::Note(NoteCommand::Add),
+                    false,
+                    cx,
+                ))
+                .child(self.note_tool(
+                    "notes-close",
+                    self.t("notes.close"),
+                    Command::Close,
+                    false,
+                    cx,
+                ))
+        };
+        let height;
+        if self.notes.current.is_some() {
+            height = 460.;
+            // Rich editing and formatting remain open; retain the existing safe plain-text editor.
+            body = body.child(
+                div()
+                    .p(px(20.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.))
+                    .children(self.notes_view(cx)),
+            );
+        } else if notes.is_empty() {
+            height = 197.;
+            body = body.child(
+                div()
+                    .pt(px(40.))
+                    .px(px(28.))
+                    .pb(px(30.))
+                    .text_center()
+                    .child(
+                        div()
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .mb(px(6.))
+                            .child(self.t("notes.empty")),
+                    )
+                    .child(self.hint(self.t("notes.hint"))),
+            );
+        } else {
+            let columns = if width < 470. { 2 } else { 3 };
+            let card_width = ((width - 40. - 14. * (columns - 1) as f32) / columns as f32).max(0.);
+            let card_height = card_width / 1.18;
+            let count = notes.len();
+            let mut cards = div()
+                .flex()
+                .flex_wrap()
+                .gap(px(14.))
+                .px(px(20.))
+                .pt(px(4.))
+                .pb(px(22.))
+                .when(list, |s| s.gap_0().px(px(10.)).pt_0().pb(px(14.)));
+            for note in notes {
+                let Some(id) = note["id"].as_str() else {
+                    continue;
+                };
+                let id = id.to_owned();
+                let text = note["text"].as_str().unwrap_or("");
+                let mut lines = text.lines().filter(|line| !line.trim().is_empty());
+                let name = lines.next().unwrap_or("").trim();
+                let name = name
+                    .strip_prefix("[ ] ")
+                    .or_else(|| name.strip_prefix("[x] "))
+                    .or_else(|| name.strip_prefix("- "))
+                    .unwrap_or(name);
+                let pinned = note["pinned"] == true;
+                let done = note["done"] == true;
+                let title = div()
+                    .text_size(px(14.))
+                    .line_height(px(18.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .truncate()
+                    .child(format!(
+                        "{}{}{}",
+                        if pinned { "⌖ " } else { "" },
+                        if done { "✓ " } else { "" },
+                        if name.is_empty() {
+                            self.t("notes.new")
+                        } else {
+                            name.into()
+                        }
+                    ));
+                let content = if list {
+                    div()
+                        .w_full()
+                        .px(px(12.))
+                        .py(px(10.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.))
+                        .rounded(px(12.))
+                        .hover(move |s| s.bg(rgb(p.raised)))
+                        .child(title)
+                        .child(
+                            div()
+                                .text_size(px(12.5))
+                                .line_height(px(16.))
+                                .text_color(rgb(p.muted))
+                                .truncate()
+                                .child(lines.next().unwrap_or("").to_owned()),
+                        )
+                } else {
+                    div()
+                        .w(px(card_width))
+                        .flex()
+                        .flex_col()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .h(px(card_height))
+                                .w_full()
+                                .overflow_hidden()
+                                .rounded(px(14.))
+                                .border_1()
+                                .when(pinned, |s| s.border_2())
+                                .border_color(rgb(if pinned { 0xffcc00 } else { p.border }))
+                                .bg(rgb(p.raised))
+                                .p(px(11.))
+                                .child(
+                                    div()
+                                        .text_size(px(9.))
+                                        .line_height(px(13.))
+                                        .when(done, |s| s.opacity(0.55))
+                                        .child(text.to_owned()),
+                                ),
+                        )
+                        .child(title.text_center())
+                };
+                cards = cards.child(
+                    div()
+                        .id(SharedString::from(format!("note-{id}")))
+                        .focusable()
+                        .tab_stop(true)
+                        .role(Role::Button)
+                        .aria_label(if name.is_empty() {
+                            self.t("notes.new")
+                        } else {
+                            name.into()
+                        })
+                        .cursor_pointer()
+                        .when(list, |s| s.w_full())
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.note_command(NoteCommand::Edit(id.clone()), window, cx)
+                        }))
+                        .child(content),
+                );
             }
+            height = if list {
+                58. + 14. + count as f32 * 56.
+            } else {
+                58. + 26. + count.div_ceil(columns) as f32 * (card_height + 46.)
+            };
+            body = body.child(cards);
         }
-        rows
+        div()
+            .absolute()
+            .inset_0()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| {
+                    this.overlay = None;
+                    cx.notify();
+                }),
+            )
+            .child(
+                div()
+                    .id("notes-panel")
+                    .role(Role::Dialog)
+                    .aria_label(self.t("notes.title"))
+                    .absolute()
+                    .left(px(left))
+                    .top(px(12.))
+                    .w(px(width))
+                    .h(px(height.min(
+                        (f32::from(window.viewport_size().height) - 28.).max(0.),
+                    )))
+                    .flex()
+                    .flex_col()
+                    .rounded(px(24.))
+                    .bg(rgb(p.surface))
+                    .shadow_lg()
+                    .overflow_hidden()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(header.flex_shrink_0())
+                    .child(body),
+            )
+            .into_any_element()
     }
 }

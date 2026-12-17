@@ -3559,7 +3559,11 @@ impl Render for Scoria {
             root = root.child(self.settings_view(cx));
         }
         if let Some(overlay) = &self.overlay {
-            root = root.child(self.overlay_view(overlay, cx));
+            root = root.child(if overlay == "notes" {
+                self.notes_panel(_window, cx)
+            } else {
+                self.overlay_view(overlay, cx)
+            });
         }
         if let Some((name, args, _)) = &self.pending_approval {
             root = root.child(

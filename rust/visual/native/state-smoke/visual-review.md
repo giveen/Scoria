@@ -75,3 +75,13 @@ mark and localized count/folded wording. Message weights, copy affordances, side
 and surrounding spacing still differ. Nine physical checks and five focused Rust tests
 verify successful, repeated, failed and cancelled compactions, preservation of original
 tool results and continued requests. This does not establish full agent harness parity.
+
+Notes now have a separate three-state comparison at `../../notes-comparison/index.html`.
+The native shelf anchors beside its button, has the original 560px maximum width and
+197px empty-state height, includes the explanatory sentence and original toolbar SVGs,
+and supports persisted list/gallery modes with pinned notes first and newer notes next.
+The older 68-screen matrix still shows the centered modal described in item 1 above.
+Native page previews are plain text; rich formatting, date labels, badges, glass treatment,
+focus restoration, transitions and the editor's format/checklist controls still differ.
+The note CRUD and original-WebCrypto protected-note workflows were rerun against the new
+panel in an isolated profile; the report is `../notes-smoke/state-regression.json`.

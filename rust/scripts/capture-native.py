@@ -49,6 +49,7 @@ class NativeCapture:
         self.xserver = None
         self.xlog = None
         self.display_read_fd = None
+        self.expected_size = (1280, 840)
 
     def __enter__(self):
         for command in ["Xvfb", "xdotool", "import"]:
@@ -158,7 +159,7 @@ class NativeCapture:
         target = self.output / f"gpui-{name}.png"
         run(["import", "-window", window, str(target)], self.env, timeout=15)
         with Image.open(target) as image:
-            if image.size != (1280, 840):
+            if image.size != self.expected_size:
                 raise RuntimeError(f"Unexpected screenshot size {image.size} for {name}")
             if all(low == high for low, high in image.convert("RGB").getextrema()):
                 raise RuntimeError(f"Native window is blank for {name}")

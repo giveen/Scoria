@@ -1,0 +1,46 @@
+{
+  "tabs": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "composer",
+      "label": "Composer"
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications"
+    },
+    {
+      "id": "memory",
+      "label": "Memory"
+    },
+    {
+      "id": "rules",
+      "label": "Rules"
+    },
+    {
+      "id": "providers",
+      "label": "Providers"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP"
+    },
+    {
+      "id": "usage",
+      "label": "Usage"
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance"
+    },
+    {
+      "id": "about",
+      "label": "About"
+    }
+  ],
+  "settings": {},
+  "providers": {}
+}

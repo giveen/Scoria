@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-notes-empty",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/notes-baseline/electron-basalt-notes-empty.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/notes-smoke/gpui-state-notes-empty.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 8.124,
+      "pixels_changed_more_than_16_levels_pct": 21.604,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/notes-comparison/difference-basalt-notes-empty.png"
+    },
+    {
+      "screen": "basalt-notes-gallery",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/notes-baseline/electron-basalt-notes-gallery.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/notes-smoke/gpui-state-notes-gallery.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.952,
+      "pixels_changed_more_than_16_levels_pct": 17.571,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/notes-comparison/difference-basalt-notes-gallery.png"
+    },
+    {
+      "screen": "basalt-notes-list",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/notes-baseline/electron-basalt-notes-list.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/notes-smoke/gpui-state-notes-list.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.193,
+      "pixels_changed_more_than_16_levels_pct": 16.394,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/notes-comparison/difference-basalt-notes-list.png"
+    }
+  ]
+}
