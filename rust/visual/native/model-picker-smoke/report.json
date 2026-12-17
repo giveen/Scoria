@@ -1,0 +1,180 @@
+{
+  "checks": [
+    {
+      "stage": "model-groups",
+      "name": "Selected company begins open",
+      "passed": true
+    },
+    {
+      "stage": "model-groups",
+      "name": "Rows show advertised context",
+      "passed": true
+    },
+    {
+      "stage": "model-groups",
+      "name": "Left collapses the selected model company",
+      "passed": true
+    },
+    {
+      "stage": "model-groups",
+      "name": "Right expands a company",
+      "passed": true
+    },
+    {
+      "stage": "model-groups",
+      "name": "Typeahead opens and finds a model inside a closed company",
+      "passed": true
+    },
+    {
+      "stage": "model-groups",
+      "name": "Selection preserves unknown catalogue metadata without rewriting the cache",
+      "passed": true
+    },
+    {
+      "stage": "model-groups",
+      "name": "Picker navigation and empty-chat selection make no provider calls",
+      "passed": true
+    },
+    {
+      "stage": "switch-cancel",
+      "name": "History requires model-switch confirmation",
+      "passed": true
+    },
+    {
+      "stage": "switch-cancel",
+      "name": "A larger next window selects the next model as summarizer",
+      "passed": true
+    },
+    {
+      "stage": "switch-cancel",
+      "name": "Cancelling a model switch preserves history, choice, tokens and HTTP count",
+      "passed": true
+    },
+    {
+      "stage": "switch-failure",
+      "name": "History requires model-switch confirmation",
+      "passed": true
+    },
+    {
+      "stage": "switch-failure",
+      "name": "A larger next window selects the next model as summarizer",
+      "passed": true
+    },
+    {
+      "stage": "switch-failure",
+      "name": "The no-tool summary uses the larger selected model",
+      "passed": true
+    },
+    {
+      "stage": "switch-failure",
+      "name": "Summary failures are surfaced",
+      "passed": true
+    },
+    {
+      "stage": "switch-failure",
+      "name": "Failed summary preserves original history, tokens and model",
+      "passed": true
+    },
+    {
+      "stage": "switch-success",
+      "name": "History requires model-switch confirmation",
+      "passed": true
+    },
+    {
+      "stage": "switch-success",
+      "name": "A larger next window selects the next model as summarizer",
+      "passed": true
+    },
+    {
+      "stage": "switch-success",
+      "name": "The no-tool summary uses the larger selected model",
+      "passed": true
+    },
+    {
+      "stage": "switch-success",
+      "name": "Successful switch retains full transcript and appends a compact marker",
+      "passed": true
+    },
+    {
+      "stage": "switch-stop",
+      "name": "History requires model-switch confirmation",
+      "passed": true
+    },
+    {
+      "stage": "switch-stop",
+      "name": "A larger next window selects the next model as summarizer",
+      "passed": true
+    },
+    {
+      "stage": "switch-stop",
+      "name": "The no-tool summary uses the larger selected model",
+      "passed": true
+    },
+    {
+      "stage": "switch-stop",
+      "name": "Cancelling an in-flight summary preserves original history and model",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "5e24caf0c4fef90984501e99692737d934ef3a402017a08fd5cd40b14ffb61fb",
+  "requests": [
+    {
+      "model": "new",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You compress a long conversation between a user and Scoria, an AI agent working on the user's computer, so the work can go on without the original messages. Write a dense summary in the language of the user's own messages in it (English when they write in English, never a language they did not use), with these parts: the user's goals and preferences; key facts, decisions and constraints; what has been done, with file paths, commands and their results, commits; the current state and open problems; the exact next steps. Keep names, paths, numbers, versions and code identifiers exact. While a task is still under way, carry over in full every piece of data from the tool results and messages that it still needs (every name, number, code, path and list item), written out item by item exactly as given: after this summary it is the only place the agent will find them without doing that work again. How many there are is no reason to shorten them. Leave out small talk and whatever no longer matters. When the transcript opens with a summary of what came before, that summary is the earlier conversation already compressed: fold it in with the messages after it, and do not expect those older messages. A long transcript may come in parts: then it opens with the summary of the parts before it, to fold in the same way."
+        },
+        {
+          "role": "user",
+          "content": "User: PICKER_ORIGINAL_USER\n\nScoria: PICKER_ORIGINAL_ASSISTANT\n\n"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "reasoning_effort": "high",
+      "max_tokens": 8192
+    },
+    {
+      "model": "new",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You compress a long conversation between a user and Scoria, an AI agent working on the user's computer, so the work can go on without the original messages. Write a dense summary in the language of the user's own messages in it (English when they write in English, never a language they did not use), with these parts: the user's goals and preferences; key facts, decisions and constraints; what has been done, with file paths, commands and their results, commits; the current state and open problems; the exact next steps. Keep names, paths, numbers, versions and code identifiers exact. While a task is still under way, carry over in full every piece of data from the tool results and messages that it still needs (every name, number, code, path and list item), written out item by item exactly as given: after this summary it is the only place the agent will find them without doing that work again. How many there are is no reason to shorten them. Leave out small talk and whatever no longer matters. When the transcript opens with a summary of what came before, that summary is the earlier conversation already compressed: fold it in with the messages after it, and do not expect those older messages. A long transcript may come in parts: then it opens with the summary of the parts before it, to fold in the same way."
+        },
+        {
+          "role": "user",
+          "content": "User: PICKER_ORIGINAL_USER\n\nScoria: PICKER_ORIGINAL_ASSISTANT\n\n"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "reasoning_effort": "high",
+      "max_tokens": 8192
+    },
+    {
+      "model": "new",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You compress a long conversation between a user and Scoria, an AI agent working on the user's computer, so the work can go on without the original messages. Write a dense summary in the language of the user's own messages in it (English when they write in English, never a language they did not use), with these parts: the user's goals and preferences; key facts, decisions and constraints; what has been done, with file paths, commands and their results, commits; the current state and open problems; the exact next steps. Keep names, paths, numbers, versions and code identifiers exact. While a task is still under way, carry over in full every piece of data from the tool results and messages that it still needs (every name, number, code, path and list item), written out item by item exactly as given: after this summary it is the only place the agent will find them without doing that work again. How many there are is no reason to shorten them. Leave out small talk and whatever no longer matters. When the transcript opens with a summary of what came before, that summary is the earlier conversation already compressed: fold it in with the messages after it, and do not expect those older messages. A long transcript may come in parts: then it opens with the summary of the parts before it, to fold in the same way."
+        },
+        {
+          "role": "user",
+          "content": "User: PICKER_ORIGINAL_USER\n\nScoria: PICKER_ORIGINAL_ASSISTANT\n\n"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "reasoning_effort": "high",
+      "max_tokens": 8192
+    }
+  ]
+}

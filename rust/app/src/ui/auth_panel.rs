@@ -175,6 +175,7 @@ impl Scoria {
                                                 .retain(|model| model["provider"] != "chatgpt");
                                             this.models.extend(models);
                                             this.publish_models();
+                                            this.sync_picker_sections(cx);
                                             this.status = "ChatGPT models refreshed.".into();
                                         }
                                         Ok(AuthResult::Limits(limits)) => {

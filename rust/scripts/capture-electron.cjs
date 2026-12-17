@@ -123,6 +123,17 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+  if (process.argv.includes('--model-picker-screens')) {
+   const row=(api,name,group='Alpha',context=128000)=>({id:'custom:'+api,api,name,provider:'custom',group,context,output:8192,vision:true,tools:true,unknownMetadata:{keep:true}});
+   const models=[...Array.from({length:7},(_,i)=>row('alpha'+(i+1),i===0?'AlphaOne':'Alpha'+(i+1))),...Array.from({length:6},(_,i)=>row('beta'+(i+1),i===5?'BetaSix':'Beta'+(i+1),'Beta')),row('small','TooSmall','Other',65536)];
+   await js(`(async()=>{await Theme.set('basalt');settings.catalog={custom:${JSON.stringify(models)}};settings.hand.custom.address='http://127.0.0.1:1';settings.collect();settings.freshen=()=>{};settings.model='custom:alpha1';if(chat.active)chat.active.model='custom:alpha1';settings.shown='';syncAll();modelStage.open(true);return null})()`);
+   await shot('basalt-model-groups');report.modelGroups=await schema('.model-stage');
+   await js(`modelStage.close();void 0`);await wait(`modelStage.state==='closed'`);await settle();
+   const switching=[row('old','OldReader','Alpha',128000),row('new','NewWriter','Alpha',256000)];
+   await js(`(async()=>{settings.catalog={custom:${JSON.stringify(switching)}};settings.collect();settings.model='custom:old';const item=library.create({text:'PICKER_ORIGINAL_USER',attachments:[]});library.update(item.id,{model:'custom:old',title:'Switching model fixture',named:true});await ChatStore.write('chats/'+item.id,{version:1,messages:[{role:'user',text:'PICKER_ORIGINAL_USER',content:'PICKER_ORIGINAL_USER'},{role:'assistant',content:'PICKER_ORIGINAL_ASSISTANT'}],tokens:77});await chat.open(item.id);syncAll();modelStage.open();return null})()`);
+   await wait(`modelStage.rows.some(row=>row.dataset.model==='custom:new')`);await settle();await js(`modelStage.pick(modelStage.rows.find(row=>row.dataset.model==='custom:new'));void 0`);await shot('basalt-model-switch-confirm');
+   report.modelPickerScreens='Actual original model-stage rendering and confirmation, matching isolated native catalogue/history fixtures; all external requests blocked.';finish();return;
+  }
    if (process.argv.includes('--fork-screens')) {
     const user={role:'user',text:'FORK_QUESTION',content:'<file name="saved.txt">\nCACHED_FORK_DOCUMENT\n</file>\n\nFORK_QUESTION',attachments:[{name:'saved.txt',size:20,image:false,opaqueProviderMetadata:{signature:'keep'}},{name:'video.mp4',size:123,video:{path:'/never/reopen',duration:3}}],native:{opaque:'retain'},at:9};
     const origin=await js(`(async()=>{await Theme.set('basalt');workspaceMode.set('chat',{animate:false});settings.models=[{id:'fork-fixture',api:'fork-fixture',provider:'custom',name:'Owned fork peer',context:128000,tools:true}];settings.model='fork-fixture';const item=library.create({text:'ForkOrigin',attachments:[],kind:'chat'});library.update(item.id,{model:'fork-fixture',title:'ForkOrigin',named:true});window.fork_origin=item.id;return item.id})()`);

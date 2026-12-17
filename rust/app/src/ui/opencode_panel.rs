@@ -2,13 +2,13 @@ use super::*;
 use std::sync::{LazyLock, atomic::AtomicU64};
 
 #[derive(Default)]
-struct SaveGate {
-    revision: AtomicU64,
-    write: Mutex<()>,
+pub(super) struct SaveGate {
+    pub(super) revision: AtomicU64,
+    pub(super) write: Mutex<()>,
 }
 type SaveGates = BTreeMap<(PathBuf, String), Arc<SaveGate>>;
 static SAVES: LazyLock<Mutex<SaveGates>> = LazyLock::new(Default::default);
-fn save_gate(profile: &std::path::Path, provider: &str) -> Arc<SaveGate> {
+pub(super) fn save_gate(profile: &std::path::Path, provider: &str) -> Arc<SaveGate> {
     let mut gates = SAVES.lock().unwrap_or_else(|error| error.into_inner());
     gates
         .entry((profile.into(), provider.into()))
@@ -145,6 +145,7 @@ impl Scoria {
         config.api_key = key.clone();
         let mut saved = config.clone();
         saved.api_key.clear();
+        self.mark_model_credential_changed(&id);
         self.invalidate_usage();
         if let Ok(mut shared) = self.shared_providers.lock()
             && let Some(config) = self.providers.get(&id)
@@ -309,6 +310,7 @@ impl Scoria {
                         this.models.retain(|model| model["provider"] != id);
                         this.models.extend(models);
                         this.publish_models();
+                        this.sync_picker_sections(cx);
                     }
                     Err(error) => {
                         row.accepted = false;

@@ -2,11 +2,11 @@
   "password": "native-public-passphrase-2026",
   "lock": {
     "version": 1,
-    "salt": "FD4bcH0yEgYMYbrVT9dTQQ==",
+    "salt": "+dvJgBtjMd/ujGDVPBOWLQ==",
     "iterations": 600000,
     "title": {
-      "iv": "v2xVR7HxiXE8HWqT",
-      "data": "GwZ6xO2z38z5UIp96YocJT9wy88hTtUinHu9gfpV/PznTztt1PRs6A7VoEnfcg=="
+      "iv": "mOacrFjNNhNmDVei",
+      "data": "lUgegr2c71ta5ezqajqiEpvCLmWteOMcfwHs3qIn5LLKmYv2BexuOei64k3EWw=="
     }
   },
   "value": {
@@ -23,8 +23,8 @@
   "chat": {
     "version": 1,
     "sealed": {
-      "iv": "q7rtDOpCWjyLXFQ6",
-      "data": "28xoe7uGaBGJQtHvpHLGMBl0oufd8ng8Lx9rRjKV2cUU6ThV49ps2LtEpbfi9RxwVJJCa6ex8uHZW670dy/ftlFQal0jAcxhppdel6/7Hv+O1x6vGHukbeJkXBEtRZTUgY1EY/Vx2oNVHfcx+pfm1v2SgaeCXvWhUe3KIWHAZkYzQBBOMwmEaGx9/w=="
+      "iv": "w/dTTUVyVfDrH/Ir",
+      "data": "CyleHpYg88V0zq+qVAizgMTQZjNncqivJaB6aLhyhwwySnVCZWUiyD71D262SAvR6Db8XkpFPq9VkQ3/FVsIevuzXjjj/f1G4bl/wMTNdLOaucvXqJrhDn3cf2IDhoYzf+jNsVYXvn9WgkAYBlIL4Crqk5jAG7S1E/0hmXI8d6s38p3o77HpkIQuGA=="
     }
   }
 }

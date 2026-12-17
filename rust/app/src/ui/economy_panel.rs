@@ -2,7 +2,7 @@ use super::*;
 use scoria::economy::{Economy, Plan};
 
 impl Scoria {
-    fn economy_values(&self) -> anyhow::Result<(Economy, u64, u8)> {
+    pub(super) fn economy_values(&self) -> anyhow::Result<(Economy, u64, u8)> {
         let economy = Economy::load(&self.store)?;
         let chat = self
             .library
@@ -22,12 +22,12 @@ impl Scoria {
     }
     pub(super) fn economy_plan(&self) -> anyhow::Result<(Plan, u8)> {
         let (economy, value, ghost) = self.economy_values()?;
-        let model = self
-            .models
-            .iter()
-            .find(|model| model["id"] == self.pane_model)
-            .unwrap_or(&Value::Null);
-        let window = model["context"].as_u64().unwrap_or(0);
+        let resolved = self.resolved_model();
+        let model = resolved.as_ref().unwrap_or(&Value::Null);
+        let window = scoria::model_catalog::window_tokens(
+            std::slice::from_ref(model),
+            model["id"].as_str().unwrap_or(""),
+        );
         let base = (self.prefs.instructions.encode_utf16().count() as f64 / 3.2).ceil() as u64;
         Ok((
             economy.limit(
@@ -47,12 +47,12 @@ impl Scoria {
         let result = (|| -> anyhow::Result<()> {
             let (mut economy, _, _) = self.economy_values()?;
             if ghost > 0 {
-                let model = self
-                    .models
-                    .iter()
-                    .find(|model| model["id"] == self.pane_model)
-                    .unwrap_or(&Value::Null);
-                let window = model["context"].as_u64().unwrap_or(0);
+                let resolved = self.resolved_model();
+                let model = resolved.as_ref().unwrap_or(&Value::Null);
+                let window = scoria::model_catalog::window_tokens(
+                    std::slice::from_ref(model),
+                    model["id"].as_str().unwrap_or(""),
+                );
                 if !Economy::ghost_fits(ghost, window, 0, 0) {
                     anyhow::bail!("This model's context window cannot fit this Ghost Max level.");
                 }

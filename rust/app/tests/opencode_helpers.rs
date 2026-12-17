@@ -2,6 +2,9 @@
 #[path = "../src/opencode/helpers.rs"]
 mod helpers;
 #[allow(dead_code)]
+#[path = "../src/js_value.rs"]
+mod js_value;
+#[allow(dead_code)]
 #[path = "../src/opencode/state.rs"]
 mod state;
 use serde_json::{Value, json};
@@ -52,6 +55,11 @@ fn original_catalogue_sessions_and_converters_match() {
         }
     }
     cases.push(json!({"kind":"pricing","cost":{"text":{"input":{"price":2,"overrides":[{"when":{"context":{"gt":1e25}},"price":4},{"when":{"context":{"gt":2e25}},"price":8}]},"output":{"overrides":[{"when":{"context":{"gt":1e25}},"price":12}]}}}}));
+    for later in [json!({"price":"invalid"}), json!({"price":-1}), json!({})] {
+        let mut later = later;
+        later["when"] = json!({"context":{"gt":200000}});
+        cases.push(json!({"kind":"pricing","cost":{"text":{"input":{"price":2},"output":{"price":4,"overrides":[{"when":{"context":{"gt":200000}},"price":8},later]}}}}));
+    }
     let messages = json!([{"role":"system","content":[{"type":"text","text":"first"},{"type":"text","text":""},{"type":"image_url","text":"not text"},{"type":"text","text":"second"}]},{"role":"user","content":[{"type":"text","text":"ask"},{"type":"image_url","image_url":{"url":"data:image/png;base64,YQ=="}}]},{"role":"assistant","content":"answer","tool_calls":[{"id":"t1","function":{"name":"read","arguments":"{\"path\":\"x\"}"}}],"native":{"provider":"opencode","model":"model","reasoning":"private"}},{"role":"tool","tool_call_id":"t1","content":"done"},{"role":"assistant","content":"signed","native":{"provider":"opencode-gemini","model":"model","parts":[{"text":"signed thought","thought":true,"thoughtSignature":"opaque"},{"functionCall":{"id":"t2","name":"read","args":{}}}]}},{"role":"user","content":""}]);
     for vision in [true, false] {
         for name in ["model", "foreign"] {

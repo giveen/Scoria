@@ -37,6 +37,7 @@ mod mcp_panel;
 mod message_actions;
 mod message_edit;
 mod message_fork;
+mod model_picker;
 mod note_render;
 mod notes_panel;
 mod notify_panel;
@@ -120,6 +121,7 @@ pub enum Command {
     Speed,
     Mode,
     SelectModel(String),
+    AcceptModelSwitch,
     Archive,
     Trash,
     Pin,
@@ -240,6 +242,7 @@ pub struct Scoria {
     auth: auth_panel::AuthUi,
     copilot: copilot_panel::CopilotUi,
     opencode: opencode_panel::OpenCodeUi,
+    model_picker: model_picker::ModelUi,
     antigravity: antigravity_panel::AntigravityUi,
     routines: routine_panel::RoutineUi,
     routine_worker: bool,
@@ -362,7 +365,7 @@ impl Scoria {
             }
             configs.insert(id.into(), config);
         }
-        let models: Vec<Value> = match store.read("native-models") {
+        let mut models: Vec<Value> = match store.read("native-models") {
             Ok(Some(value)) => serde_json::from_value(value).unwrap_or_else(|error| {
                 status = format!("Model cache could not be read: {error}");
                 Vec::new()
@@ -373,6 +376,35 @@ impl Scoria {
                 Vec::new()
             }
         };
+        // Earlier native builds let a user save a manual API name without a
+        // catalogue record. Preserve those explicit unknown-window choices.
+        let saved_hand = store
+            .read("native-provider-hand")
+            .ok()
+            .flatten()
+            .unwrap_or(json!({}));
+        for config in configs
+            .values()
+            .filter(|config| !config.model.is_empty() && saved_hand.get(&config.id).is_none())
+        {
+            let explicit = prefs.model == config.model
+                || library.chats.iter().any(|chat| {
+                    chat.extra.get("nativeProvider") == Some(&json!(config.id))
+                        && chat.extra.get("model") == Some(&json!(config.model))
+                });
+            if !models.iter().any(|model| model["provider"] == config.id)
+                && (!profile.join("store/native-models.json").is_file() || explicit)
+            {
+                for api in config
+                    .model
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|api| !api.is_empty())
+                {
+                    models.push(json!({"id":format!("{}:{api}",config.id),"provider":config.id,"api":api,"name":api,"context":0,"vision":true,"tools":true,"nativeLegacyManual":true}));
+                }
+            }
+        }
         let shared_providers = Arc::new(Mutex::new(configs.clone()));
         let shared_models = Arc::new(Mutex::new(models.clone()));
         let composer = cx.new(|cx| TextInput::new("Ask anything", true, cx));
@@ -416,6 +448,7 @@ impl Scoria {
         let auth = auth_panel::AuthUi::new(&profile);
         let workspace_mode = workspace_panel::WorkspaceUi::new(&prefs);
         let workspace_view = workspace_mode.state.mode.view();
+        let model_picker = model_picker::ModelUi::new(&profile, fixture, screen.is_some());
         let mut this = Self {
             store,
             profile,
@@ -512,6 +545,7 @@ impl Scoria {
             auth,
             copilot: copilot_panel::CopilotUi::default(),
             opencode: opencode_panel::OpenCodeUi::new(cx),
+            model_picker,
             antigravity: antigravity_panel::AntigravityUi::default(),
             routines,
             routine_worker: false,
@@ -531,6 +565,7 @@ impl Scoria {
             forking: false,
             pending_fork: None,
         };
+        this.restore_manual_models();
         this.subscriptions
             .push(cx.subscribe(&composer, |this, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -572,6 +607,7 @@ impl Scoria {
         this.make_input("password", "", false, window, cx);
         this.make_input("confirm-password", "", false, window, cx);
         this.make_input("provider_model", "", false, window, cx);
+        this.make_input("provider_context", "", false, window, cx);
         this.make_input("browser-url", "", false, window, cx);
         this.make_input("skill-search", "", false, window, cx);
         this.make_input("skill-url", "", false, window, cx);
@@ -598,9 +634,14 @@ impl Scoria {
         {
             for (key, value) in [
                 ("base_url", config.base_url.clone()),
-                ("provider_model", config.model.clone()),
+                (
+                    "provider_model",
+                    this.manual_models(id)
+                        .unwrap_or_else(|| config.model.clone()),
+                ),
+                ("provider_context", this.manual_context(id)),
             ] {
-                this.inputs[key].update(cx, |i, cx| i.set_text(value, window, cx));
+                this.inputs[key].update(cx, |i, cx| i.set_external_text(value, cx));
             }
         }
         if fixture {
@@ -678,6 +719,7 @@ impl Scoria {
         if this.settings.as_deref() == Some("usage") {
             this.begin_usage(cx);
         }
+        this.start_model_credentials(cx);
         if let Some(id) = this
             .provider_page
             .clone()
@@ -705,6 +747,7 @@ impl Scoria {
             "api_key" => "API key".into(),
             "base_url" => "Server address".into(),
             "provider_model" => "Model name".into(),
+            "provider_context" => "131072".into(),
             "password" => self.t("lock.password"),
             "confirm-password" => self.t("lock.repeat"),
             "skill-search" => self.t("skills.search"),
@@ -762,6 +805,8 @@ impl Scoria {
                     let value = input.read(cx).text().to_owned();
                     if name == "instructions" {
                         this.change_instructions(value, cx);
+                    } else if matches!(name.as_str(), "provider_model" | "provider_context") {
+                        this.manual_model_changed(cx);
                     } else if name == "api_key" {
                         this.opencode_key_changed(value, cx);
                     } else if name == "notes" {
@@ -1233,7 +1278,7 @@ impl Scoria {
                 self.save_preferences();
             }
             Command::Send => self.send(window, cx),
-            Command::Model => self.overlay = Some("models".into()),
+            Command::Model => self.open_model_picker(window, cx),
             Command::Effort => {
                 if !self.busy {
                     self.overlay = if self.overlay.as_deref() == Some("effort") {
@@ -1285,27 +1330,8 @@ impl Scoria {
                 self.persist();
                 self.save_preferences();
             }
-            Command::SelectModel(model) => {
-                self.pane_model = model.clone();
-                if let Some(provider) = self
-                    .models
-                    .iter()
-                    .find(|m| m["id"] == model)
-                    .and_then(|m| m["provider"].as_str())
-                {
-                    self.pane_provider = provider.to_owned();
-                }
-                self.prefs.model = model;
-                self.prefs.provider = self.pane_provider.clone();
-                self.normalize_model_options();
-                self.prefs.effort = self.pane_effort.clone();
-                self.prefs
-                    .extra
-                    .insert("speed".into(), json!(self.pane_speed));
-                self.persist();
-                self.save_preferences();
-                self.overlay = None;
-            }
+            Command::SelectModel(model) => self.request_model_switch(&model, cx),
+            Command::AcceptModelSwitch => self.confirm_model_switch(cx),
             Command::View(view) => {
                 if view == "skills" {
                     self.overlay = Some("skills".into());
@@ -1323,16 +1349,11 @@ impl Scoria {
                 self.overlay = None;
             }
             Command::Provider(id) => {
-                if !matches!(id.as_str(), "chatgpt" | "antigravity")
-                    && let Some(config) = self.providers.get_mut(&id)
-                    && config.api_key.is_empty()
-                    && !(id == "copilot" && config.kind != "copilot-token")
+                self.start_model_credentials(cx);
+                if let Ok(shared) = self.shared_providers.lock()
+                    && let Some(config) = shared.get(&id)
                 {
-                    match providers::credential_get(&id) {
-                        Ok(Some(key)) => config.api_key = key,
-                        Ok(None) => {}
-                        Err(error) => self.status = error.to_string(),
-                    }
+                    self.providers.insert(id.clone(), config.clone());
                 }
                 if let Some(config) = self.providers.get(&id) {
                     for (name, value) in [
@@ -1342,9 +1363,11 @@ impl Scoria {
                     ] {
                         if let Some(entity) = self.inputs.get(name) {
                             entity.update(cx, |i, cx| {
-                                if name == "api_key" {
+                                if matches!(name, "api_key" | "provider_model") {
                                     i.set_external_text(value, cx);
-                                    i.set_placeholder("API key".into(), cx);
+                                    if name == "api_key" {
+                                        i.set_placeholder("API key".into(), cx);
+                                    }
                                 } else {
                                     i.set_text(value, window, cx);
                                 }
@@ -1362,6 +1385,13 @@ impl Scoria {
                     self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
                 }
                 self.provider_page = Some(id.clone());
+                let context = self.manual_context(&id);
+                self.inputs["provider_context"]
+                    .update(cx, |input, cx| input.set_external_text(context, cx));
+                if let Some(names) = self.manual_models(&id) {
+                    self.inputs["provider_model"]
+                        .update(cx, |input, cx| input.set_external_text(names, cx));
+                }
                 if matches!(id.as_str(), "opencode" | "opencode-go") {
                     self.open_opencode(&id, cx);
                 }
@@ -1470,7 +1500,7 @@ impl Scoria {
         cx.notify();
     }
 
-    fn save_provider(&mut self, cx: &App) {
+    fn save_provider(&mut self, cx: &mut Context<Self>) {
         self.invalidate_usage();
         if self.read_only {
             return;
@@ -1488,26 +1518,17 @@ impl Scoria {
             self.status = "Server address must start with http:// or https://".into();
             return;
         }
-        let secret_saved = if id == "antigravity"
+        self.mark_model_credential_changed(&id);
+        let no_secret = id == "antigravity"
             || id == "copilot"
                 && api_key.trim().is_empty()
                 && self
                     .providers
                     .get(&id)
-                    .is_none_or(|config| config.kind != "copilot-token")
-        {
-            true
-        } else {
-            match providers::credential_set(&id, &api_key) {
-                Ok(()) => true,
-                Err(error) => {
-                    self.status = format!(
-                        "Credential storage failed: {error}. The key is only available for this session."
-                    );
-                    false
-                }
-            }
-        };
+                    .is_none_or(|config| config.kind != "copilot-token");
+        if !no_secret {
+            self.save_model_credential(id.clone(), api_key.clone(), cx);
+        }
         if let Some(config) = self.providers.get_mut(&id) {
             config.base_url = address;
             if id == "copilot" {
@@ -1531,16 +1552,15 @@ impl Scoria {
                 .and_then(|v| self.store.write(&format!("providers/{id}"), &v))
             {
                 Ok(()) => {
-                    self.prefs.provider = id.clone();
-                    self.pane_provider = id;
-                    self.prefs.model = model.clone();
-                    self.pane_model = model;
-                    self.persist();
-                    self.save_preferences();
-                    if secret_saved {
-                        self.status =
-                            "Provider saved. Credentials are stored in the system keychain.".into();
+                    if let Ok(mut configured) = self.model_picker.configured.lock() {
+                        configured.insert(id.clone());
                     }
+                    self.status = if no_secret {
+                        "Provider saved."
+                    } else {
+                        "Provider saved. Saving credentials…"
+                    }
+                    .into();
                 }
                 Err(error) => self.status = error.to_string(),
             }
@@ -1669,6 +1689,8 @@ impl Scoria {
         self.status = "Looking for models…".into();
         let (tx, rx) = mpsc::channel();
         let provider_id = config.id.clone();
+        let requested = config.clone();
+        let epoch = usage_panel::credential_epoch();
         std::thread::spawn(move || {
             let _ = tx.send(providers::models(&config).map_err(|e| e.to_string()));
         });
@@ -1680,25 +1702,25 @@ impl Scoria {
                 match rx.try_recv() {
                     Ok(result) => {
                         let _ = this.update(cx, |this, cx| {
+                            let current = this
+                                .shared_providers
+                                .lock()
+                                .ok()
+                                .and_then(|configs| configs.get(&provider_id).cloned());
+                            if usage_panel::credential_epoch() != epoch
+                                || !current.is_some_and(|config| {
+                                    config.api_key == requested.api_key
+                                        && config.base_url == requested.base_url
+                                        && config.kind == requested.kind
+                                })
+                            {
+                                return;
+                            }
                             match result {
-                                Ok(mut models) => {
+                                Ok(models) => {
                                     this.status = format!("{} models found", models.len());
-                                    for model in &mut models {
-                                        if let Some(api) = model["api"]
-                                            .as_str()
-                                            .or_else(|| model["id"].as_str())
-                                            .map(str::to_owned)
-                                        {
-                                            model["api"] = json!(api);
-                                            model["id"] = json!(format!("{provider_id}:{api}"));
-                                            model["provider"] = json!(provider_id);
-                                        }
-                                        // Protocol routes and provider metadata must survive
-                                        // catalogue refresh/save instead of becoming generic chat.
-                                    }
-                                    this.models.retain(|model| model["provider"] != provider_id);
-                                    this.models.extend(models);
-                                    this.publish_models();
+                                    this.replace_model_catalogue(&provider_id, models);
+                                    this.sync_picker_sections(cx);
                                 }
                                 Err(error) => this.status = error,
                             };
@@ -1780,8 +1802,14 @@ impl Scoria {
         {
             return;
         }
+        let Some(resolved_model) = self.resolved_model() else {
+            self.status = "Connect a provider and choose an available model before sending.".into();
+            self.overlay = Some("models".into());
+            return;
+        };
+        let resolved_provider = resolved_model["provider"].as_str().unwrap_or("");
         let config = match self.shared_providers.lock() {
-            Ok(providers) => providers.get(&self.pane_provider).cloned(),
+            Ok(providers) => providers.get(resolved_provider).cloned(),
             Err(_) => {
                 self.status = "Provider settings are unavailable.".into();
                 return;
@@ -1791,19 +1819,13 @@ impl Scoria {
             self.status = "Connect a provider in Settings first.".into();
             return;
         };
-        config.model = self.pane_model.clone();
+        config.model = resolved_model["api"]
+            .as_str()
+            .or_else(|| resolved_model["id"].as_str())
+            .unwrap_or("")
+            .into();
         if config.id == "chatgpt" {
             config.base_url = "https://chatgpt.com/backend-api/codex".into();
-        }
-        if let Some(api) = self
-            .models
-            .iter()
-            .find(|model| model["id"] == self.pane_model)
-            .and_then(|model| model["api"].as_str())
-        {
-            config.model = api.into();
-        } else if let Some(api) = self.pane_model.strip_prefix(&format!("{}:", config.id)) {
-            config.model = api.into();
         }
         if self.active.as_ref().is_some_and(|id| {
             self.library
@@ -1818,17 +1840,6 @@ impl Scoria {
         if config.id == "fixture" {
             self.status = "Visual fixtures do not make provider requests.".into();
             return;
-        }
-        let requires_api_key = scoria::message_edit::requires_api_key(&config.id, &config.kind);
-        if config.api_key.is_empty() && requires_api_key {
-            match providers::credential_get(&config.id) {
-                Ok(Some(key)) => config.api_key = key,
-                Ok(None) => {}
-                Err(error) => {
-                    self.status = error.to_string();
-                    return;
-                }
-            }
         }
         if let Err(error) =
             scoria::message_edit::ensure_api_key(&config.id, &config.kind, &config.api_key)
@@ -2003,10 +2014,7 @@ impl Scoria {
             }
             Err(error) => self.status = error.to_string(),
         }
-        let model_metadata = self
-            .models
-            .iter()
-            .find(|model| model["id"] == self.pane_model);
+        let model_metadata = Some(&resolved_model);
         let completion = providers::CompletionOptions {
             session: self.active.clone().unwrap_or_default(),
             route: model_metadata.and_then(|model| model.get("route")).cloned(),
@@ -2068,9 +2076,10 @@ impl Scoria {
         let auth = self.auth.service.clone();
         let user_context = self.user_context.service.clone();
         let economy = self.economy_plan();
-        let window_size = model_metadata
-            .and_then(|model| model["context"].as_u64())
-            .unwrap_or(0);
+        let window_size = scoria::model_catalog::window_tokens(
+            std::slice::from_ref(&resolved_model),
+            resolved_model["id"].as_str().unwrap_or(""),
+        );
         let output_size = model_metadata
             .and_then(|model| model["output"].as_u64())
             .unwrap_or(0);
@@ -2644,15 +2653,7 @@ impl Scoria {
         } else {
             Vec::new()
         };
-        let model = if self.pane_model.is_empty() {
-            "Model"
-        } else {
-            self.models
-                .iter()
-                .find(|m| m["id"] == self.pane_model)
-                .and_then(|m| m["name"].as_str())
-                .unwrap_or(&self.pane_model)
-        };
+        let model = self.chosen_model_name();
         div()
             .w_full()
             .max_w(px(if self.prefs.width == "narrow" {
@@ -3419,6 +3420,13 @@ impl Scoria {
                             self.label("Model name"),
                             self.field("provider_model", 52.),
                         ]));
+                        if matches!(id.as_str(), "local" | "basalt" | "custom") {
+                            out.push(self.block(vec![
+                                self.label(self.t(&format!("settings.{id}.context"))),
+                                self.hint(self.t(&format!("settings.{id}.context.hint"))),
+                                self.field("provider_context", 52.),
+                            ]));
+                        }
                         out.push(
                             div()
                                 .flex()
@@ -3725,6 +3733,12 @@ impl Scoria {
         if overlay == "effort" {
             return self.effort_view(cx);
         }
+        if overlay == "models" {
+            return self.model_picker_view(cx);
+        }
+        if overlay == "model-confirm" {
+            return self.model_confirm_view(cx);
+        }
         let p = self.palette();
         let mut children = vec![
             div()
@@ -3830,8 +3844,8 @@ impl Scoria {
                 }
             }
             "models" => {
-                let models = self
-                    .models
+                let offered = self.offered_models();
+                let models = offered
                     .iter()
                     .enumerate()
                     .filter(|(_, model)| self.opencode_model_available(model))
@@ -3986,13 +4000,21 @@ impl Render for Scoria {
                 cx.stop_propagation();
                 this.command(Command::Close, w, cx)
             }))
-            .on_action(cx.listener(|_, _: &FocusNext, w, cx| {
+            .on_action(cx.listener(|this, _: &FocusNext, w, cx| {
                 cx.stop_propagation();
-                w.focus_next(cx)
+                if this.overlay.as_deref() == Some("models") {
+                    this.step_picker(false, w, cx);
+                } else {
+                    w.focus_next(cx)
+                }
             }))
-            .on_action(cx.listener(|_, _: &FocusPrevious, w, cx| {
+            .on_action(cx.listener(|this, _: &FocusPrevious, w, cx| {
                 cx.stop_propagation();
-                w.focus_prev(cx)
+                if this.overlay.as_deref() == Some("models") {
+                    this.step_picker(true, w, cx);
+                } else {
+                    w.focus_prev(cx)
+                }
             }))
             .child(
                 img(SharedString::from(format!(

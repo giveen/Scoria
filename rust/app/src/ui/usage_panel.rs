@@ -5,6 +5,9 @@ use scoria::usage::{Ledger, PROVIDERS, Total, Usage};
 // Provider credentials are shared by native peers; their account caches must
 // stop displaying an old identity even when another peer changed the key.
 static CREDENTIAL_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub(super) fn credential_epoch() -> u64 {
+    CREDENTIAL_EPOCH.load(Ordering::Acquire)
+}
 type AccountRows = Vec<(String, bool, Option<Value>)>;
 #[derive(Default)]
 pub(super) struct UsageUi {

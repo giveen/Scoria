@@ -544,6 +544,9 @@ impl Scoria {
         let read_only = self.read_only;
         let providers = self.shared_providers.clone();
         let models = self.shared_models.clone();
+        let edited = self.model_picker.edited.clone();
+        let configured = self.model_picker.configured.clone();
+        let manual = self.model_picker.manual.clone();
         let browser = self.browser.manager.clone();
         let skills = self.skills.service.clone();
         let auth = self.auth.service.clone();
@@ -564,6 +567,9 @@ impl Scoria {
             pane.read_only |= read_only;
             pane.shared_providers = providers.clone();
             pane.shared_models = models.clone();
+            pane.model_picker.edited = edited.clone();
+            pane.model_picker.configured = configured.clone();
+            pane.model_picker.manual = manual.clone();
             if let Ok(value) = providers.lock() {
                 pane.providers = value.clone();
             }

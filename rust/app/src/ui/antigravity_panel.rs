@@ -154,6 +154,7 @@ impl Scoria {
                                             );
                                             this.models.extend(models);
                                             this.publish_models();
+                                            this.sync_picker_sections(cx);
                                         }
                                     }
                                     Err(error) => this.antigravity.error = error,

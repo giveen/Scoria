@@ -1,0 +1,316 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-model-groups.png",
+    "electron-basalt-model-switch-confirm.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "modelGroups": {
+    "text": "Alpha\n7 models\nAlphaOne\n128K context · Sees photos\nAlpha2\n128K context · Sees photos\nAlpha3\n128K context · Sees photos\nAlpha4\n128K context · Sees photos\nAlpha5\n128K context · Sees photos\nAlpha6\n128K context · Sees photos\nAlpha7\n128K context · Sees photos\nBeta\n6 models",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 840
+    },
+    "controls": [
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "id": "",
+        "class": "model-row is-company",
+        "label": "Alpha, 7 models",
+        "dataset": {
+          "company": "custom/Alpha",
+          "provider": "custom",
+          "find": "alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha 7 models",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 836.1304931640625,
+          "y": 159.2246856689453,
+          "width": 151.07470703125,
+          "height": 81.15570068359375
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub is-focus",
+        "label": "AlphaOne, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha1",
+          "provider": "custom",
+          "find": "alphaone",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "AlphaOne 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 780.3383178710938,
+          "y": 239.7588348388672,
+          "width": 195.93212890625,
+          "height": 63.88197326660156
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub",
+        "label": "Alpha2, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha2",
+          "provider": "custom",
+          "find": "alpha2",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha2 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 781.8233032226562,
+          "y": 303.1648864746094,
+          "width": 188.1220703125,
+          "height": 59.566558837890625
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub",
+        "label": "Alpha3, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha3",
+          "provider": "custom",
+          "find": "alpha3",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha3 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 775.9889526367188,
+          "y": 364.90997314453125,
+          "width": 190.06396484375,
+          "height": 58.353790283203125
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub",
+        "label": "Alpha4, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha4",
+          "provider": "custom",
+          "find": "alpha4",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha4 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 772.5684814453125,
+          "y": 426.64453125,
+          "width": 191.9990234375,
+          "height": 57.18194580078125
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub",
+        "label": "Alpha5, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha5",
+          "provider": "custom",
+          "find": "alpha5",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha5 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 775.9797973632812,
+          "y": 487.1738586425781,
+          "width": 190.08294677734375,
+          "height": 58.419708251953125
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub",
+        "label": "Alpha6, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha6",
+          "provider": "custom",
+          "find": "alpha6",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha6 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 781.9191284179688,
+          "y": 547.7061767578125,
+          "width": 188.13104248046875,
+          "height": 59.59893798828125
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "option",
+        "id": "",
+        "class": "model-row is-sub",
+        "label": "Alpha7, 128K context · Sees photos",
+        "dataset": {
+          "model": "custom:alpha7",
+          "provider": "custom",
+          "find": "alpha7",
+          "of": "custom/Alpha"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Alpha7 128K context · Sees photos",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 790.3785400390625,
+          "y": 608.2699584960938,
+          "width": 185.95037841796875,
+          "height": 60.65655517578125
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "id": "",
+        "class": "model-row is-company",
+        "label": "Beta, 6 models",
+        "dataset": {
+          "company": "custom/Beta",
+          "provider": "custom",
+          "find": "beta"
+        },
+        "name": "",
+        "title": "",
+        "min": "",
+        "max": "",
+        "step": "",
+        "text": "Beta 6 models",
+        "placeholder": "",
+        "value": "",
+        "checked": null,
+        "disabled": false,
+        "visible": true,
+        "rect": {
+          "x": 857.6679077148438,
+          "y": 670.057373046875,
+          "width": 129.74383544921875,
+          "height": 80.2379150390625
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "modelPickerScreens": "Actual original model-stage rendering and confirmation, matching isolated native catalogue/history fixtures; all external requests blocked."
+}

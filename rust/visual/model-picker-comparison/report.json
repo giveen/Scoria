@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Grouped catalogue and selected company",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 9.239080481150793
+  },
+  {
+    "name": "Compact-before-switch confirmation",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 14.077620907738094
+  }
+]

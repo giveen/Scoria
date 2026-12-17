@@ -27,6 +27,9 @@ pbkdf2 = "0.12"
 sha2 = "0.10"
 base64 = "0.22"
 unicode-normalization = "0.1"
+icu_collator = "=2.4.0"
+icu_locale_core = "=2.4.0"
+sys-locale = "=0.3.2"
 zeroize = "1.8"
 tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico"] }

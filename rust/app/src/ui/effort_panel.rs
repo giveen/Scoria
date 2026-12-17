@@ -2,11 +2,7 @@ use super::*;
 
 impl Scoria {
     pub(super) fn normalize_model_options(&mut self) {
-        if let Some(model) = self
-            .models
-            .iter()
-            .find(|model| model["id"] == self.pane_model)
-        {
+        if let Some(model) = self.resolved_model() {
             if let Some(levels) = model["efforts"]
                 .as_array()
                 .filter(|levels| !levels.is_empty())
@@ -31,10 +27,9 @@ impl Scoria {
         }
     }
     pub(super) fn effort_levels(&self) -> Vec<String> {
-        if let Some(levels) = self
-            .models
-            .iter()
-            .find(|model| model["id"] == self.pane_model)
+        let resolved = self.resolved_model();
+        if let Some(levels) = resolved
+            .as_ref()
             .and_then(|model| model["efforts"].as_array())
         {
             let levels: Vec<_> = levels
