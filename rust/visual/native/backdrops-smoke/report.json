@@ -30,7 +30,7 @@
     }
   ],
   "error": null,
-  "binary_sha256": "1ef5b871b2a731bcd4e988026ce9c6f721f3dc6e56a2b64215cbca581082d945",
+  "binary_sha256": "6691bd0485ffad685060162c807146236fc834ba3227bcf7e2a4e645b0c9a64d",
   "portal_isolation": {
     "private_bus": true,
     "private_x11": ":2",
@@ -39,15 +39,15 @@
   },
   "window_lifetimes": [
     {
-      "pid": 2456706,
+      "pid": 2573784,
       "window": "4194305",
-      "window_pid": "2456706",
+      "window_pid": "2573784",
       "exit_after_open": null
     },
     {
-      "pid": 2460090,
+      "pid": 2576916,
       "window": "4194305",
-      "window_pid": "2460090",
+      "window_pid": "2576916",
       "exit_after_open": null
     }
   ]

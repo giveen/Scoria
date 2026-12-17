@@ -65,6 +65,7 @@ impl Scoria {
                 if cx
                     .update(|window, cx| {
                         this.update(cx, |this, cx| {
+                            this.sync_awake(cx);
                             if !this.protection_changing.load(Ordering::Acquire)
                                 && !this.is_pane
                                 && !this.routine_worker
@@ -180,6 +181,7 @@ impl Scoria {
                 worker.skills.service = self.skills.service.clone();
                 worker.auth.service = self.auth.service.clone();
                 worker.user_context.service = self.user_context.service.clone();
+                worker.awake.service = self.awake.service.clone();
                 worker.mcp.clients = self.mcp.clients.clone();
                 worker.open_chat(run.request.chat.clone(), window, cx);
                 if !run.request.effort.is_empty() {

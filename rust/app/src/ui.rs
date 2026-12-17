@@ -23,6 +23,7 @@ use std::{
 mod appearance_panel;
 mod attachment_panel;
 mod auth_panel;
+mod awake_panel;
 mod backdrop_panel;
 mod basalt_panel;
 mod browser_panel;
@@ -174,6 +175,7 @@ pub struct Scoria {
     conversation: Conversation,
     composer: Entity<TextInput>,
     inputs: BTreeMap<String, Entity<TextInput>>,
+    switch_focus: BTreeMap<String, FocusHandle>,
     subscriptions: Vec<Subscription>,
     settings: Option<String>,
     provider_page: Option<String>,
@@ -223,6 +225,7 @@ pub struct Scoria {
     password_first: Option<zeroize::Zeroizing<String>>,
     user_context: context_panel::ContextUi,
     backdrops: backdrop_panel::BackdropUi,
+    awake: awake_panel::AwakeUi,
 }
 
 impl Scoria {
@@ -264,6 +267,7 @@ impl Scoria {
                 });
         prefs.instructions = user_context.instructions.clone();
         let backdrops = backdrop_panel::BackdropUi::new(store.clone(), profile.clone());
+        let awake = awake_panel::AwakeUi::new(profile.clone());
         let preferences_baseline = serde_json::to_value(&prefs).unwrap_or_else(|_| json!({}));
         if let Some(theme) = theme {
             prefs.theme = theme;
@@ -354,6 +358,23 @@ impl Scoria {
             conversation: Conversation::default(),
             composer: composer.clone(),
             inputs: BTreeMap::new(),
+            switch_focus: [
+                "predictions",
+                "notifications",
+                "sound",
+                "memory",
+                "transparency",
+                "awake",
+                "awake-lid",
+            ]
+            .into_iter()
+            .map(|key| {
+                (
+                    key.to_owned(),
+                    cx.focus_handle().tab_stop(true).tab_index(0),
+                )
+            })
+            .collect(),
             subscriptions: Vec::new(),
             settings: screen
                 .as_ref()
@@ -423,6 +444,7 @@ impl Scoria {
             password_first: None,
             user_context,
             backdrops,
+            awake,
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |_this, _, event, cx| {
@@ -956,6 +978,8 @@ impl Scoria {
             }
             Command::Toggle(key) => {
                 match key.as_str() {
+                    "awake" => self.toggle_awake(false, cx),
+                    "awake-lid" => self.toggle_awake(true, cx),
                     "predictions" => self.prefs.predictions = !self.prefs.predictions,
                     "notifications" => self.prefs.notifications = !self.prefs.notifications,
                     "sound" => self.prefs.sound = !self.prefs.sound,
@@ -1794,7 +1818,6 @@ impl Scoria {
         } else {
             label.clone()
         };
-        let key_command = command.clone();
         div()
             .id(ElementId::Name(id))
             .focusable()
@@ -1814,12 +1837,6 @@ impl Scoria {
             .on_click(
                 cx.listener(move |this, _, window, cx| this.command(command.clone(), window, cx)),
             )
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                    cx.stop_propagation();
-                    this.command(key_command.clone(), window, cx);
-                }
-            }))
             .child(label)
             .into_any_element()
     }
@@ -1866,8 +1883,19 @@ impl Scoria {
     fn switch(&self, key: &str, on: bool, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
         let name = key.to_owned();
+        let focus = self.switch_focus[key].clone();
         div()
             .id(SharedString::from(format!("switch-{key}")))
+            .track_focus(&focus)
+            .tab_stop(true)
+            .role(Role::Switch)
+            .aria_label(self.t(match key {
+                "awake" => "settings.awake",
+                "awake-lid" => "settings.awake.lid",
+                "sound" => "settings.notifications.sound",
+                _ => key,
+            }))
+            .aria_toggled(if on { Toggled::True } else { Toggled::False })
             .flex()
             .items_center()
             .w(px(36.))
@@ -1878,6 +1906,7 @@ impl Scoria {
             .bg(rgb(if on { p.accent } else { p.border }))
             .when(on, |s| s.justify_end())
             .on_click(cx.listener(move |this, _, window, cx| {
+                window.focus(&focus, cx);
                 this.command(Command::Toggle(name.clone()), window, cx)
             }))
             .child(div().size(px(16.)).rounded_full().bg(rgb(if on {
@@ -2623,10 +2652,7 @@ impl Scoria {
                     self.hint(self.t("settings.quick.hint")),
                     self.hint("Native global shortcut and tray integration pending."),
                 ]));
-                out.push(self.block(vec![
-                    self.label(self.t("settings.awake")),
-                    self.hint(self.t("settings.awake.hint")),
-                ]));
+                out.push(self.awake_settings(cx));
                 out.push(self.block(vec![
                     self.label(self.t("settings.web")),
                     self.hint(self.t("settings.web.hint")),

@@ -36,7 +36,10 @@ crc32fast = "1"
 percent-encoding = "2"
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", features = ["signal", "process"] }
+nix = { version = "0.31", features = ["signal", "process", "poll"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "=5.19.0"
 
 [profile.dev]
 debug = 0

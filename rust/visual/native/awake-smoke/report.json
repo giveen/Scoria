@@ -1,0 +1,133 @@
+{
+  "checks": [
+    {
+      "name": "Idle native app does not take a sleep inhibitor",
+      "passed": true
+    },
+    {
+      "name": "Live scheduled routine takes the original Linux sleep/idle/lid contract",
+      "passed": true
+    },
+    {
+      "name": "Physical lid switch replaces the descriptor and saves original awake.json",
+      "passed": true
+    },
+    {
+      "name": "Physical awake Off switch releases inhibition while keeping the routine",
+      "passed": true
+    },
+    {
+      "name": "Focused native awake switch works with Enter",
+      "passed": true
+    },
+    {
+      "name": "Pausing the last live routine releases its inhibitor",
+      "passed": true
+    },
+    {
+      "name": "Restart restores persisted On and lid-Off configuration for live routines",
+      "passed": true
+    },
+    {
+      "name": "App termination releases its system descriptor without a surviving helper",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "system_effects": "Private D-Bus daemon and fake logind; no host power service is contacted",
+  "binary_sha256": "6691bd0485ffad685060162c807146236fc834ba3227bcf7e2a4e645b0c9a64d",
+  "portal_isolation": {
+    "private_bus": true,
+    "private_x11": ":2",
+    "xdg_config_data_runtime_cache_isolated": true,
+    "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
+  },
+  "window_lifetimes": [
+    {
+      "pid": 2563685,
+      "window": "4194305",
+      "window_pid": "2563685",
+      "exit_after_open": null
+    },
+    {
+      "pid": 2564333,
+      "window": "4194305",
+      "window_pid": "2564333",
+      "exit_after_open": null
+    }
+  ],
+  "logind_events": {
+    "events": [
+      {
+        "what": "sleep:idle:handle-lid-switch",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      }
+    ],
+    "active": 0
+  },
+  "last_settings": {
+    "on": true,
+    "lid": false
+  },
+  "last_logind": {
+    "events": [
+      {
+        "what": "sleep:idle:handle-lid-switch",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      },
+      {
+        "what": "sleep:idle",
+        "who": "Scoria",
+        "why": "Routines are on",
+        "mode": "block"
+      }
+    ],
+    "active": 0
+  }
+}

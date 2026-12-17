@@ -30,7 +30,7 @@ capture routes. This is screen coverage, not approval of parity.
 Earlier pinned binaries passed nine physical routine checks, ten Economy checks,
 and four split checks. Newer context/protection reports record their own SHA-256;
 these runs should not be treated as one binary's complete regression coverage.
-The Rust suite passes 155 tests after the context/protection/picture additions; formatting
+The Rust suite passes 160 tests after the context/protection/picture/awake additions; formatting
 and Clippy pass. Those checks do not validate remaining account adapters, system
 services, interactive widgets, packaging or full visual parity.
 
@@ -53,3 +53,10 @@ original tiles have an overlaid cross, and source transitions and arrow-key focu
 are not yet reproduced. Native WebP is lossless, so payload sizes and decoded edge pixels
 can differ from Electron's lossy canvas output. Per-theme selections use a native JSON
 store instead of Electron localStorage; automatic migration remains open.
+
+Linux awake settings have three additional original/native pairs in
+`../../awake-comparison/index.html`, with functional evidence in `../awake-smoke/report.json`.
+The native controls preserve the source's two switches and Linux lid hint. Section spacing,
+switch dimensions, disabled-lid styling and surrounding Quick chat/Web controls still differ.
+The physical workflow verifies the private logind protocol and descriptor lifetime; it does
+not demonstrate real suspend/lid behavior on desktop environments or laptops.

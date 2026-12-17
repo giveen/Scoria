@@ -45,11 +45,14 @@ python3 rust/scripts/smoke-native-economy.py
 python3 rust/scripts/smoke-native-passwords.py
 python3 rust/scripts/smoke-native-context.py
 python3 rust/scripts/smoke-native-backdrops.py
+cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example inhibit-fixture
+python3 rust/scripts/smoke-native-awake.py
 python3 rust/scripts/capture-native.py --software --baseline-matrix --interactions --instruction-point 650,540 --output rust/visual/current
 python3 rust/visual/compare.py --native rust/visual/current --output rust/visual/comparison
 python3 rust/visual/compare.py --baseline rust/visual/context-baseline --native rust/visual/native/context-smoke --pairs rust/visual/context-pairs.json --output rust/visual/context-comparison
 python3 rust/visual/compare.py --baseline rust/visual/password-baseline --native rust/visual/native/passwords-smoke --pairs rust/visual/password-pairs.json --output rust/visual/password-comparison
 python3 rust/visual/compare.py --baseline rust/visual/backdrop-baseline --native rust/visual/native/backdrops-smoke --pairs rust/visual/backdrop-pairs.json --output rust/visual/backdrop-comparison
+python3 rust/visual/compare.py --baseline rust/visual/awake-baseline --native rust/visual/native/awake-smoke --pairs rust/visual/awake-pairs.json --output rust/visual/awake-comparison
 ```
 
 UI checks require Xvfb, xdotool, ImageMagick, Pillow, and Tesseract. They create isolated
@@ -80,6 +83,9 @@ binary hash; evidence from different hashes is not interchangeable.
   cached text/image request delivery, restart without original files, and removal.
 - [Chat picture checks](visual/native/backdrops-smoke/report.json): real Appearance picker,
   visible background, restart, theme isolation, keyboard selection and removal.
+- [Awake checks](visual/native/awake-smoke/report.json): real General settings switches,
+  live/paused routines, per-setting descriptor replacement, restart and termination release,
+  verified against a private D-Bus logind fixture.
 
 General settings use the original context store for standing instructions and cached text/image
 files with thumbnails. These files are injected into requests without modifying saved conversation messages.
@@ -90,6 +96,12 @@ light/dark selections, restart persistence and removal. Picture payloads and the
 original JSON shape; native per-theme selections live in `backdrops/picks.json` because Electron
 keeps those picks in localStorage. Native WebP output is lossless; Electron uses lossy quality
 settings. Orientation/animation, tile layout and complete keyboard parity remain open.
+
+On Linux, enabled future routines acquire a logind sleep/idle inhibitor, optionally including
+the lid switch. Pausing the last live routine, disabling the setting or quitting closes the
+descriptor. Configuration uses Electron's profile-level `awake.json`. Authorization errors are
+visible in General settings. Real suspend/lid behavior and Windows/macOS inhibition remain
+unverified or unimplemented. Capture harnesses isolate the system bus to avoid host power effects.
 
 Native skills support discovery, reviewed installation and agent resource tools. Routines
 support persisted schedules and native agent dispatch; their UI and system integration

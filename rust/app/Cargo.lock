@@ -5232,6 +5232,7 @@ dependencies = [
  "unicode-normalization",
  "unicode-segmentation",
  "uuid",
+ "zbus 5.19.0",
  "zeroize",
 ]
 

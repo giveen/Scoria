@@ -182,7 +182,6 @@ impl Scoria {
                 continue;
             };
             let choose = id.to_owned();
-            let key_choose = choose.clone();
             let remove = id.to_owned();
             tiles.push(
                 div()
@@ -212,19 +211,7 @@ impl Scoria {
                             })
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.command(Command::BackdropPick(choose.clone()), window, cx)
-                            }))
-                            .on_key_down(cx.listener(
-                                move |this, event: &KeyDownEvent, window, cx| {
-                                    if matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                                        cx.stop_propagation();
-                                        this.command(
-                                            Command::BackdropPick(key_choose.clone()),
-                                            window,
-                                            cx,
-                                        );
-                                    }
-                                },
-                            )),
+                            })),
                     )
                     .child(self.button(
                         format!("remove-backdrop-{id}"),

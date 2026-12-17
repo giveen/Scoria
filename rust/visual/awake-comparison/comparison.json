@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-awake-lid-off",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/awake-baseline/electron-basalt-awake-lid-off.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/awake-smoke/gpui-attachments-general-awake-lid-off.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.949,
+      "pixels_changed_more_than_16_levels_pct": 8.456,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/awake-comparison/difference-basalt-awake-lid-off.png"
+    },
+    {
+      "screen": "basalt-awake-off",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/awake-baseline/electron-basalt-awake-off.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/awake-smoke/gpui-attachments-general-awake-off.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.743,
+      "pixels_changed_more_than_16_levels_pct": 8.392,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/awake-comparison/difference-basalt-awake-off.png"
+    },
+    {
+      "screen": "basalt-awake-on",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/awake-baseline/electron-basalt-awake-on.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/awake-smoke/gpui-attachments-general-awake-on.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.978,
+      "pixels_changed_more_than_16_levels_pct": 8.434,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/awake-comparison/difference-basalt-awake-on.png"
+    }
+  ]
+}

@@ -35,7 +35,8 @@ def click_word(flow,text,last=False):
         matches=[word for word in words if word['text'].strip().casefold()==text.casefold()]
         if matches:
             word=max(matches,key=lambda word:int(word['top'])) if last else matches[0]
-            flow.click(int(word['left'])+int(word['width'])//2,int(word['top'])+int(word['height'])//2);return
+            point=(int(word['left'])+int(word['width'])//2,int(word['top'])+int(word['height'])//2)
+            flow.click(*point);return point
     raise AssertionError(f'{text!r} is not visible: '+str([word['text'] for word in words if word['text'].strip()][:80]))
 
 def main():

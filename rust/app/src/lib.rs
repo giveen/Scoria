@@ -1,6 +1,7 @@
 pub mod agent;
 pub mod anthropic;
 pub mod attachments;
+pub mod awake;
 pub mod backdrops;
 pub mod basalt;
 pub mod browser;

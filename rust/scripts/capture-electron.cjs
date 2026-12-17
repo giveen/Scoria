@@ -25,6 +25,7 @@ if (process.argv.includes('--schema-from-report')) {
  process.exit(0);
 }
 process.env.HOME = path.join(sandbox, 'home');
+process.env.DBUS_SYSTEM_BUS_ADDRESS = `unix:path=${path.join(sandbox, 'no-system-bus')}`;
 app.setName('Scoria visual baseline');
 app.setPath('home', path.join(sandbox, 'home'));
 app.setPath('userData', path.join(sandbox, 'profile'));
@@ -161,6 +162,22 @@ app.whenReady().then(async () => {
     await js(`Backdrops.remove(Backdrops.items[0].id).then(()=>null)`);
     await shot('light-backdrop-removed');
     report.backdropScreens='Real original Backdrops fitting, pick/remove and Appearance control; original lossy WebP differs from native lossless encoder';
+    finish();return;
+   }
+   if (process.argv.includes('--awake-screens')) {
+    await js(`Theme.set('basalt').then(()=>null)`);
+    await js(`settings.open();settings.page('general',true);settings.scroller.scrollTop=settings.scroller.scrollHeight;void 0`);
+    await wait(`!document.querySelector('.general-awake').hidden && document.querySelector('.awake-switch').getAttribute('aria-checked')==='true'`);
+    await shot('basalt-awake-on');
+    await js(`document.querySelector('.awake-switch').click();void 0`);
+    await wait(`document.querySelector('.awake-switch').getAttribute('aria-checked')==='false'`);
+    await shot('basalt-awake-off');
+    await js(`document.querySelector('.awake-switch').click();void 0`);
+    await wait(`document.querySelector('.awake-switch').getAttribute('aria-checked')==='true'`);
+    await js(`document.querySelector('.awake-lid-switch').click();void 0`);
+    await wait(`document.querySelector('.awake-lid-switch').getAttribute('aria-checked')==='false'`);
+    await shot('basalt-awake-lid-off');
+    report.awakeScreens='Real original AwakeSettings switches with disposable profile; no live routines and system bus isolated';
     finish();return;
    }
    if (process.argv.includes('--password-screens')) {

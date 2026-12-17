@@ -34,6 +34,8 @@ class NativeCapture:
         self.env["XDG_CACHE_HOME"] = str(self.temporary / "cache")
         self.env["SCORIA_SKILLS_HOME"] = str(self.temporary / "skills-home")
         self.env["SCORIA_CHATS_HOME"] = str(self.temporary / "chats")
+        # Native power/system integrations must never affect the host during captures.
+        self.env["DBUS_SYSTEM_BUS_ADDRESS"] = f"unix:path={self.temporary / 'no-system-bus'}"
         self.env.pop("WAYLAND_DISPLAY", None)
         self.env["XDG_SESSION_TYPE"] = "x11"
         if software:
