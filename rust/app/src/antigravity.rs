@@ -352,7 +352,7 @@ pub fn status(config: &ProviderConfig, cancel: &AtomicBool) -> Result<Value> {
             }
             let tier = &reply["_meta"]["antigravity"]["tier"];
             Ok(
-                json!({"connected":true,"installed":true,"cliPath":path,"tier":if tier["name"].as_str().is_some_and(|name|!name.is_empty()){json!({"name":tier["name"],"id":tier["id"].as_str().unwrap_or(""),"upgradeUri":tier["upgradeUri"].as_str().unwrap_or("")})}else{Value::Null},"commands":runtime.commands}),
+                json!({"connected":true,"installed":true,"cliPath":path,"tier":if crate::js_value::truthy(&tier["name"]){json!({"name":helpers::cut(&crate::js_value::string(&tier["name"]),60),"id":helpers::cut(&crate::js_value::string(&if crate::js_value::truthy(&tier["id"]){tier["id"].clone()}else{json!("")}),60),"upgradeUri":tier["upgradeUri"].as_str().unwrap_or("")})}else{Value::Null},"commands":runtime.commands}),
             )
         }
         Err(error) if auth_error(&error) => Ok(
@@ -406,30 +406,11 @@ pub fn login(
         Err(error) => return Err(error),
         Ok(_) => {}
     }
-    let reply = runtime.call(
-        "session/new",
-        json!({"cwd":home(),"mcpServers":[]}),
-        Some(Duration::from_secs(30)),
-        cancel,
-        &mut |_| {},
-    );
-    match reply {
-        Ok(reply) => {
-            let id = reply["sessionId"].as_str().unwrap_or("");
-            if !id.is_empty() {
-                let seen = runtime.peek(id, cancel);
-                runtime.close(id);
-                seen?;
-            }
-            Ok(
-                json!({"connected":true,"authenticated":true,"installed":true,"cliPath":runtime.rpc.cli_path,"commands":runtime.commands,"tier":reply["_meta"]["antigravity"]["tier"]}),
-            )
-        }
-        Err(error) if auth_error(&error) => Ok(
-            json!({"connected":false,"authenticated":false,"installed":true,"code":"antigravity_not_logged_in"}),
-        ),
-        Err(error) => Err(error),
-    }
+    // Source login delegates to status after authenticate, including its bounded
+    // tier fields and not-logged-in/missing-CLI result shape.
+    let mut state = status(&private, cancel)?;
+    state["authenticated"] = json!(state["connected"] == true);
+    Ok(state)
 }
 pub fn account(config: &ProviderConfig, cancel: &AtomicBool) -> Result<Option<Value>> {
     let Some(path) = find_cli(&config.base_url) else {

@@ -3,6 +3,7 @@ pub mod accounts;
 pub mod agent;
 pub mod anthropic;
 pub mod antigravity;
+pub mod antigravity_card;
 pub mod app_size;
 pub mod ask_user;
 pub mod attachments;

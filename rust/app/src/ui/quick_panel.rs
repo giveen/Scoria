@@ -564,6 +564,7 @@ impl Scoria {
         let mcp = self.mcp.clients.clone();
         let basalt = self.basalt.peer();
         let copilot = self.copilot.peer();
+        let antigravity = self.antigravity.peer();
         PeerFactory(Rc::new(move |window, cx| {
             let mut pane = Self::new(profile.clone(), None, None, false, window, cx);
             pane.store = store.clone();
@@ -595,6 +596,7 @@ impl Scoria {
             pane.mcp.clients = mcp.clone();
             pane.basalt = basalt.peer();
             pane.copilot = copilot.peer();
+            pane.antigravity = antigravity.peer();
             pane.sidebar = false;
             pane.is_pane = true;
             pane.parent = None;

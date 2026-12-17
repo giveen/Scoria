@@ -76,3 +76,4 @@ __pycache__/
 !visual/native/wayland-size-smoke/
 !visual/native/wayland-size-smoke-hidpi/
 !visual/native/vendor-package/
+!visual/native/antigravity-card-smoke/

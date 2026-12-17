@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """Physical Antigravity account/model/chat flows against an owned, isolated ACP fixture."""
-import importlib.util,json
+import importlib.util,json,os
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('agy_controls',Path(__file__).with_name('smoke-native-controls.py'))
 controls=importlib.util.module_from_spec(spec);spec.loader.exec_module(controls)
 state=controls.state
+def await_paint(flow):
+    def painted():
+        try:return 'Antigravity'in flow.ocr('wait')
+        except RuntimeError as error:
+            if 'window is blank'not in str(error):raise
+            return False
+    state.wait(painted,'The account card never painted its actual title')
 def main():
     output=ROOT/'rust/visual/native/antigravity-smoke';output.mkdir(parents=True,exist_ok=True)
     report={'checks':[],'error':None}
     try:
-        with state.capture.NativeCapture(ROOT/'rust/app/target/debug/scoria',output,software=True) as ui:
+        with state.capture.NativeCapture(Path(os.environ.get('SCORIA_AGY_BINARY',ROOT/'rust/app/target/debug/scoria')),output,software=True) as ui:
             report['binary_sha256']=ui.binary_sha256
             cli=ui.temporary/'agy';cli.write_bytes((ROOT/'rust/app/tests/support/antigravity_fixture.py').read_bytes());cli.chmod(0o700)
             options=cli.with_suffix('.config.json')
@@ -20,12 +27,16 @@ def main():
             workspace=ui.temporary/'workspace';workspace.mkdir()
             (profile/'store/native-preferences.json').write_text(json.dumps({'provider':'antigravity','model':'antigravity:fixture-model','workspace':str(workspace),'mode':'ask'}))
             (profile/'store/providers/antigravity.json').write_text(json.dumps({'id':'antigravity','name':'Antigravity','base_url':str(cli),'kind':'acp','model':'fixture-model'}))
+            saved=json.loads((profile/'store/providers/antigravity.json').read_text())
+            assert all(isinstance(saved[key],str)for key in ['id','name','base_url','kind','model'])
+            assert Path(saved['base_url']).samefile(cli)and cli.is_absolute()and cli.is_file()and not cli.is_symlink()and cli.resolve().is_relative_to(ui.temporary.resolve())and os.access(cli,os.X_OK)
             f=state.Flow(ui,report,'antigravity').start('provider-antigravity',profile)
+            await_paint(f)
             try:
-                controls.click_word(f,'Refresh')
-                f.expect_text('Connected to Antigravity','The native account check reaches the official ACP initialization and probe')
+                _,y=controls.word_point(f,'Antigravity',min_x=430,max_x=480);f.click(950,y+6)
+                f.expect_text('Connected via agy','The native account check reaches the official ACP initialization and probe')
                 f.shot('connected')
-                controls.click_word(f,'models')
+                # Source Connect refreshes the catalogue without a separate generic button.
                 state.wait(lambda:bool(state.read(profile/'store/native-models.json',[])),'AGY native models did not persist')
                 models=state.read(profile/'store/native-models.json')
                 f.check('Native model discovery preserves source effort, vision and context metadata',models[0]['id']=='antigravity:fixture-model' and models[0]['context']==128000 and models[0]['efforts']==['none','low','medium','high','xhigh','max'])

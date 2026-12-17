@@ -22,6 +22,7 @@ use std::{
     time::Duration,
 };
 mod about_panel;
+#[path = "ui/antigravity_card.rs"]
 mod antigravity_panel;
 mod appearance_panel;
 mod attachment_panel;
@@ -673,6 +674,7 @@ impl Scoria {
         this.make_input("quick-shortcut", "", false, window, cx);
         this.make_input("base_url", "", false, window, cx);
         this.make_input("api_key", "", false, window, cx);
+        this.make_input("antigravity_key", "", false, window, cx);
         this.make_input("password", "", false, window, cx);
         this.make_input("confirm-password", "", false, window, cx);
         this.make_input("provider_model", "", false, window, cx);
@@ -805,8 +807,12 @@ impl Scoria {
         this.start_about(cx);
         this.start_basalt_updates(window, cx);
         this.start_copilot_updates(cx);
+        this.start_antigravity_updates(cx);
         if this.provider_page.as_deref() == Some("copilot") {
             this.open_copilot(cx);
+        }
+        if this.provider_page.as_deref() == Some("antigravity") {
+            this.open_antigravity(cx);
         }
         if let Some(id) = this
             .provider_page
@@ -902,6 +908,7 @@ impl Scoria {
                 InputEvent::Change => {
                     let value = input.read(cx).text().to_owned();
                     if this.rule_input_changed(&name, &value, cx)
+                        || this.antigravity_input_changed(&name, cx)
                         || this.copilot_key_changed(&name, cx)
                         || this.provider_card_changed(&name, cx)
                     {
@@ -1519,7 +1526,7 @@ impl Scoria {
                     self.auth_command(auth_panel::AuthCommand::Status, cx);
                 }
                 if id == "antigravity" {
-                    self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
+                    self.open_antigravity(cx);
                 }
                 self.provider_page = Some(id.clone());
                 if id == "copilot" {
@@ -3616,6 +3623,9 @@ impl Scoria {
             "providers" => {
                 if self.provider_page.as_deref() == Some("copilot") {
                     return self.copilot_settings(cx);
+                }
+                if self.provider_page.as_deref() == Some("antigravity") {
+                    return self.antigravity_settings(cx);
                 }
                 if let Some(id) = self
                     .provider_page

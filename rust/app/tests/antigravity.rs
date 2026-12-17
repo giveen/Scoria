@@ -16,6 +16,71 @@ use std::{
 };
 // ACP has one application-global official CLI, so fixtures serialize their replacement.
 static SERIAL: Mutex<()> = Mutex::new(());
+
+#[test]
+fn login_reuses_actual_source_status_tier_bounds_and_shapes() {
+    let _serial = SERIAL.lock().unwrap();
+    let tiers = vec![
+        Value::Null,
+        json!({"name":"Owned tier","id":"owned","upgradeUri":"https://example.invalid/upgrade"}),
+        json!({"name":"🦆".repeat(35),"id":"x".repeat(75),"upgradeUri":12}),
+        json!({"name":2.0,"id":false}),
+        json!({"name":"","id":"ignored"}),
+    ];
+    let file =
+        std::env::temp_dir().join(format!("scoria-agy-status-{}.json", uuid::Uuid::new_v4()));
+    fs::write(&file, serde_json::to_vec(&tiers).unwrap()).unwrap();
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../desktop/antigravity.js");
+    let output = std::process::Command::new("node")
+        .arg("tests/support/antigravity_status.cjs")
+        .arg(source)
+        .arg(&file)
+        .output()
+        .unwrap();
+    fs::remove_file(file).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let expected: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let fixture = Fixture::new(json!({}));
+    let cancel = AtomicBool::new(false);
+    for (tier, want) in tiers.iter().zip(expected) {
+        fs::write(
+            fixture.0.join("agy.config.json"),
+            json!({"tier":tier}).to_string(),
+        )
+        .unwrap();
+        let project = |value: Value| {
+            let mut out = json!({"tier":value["tier"],"connected":value["connected"],"installed":value["installed"]});
+            if let Some(authenticated) = value.get("authenticated") {
+                out["authenticated"] = authenticated.clone();
+            }
+            out
+        };
+        assert_eq!(
+            project(antigravity::status(&fixture.1, &cancel).unwrap()),
+            want["status"],
+            "{tier}"
+        );
+        assert_eq!(
+            project(
+                antigravity::login(&fixture.1, "gemini-api-key", "owned-key", &cancel).unwrap()
+            ),
+            want["login"],
+            "{tier}"
+        );
+    }
+    assert!(
+        fixture
+            .records()
+            .iter()
+            .filter(|row| row["method"] == "authenticate")
+            .all(|row| row["params"]
+                == json!({"methodId":"gemini-api-key","_meta":{"apiKey":"owned-key"}}))
+    );
+}
 struct Fixture(PathBuf, ProviderConfig);
 impl Fixture {
     fn new(options: Value) -> Self {

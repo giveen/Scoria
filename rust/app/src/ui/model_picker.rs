@@ -1284,7 +1284,7 @@ impl Scoria {
                 .iter()
                 .any(|model| model["provider"] == "antigravity")
             {
-                self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
+                self.sync_antigravity(cx);
             }
         }
     }

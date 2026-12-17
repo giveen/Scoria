@@ -1,0 +1,103 @@
+{
+  "scope": "Functional account-card checkpoint; visual differences remain explicit. These pairs are the same account/input states, not a pixel-identity claim.",
+  "native_binary_sha256": "7ee1d5323d352d88828cc2093abbc123473b116c4cc19c1d8c41149c10c562f3",
+  "native_capture": "Guarded private-profile binary from the full working tree; no claim that a clean HEAD alone produced it.",
+  "source_owners": {
+    "src/settings/settings.js": "22ea8754bb09de0922bab9bc40d3cb488fe4ec2f0adddb0d64d408be456800fb",
+    "desktop/antigravity.js": "2f0cb03a55869c1eb4e0238ced4041c117ea36fce48b5185c44b9b9e2a5e067e",
+    "src/styles/media-settings.css": "80ed731c1df0206192ba4d43d481cc41a547fc06753c6984a96c0fd14f085f28"
+  },
+  "reports": {
+    "source": "8e1e56c388d5418b3e8c7d1358eda79ebe7d55733e70579f93c215fbce21622e",
+    "native": "f4d420b14233ee6b5bd43cd4691e417dfbd7a801eb9e77350f0a19b298d2bf1a"
+  },
+  "pairs": [
+    {
+      "state": "idle",
+      "description": "Disabled; no account probe or transient key.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original/electron-basalt-antigravity-card-idle.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "1b488d989f09ecc8442b980e8d21916a7394127080c6f9876173a71a0cb8093f"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-smoke/gpui-state-antigravity-card-idle.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "40d1bcc7a38bd62096a0403f2394f64b0d023fdf015ef76a151428b8e5e9e483"
+      }
+    },
+    {
+      "state": "connected",
+      "description": "Connected via agy, Owned tier, one model, transient key cleared.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original/electron-basalt-antigravity-card-connected.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "edb2e5d010ffec606abadf06ea922db793935a15e12508eeccde0077da7198e3"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-smoke/gpui-state-antigravity-card-key-connected.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "d32518c133e3842629ed638c0128dd2ca44a64bd1d93ef34d2ea446a6b69ced8"
+      }
+    },
+    {
+      "state": "waiting",
+      "description": "Disconnected account; Gemini login pending with owned-delayed-key still masked.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original/electron-basalt-antigravity-card-waiting.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "2c5bf254f743a4cfe7f4aef9dfe4a80796a3792543264328080dffe9473461af"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-smoke/gpui-state-antigravity-card-waiting.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "52ca65c7b2c8c882714f6d5d64439d9b2c60e67ee4571d1f101d0a3f33527cf5"
+      }
+    },
+    {
+      "state": "refused",
+      "description": "Connect refused as not signed in; empty key field.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original/electron-basalt-antigravity-card-refused.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "b8df0814703ff416243d627498a0be030513ddaa12cfcbcb83ad7f024bdefbd7"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-smoke/gpui-state-antigravity-card-refused.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "1f101d6707492887ca17c8a6d0378516c6fd8e64e02ca1e8bdb85ffde642e488"
+      }
+    },
+    {
+      "state": "key-masked",
+      "description": "Not-signed-in explanation plus the same typed owned-rejected-key, masked before submit.",
+      "source": {
+        "path": "rust/visual/antigravity-card-original/electron-basalt-antigravity-card-key-masked.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "343adb19173647282600f6bb2124684e2f91854101c0f2c8a233bbfd4b937896"
+      },
+      "native": {
+        "path": "rust/visual/native/antigravity-card-smoke/gpui-state-antigravity-card-key-masked.png",
+        "width": 1280,
+        "height": 840,
+        "sha256": "bb89b1e1fc773c9bee44761590f19d1664fbbad0fb7ffaff636f6aae0ec23ffa"
+      }
+    }
+  ],
+  "remaining_visual_work": [
+    "Approximate idle y coordinates from full-frame inspection: Source/native All services 229/220; Antigravity hero 267/259; Connect 348/353; key row 392/396; address row 654/666.",
+    "Hint line wrapping differs. Source provider rows use 14px vertical padding; native currently uses 18px. Source labels use 15px/22.5px; native currently uses 14px/20px.",
+    "Source title explicitly uses 27px/1.15 leading and subtitle 13px/18px. Native inherits title/subtitle leading. Source back control has 4px vertical padding; native back does not.",
+    "The Source waiting text has a 1.9-second compact-wave gradient; native waiting text is static. Stills do not establish motion parity.",
+    "Shared outer rim, close glyph and scrollbars differ and belong to the separate shared-settings chrome work. Native field typography and font shaping also differ."
+  ]
+}

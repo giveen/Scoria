@@ -1,0 +1,156 @@
+{
+  "checks": [
+    {
+      "stage": "antigravity-card",
+      "name": "Disabled account never probes the CLI on startup or card open",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Card exposes Source controls without generic model/save or invented OAuth sign-ins",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Connect uses the Source translated CLI sign-in explanation",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "A refused connection cannot persist the opt-in flag",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "An authentication refusal is shown after the owned authenticate response",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Transient rejected key is cleared and absent from profile files",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "A Gemini key authenticates once through the official ACP method",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Connected card displays the CLI tier",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Successful key connection enables only Scoria opt-in",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Only the Source Gemini method is offered and the exact transient key reaches agy",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Neither transient key is persisted or displayed after authentication",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Disconnect removes active availability",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Disconnect preserves CLI credentials, cached models and requested global model",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Connect checks the CLI sign-in without initiating login",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Connect does not invent authenticate/logout requests",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "The transient key login can remain pending while navigating",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "The independent owned-loopback provider key is editable during AGY login",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "The navigation assertion waits for native account completion, not just a CLI reply",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "A hidden AGY completion cannot clear another provider key",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "The dedicated transient key never reaches profile/provider persistence while hidden",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Returning to AGY shows the completed account state",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Passive address rechecks retain the Source account presentation",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Debounced address change accepts only the new owned CLI result",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Address editing cancels a stale account probe and reaps its owned generation",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Card changes preserve opaque provider metadata and global preferred choice",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card",
+      "name": "Physical quit reaps the owned warm account process",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card-reopen",
+      "name": "Enabled account reconnects from persisted app opt-in",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-card-reopen",
+      "name": "Enabled startup probes only the explicitly owned fixture path",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-malformed",
+      "name": "Malformed configured provider fails closed before default CLI discovery",
+      "passed": true
+    },
+    {
+      "stage": "antigravity-malformed",
+      "name": "Malformed configuration cannot launch the fixture or installed CLI",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "7ee1d5323d352d88828cc2093abbc123473b116c4cc19c1d8c41149c10c562f3"
+}
