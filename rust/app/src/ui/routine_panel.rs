@@ -192,7 +192,7 @@ impl Scoria {
                 worker.notifications.native = self.notifications.native.clone();
                 worker.notifications.owner = self.notifications.owner.clone();
                 worker.quick.registry = self.quick.registry.clone();
-                worker.mcp.clients = self.mcp.clients.clone();
+                worker.mcp = self.mcp.peer();
                 worker.open_chat(run.request.chat.clone(), window, cx);
                 if !run.request.effort.is_empty() {
                     worker.pane_effort = run.request.effort.clone();

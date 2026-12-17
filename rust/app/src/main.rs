@@ -89,6 +89,7 @@ fn main() -> anyhow::Result<()> {
         cx.on_action(|_: &ui::Quit, cx| cx.quit());
         cx.on_app_quit(|cx| {
             let browsers = scoria::browser::prepare_shutdown();
+            let mcp = scoria::mcp::manager::prepare_shutdown();
             let basalt = scoria::basalt::prepare_shutdown();
             let rules = cx.global::<rule_app::RuleApp>().runtime.clone();
             rules.begin_shutdown();
@@ -98,6 +99,7 @@ fn main() -> anyhow::Result<()> {
                 }
                 scoria::commands::shutdown();
                 browsers.finish();
+                mcp.finish();
                 basalt.finish();
                 scoria::copilot::shutdown();
             })

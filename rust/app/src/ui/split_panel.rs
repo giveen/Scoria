@@ -265,6 +265,7 @@ impl Scoria {
                 pane.shared_models = self.shared_models.clone();
                 pane.models = self.models.clone();
                 pane.browser.manager = self.browser.manager.clone();
+                pane.mcp = self.mcp.peer();
                 pane.skills.service = self.skills.service.clone();
                 pane.auth.service = self.auth.service.clone();
                 pane.user_context.service = self.user_context.service.clone();

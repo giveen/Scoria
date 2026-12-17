@@ -1,0 +1,82 @@
+{
+  "checks": [
+    {
+      "stage": "mcp-settings",
+      "name": "Empty stdio command is rejected before any process starts",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Invalid stdio form writes no configuration",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Empty HTTP URL is rejected before saving or connecting",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Invalid form writes no configuration",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Save & connect initializes the owned HTTP server",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Form saves normalized name, transport, URL and header",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Only explicit Save & connect grants the stored server trust",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Existing server can be edited",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Edit preserves the server identity instead of adding a duplicate",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Cancel leaves existing configuration unchanged",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Import supports aliases, command arrays and quoted arguments",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Imported disabled commands remain inert and untrusted",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Removing a server requires the original second confirmation",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Removing a connecting server cannot reinsert it on late completion",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
+      "name": "Cancelling a connection leaves the independently-owned HTTP service running",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "aaf9008330c8d8a0f12dc237c4de59c567e4622919289e4bdc7152986bdbf9ae",
+  "limits": "Private loopback MCP only; source visual comparison and remaining transport/discovery settings gaps are separate."
+}

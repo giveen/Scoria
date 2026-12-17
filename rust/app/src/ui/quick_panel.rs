@@ -561,7 +561,7 @@ impl Scoria {
         let protection = self.protection_changing.clone();
         let routines = self.routines.service.clone();
         let busy = self.routines.busy.clone();
-        let mcp = self.mcp.clients.clone();
+        let mcp = self.mcp.peer();
         let basalt = self.basalt.peer();
         let copilot = self.copilot.peer();
         let antigravity = self.antigravity.peer();
@@ -593,7 +593,7 @@ impl Scoria {
             pane.protection_changing = protection.clone();
             pane.routines.service = routines.clone();
             pane.routines.busy = busy.clone();
-            pane.mcp.clients = mcp.clone();
+            pane.mcp = mcp.peer();
             pane.basalt = basalt.peer();
             pane.copilot = copilot.peer();
             pane.antigravity = antigravity.peer();

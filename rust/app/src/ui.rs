@@ -2147,6 +2147,7 @@ impl Scoria {
         }
         self.sync_permission_mode();
         self.refresh_permission_grants();
+        self.pull_mcp_cache();
         let mut scope = scoria::agent::AgentContext {
             plans: None,
             questions: None,
@@ -4531,6 +4532,7 @@ impl Render for Scoria {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_ask(window, cx);
         self.sync_plan(cx);
+        self.sync_mcp_service(cx);
         let previous_zoom = self.size_state.zoom;
         self.size_state.sync(
             window,

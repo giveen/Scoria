@@ -25,10 +25,10 @@ def scroll(flow,direction,count):
     time.sleep(.4)
 
 def main():
-    output=ROOT/"rust/visual/native/mcp-settings-smoke";output.mkdir(parents=True,exist_ok=True)
+    output=Path(os.environ.get("SCORIA_MCP_OUTPUT",ROOT/"rust/visual/native/mcp-settings-smoke"));output.mkdir(parents=True,exist_ok=True)
     report={"checks":[],"error":None}
     try:
-        with state.capture.NativeCapture(ROOT/"rust/app/target/debug/scoria",output,software=True) as ui:
+        with state.capture.NativeCapture(Path(os.environ.get("SCORIA_MCP_BINARY",ROOT/"rust/app/target/debug/scoria")),output,software=True) as ui:
             report["binary_sha256"]=ui.binary_sha256
             port=ui.temporary/"mcp-port";events=ui.temporary/"mcp-events.jsonl"
             env={**ui.env,"SCORIA_MCP_TEST_LOG":str(events)}

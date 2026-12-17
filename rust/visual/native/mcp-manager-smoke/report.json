@@ -1,0 +1,93 @@
+{
+  "checks": [
+    {
+      "stage": "mcp-manager",
+      "name": "Trusted saved server connects at startup without a new approval",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Untrusted and disabled saved servers never spawn",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Disconnect preserves enabled trusted configuration",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Reconnect publishes the new session",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Reconnect never overlaps the previous server",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "The split control opens a second composer",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Opening split does not create another MCP process",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Quick opens under the owned profile",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Quick shares the existing connection",
+      "passed": true
+    },
+    {
+      "stage": "mcp-manager",
+      "name": "Application quit reaps the one shared owned server",
+      "passed": true
+    },
+    {
+      "stage": "mcp-restart",
+      "name": "Restart reconnects exactly one shared server",
+      "passed": true
+    },
+    {
+      "stage": "mcp-stalled",
+      "name": "Quit during initialization cancels and reaps without waiting for the server delay",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "scope": "Owned MCP lifecycle; existing form layout, not full Source card appearance parity.",
+  "binary_sha256": "aaf9008330c8d8a0f12dc237c4de59c567e4622919289e4bdc7152986bdbf9ae",
+  "starts": [
+    {
+      "started": true,
+      "overlap": [],
+      "server": "shared",
+      "pid": 721600
+    },
+    {
+      "started": true,
+      "overlap": [],
+      "server": "shared",
+      "pid": 722055
+    },
+    {
+      "started": true,
+      "overlap": [],
+      "server": "shared",
+      "pid": 722673
+    },
+    {
+      "started": true,
+      "overlap": [],
+      "server": "stalled",
+      "pid": 723324
+    }
+  ]
+}

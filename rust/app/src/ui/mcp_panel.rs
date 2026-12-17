@@ -1,5 +1,5 @@
 use super::*;
-use scoria::mcp::{McpClient, McpConfig};
+use scoria::mcp::{McpClient, McpConfig, manager::Manager};
 
 #[derive(Clone)]
 pub enum McpCommand {
@@ -11,6 +11,7 @@ pub enum McpCommand {
     Edit,
     Save,
     Connect(String),
+    Refresh(String),
     Disconnect(String),
     Remove(String),
     Inspect(String),
@@ -24,62 +25,167 @@ struct McpForm {
     id: Option<String>,
     transport: String,
 }
+#[derive(Default)]
+struct Requests(Vec<Arc<AtomicBool>>);
+impl Drop for Requests {
+    fn drop(&mut self) {
+        for cancel in &self.0 {
+            cancel.store(true, Ordering::Release);
+        }
+    }
+}
 
 #[derive(Default)]
 pub(super) struct McpUi {
-    configs: Vec<McpConfig>,
+    configs: Arc<Vec<McpConfig>>,
     pub(super) clients: BTreeMap<String, Arc<McpClient>>,
-    snapshots: BTreeMap<String, Value>,
+    snapshots: BTreeMap<String, Arc<Value>>,
+    service: Option<Manager>,
+    revision: u64,
+    polling: bool,
+    service_error: String,
+    operation: Option<String>,
+    requests: Requests,
     editor: bool,
     form: Option<McpForm>,
     form_error: String,
-    connecting: BTreeMap<String, (u64, Arc<AtomicBool>)>,
-    connection_epoch: u64,
     confirm_remove: Option<String>,
     selected: Option<String>,
     result: Option<Value>,
 }
 impl McpUi {
     pub(super) fn connection_statuses(&self) -> Vec<Value> {
-        self.configs.iter().map(|config| json!({"status": if self.clients.contains_key(&config.id) {"connected"} else {"disconnected"}})).collect()
-    }
-    fn cancel_connection(&mut self, id: &str) {
-        if let Some((_, cancel)) = self.connecting.remove(id) {
-            cancel.store(true, Ordering::Release);
-        }
+        self.configs.iter().map(|config|json!({"status":self.snapshots.get(&config.id).and_then(|snapshot|snapshot["status"].as_str()).unwrap_or("disconnected")})).collect()
     }
     pub(super) fn acp_servers(&self) -> Vec<Value> {
         scoria::antigravity::trusted_mcp_servers(&self.configs)
     }
     pub(super) fn load(store: &Store) -> anyhow::Result<Self> {
-        let configs = store
+        let configs: Vec<McpConfig> = store
             .read("native-mcp")?
             .map(serde_json::from_value)
             .transpose()?
             .unwrap_or_default();
+        let service = Manager::for_profile(
+            store.clone(),
+            configs.clone(),
+            dirs::home_dir().into_iter().collect(),
+        )?;
         Ok(Self {
-            configs,
-            clients: BTreeMap::new(),
-            snapshots: BTreeMap::new(),
-            editor: false,
-            form: None,
-            form_error: String::new(),
-            connecting: BTreeMap::new(),
-            connection_epoch: 0,
-            confirm_remove: None,
-            selected: None,
-            result: None,
+            configs: Arc::new(configs),
+            service: Some(service),
+            ..Default::default()
         })
     }
-}
-impl Drop for McpUi {
-    fn drop(&mut self) {
-        for (_, cancel) in self.connecting.values() {
-            cancel.store(true, Ordering::Release);
+    pub(super) fn peer(&self) -> Self {
+        Self {
+            configs: self.configs.clone(),
+            clients: self.clients.clone(),
+            snapshots: self.snapshots.clone(),
+            service: self.service.clone(),
+            revision: self.revision,
+            ..Default::default()
         }
     }
 }
 impl Scoria {
+    fn mcp_service(&self) -> anyhow::Result<Manager> {
+        self.mcp
+            .service
+            .clone()
+            .ok_or_else(|| anyhow::anyhow!("MCP service is unavailable"))
+    }
+    pub(super) fn pull_mcp_cache(&mut self) -> bool {
+        let Some(service) = self.mcp.service.as_ref() else {
+            return false;
+        };
+        let revision = service.revision();
+        if revision == self.mcp.revision {
+            return false;
+        }
+        let Some(snapshot) = service.try_snapshot() else {
+            return false;
+        };
+        self.mcp.configs = snapshot.configs.clone();
+        self.mcp.clients = snapshot.clients.clone();
+        self.mcp.snapshots = snapshot.runtimes.clone();
+        self.mcp.revision = revision;
+        let prior = std::mem::replace(
+            &mut self.mcp.service_error,
+            snapshot.operation_error.clone(),
+        );
+        if self.settings.as_deref() == Some("mcp") {
+            if !self.mcp.service_error.is_empty() {
+                self.status = self.mcp.service_error.clone();
+            } else if self.status == prior && !prior.is_empty() {
+                self.status.clear();
+            }
+            if let Some(id) = self.mcp.operation.clone()
+                && let Some(runtime) = self.mcp.snapshots.get(&id)
+            {
+                if runtime["status"] == "connected" {
+                    self.mcp.operation = None;
+                    self.status = "Connected".into();
+                } else if runtime["status"] == "error" {
+                    self.mcp.operation = None;
+                    self.status = runtime["error"]
+                        .as_str()
+                        .unwrap_or("MCP connection failed")
+                        .into();
+                }
+            }
+        }
+        if self
+            .mcp
+            .selected
+            .as_ref()
+            .is_some_and(|id| !self.mcp.configs.iter().any(|config| &config.id == id))
+        {
+            self.mcp.selected = None;
+            self.mcp.result = None;
+        }
+        true
+    }
+    pub(super) fn sync_mcp_service(&mut self, cx: &mut Context<Self>) {
+        self.pull_mcp_cache();
+        if self.mcp.polling {
+            return;
+        }
+        let Some(service) = self.mcp.service.clone() else {
+            return;
+        };
+        if !self.read_only
+            && let Err(error) = service.startup()
+        {
+            self.mcp.service_error = error.to_string();
+        }
+        self.mcp.polling = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(40))
+                    .await;
+                let keep = this.update(cx, |this, cx| {
+                    if !this
+                        .mcp
+                        .service
+                        .as_ref()
+                        .is_some_and(|current| current.same_service(&service))
+                    {
+                        return false;
+                    }
+                    if this.pull_mcp_cache() {
+                        cx.notify();
+                    }
+                    true
+                });
+                if !matches!(keep, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
     fn open_mcp_form(&mut self, id: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         let config = id
             .as_ref()
@@ -189,6 +295,7 @@ impl Scoria {
                 McpCommand::Save
                     | McpCommand::SaveForm
                     | McpCommand::Connect(_)
+                    | McpCommand::Refresh(_)
                     | McpCommand::Remove(_)
             )
         {
@@ -258,25 +365,22 @@ impl Scoria {
                     cx.notify();
                     return;
                 }
-                let mut configs = self.mcp.configs.clone();
-                if let Some(index) = configs.iter().position(|item| item.id == config.id) {
-                    configs[index] = config.clone();
-                } else {
-                    configs.push(config.clone());
-                }
-                match self.store.write("native-mcp", &json!(configs)) {
+                match self
+                    .mcp_service()
+                    .and_then(|service| service.save_approved(config.clone()))
+                {
                     Ok(()) => {
-                        self.mcp.cancel_connection(&config.id);
-                        self.mcp.snapshots.remove(&config.id);
-                        self.mcp.configs = configs;
                         self.mcp.form = None;
                         self.mcp.form_error.clear();
+                        self.mcp.selected = Some(config.id.clone());
+                        self.mcp.operation = Some(config.id);
+                        self.status = "Saving and connecting…".into();
                         self.focus_main(window, cx);
-                        self.mcp_command(McpCommand::Connect(config.id), window, cx);
                     }
                     Err(error) => self.mcp.form_error = error.to_string(),
                 }
             }
+
             McpCommand::Edit => {
                 self.mcp.form = None;
                 self.mcp.form_error.clear();
@@ -287,137 +391,60 @@ impl Scoria {
                 });
             }
             McpCommand::Save => {
-                let result = (|| -> anyhow::Result<Vec<McpConfig>> {
-                    let mut configs = self.mcp.configs.clone();
+                let result = (|| -> anyhow::Result<()> {
                     let entries =
                         scoria::mcp_config::parse_import_json(&self.input_text("mcp-json", cx))?;
-                    if entries.is_empty() {
-                        anyhow::bail!(self.t("settings.mcp.importEmpty"));
-                    }
-                    for entry in entries {
-                        configs.push(scoria::mcp_config::normalize(&entry, None));
-                    }
-                    self.store
-                        .write("native-mcp", &serde_json::to_value(&configs)?)?;
-                    Ok(configs)
+                    anyhow::ensure!(!entries.is_empty(), self.t("settings.mcp.importEmpty"));
+                    self.mcp_service()?.import(
+                        entries
+                            .iter()
+                            .map(|entry| scoria::mcp_config::normalize(entry, None))
+                            .collect(),
+                    )
                 })();
                 match result {
-                    Ok(configs) => {
-                        self.mcp.configs = configs;
+                    Ok(()) => {
                         self.mcp.editor = false;
                         self.status =
                             "Servers added. Connect a server to trust and start it.".into();
                     }
-                    Err(e) => self.status = e.to_string(),
+                    Err(error) => self.status = error.to_string(),
                 }
             }
             McpCommand::Connect(id) => {
-                let Some(config) = self.mcp.configs.iter_mut().find(|c| c.id == id) else {
-                    return;
-                };
-                config.trusted = true;
-                config.enabled = true;
-                let config = config.clone();
-                if let Err(e) = self.store.write(
-                    "native-mcp",
-                    &serde_json::to_value(&self.mcp.configs).unwrap_or_default(),
-                ) {
-                    self.status = e.to_string();
-                    return;
+                match self
+                    .mcp_service()
+                    .and_then(|service| service.approve_connect(&id))
+                {
+                    Ok(()) => {
+                        self.mcp.operation = Some(id.clone());
+                        self.mcp.selected = Some(id);
+                        self.mcp.result = None;
+                        self.status = "Connecting…".into();
+                    }
+                    Err(error) => self.status = error.to_string(),
                 }
-                self.status = format!("Connecting to {}…", config.name);
-                self.mcp.selected = Some(id.clone());
-                self.mcp.result = None;
-                self.mcp.cancel_connection(&id);
-                self.mcp.connection_epoch = self.mcp.connection_epoch.wrapping_add(1);
-                let epoch = self.mcp.connection_epoch;
-                let cancelled = Arc::new(AtomicBool::new(false));
-                self.mcp
-                    .connecting
-                    .insert(id.clone(), (epoch, cancelled.clone()));
-                let (tx, rx) = mpsc::channel();
-                let previous = self.mcp.clients.remove(&id);
-                std::thread::spawn(move || {
-                    if let Some(previous) = previous {
-                        let _ = previous.disconnect();
-                    }
-                    let result = McpClient::connect_cancellable(config, vec![], &cancelled)
-                        .and_then(|client| {
-                            let mut snapshot = client.snapshot()?;
-                            let cancel = &*cancelled;
-                            if snapshot["capabilities"]["tools"].is_object() {
-                                snapshot["tools"] = serde_json::to_value(client.tools(cancel)?)?;
-                            }
-                            if snapshot["capabilities"]["resources"].is_object() {
-                                snapshot["resources"] =
-                                    serde_json::to_value(client.resources(cancel)?)?;
-                                snapshot["resourceTemplates"] =
-                                    serde_json::to_value(client.resource_templates(cancel)?)?;
-                            }
-                            if snapshot["capabilities"]["prompts"].is_object() {
-                                snapshot["prompts"] =
-                                    serde_json::to_value(client.prompts(cancel)?)?;
-                            }
-                            Ok((Arc::new(client), snapshot))
-                        })
-                        .map_err(|e| e.to_string());
-                    let _ = tx.send(result);
-                });
-                cx.spawn(async move |this, cx| {
-                    loop {
-                        cx.background_executor()
-                            .timer(Duration::from_millis(40))
-                            .await;
-                        match rx.try_recv() {
-                            Ok(result) => {
-                                let _ = this.update(cx, |this, cx| {
-                                    let current = this
-                                        .mcp
-                                        .connecting
-                                        .get(&id)
-                                        .is_some_and(|(at, _)| *at == epoch)
-                                        && this.mcp.configs.iter().any(|config| {
-                                            config.id == id && config.enabled && config.trusted
-                                        });
-                                    if !current {
-                                        if let Ok((client, _)) = result {
-                                            std::thread::spawn(move || {
-                                                let _ = client.disconnect();
-                                            });
-                                        }
-                                        return;
-                                    }
-                                    this.mcp.connecting.remove(&id);
-                                    match result {
-                                        Ok((client, snapshot)) => {
-                                            this.mcp.clients.insert(id.clone(), client);
-                                            this.mcp.snapshots.insert(id.clone(), snapshot);
-                                            this.status = "Connected".into();
-                                        }
-                                        Err(e) => this.status = e,
-                                    };
-                                    cx.notify();
-                                });
-                                break;
-                            }
-                            Err(mpsc::TryRecvError::Disconnected) => break,
-                            Err(mpsc::TryRecvError::Empty) => {}
-                        }
-                    }
-                })
-                .detach();
+            }
+            McpCommand::Refresh(id) => {
+                if let Err(error) = self.mcp_service().and_then(|service| service.refresh(&id)) {
+                    self.status = error.to_string();
+                }
             }
             McpCommand::Disconnect(id) => {
-                self.status.clear();
-                self.mcp.cancel_connection(&id);
-                if let Some(client) = self.mcp.clients.remove(&id) {
-                    std::thread::spawn(move || {
-                        let _ = client.disconnect();
-                    });
-                }
-                self.mcp.snapshots.remove(&id);
-                if self.mcp.selected.as_ref() == Some(&id) {
-                    self.mcp.result = None;
+                match self
+                    .mcp_service()
+                    .and_then(|service| service.disconnect(&id))
+                {
+                    Ok(()) => {
+                        self.mcp.clients.remove(&id);
+                        self.mcp.snapshots.remove(&id);
+                        self.mcp.operation = None;
+                        self.status.clear();
+                        if self.mcp.selected.as_ref() == Some(&id) {
+                            self.mcp.result = None;
+                        }
+                    }
+                    Err(error) => self.status = error.to_string(),
                 }
             }
             McpCommand::Remove(id) => {
@@ -426,26 +453,18 @@ impl Scoria {
                     cx.notify();
                     return;
                 }
-                let mut configs = self.mcp.configs.clone();
-                configs.retain(|config| config.id != id);
-                if let Err(error) = self.store.write("native-mcp", &json!(configs)) {
-                    self.status = error.to_string();
-                    self.mcp.confirm_remove = None;
-                    cx.notify();
-                    return;
-                }
-                self.mcp.configs = configs;
-                self.mcp.confirm_remove = None;
-                self.status.clear();
-                self.mcp.cancel_connection(&id);
-                if let Some(client) = self.mcp.clients.remove(&id) {
-                    std::thread::spawn(move || {
-                        let _ = client.disconnect();
-                    });
-                }
-                if self.mcp.selected.as_ref() == Some(&id) {
-                    self.mcp.selected = None;
-                    self.mcp.result = None;
+                match self.mcp_service().and_then(|service| service.remove(&id)) {
+                    Ok(()) => {
+                        self.mcp.clients.remove(&id);
+                        self.mcp.snapshots.remove(&id);
+                        self.mcp.confirm_remove = None;
+                        if self.mcp.selected.as_ref() == Some(&id) {
+                            self.mcp.selected = None;
+                            self.mcp.result = None;
+                        }
+                        self.status.clear();
+                    }
+                    Err(error) => self.status = error.to_string(),
                 }
             }
             McpCommand::Inspect(id) => {
@@ -473,10 +492,17 @@ impl Scoria {
                     }
                 };
                 self.status = "Requesting server…".into();
+                if client.is_closed() {
+                    self.status = "MCP server is disconnected".into();
+                    return;
+                }
+                let cancelled = Arc::new(AtomicBool::new(false));
+                self.mcp.requests.0.push(cancelled.clone());
+                let request_owner = cancelled.clone();
                 let owner = client.clone();
                 let (tx, rx) = mpsc::channel();
                 std::thread::spawn(move || {
-                    let cancel = AtomicBool::new(false);
+                    let cancel = cancelled;
                     let result = match request_kind {
                         "read" => client.read_resource(&name, &cancel),
                         "prompt" => client.get_prompt(&name, args, &cancel),
@@ -493,7 +519,12 @@ impl Scoria {
                         match rx.try_recv() {
                             Ok(result) => {
                                 let _ = this.update(cx, |this, cx| {
-                                    if this.mcp.selected.as_ref() != Some(&id)
+                                    this.mcp
+                                        .requests
+                                        .0
+                                        .retain(|cancel| !Arc::ptr_eq(cancel, &request_owner));
+                                    if owner.is_closed()
+                                        || this.mcp.selected.as_ref() != Some(&id)
                                         || !this
                                             .mcp
                                             .clients
@@ -643,10 +674,25 @@ impl Scoria {
                 ),
             ]));
         }
-        for config in &self.mcp.configs {
+        for config in self.mcp.configs.iter() {
             let connected = self.mcp.clients.contains_key(&config.id);
+            let runtime = self.mcp.snapshots.get(&config.id);
+            let state = runtime
+                .and_then(|value| value["status"].as_str())
+                .unwrap_or("disconnected");
+            let failure = runtime
+                .and_then(|value| value["error"].as_str())
+                .unwrap_or("");
             rows.push(self.block(vec![
                     self.label(config.name.clone()),
+                    self.hint(if failure.is_empty() {
+                        self.t(&format!("settings.mcp.status.{state}"))
+                    } else {
+                        format!(
+                            "{} · {failure}",
+                            self.t(&format!("settings.mcp.status.{state}"))
+                        )
+                    }),
                     self.hint(if config.transport == "stdio" {
                         format!("{} {}", config.command, config.args.join(" "))
                     } else {
@@ -681,6 +727,14 @@ impl Scoria {
                             Command::Mcp(McpCommand::Inspect(config.id.clone())),
                             cx,
                         ))
+                        .when(connected, |row| {
+                            row.child(self.button(
+                                format!("mcp-refresh-{}", config.id),
+                                self.t("settings.mcp.refresh"),
+                                Command::Mcp(McpCommand::Refresh(config.id.clone())),
+                                cx,
+                            ))
+                        })
                         .child(self.button(
                             format!("mcp-remove-{}", config.id),
                             self.t(if self.mcp.confirm_remove.as_ref() == Some(&config.id) {
@@ -736,7 +790,9 @@ impl Scoria {
                     ));
                 }
             }
-            rows.push(self.hint(serde_json::to_string_pretty(snapshot).unwrap_or_default()));
+            rows.push(
+                self.hint(serde_json::to_string_pretty(snapshot.as_ref()).unwrap_or_default()),
+            );
         }
         if let Some(result) = &self.mcp.result {
             let text = serde_json::to_string_pretty(result).unwrap_or_default();

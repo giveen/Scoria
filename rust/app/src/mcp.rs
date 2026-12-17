@@ -25,7 +25,49 @@ use std::{
     time::Duration,
 };
 use tokio::{process::Command, runtime::Runtime};
+pub mod manager;
 mod sse;
+
+/// Match the SDK's safe inherited stdio environment before explicit server overrides.
+pub fn default_environment_for(
+    platform: &str,
+    environment: impl IntoIterator<Item = (String, String)>,
+) -> BTreeMap<String, String> {
+    let keys: &[&str] = if platform == "win32" {
+        &[
+            "APPDATA",
+            "HOMEDRIVE",
+            "HOMEPATH",
+            "LOCALAPPDATA",
+            "PATH",
+            "PROCESSOR_ARCHITECTURE",
+            "SYSTEMDRIVE",
+            "SYSTEMROOT",
+            "TEMP",
+            "USERNAME",
+            "USERPROFILE",
+            "PROGRAMFILES",
+        ]
+    } else {
+        &["HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER"]
+    };
+    environment
+        .into_iter()
+        .filter_map(|(key, value)| {
+            let key = if platform == "win32" {
+                key.to_ascii_uppercase()
+            } else {
+                key
+            };
+            (keys.contains(&key.as_str()) && !value.starts_with("()")).then_some((key, value))
+        })
+        .collect()
+}
+fn default_environment(
+    environment: impl IntoIterator<Item = (String, String)>,
+) -> BTreeMap<String, String> {
+    default_environment_for(if cfg!(windows) { "win32" } else { "posix" }, environment)
+}
 
 fn enabled() -> bool {
     true
@@ -90,10 +132,19 @@ struct Handler {
     roots: Vec<Value>,
     events: Arc<Mutex<VecDeque<Value>>>,
     revision: Arc<AtomicU64>,
+    catalogue_revisions: Arc<[AtomicU64; 3]>,
 }
 
 impl Handler {
     fn event(&self, event: Value) {
+        if let Some(index) = match event["type"].as_str() {
+            Some("tools_changed") => Some(0),
+            Some("resources_changed") => Some(1),
+            Some("prompts_changed") => Some(2),
+            _ => None,
+        } {
+            self.catalogue_revisions[index].fetch_add(1, Ordering::AcqRel);
+        }
         self.revision.fetch_add(1, Ordering::AcqRel);
         if let Ok(mut events) = self.events.lock() {
             while events.len() >= 64 {
@@ -136,13 +187,19 @@ impl ClientHandler for Handler {
 /// Share through `Arc<McpClient>`; calls may run concurrently on worker threads.
 /// The runtime continues receiving server notifications between blocking calls.
 pub struct McpClient {
-    runtime: Option<Runtime>,
+    runtime: Mutex<Option<Runtime>>,
+    teardown: Mutex<()>,
+    closed: AtomicBool,
+    owner_cancel: std::sync::OnceLock<Arc<AtomicBool>>,
+    disabled: Mutex<HashSet<String>>,
+    label: Mutex<String>,
     service: Mutex<Option<RunningService<RoleClient, Handler>>>,
     peer: Peer<RoleClient>,
     config: McpConfig,
     active_transport: String,
     events: Arc<Mutex<VecDeque<Value>>>,
     revision: Arc<AtomicU64>,
+    catalogue_revisions: Arc<[AtomicU64; 3]>,
 }
 
 impl McpClient {
@@ -168,6 +225,7 @@ impl McpClient {
         }
         let events = Arc::new(Mutex::new(VecDeque::new()));
         let revision = Arc::new(AtomicU64::new(0));
+        let catalogue_revisions = Arc::new(std::array::from_fn(|_| AtomicU64::new(0)));
         let roots=roots.iter().map(|root| {
             let root=std::fs::canonicalize(root).context("MCP root folder does not exist")?;
             let uri=reqwest::Url::from_file_path(&root).map_err(|_|anyhow::anyhow!("MCP root is not an absolute path"))?;
@@ -181,6 +239,7 @@ impl McpClient {
             roots,
             events: events.clone(),
             revision: revision.clone(),
+            catalogue_revisions: catalogue_revisions.clone(),
         };
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -193,15 +252,22 @@ impl McpClient {
                     "stdio"=> {
                         if config.command.trim().is_empty() { bail!("MCP server command is empty"); }
                         let mut command=Command::new(&config.command);
-                        command.args(&config.args).envs(&config.env).kill_on_drop(true);
+                        let inherited=std::env::vars_os().filter_map(|(key,value)|Some((key.into_string().ok()?,value.into_string().ok()?)));
+                        command.args(&config.args).env_clear().envs(default_environment(inherited)).envs(&config.env).kill_on_drop(true);
                         if !config.cwd.is_empty() { command.current_dir(&config.cwd); }
                         let (transport,stderr)=TokioChildProcess::builder(command).stderr(std::process::Stdio::piped()).max_line_length(16*1024*1024).spawn().context("Start MCP server process")?;
                         if let Some(stderr)=stderr {
                             let handler=handler.clone();
                             tokio::spawn(async move {
-                                use tokio::io::{AsyncBufReadExt,BufReader};
-                                let mut lines=BufReader::new(stderr).lines();
-                                while let Ok(Some(line))=lines.next_line().await { handler.event(json!({"type":"stderr","text":line.chars().take(4096).collect::<String>()})); }
+                                use tokio::io::AsyncReadExt;
+                                let mut stderr=stderr;
+                                let mut bytes=[0;4096];
+                                while let Ok(n)=stderr.read(&mut bytes).await {
+                                    if n==0 {break;}
+                                    for line in String::from_utf8_lossy(&bytes[..n]).split('\n').map(|line|line.trim_end_matches('\r')).filter(|line|!line.is_empty()) {
+                                        handler.event(json!({"type":"stderr","text":line}));
+                                    }
+                                }
                             });
                         }
                         Ok(handler.serve(transport).await?)
@@ -252,23 +318,36 @@ impl McpClient {
             }
         })?;
         let peer = service.peer().clone();
+        let disabled = config.disabled_tools.iter().cloned().collect();
+        let label = config.name.clone();
         Ok(Self {
-            runtime: Some(runtime),
+            runtime: Mutex::new(Some(runtime)),
+            teardown: Mutex::new(()),
+            closed: AtomicBool::new(false),
+            owner_cancel: std::sync::OnceLock::new(),
+            disabled: Mutex::new(disabled),
+            label: Mutex::new(label),
             service: Mutex::new(Some(service)),
             peer,
             config,
             active_transport,
             events,
             revision,
+            catalogue_revisions,
         })
     }
 
-    fn runtime(&self) -> Result<&Runtime> {
-        self.runtime.as_ref().context("MCP client is closed")
+    fn runtime(&self) -> Result<tokio::runtime::Handle> {
+        self.runtime
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP runtime lock poisoned"))?
+            .as_ref()
+            .map(|runtime| runtime.handle().clone())
+            .context("MCP client is closed")
     }
 
     fn request(&self, method: &str, params: Value, cancel: &AtomicBool) -> Result<Value> {
-        if cancel.load(Ordering::Acquire) {
+        if cancel.load(Ordering::Acquire) || self.is_closed() {
             bail!("MCP request cancelled");
         }
         let request: ClientRequest =
@@ -282,7 +361,7 @@ impl McpClient {
                 tokio::select! {
                     response=&mut request.rx=> return Ok(serde_json::to_value(response.context("MCP connection closed")??)?),
                     _=tick.tick()=> {
-                        let cancelled=cancel.load(Ordering::Acquire);
+                        let cancelled=cancel.load(Ordering::Acquire) || self.is_closed();
                         if cancelled || tokio::time::Instant::now()>=deadline {
                             let reason=if cancelled {"MCP request cancelled"} else {"MCP request timed out"};
                             let _=tokio::time::timeout(Duration::from_secs(1),request.cancel(Some(reason.into()))).await;
@@ -320,14 +399,34 @@ impl McpClient {
 
     pub fn tools(&self, cancel: &AtomicBool) -> Result<Vec<Value>> {
         let mut tools = self.list("tools/list", "tools", cancel)?;
+        let disabled = self
+            .disabled
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP tool admission lock poisoned"))?;
         tools.retain(|tool| {
-            !self
-                .config
-                .disabled_tools
+            !disabled
                 .iter()
                 .any(|name| tool["name"].as_str() == Some(name.as_str()))
         });
         Ok(tools)
+    }
+    pub fn all_tools(&self, cancel: &AtomicBool) -> Result<Vec<Value>> {
+        self.list("tools/list", "tools", cancel)
+    }
+    pub fn set_disabled_tools(&self, names: &[String]) -> Result<()> {
+        *self
+            .disabled
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP tool admission lock poisoned"))? =
+            names.iter().cloned().collect();
+        Ok(())
+    }
+    pub fn set_metadata(&self, name: &str, disabled: &[String]) -> Result<()> {
+        *self
+            .label
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP label lock poisoned"))? = name.into();
+        self.set_disabled_tools(disabled)
     }
     pub fn resources(&self, cancel: &AtomicBool) -> Result<Vec<Value>> {
         self.list("resources/list", "resources", cancel)
@@ -341,10 +440,10 @@ impl McpClient {
     pub fn call_tool(&self, name: &str, args: Value, cancel: &AtomicBool) -> Result<Value> {
         if name.is_empty()
             || self
-                .config
-                .disabled_tools
-                .iter()
-                .any(|disabled| disabled == name)
+                .disabled
+                .lock()
+                .map_err(|_| anyhow::anyhow!("MCP tool admission lock poisoned"))?
+                .contains(name)
         {
             bail!("MCP tool is disabled or has no name");
         }
@@ -362,6 +461,31 @@ impl McpClient {
     pub fn revision(&self) -> u64 {
         self.revision.load(Ordering::Acquire)
     }
+    pub fn catalogue_revisions(&self) -> [u64; 3] {
+        std::array::from_fn(|index| self.catalogue_revisions[index].load(Ordering::Acquire))
+    }
+    /// Revoke admission before scheduling potentially slow off-UI teardown.
+    pub fn close_admission(&self) {
+        self.closed.store(true, Ordering::Release);
+    }
+    pub fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::Acquire)
+            || self
+                .owner_cancel
+                .get()
+                .is_some_and(|cancel| cancel.load(Ordering::Acquire))
+            || self.peer.is_transport_closed()
+    }
+    pub fn bind_owner_cancel(&self, cancel: Arc<AtomicBool>) -> Result<()> {
+        if let Some(owner) = self.owner_cancel.get() {
+            if !Arc::ptr_eq(owner, &cancel) {
+                bail!("MCP client already belongs to another service");
+            }
+        } else if self.owner_cancel.set(cancel).is_err() {
+            bail!("MCP client owner changed concurrently");
+        }
+        Ok(())
+    }
     pub fn events(&self) -> Result<Vec<Value>> {
         Ok(self
             .events
@@ -372,30 +496,49 @@ impl McpClient {
     }
     pub fn snapshot(&self) -> Result<Value> {
         let info = self.peer.peer_info();
+        let name = self
+            .label
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP label lock poisoned"))?
+            .clone();
         Ok(
-            json!({"id":self.config.id,"name":self.config.name,"status":if self.peer.is_transport_closed() {"disconnected"} else {"connected"},"activeTransport":if self.peer.is_transport_closed(){""}else{&self.active_transport},"serverInfo":info.as_ref().map(|value|&value.server_info),"capabilities":info.as_ref().map(|value|&value.capabilities),"revision":self.revision()}),
+            json!({"id":self.config.id,"name":name,"status":if self.is_closed() {"disconnected"} else {"connected"},"activeTransport":if self.is_closed(){""}else{&self.active_transport},"serverInfo":info.as_ref().map(|value|&value.server_info),"capabilities":info.as_ref().map(|value|&value.capabilities),"revision":self.revision()}),
         )
     }
     pub fn disconnect(&self) -> Result<()> {
+        self.close_admission();
+        let _teardown = self
+            .teardown
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP teardown lock poisoned"))?;
         let service = self
             .service
             .lock()
             .map_err(|_| anyhow::anyhow!("MCP service lock poisoned"))?
             .take();
-        if let Some(mut service) = service {
+        let result = if let Some(mut service) = service {
             self.runtime()?
-                .block_on(async { service.close_with_timeout(Duration::from_secs(4)).await })?;
+                .block_on(async { service.close_with_timeout(Duration::from_secs(4)).await })
+                .map(|_| ())
+                .map_err(anyhow::Error::from)
+        } else {
+            Ok(())
+        };
+        if let Some(runtime) = self
+            .runtime
+            .lock()
+            .map_err(|_| anyhow::anyhow!("MCP runtime lock poisoned"))?
+            .take()
+        {
+            runtime.shutdown_timeout(Duration::from_secs(1));
         }
-        Ok(())
+        result
     }
 }
 
 impl Drop for McpClient {
     fn drop(&mut self) {
         let _ = self.disconnect();
-        if let Some(runtime) = self.runtime.take() {
-            runtime.shutdown_timeout(Duration::from_secs(1));
-        }
     }
 }
 
