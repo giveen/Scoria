@@ -89,6 +89,7 @@ fn done() -> Value {
 }
 fn scope(temp: &Temp, full: bool) -> AgentContext {
     AgentContext {
+        rules: None,
         compaction: None,
         project: true,
         cwd: temp.0.join("workspace"),

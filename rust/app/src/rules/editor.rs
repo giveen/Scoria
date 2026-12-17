@@ -11,6 +11,29 @@ static SPEC: LazyLock<Value> = LazyLock::new(|| {
 pub fn editor_spec() -> &'static Value {
     &SPEC
 }
+pub fn display(value: &Value) -> String {
+    crate::js_value::string(value)
+}
+pub fn trim(text: &str) -> &str {
+    crate::js_value::trim(text)
+}
+pub fn serialize(value: &Value) -> String {
+    crate::js_value::json_stringify(value)
+}
+pub fn scoped(value: &Value, scope: &str) -> Value {
+    let mut map = super::facts::spread(value);
+    map.insert("scope".into(), json!(scope));
+    Value::Object(map)
+}
+pub fn brought(rule: &mut Value, kind: &str) -> Result<()> {
+    ensure!(rule.is_object(), "Rule must be an object");
+    let mut from = super::facts::spread(&rule["from"]);
+    if !from.get("kind").is_some_and(truthy) {
+        from.insert("kind".into(), json!(kind));
+    }
+    rule["from"] = Value::Object(from);
+    Ok(())
+}
 pub fn glyph(name: &str) -> Option<&'static str> {
     SPEC["glyphs"][name].as_str()
 }

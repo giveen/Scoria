@@ -27,7 +27,7 @@ fn space(ch: char) -> bool {
     let mut buf = [0; 4];
     js_value::trim(ch.encode_utf8(&mut buf)).is_empty()
 }
-fn spread(value: &Value) -> Map<String, Value> {
+pub(super) fn spread(value: &Value) -> Map<String, Value> {
     match value {
         Value::Object(map) => map.clone(),
         Value::Array(values) => values

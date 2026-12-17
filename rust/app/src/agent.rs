@@ -18,7 +18,9 @@ use std::{
 };
 pub mod mcp_catalog;
 mod routine_tools;
+mod rules;
 pub use routine_tools::RoutineContext;
+pub use rules::{RuleContext, apply_rule_prompt};
 
 pub struct CompactionPolicy {
     pub originals: Arc<Vec<Value>>,
@@ -30,6 +32,15 @@ pub struct CompactionPolicy {
 }
 
 pub enum AgentEvent {
+    /// Canonical latest-user update before model/discovery. Never contains attachment data.
+    RulePrompt {
+        note: String,
+        blocked: bool,
+    },
+    Rule {
+        event: String,
+        outcome: Value,
+    },
     Delta(String),
     Checkpoint(Vec<Value>),
     Approval {
@@ -42,6 +53,7 @@ pub enum AgentEvent {
     },
 }
 pub struct AgentContext {
+    pub rules: Option<RuleContext>,
     pub compaction: Option<CompactionPolicy>,
     /// App-owned workspace metadata, never an argument supplied by a model or project file.
     pub project: bool,
@@ -70,28 +82,34 @@ fn file_tools() -> Vec<Value> {
     }).collect()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn approved(
     name: &str,
     args: &Value,
     scope: &AgentContext,
     annotations: Option<&Value>,
     metadata: Option<&Value>,
+    rule: &str,
     cancel: &AtomicBool,
     event: &mut impl FnMut(AgentEvent),
 ) -> Result<bool> {
     let (tx, rx) = mpsc::channel();
+    let mut about = crate::permissions::approval::describe(
+        crate::permissions::Platform::native(),
+        name,
+        args,
+        &scope.cwd.to_string_lossy(),
+        metadata,
+    );
+    if !rule.is_empty() {
+        about["rule"] = json!(rule);
+    }
     event(AgentEvent::Approval {
         name: name.into(),
         arguments: args.clone(),
         cwd: scope.cwd.clone(),
         annotations: annotations.cloned(),
-        about: Box::new(crate::permissions::approval::describe(
-            crate::permissions::Platform::native(),
-            name,
-            args,
-            &scope.cwd.to_string_lossy(),
-            metadata,
-        )),
+        about: Box::new(about),
         reply: tx,
     });
     loop {
@@ -134,6 +152,42 @@ pub fn run_with_options(
     mut event: impl FnMut(AgentEvent),
     cancel: &AtomicBool,
 ) -> Result<Value> {
+    let mut hooks = rules::LoopRules::new(scope);
+    let result = run_loop(
+        config, initial, system, scope, completion, &mut event, cancel, &mut hooks,
+    );
+    if let Err(error) = &result
+        && !cancel.load(Ordering::Acquire)
+        && error.downcast_ref::<rules::RuleError>().is_none()
+    {
+        hooks.failure(error)?;
+    }
+    result
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_loop(
+    config: &ProviderConfig,
+    initial: &[Value],
+    system: &str,
+    scope: &AgentContext,
+    completion: &CompletionOptions,
+    event: &mut impl FnMut(AgentEvent),
+    cancel: &AtomicBool,
+    hooks: &mut rules::LoopRules<'_>,
+) -> Result<Value> {
+    let mut initial = initial.to_vec();
+    let prompt_note = hooks.prompt(&mut initial, &config.model, event)?;
+    let mut canonical_prefix = scope
+        .compaction
+        .as_ref()
+        .map(|policy| policy.originals.to_vec());
+    if let Some(note) = prompt_note
+        && let Some(prefix) = &mut canonical_prefix
+    {
+        rules::apply_rule_prompt(prefix, &note, false)?;
+    }
+    let initial = initial.as_slice();
     let mut registry = file_tools();
     registry.extend(crate::commands::schemas());
     if scope.routines.is_some() {
@@ -218,32 +272,56 @@ pub fn run_with_options(
             && steps.len() > last_compacted_step
             && crate::compaction::estimate(&history).saturating_add(base_tokens) >= policy.limit
         {
-            let mut canonical = crate::compaction::append_steps(&policy.originals, &steps, 0);
-            let mut marker = crate::compaction::summarize(
-                config,
-                &canonical,
-                policy.window,
-                policy.output,
-                policy.level,
-                completion,
-                cancel,
+            let mut canonical = crate::compaction::append_steps(
+                canonical_prefix.as_deref().unwrap_or(&policy.originals),
+                &steps,
+                0,
+            );
+            let held = hooks.fire(
+                "PreCompact",
+                &json!({"extra":{"trigger":"auto","custom_instructions":null},"trigger":"auto"}),
+                event,
             )?;
-            marker["resume"] = json!(true);
-            if let Some(usage) = marker["nativeSummaryUsage"].as_array() {
-                for usage in usage {
-                    add_usage(&mut total_usage, usage);
+            if !held.as_ref().is_some_and(|got| got.outcome.block) {
+                let instructions = held.as_ref().map(|got| {
+                    if got.outcome.instructions.is_empty() {
+                        got.outcome.context.join(" ")
+                    } else {
+                        got.outcome.instructions.clone()
+                    }
+                });
+                let mut marker = crate::compaction::summarize_with_instructions(
+                    config,
+                    &canonical,
+                    policy.window,
+                    policy.output,
+                    policy.level,
+                    completion,
+                    cancel,
+                    instructions.as_deref(),
+                )?;
+                marker["resume"] = json!(true);
+                if let Some(usage) = marker["nativeSummaryUsage"].as_array() {
+                    for usage in usage {
+                        add_usage(&mut total_usage, usage);
+                    }
                 }
+                canonical.push(marker.clone());
+                steps.push(marker);
+                last_compacted_step = steps.len();
+                history = crate::compaction::history(&canonical);
+                if let Some(context) = &policy.user_context {
+                    history = context.with_pictures(&history);
+                }
+                event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                    initial, &steps, 0,
+                )));
+                let summary = steps
+                    .last()
+                    .and_then(|marker| marker["summary"].as_str())
+                    .unwrap_or_default();
+                hooks.compacted(summary)?;
             }
-            canonical.push(marker.clone());
-            steps.push(marker);
-            last_compacted_step = steps.len();
-            history = crate::compaction::history(&canonical);
-            if let Some(context) = &policy.user_context {
-                history = context.with_pictures(&history);
-            }
-            event(AgentEvent::Checkpoint(crate::compaction::append_steps(
-                initial, &steps, 0,
-            )));
         }
         let result = providers::complete_with_options(
             config,
@@ -269,12 +347,25 @@ pub fn run_with_options(
             initial, &steps, 0,
         )));
         if calls.is_empty() {
+            if let Some(note) = hooks.stopping(content, event)? {
+                let message = json!({"role":"user","content":note,"text":note});
+                history.push(message.clone());
+                steps.push(message);
+                event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                    initial, &steps, 0,
+                )));
+                continue;
+            }
             let mut result = result;
             result["messages"] = json!(crate::compaction::append_steps(initial, &steps, 0));
             result["usage"] = total_usage;
+            if let Some(reason) = &hooks.stopped {
+                result["nativeRuleStop"] = json!(reason);
+            }
             return Ok(result);
         }
-        for call in calls {
+        let mut rewritten = BTreeMap::new();
+        for call in &calls {
             if cancel.load(Ordering::Acquire) {
                 bail!("Request cancelled");
             }
@@ -282,11 +373,16 @@ pub fn run_with_options(
                 .pointer("/function/name")
                 .and_then(Value::as_str)
                 .context("Tool call has no name")?;
-            let args: Value = serde_json::from_str(
+            let mut args: Value = serde_json::from_str(
                 call.pointer("/function/arguments")
                     .and_then(Value::as_str)
                     .unwrap_or("{}"),
             )?;
+            let before = hooks.before(name, &args, &call["id"], event)?;
+            let tracked = before.deny.is_none();
+            if let Some(updated) = &before.args {
+                args = updated.clone();
+            }
             let external = mcp_tools.get(name);
             let read_only = matches!(
                 name,
@@ -303,6 +399,7 @@ pub fn run_with_options(
                 annotations,
             );
             if asks
+                && before.asks != Some(true)
                 && scope.permission_mode.get() == crate::permissions::Mode::Ask
                 && let Some(rule) = crate::permissions::approval::rule(
                     crate::permissions::Platform::native(),
@@ -317,17 +414,40 @@ pub fn run_with_options(
             {
                 asks = false;
             }
-            let allowed = !asks
-                || approved(
-                    name,
-                    &args,
-                    scope,
-                    annotations,
-                    metadata,
-                    cancel,
-                    &mut event,
-                )?;
-            let output = if !allowed {
+            if let Some(override_) = before.asks {
+                asks = override_;
+            }
+            let mut deny = before.deny;
+            if asks && deny.is_none() {
+                let permission = hooks.permission(name, &args, event)?;
+                if let Some(updated) = permission.args {
+                    args = updated;
+                }
+                if permission.asks == Some(false) {
+                    asks = false;
+                }
+                deny = permission.deny;
+            }
+            rewritten.insert(call["id"].as_str().unwrap_or_default().into(), args.clone());
+            let allowed = deny.is_none()
+                && (!asks
+                    || approved(
+                        name,
+                        &args,
+                        scope,
+                        annotations,
+                        metadata,
+                        &before.rule,
+                        cancel,
+                        event,
+                    )?);
+            if cancel.load(Ordering::Acquire) {
+                bail!("Request cancelled");
+            }
+            let denied_by_rule = deny.is_some();
+            let output = if let Some(deny) = deny {
+                json!({"error":deny})
+            } else if !allowed {
                 json!({"error":"The user declined this action. Do not try the same action using another tool."})
             } else {
                 let result = if mcp_catalog::is_helper(name) {
@@ -383,6 +503,21 @@ pub fn run_with_options(
             } else {
                 serde_json::to_string(&output)?
             };
+            let content = if tracked && (allowed || denied_by_rule) {
+                hooks.after(
+                    name,
+                    &args,
+                    &call["id"],
+                    &output,
+                    content,
+                    &before.notes,
+                    event,
+                )?
+            } else if before.notes.is_empty() {
+                content
+            } else {
+                format!("{content}\n\n{}", before.notes)
+            };
             let message =
                 json!({"role":"tool","tool_call_id":call["id"],"name":name,"content":content});
             history.push(message.clone());
@@ -390,6 +525,24 @@ pub fn run_with_options(
             event(AgentEvent::Checkpoint(crate::compaction::append_steps(
                 initial, &steps, 0,
             )));
+        }
+        hooks.batch(&calls, &rewritten, &mut steps, event)?;
+        // PostToolBatch changes the last tool reply in the same wire history.
+        if let Some(last) = steps.iter().rev().find(|step| step["role"] == "tool")
+            && let Some(wire) = history
+                .iter_mut()
+                .rev()
+                .find(|step| step["role"] == "tool" && step["tool_call_id"] == last["tool_call_id"])
+        {
+            *wire = last.clone();
+        }
+        event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+            initial, &steps, 0,
+        )));
+        if let Some(reason) = &hooks.stopped {
+            return Ok(
+                json!({"content":"","messages":crate::compaction::append_steps(initial,&steps,0),"usage":total_usage,"nativeRuleStop":reason}),
+            );
         }
     }
     bail!(

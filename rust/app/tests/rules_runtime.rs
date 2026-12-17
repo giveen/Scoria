@@ -566,6 +566,220 @@ fn stalled_async_http_survives_turn_end_then_blocking_shutdown_closes_transport(
     peer.join().unwrap();
     assert_eq!(fixture.runtime.task_count(), 0);
 }
+#[tokio::test]
+async fn nonawaited_events_keep_owned_sync_http_and_shutdown_without_joining_themselves() {
+    let fixture = Fixture::new(None);
+    let (url, accepted, peer) = stalled_peer();
+    fixture.runtime.service().write_user(&[
+        json!({"id":"post","name":"Post compact","event":"PostCompact","then":[{"type":"http","url":url,"timeout":5}]}),
+    ]).unwrap();
+    let cwd = fixture.cwd();
+    let turn = Arc::new(AtomicBool::new(false));
+    fixture
+        .runtime
+        .start_event(
+            "PostCompact",
+            &json!({"trigger":"auto"}),
+            fixture.context(&cwd, turn),
+        )
+        .unwrap();
+    // Returning from admission must not await the response or borrow these facts.
+    let until = Instant::now() + Duration::from_secs(3);
+    while !accepted.load(Ordering::Acquire) && Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    assert!(accepted.load(Ordering::Acquire));
+    assert!(!peer.is_finished());
+    assert_eq!(fixture.runtime.task_count(), 2); // event + its synchronous effect
+    tokio::time::timeout(Duration::from_secs(3), fixture.runtime.shutdown())
+        .await
+        .unwrap();
+    peer.join().unwrap();
+    assert_eq!(fixture.runtime.task_count(), 0);
+    assert!(
+        fixture
+            .runtime
+            .start_event(
+                "PostCompact",
+                &json!({}),
+                fixture.context(&cwd, Arc::new(AtomicBool::new(false)))
+            )
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn owned_events_copy_context_and_completed_events_are_reaped_by_later_fires() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let received = seen.clone();
+    let fixture = Fixture::new(Some(Arc::new(move |notice| {
+        received.lock().unwrap().push(notice.key);
+        Ok(())
+    })));
+    fixture.runtime.service().write_user(&[
+        json!({"id":"post","name":"Post compact","event":"PostCompact","then":[{"type":"notify","text":"Owned"}]}),
+    ]).unwrap();
+    {
+        let cwd = fixture.cwd();
+        fixture
+            .runtime
+            .start_event(
+                "PostCompact",
+                &json!({}),
+                fixture.context(&cwd, Arc::new(AtomicBool::new(false))),
+            )
+            .unwrap();
+    }
+    let until = Instant::now() + Duration::from_secs(2);
+    while seen.lock().unwrap().is_empty() && Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    assert_eq!(*seen.lock().unwrap(), vec!["rule:owned-chat:post"]);
+    // Notification runs before the event future returns, so explicitly await reaping.
+    while fixture.runtime.task_count() > 0 && Instant::now() < until {
+        fixture.runtime.reap_events_finished().await.unwrap();
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    assert_eq!(fixture.runtime.task_count(), 0);
+    fixture.runtime.shutdown().await;
+}
+
+#[tokio::test]
+async fn authoring_work_is_retained_cancelled_and_joined_without_entity_drop() {
+    for shutdown in [false, true] {
+        let fixture = Fixture::new(None);
+        let started = Arc::new(AtomicBool::new(false));
+        let entered = started.clone();
+        let dropped = Arc::new(AtomicBool::new(false));
+        let finished = dropped.clone();
+        let external = Arc::new(AtomicBool::new(false));
+        let mut work = Box::pin(fixture.runtime.work(external.clone(), move |cancel| {
+            entered.store(true, Ordering::Release);
+            Box::pin(Pending {
+                cancel,
+                dropped: finished,
+            })
+        }));
+        while !started.load(Ordering::Acquire) {
+            tokio::select! {_=&mut work=>panic!("work unexpectedly completed"),_=tokio::time::sleep(Duration::from_millis(1))=>{}}
+        }
+        assert_eq!(fixture.runtime.task_count(), 1);
+        if shutdown {
+            fixture.runtime.begin_shutdown();
+        } else {
+            external.store(true, Ordering::Release);
+        }
+        assert!(work.await.is_err());
+        fixture.runtime.shutdown().await;
+        assert!(dropped.load(Ordering::Acquire));
+        assert_eq!(fixture.runtime.task_count(), 0);
+    }
+}
+
+#[test]
+fn authoring_blocking_wrapper_rejects_closed_and_cancelled_work_before_callback() {
+    let fixture = Fixture::new(None);
+    let cancel = Arc::new(AtomicBool::new(false));
+    assert_eq!(
+        fixture
+            .runtime
+            .work_blocking(cancel.clone(), |_| Box::pin(async {
+                Ok(json!({"rule":"owned"}))
+            }))
+            .unwrap(),
+        json!({"rule":"owned"})
+    );
+    cancel.store(true, Ordering::Release);
+    assert!(
+        fixture
+            .runtime
+            .work_blocking(cancel, |_| panic!("cancelled admission"))
+            .is_err()
+    );
+    fixture.runtime.begin_shutdown();
+    assert!(
+        fixture
+            .runtime
+            .work_blocking(Arc::new(AtomicBool::new(false)), |_| panic!(
+                "closed admission"
+            ))
+            .is_err()
+    );
+    fixture.runtime.shutdown_blocking().unwrap();
+}
+
+#[tokio::test]
+async fn dropping_authoring_waiter_cancels_work_but_registry_keeps_its_handle() {
+    let fixture = Fixture::new(None);
+    let started = Arc::new(AtomicBool::new(false));
+    let entered = started.clone();
+    let dropped = Arc::new(AtomicBool::new(false));
+    let finished = dropped.clone();
+    let mut work = Box::pin(fixture.runtime.work(
+        Arc::new(AtomicBool::new(false)),
+        move |cancel| {
+            entered.store(true, Ordering::Release);
+            Box::pin(Pending {
+                cancel,
+                dropped: finished,
+            })
+        },
+    ));
+    while !started.load(Ordering::Acquire) {
+        tokio::select! {_=&mut work=>panic!("unexpected completion"),_=tokio::time::sleep(Duration::from_millis(1))=>{}}
+    }
+    drop(work);
+    assert_eq!(fixture.runtime.task_count(), 1);
+    fixture.runtime.shutdown().await;
+    assert!(dropped.load(Ordering::Acquire));
+    assert_eq!(fixture.runtime.task_count(), 0);
+}
+
+#[tokio::test]
+async fn dropped_shutdown_restores_owned_event_handles_until_cleanup_finishes() {
+    let fixture = Fixture::new(None);
+    fixture.rules(vec![
+        json!({"type":"prompt","prompt":"owned event pending"}),
+    ]);
+    let cwd = fixture.cwd();
+    let started = Arc::new(AtomicBool::new(false));
+    let entered = started.clone();
+    let cleanup = Arc::new(AtomicBool::new(false));
+    let dropping = cleanup.clone();
+    let release = Arc::new(AtomicBool::new(false));
+    let released = release.clone();
+    let _guard = Release(release.clone());
+    let mut context = fixture.context(&cwd, Arc::new(AtomicBool::new(false)));
+    context.prompt = Some(Arc::new(move |request| {
+        entered.store(true, Ordering::Release);
+        Box::pin(CleanupPending {
+            cancel: request.cancel,
+            entered: dropping.clone(),
+            release: released.clone(),
+        })
+    }));
+    fixture
+        .runtime
+        .start_event("PreToolUse", &json!({}), context)
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    while !started.load(Ordering::Acquire) && Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    assert!(started.load(Ordering::Acquire));
+    let mut shutdown = Box::pin(fixture.runtime.shutdown());
+    while !cleanup.load(Ordering::Acquire) && Instant::now() < until {
+        tokio::select! {_=&mut shutdown=>panic!("cleanup still owns the callback"),_=tokio::time::sleep(Duration::from_millis(1))=>{}}
+    }
+    assert!(cleanup.load(Ordering::Acquire));
+    drop(shutdown);
+    assert_eq!(fixture.runtime.task_count(), 2); // event plus blocked effect
+    release.store(true, Ordering::Release);
+    tokio::time::timeout(Duration::from_secs(2), fixture.runtime.shutdown())
+        .await
+        .unwrap();
+    assert_eq!(fixture.runtime.task_count(), 0);
+}
 #[cfg(target_os = "linux")]
 #[tokio::test]
 async fn dropping_sync_fire_cancels_but_retains_child_task_until_joined() {

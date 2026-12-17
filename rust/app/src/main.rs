@@ -7,6 +7,7 @@ mod input;
 mod markdown;
 mod native_window;
 mod preferences;
+mod rule_app;
 mod size_native;
 mod size_ui;
 mod theme;
@@ -67,6 +68,11 @@ fn main() -> anyhow::Result<()> {
         anyhow::bail!("--fixture requires an explicit disposable --profile path");
     }
     std::fs::create_dir_all(&profile)?;
+    profile = profile.canonicalize()?;
+    let rules = rule_app::RuleApp::new(
+        rule_app::home(&profile, explicit_profile, dirs::home_dir())?,
+        profile.clone(),
+    )?;
     let instance = match scoria::instance::Instance::acquire(&profile)? {
         scoria::instance::Launch::Primary(instance) => instance,
         scoria::instance::Launch::Activated => return Ok(()),
@@ -79,11 +85,17 @@ fn main() -> anyhow::Result<()> {
         cx.set_app_identity("com.scoria.app", "Scoria");
         input::init(cx);
         size_ui::init(profile.clone(), cx);
+        cx.set_global(rules);
         cx.on_action(|_: &ui::Quit, cx| cx.quit());
         cx.on_app_quit(|cx| {
             let browsers = scoria::browser::prepare_shutdown();
             let basalt = scoria::basalt::prepare_shutdown();
+            let rules = cx.global::<rule_app::RuleApp>().runtime.clone();
+            rules.begin_shutdown();
             cx.background_executor().spawn(async move {
+                if let Err(error) = rules.shutdown_blocking() {
+                    eprintln!("Rules shutdown failed: {error}");
+                }
                 scoria::commands::shutdown();
                 browsers.finish();
                 basalt.finish();

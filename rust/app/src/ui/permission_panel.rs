@@ -21,6 +21,9 @@ impl PendingApproval {
         !self.owner.load(Ordering::Acquire)
     }
     fn quiet(&self, mode: Mode) -> bool {
+        if self.about.get("rule").is_some() {
+            return false;
+        }
         !permissions::needs_approval(
             permissions::Platform::native(),
             mode,
@@ -124,6 +127,9 @@ impl Scoria {
             return;
         };
         if self.read_only && pending.mode.same_owner(&self.permission_mode) {
+            return;
+        }
+        if pending.about.get("rule").is_some() {
             return;
         }
         let Some(rule) = pending.always_rule.clone() else {
@@ -291,6 +297,35 @@ impl Scoria {
             "terminal"
         };
         let mut chips = Vec::new();
+        if let Some(rule) = about
+            .get("rule")
+            .filter(|rule| scoria::localization::js_truthy(rule))
+        {
+            chips.push(
+                div()
+                    .h(design(24.))
+                    .px(design(10.))
+                    .rounded_full()
+                    .bg(rgba((p.text << 8) | 18))
+                    .text_color(rgb(p.muted))
+                    .text_size(design(12.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .flex()
+                    .items_center()
+                    .gap(design(6.))
+                    .child(
+                        svg()
+                            .path("message-rule.svg")
+                            .size(design(13.))
+                            .text_color(rgb(p.muted)),
+                    )
+                    .child(
+                        self.t("approve.rule")
+                            .replace("{name}", &scoria::rules::editor::display(rule)),
+                    )
+                    .into_any_element(),
+            );
+        }
         if about["badge"] == true {
             chips.push(
                 div()
@@ -676,6 +711,22 @@ mod tests {
             }),
             rx,
         )
+    }
+    #[core::prelude::v1::test]
+    fn rule_forced_requests_require_an_answer_after_permission_mode_changes() {
+        for rule in [json!("Owned rule"), json!("")] {
+            let mode = ModeHandle::new(Mode::Ask);
+            let (mut pending, rx) = request(&mode, "echo safe");
+            pending.as_mut().unwrap().about["rule"] = rule;
+            for next in [Mode::Auto, Mode::Full] {
+                mode.set(next);
+                resolve_mode(&mut pending, &mode);
+                assert!(pending.is_some());
+                assert!(rx.try_recv().is_err());
+            }
+            settle(&mut pending, None, true);
+            assert!(rx.recv().unwrap());
+        }
     }
     #[core::prelude::v1::test]
     fn mode_settlement_clears_the_card_and_reply_together_only_when_allowed() {

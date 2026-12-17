@@ -132,6 +132,27 @@ impl Scoria {
                             if this.is_pane || this.routine_worker {
                                 return;
                             }
+                            if let Some(app) = cx.try_global::<crate::rule_app::RuleApp>() {
+                                for notice in app.notices() {
+                                    let title = scoria::rules::editor::display(&notice.title);
+                                    let text = scoria::rules::editor::display(&notice.text);
+                                    let result = (|| -> anyhow::Result<()> {
+                                        if let Some(note) = this.notifications.service.replied(
+                                            &notice.key,
+                                            &title,
+                                            &text,
+                                            false,
+                                            &this.t("chat.locked"),
+                                        )? {
+                                            this.notifications.native.show(note)?;
+                                        }
+                                        Ok(())
+                                    })();
+                                    if let Err(error) = result {
+                                        this.notifications.error = error.to_string();
+                                    }
+                                }
+                            }
                             let visible = this.settings.as_deref() == Some("notifications")
                                 && window.is_visible()
                                 && this.notifications.service.config().is_ok_and(|c| c.on);

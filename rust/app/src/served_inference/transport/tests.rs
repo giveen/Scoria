@@ -391,6 +391,7 @@ fn final_reply() -> Value {
 }
 fn scope(temp: &Temporary, full: bool) -> crate::agent::AgentContext {
     crate::agent::AgentContext {
+        rules: None,
         compaction: None,
         project: true,
         cwd: temp.0.join("workspace"),

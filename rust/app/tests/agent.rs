@@ -127,6 +127,7 @@ fn mcp_resource_only_server_is_exposed_routes_names_and_respects_approval() {
         ]);
         let scope = AgentContext {
             project: false,
+            rules: None,
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
@@ -251,6 +252,7 @@ fn mcp_readonly_annotation_cannot_bypass_ask_mode() {
         let (address, peer) = server(vec![call, done()]);
         let scope = AgentContext {
             project: false,
+            rules: None,
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
@@ -324,6 +326,7 @@ fn project_guide_is_current_project_only_and_cannot_grant_tool_permission() {
         };
         let scope = AgentContext {
             project,
+            rules: None,
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
@@ -396,6 +399,7 @@ fn agent_routine_tool_requires_approval_and_cannot_edit_another_chats_schedule()
         };
         let scope = AgentContext {
             project: false,
+            rules: None,
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
@@ -495,6 +499,7 @@ fn agent_reads_declared_skill_instructions_and_scoped_resources() {
     };
     let scope = AgentContext {
         project: false,
+        rules: None,
         compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
@@ -545,6 +550,7 @@ fn agent_waits_for_real_approval_before_writing_and_sanitizes_wire_history() {
         };
         let scope = AgentContext {
             project: false,
+            rules: None,
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
@@ -567,7 +573,7 @@ fn agent_waits_for_real_approval_before_writing_and_sanitizes_wire_history() {
                     reply.send(allow).unwrap();
                 }
                 AgentEvent::Checkpoint(messages) => checkpoints = messages,
-                AgentEvent::Delta(_) => {}
+                AgentEvent::Delta(_) | AgentEvent::Rule { .. } | AgentEvent::RulePrompt { .. } => {}
             },
             &AtomicBool::new(false),
         )
@@ -609,6 +615,7 @@ fn truncated_tool_calls_never_execute() {
     };
     let scope = AgentContext {
         project: false,
+        rules: None,
         compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
@@ -644,6 +651,7 @@ fn cancellation_while_waiting_for_approval_never_runs_the_effect() {
     };
     let scope = AgentContext {
         project: false,
+        rules: None,
         compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),

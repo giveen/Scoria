@@ -285,6 +285,22 @@ pub fn summarize(
     completion: &CompletionOptions,
     cancel: &AtomicBool,
 ) -> Result<Value> {
+    summarize_with_instructions(
+        config, messages, window, output, level, completion, cancel, None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn summarize_with_instructions(
+    config: &ProviderConfig,
+    messages: &[Value],
+    window: u64,
+    output: u64,
+    level: u8,
+    completion: &CompletionOptions,
+    cancel: &AtomicBool,
+    instructions: Option<&str>,
+) -> Result<Value> {
     if messages.is_empty() {
         bail!("There are no messages to compact");
     }
@@ -361,6 +377,10 @@ pub fn summarize(
     let mut prompt = PROMPT.to_owned();
     if let Some(ghost) = ghost {
         prompt.push_str(&format!(" This chat keeps a fuller memory: write a thorough summary, about {} words where there is that much to keep. Lose no detail the work may need later.",ghost.words));
+    }
+    if let Some(instructions) = instructions.filter(|text| !text.is_empty()) {
+        prompt.push_str(" The user's rules ask this of the summary: ");
+        prompt.push_str(instructions);
     }
     let options = CompletionOptions {
         tools: Vec::new(),

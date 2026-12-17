@@ -72,11 +72,13 @@ struct Inner {
     state: Mutex<State>,
     diagnostics: Mutex<VecDeque<String>>,
     joining: tokio::sync::Mutex<()>,
+    event_joining: tokio::sync::Mutex<()>,
 }
 #[derive(Default)]
 struct State {
     closed: bool,
     jobs: BTreeMap<uuid::Uuid, Job>,
+    events: BTreeMap<uuid::Uuid, Job>,
 }
 struct Job {
     cancel: Arc<AtomicBool>,
@@ -85,6 +87,7 @@ struct Job {
 struct Joining<'a> {
     inner: &'a Inner,
     jobs: BTreeMap<uuid::Uuid, Job>,
+    events: bool,
 }
 impl Joining<'_> {
     async fn finish(mut self) -> usize {
@@ -100,12 +103,16 @@ impl Joining<'_> {
 }
 impl Drop for Joining<'_> {
     fn drop(&mut self) {
-        self.inner
+        let mut state = self
+            .inner
             .state
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .jobs
-            .append(&mut self.jobs);
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if self.events {
+            state.events.append(&mut self.jobs);
+        } else {
+            state.jobs.append(&mut self.jobs);
+        }
     }
 }
 struct Waiter {
@@ -148,12 +155,12 @@ impl Inner {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         ensure!(!state.closed, "Rules runtime is shutting down");
         ensure!(
-            state.jobs.len() < 1024,
+            state.jobs.len() + state.events.len() < 1024,
             "Rules runtime has 1024 retained tasks; wait for completion before starting more"
         );
         let id = loop {
             let id = uuid::Uuid::new_v4();
-            if !state.jobs.contains_key(&id) {
+            if !state.jobs.contains_key(&id) && !state.events.contains_key(&id) {
                 break id;
             }
         };
@@ -223,6 +230,7 @@ impl RulesRuntime {
                 state: Mutex::new(State::default()),
                 diagnostics: Mutex::new(VecDeque::new()),
                 joining: tokio::sync::Mutex::new(()),
+                event_joining: tokio::sync::Mutex::new(()),
             }),
         }
     }
@@ -239,12 +247,12 @@ impl RulesRuntime {
             .collect()
     }
     pub fn task_count(&self) -> usize {
-        self.inner
+        let state = self
+            .inner
             .state
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .jobs
-            .len()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.jobs.len() + state.events.len()
     }
     /// Synchronous admission barrier. Call before scheduling asynchronous shutdown.
     pub fn begin_shutdown(&self) {
@@ -254,7 +262,7 @@ impl RulesRuntime {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.closed = true;
-        for job in state.jobs.values() {
+        for job in state.jobs.values().chain(state.events.values()) {
             job.cancel.store(true, Ordering::Release);
         }
     }
@@ -279,6 +287,33 @@ impl RulesRuntime {
         Ok(Joining {
             inner: &self.inner,
             jobs,
+            events: false,
+        }
+        .finish()
+        .await)
+    }
+    pub async fn reap_events_finished(&self) -> Result<usize> {
+        let _joining = self.inner.event_joining.lock().await;
+        let jobs = {
+            let mut state = self
+                .inner
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let ids = state
+                .events
+                .iter()
+                .filter(|(_, job)| job.handle.is_finished())
+                .map(|(id, _)| *id)
+                .collect::<Vec<_>>();
+            ids.into_iter()
+                .map(|id| (id, state.events.remove(&id).unwrap()))
+                .collect()
+        };
+        Ok(Joining {
+            inner: &self.inner,
+            jobs,
+            events: true,
         }
         .finish()
         .await)
@@ -287,6 +322,24 @@ impl RulesRuntime {
     pub fn shutdown(&self) -> impl Future<Output = ()> + '_ {
         self.begin_shutdown();
         async move {
+            // Events may await effect cleanup. Never hold the effect join lock
+            // while waiting for those events to finish.
+            let _events = self.inner.event_joining.lock().await;
+            let events = std::mem::take(
+                &mut self
+                    .inner
+                    .state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .events,
+            );
+            Joining {
+                inner: &self.inner,
+                jobs: events,
+                events: true,
+            }
+            .finish()
+            .await;
             let _joining = self.inner.joining.lock().await;
             let jobs = std::mem::take(
                 &mut self
@@ -299,6 +352,7 @@ impl RulesRuntime {
             Joining {
                 inner: &self.inner,
                 jobs,
+                events: false,
             }
             .finish()
             .await;
@@ -328,15 +382,77 @@ impl RulesRuntime {
         commands::runtime().block_on(self.shutdown());
         Ok(())
     }
+    /// Application-owned authoring work, not authorization derived from JSON.
+    /// The callback future must own/reap its work on Drop and enforce its own
+    /// deadline. Do not call fire/work/reap/shutdown recursively from the job.
+    pub async fn work(
+        &self,
+        external: Arc<AtomicBool>,
+        work: impl FnOnce(Arc<AtomicBool>) -> EffectFuture + Send + 'static,
+    ) -> Result<Value> {
+        self.inner.admission()?;
+        ensure!(!external.load(Ordering::Acquire), "Rule work cancelled");
+        self.reap_finished().await?;
+        let watched = external.clone();
+        let waiter=self.inner.admit(move |cancel| {
+            Box::pin(async move {
+                ensure!(!cancel.load(Ordering::Acquire) && !watched.load(Ordering::Acquire),"Rule work cancelled");
+                let future=work(cancel.clone());
+                let mut pending=PendingPrompt {future,cancel:cancel.clone()};
+                let mut tick=tokio::time::interval(Duration::from_millis(20));
+                loop {
+                    tokio::select! {
+                        result=&mut pending=>{
+                            ensure!(!cancel.load(Ordering::Acquire) && !watched.load(Ordering::Acquire),"Rule work cancelled");
+                            return result;
+                        },
+                        _=tick.tick()=>{
+                            if watched.load(Ordering::Acquire){cancel.store(true,Ordering::Release);}
+                            ensure!(!cancel.load(Ordering::Acquire),"Rule work cancelled");
+                        }
+                    }
+                }
+            })
+        })?;
+        let result = waiter.wait().await;
+        self.reap_finished().await?;
+        self.inner.admission()?;
+        ensure!(!external.load(Ordering::Acquire), "Rule work cancelled");
+        result
+    }
+    /// Off-UI workers only, outside Tokio. See `work`'s ownership contract.
+    pub fn work_blocking(
+        &self,
+        cancel: Arc<AtomicBool>,
+        work: impl FnOnce(Arc<AtomicBool>) -> EffectFuture + Send + 'static,
+    ) -> Result<Value> {
+        ensure!(
+            tokio::runtime::Handle::try_current().is_err(),
+            "Blocking Rules work requires an off-UI worker outside Tokio"
+        );
+        commands::runtime().block_on(self.work(cancel, work))
+    }
     pub async fn fire(
         &self,
         event: &str,
         facts: &Value,
         context: EventContext<'_>,
     ) -> Result<Option<Fired>> {
+        self.fire_inner(event, facts, context, true).await
+    }
+    async fn fire_inner(
+        &self,
+        event: &str,
+        facts: &Value,
+        context: EventContext<'_>,
+        reap_events: bool,
+    ) -> Result<Option<Fired>> {
         self.inner.admission()?;
         if !context.eligible {
             return Ok(None);
+        }
+        if reap_events {
+            self.reap_events_finished().await?;
         }
         ensure!(
             !context.cancel.load(Ordering::Acquire),
@@ -404,8 +520,86 @@ impl RulesRuntime {
         )
         .await;
         self.reap_finished().await?;
+        if reap_events {
+            self.reap_events_finished().await?;
+        }
         self.inner.admission()?;
         result
+    }
+    /// Source's non-awaited events (PostCompact) remain app-owned. This copies
+    /// borrowed context before returning; it never borrows a turn/UI stack.
+    pub fn start_event(&self, event: &str, facts: &Value, context: EventContext<'_>) -> Result<()> {
+        self.inner.admission()?;
+        if !context.eligible {
+            return Ok(());
+        }
+        let owned = OwnedContext {
+            chat: context.hook.chat.into(),
+            cwd: context.hook.cwd.into(),
+            mode: context.hook.mode,
+            effort: context.hook.effort.cloned(),
+            agent: context.hook.agent.cloned(),
+            lang: context.lang.into(),
+            cancel: context.cancel,
+            eligible: context.eligible,
+            prompt: context.prompt,
+        };
+        let mut state = self
+            .inner
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        ensure!(!state.closed, "Rules runtime is shutting down");
+        ensure!(
+            state.jobs.len() + state.events.len() < 1024,
+            "Rules runtime has 1024 retained tasks; wait for completion before starting more"
+        );
+        let id = loop {
+            let id = uuid::Uuid::new_v4();
+            if !state.jobs.contains_key(&id) && !state.events.contains_key(&id) {
+                break id;
+            }
+        };
+        let runtime = self.clone();
+        let event = event.to_owned();
+        let facts = facts.clone();
+        let cancel = owned.cancel.clone();
+        let handle = commands::runtime().spawn(async move {
+            let context = owned.borrowed();
+            if let Err(error) = runtime.fire_inner(&event, &facts, context, false).await {
+                runtime.inner.diagnostic(error);
+            }
+        });
+        state.events.insert(id, Job { cancel, handle });
+        Ok(())
+    }
+}
+struct OwnedContext {
+    chat: String,
+    cwd: String,
+    mode: crate::permissions::Mode,
+    effort: Option<Value>,
+    agent: Option<Value>,
+    lang: String,
+    cancel: Arc<AtomicBool>,
+    eligible: bool,
+    prompt: Option<Prompt>,
+}
+impl OwnedContext {
+    fn borrowed(&self) -> EventContext<'_> {
+        EventContext {
+            hook: HookContext {
+                chat: &self.chat,
+                cwd: &self.cwd,
+                mode: self.mode,
+                effort: self.effort.as_ref(),
+                agent: self.agent.as_ref(),
+            },
+            lang: &self.lang,
+            cancel: self.cancel.clone(),
+            eligible: self.eligible,
+            prompt: self.prompt.clone(),
+        }
     }
 }
 

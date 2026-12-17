@@ -191,6 +191,7 @@ pub enum Command {
 }
 
 enum StreamEvent {
+    Rule(String, Value),
     ModelsStale(String),
     Delta(String),
     Harness(Value),
@@ -207,6 +208,7 @@ enum StreamEvent {
 }
 
 pub struct Scoria {
+    rule_notes: BTreeMap<(String, usize), Vec<String>>,
     size_state: size_ui::WindowSize,
     size_controls: size_panel::Controls,
     sidebar_docked: bool,
@@ -522,6 +524,7 @@ impl Scoria {
             })
             .collect(),
             subscriptions: Vec::new(),
+            rule_notes: BTreeMap::new(),
             settings: screen
                 .as_ref()
                 .and_then(|s| s.strip_prefix("settings-"))
@@ -2039,6 +2042,7 @@ impl Scoria {
         self.refresh_permission_grants();
         let mut scope = scoria::agent::AgentContext {
             compaction: None,
+            rules: None,
             cwd: workspace,
             project: self
                 .active
@@ -2094,6 +2098,32 @@ impl Scoria {
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
         let ui_turn = cancel.clone();
+        if agent_mode
+            && !self.read_only
+            && let (Some(app), Some(chat)) = (
+                cx.try_global::<crate::rule_app::RuleApp>(),
+                self.active.as_ref(),
+            )
+        {
+            let mut context = scoria::agent::RuleContext::new(
+                app.runtime.clone(),
+                chat.clone(),
+                self.prefs.language.clone(),
+                cancel.clone(),
+            );
+            context.eligible = true;
+            if self
+                .library
+                .chats
+                .iter()
+                .find(|entry| &entry.id == chat)
+                .and_then(|entry| entry.extra.get("forkOf"))
+                .is_some_and(scoria::localization::js_truthy)
+            {
+                context.source = "fork".into();
+            }
+            scope.rules = Some(context);
+        }
         let ui_mode = self.permission_mode.clone();
         let ui_grants = self.permission_grants.clone();
         let ui_chat = self.active.clone();
@@ -2242,6 +2272,11 @@ impl Scoria {
                         completion.account =
                             Some(auth.credentials(&cancel)?.responses_credentials());
                     }
+                    if let Some(rules) = &mut scope.rules {
+                        rules.effort = completion.effort.clone().map(Value::String);
+                        rules.prompt =
+                            Some(crate::rule_app::prompt(config.clone(), completion.clone()));
+                    }
                     let plan = economy
                         .as_ref()
                         .map_err(|error| anyhow::anyhow!(error.to_string()))?;
@@ -2274,6 +2309,7 @@ impl Scoria {
                     let wire = context.with_pictures(&scoria::compaction::history(&messages));
                     let wire_len = wire.len();
                     let originals = Arc::new(messages.clone());
+                    let mut ruled_originals = messages.clone();
                     if agent_mode {
                         if !plan.0.manual && plan.0.limit > 0 {
                             scope.compaction = Some(scoria::agent::CompactionPolicy {
@@ -2296,9 +2332,29 @@ impl Scoria {
                                     scoria::agent::AgentEvent::Delta(text) => {
                                         StreamEvent::Delta(text)
                                     }
+                                    scoria::agent::AgentEvent::Rule { event, outcome } => {
+                                        StreamEvent::Rule(event, outcome)
+                                    }
+                                    scoria::agent::AgentEvent::RulePrompt { note, blocked } => {
+                                        match scoria::agent::apply_rule_prompt(
+                                            &mut ruled_originals,
+                                            &note,
+                                            blocked,
+                                        ) {
+                                            Ok(_) => {
+                                                StreamEvent::Checkpoint(ruled_originals.clone())
+                                            }
+                                            Err(error) => {
+                                                cancel.store(true, Ordering::Release);
+                                                StreamEvent::Finished(Err(error.to_string()))
+                                            }
+                                        }
+                                    }
                                     scoria::agent::AgentEvent::Checkpoint(messages) => {
                                         StreamEvent::Checkpoint(scoria::compaction::append_steps(
-                                            &originals, &messages, wire_len,
+                                            &ruled_originals,
+                                            &messages,
+                                            wire_len,
                                         ))
                                     }
                                     scoria::agent::AgentEvent::Approval {
@@ -2323,7 +2379,9 @@ impl Scoria {
                         )?;
                         if let Some(history) = result["messages"].as_array() {
                             result["messages"] = json!(scoria::compaction::append_steps(
-                                &messages, history, wire_len
+                                &ruled_originals,
+                                history,
+                                wire_len
                             ));
                         }
                         Ok(result)
@@ -2357,12 +2415,22 @@ impl Scoria {
                     loop {
                         let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
                         match event {
+                            StreamEvent::Rule(event,outcome)=>{
+                                let lines=crate::rule_app::activity(&event,&outcome,|key,params|{
+                                    let mut text=this.t(key);
+                                    for(key,value)in params.as_object().into_iter().flatten(){text=text.replace(&format!("{{{key}}}"),&scoria::rules::editor::display(value));}text
+                                });
+                                if let (Some(chat),Some(at))=(this.active.clone(),this.conversation.messages.iter().rposition(|m|m["role"]=="assistant")){
+                                    let notes=this.rule_notes.entry((chat,at)).or_default();
+                                    for line in lines{if !notes.contains(&line){notes.push(line)}}
+                                }
+                            },
                             StreamEvent::ModelsStale(provider)=>{if !ui_turn.load(Ordering::Acquire){this.refresh_served_catalogue(&provider,cx);}},
                             StreamEvent::Approval(name,args,cwd,annotations,about,reply)=>{
                                 if ui_turn.load(Ordering::Acquire) {let _=reply.send(false);continue;}
                                 let text=this.t("notify.approve").replace("{text}",&this.approval_title(&name,&args,&about));
                                 this.approval_error=None;
-                                let always_rule=if ui_mode.get()==scoria::permissions::Mode::Ask {scoria::permissions::approval::rule(scoria::permissions::Platform::native(),scoria::permissions::native_name(&name),&args,&cwd.to_string_lossy())}else{None};
+                                let always_rule=if about.get("rule").is_none()&&ui_mode.get()==scoria::permissions::Mode::Ask {scoria::permissions::approval::rule(scoria::permissions::Platform::native(),scoria::permissions::native_name(&name),&args,&cwd.to_string_lossy())}else{None};
                                 this.pending_approval=Some(permission_panel::PendingApproval{id:uuid::Uuid::new_v4(),name,arguments:args,cwd,annotations,about,grants:ui_grants.clone(),saving:false,save_cancel:Arc::new(AtomicBool::new(false)),always_rule,reply,owner:ui_turn.clone(),mode:ui_mode.clone()});
                                 this.resolve_mode_approval();
                                 if this.pending_approval.is_some(){this.notify_reply(&text,window,cx);}
@@ -2388,11 +2456,16 @@ impl Scoria {
                                 match result {
                                     Ok(value) => {
                                         if let Some(messages)=value["messages"].as_array(){this.conversation.messages=messages.clone();}
+                                         if value["nativeRuleStop"].is_string()
+                                             && this.conversation.messages.last().is_none_or(|message|message["role"]!="assistant") {
+                                             this.conversation.messages.push(json!({"role":"assistant","content":"","text":""}));
+                                         }
                                         if let Some(message) = this.conversation.messages.last_mut() {
                                             if let Some(content) = value["content"].as_str() { message["content"] = content.into(); message["text"] = content.into(); }
                                             message["usage"] = value["usage"].clone();
                                             message["reasoning"] = value["reasoning"].clone();
                                             message["native"] = value["native"].clone();
+                                             if let Some(reason)=value["nativeRuleStop"].as_str(){message["nativeRuleStop"]=json!(reason);}
                                              message["images"] = value["images"].clone();
                                         }
                                          if let Some(chat)=this.active.as_ref().and_then(|id|this.library.chats.iter_mut().find(|chat|&chat.id==id)) {
@@ -3070,6 +3143,37 @@ impl Scoria {
                                 cx,
                             )
                         }))
+                    })
+                    .when(!user, |s| {
+                        let notes = self
+                            .active
+                            .as_ref()
+                            .and_then(|chat| self.rule_notes.get(&(chat.clone(), at)));
+                        s.children(
+                            notes
+                                .into_iter()
+                                .flatten()
+                                .map(String::as_str)
+                                .chain(message["nativeRuleStop"].as_str())
+                                .map(|note| {
+                                    div()
+                                        .mt(design(8.))
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(7.))
+                                        .text_size(design(13.))
+                                        .line_height(design(17.55))
+                                        .text_color(rgba((p.text << 8) | 128))
+                                        .child(
+                                            svg()
+                                                .path("message-rule.svg")
+                                                .size(design(13.))
+                                                .flex_shrink_0()
+                                                .text_color(rgba((p.text << 8) | 128)),
+                                        )
+                                        .child(div().min_w_0().child(note.to_owned()))
+                                }),
+                        )
                     })
                     .child(self.message_actions(at, message, text, cx));
                 messages.push(bubble.into_any_element());
