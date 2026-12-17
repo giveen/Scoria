@@ -77,3 +77,6 @@ __pycache__/
 !visual/native/wayland-size-smoke-hidpi/
 !visual/native/vendor-package/
 !visual/native/antigravity-card-smoke/
+!visual/native/settings-frame-final/
+!visual/native/settings-frame-bottom/
+!visual/native/settings-frame-controls/

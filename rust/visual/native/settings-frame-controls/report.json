@@ -1,0 +1,61 @@
+{
+  "checks": [
+    {
+      "stage": "settings-frame",
+      "name": "Settings panel is painted",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Down selects the next settings tab",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Up returns to the previous settings tab",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Reverse Tab wraps inside the modal and returns to its selected tab",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Roving tab focus survives the modal wrap",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "The Source-positioned close button closes the panel",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Settings shortcut reopens the panel",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "The first tab stop closes the panel with Enter",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Settings reopens after keyboard dismissal",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Escape dismisses settings",
+      "passed": true
+    },
+    {
+      "stage": "settings-frame",
+      "name": "Owned application exits after panel interactions",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "f91938e2279484310d0304ae8126bd5e3ad4ad9fe45065b9284da76315bd429a"
+}

@@ -1,0 +1,706 @@
+{
+  "full_parity_attested": false,
+  "native_binary_sha256": "f91938e2279484310d0304ae8126bd5e3ad4ad9fe45065b9284da76315bd429a",
+  "reports": [
+    {
+      "path": "rust/visual/native/settings-frame-final/capture-report.json",
+      "sha256": "17d709ad5f4d181ea688ebc16e3c01f9af707f07ae5febc3ed4e95b85046e352"
+    },
+    {
+      "path": "rust/visual/native/settings-frame-bottom/capture-report.json",
+      "sha256": "837c037bae12a1bd20afc26612509060aeba03a611d111524c3a6a3c4307adce"
+    }
+  ],
+  "pairs": [
+    {
+      "state": "basalt-settings-general",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-general.png",
+        "sha256": "4e8d17f83a18c37408708844636d50fa9584f991b4431012e1d190596bf2813d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-general.png",
+        "sha256": "09cc910e9e7ae62c564366bb3be05ee9cc63c20978760cd51a99bb206efa6ee2",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-composer",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-composer.png",
+        "sha256": "c6e3dabe1a8aecbace2f4019973d2074256af90e854b2eb9eed8c30456dac96f",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-composer.png",
+        "sha256": "2a35f8f638164202d34d4d23d7e13d32ad06f0ab960017e320d19c454e8b30ca",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-notifications",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-notifications.png",
+        "sha256": "f906258b9df2ba127ea5dbc06626d97882aa60a835f063ebbd3af44c9a4c6b97",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-notifications.png",
+        "sha256": "d2a84877b7fe916255157b9db5975ba2b3a3d1d9517dc8a6fd8aae6729ac0376",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-memory",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-memory.png",
+        "sha256": "6d7b73e771d0735274b20e6f82c400429dbb1902959482c0eaceae40bf25f65e",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-memory.png",
+        "sha256": "d38ba9221c2e43a02c7b920a6ad99a868500a2b4835f1607089afaf3d107d59d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-rules",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-rules.png",
+        "sha256": "bc0f225d6f974a7422cead68c052192cee57999a4d66c6859468ea0aa61efc9b",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-rules.png",
+        "sha256": "26f5dc6c7dec3ab6d44c2d1293146ba81aeb966ccd0cfb7d39a744c070a737fa",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-providers",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-providers.png",
+        "sha256": "962d27f1aee457e419b69afc33bfc3ab3b4b10cb30d55b6733f62b0ba2589edc",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-providers.png",
+        "sha256": "98aed5bd560b9c96f90b614071b6820f3db35a49599deece61f16821bbb88f69",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-mcp",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-mcp.png",
+        "sha256": "bb102870a6a6c0c5663d9fe3ca9879932c6ffb7ff35a16830270fce21a0ee526",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-mcp.png",
+        "sha256": "442a6c188a73764b9fe0fead29d3c5ce19a73dabdaeaa51a05b2b384b971da3e",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-usage",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-usage.png",
+        "sha256": "386a30a0d666a00ae56d7b02b54f7fe5735299b84d12621c1c68653b03545966",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-usage.png",
+        "sha256": "f01448f1b7abf3fb9ee21047e4a5d2d44e18b1366ea247b4650b8fa108b3050c",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-appearance",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-appearance.png",
+        "sha256": "98783e09b426678b1e4d3cf2c588862fe96a00e74af3428482b65b9c693f4c61",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-appearance.png",
+        "sha256": "a401e342b2bae6c3dfd68958e8a6db50ef3e7eaca61efd398e10845801cd58f5",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-about",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-about.png",
+        "sha256": "10594796453d4b9081146db550fdf6fc3ecdef635974acdc2da96cbd393cd4ab",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-basalt-settings-about.png",
+        "sha256": "d03bd10981976945b5979062b8b88aec31c79bddd4dce579eb0a25223891db84",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-general",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-general.png",
+        "sha256": "59f1ed21db0dc57ddd6b692c63b53b3d811b236415e04c792c71f884d09f645a",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-general.png",
+        "sha256": "29f41a4d351e9027a2ccc0814d9f8ddc6115521e589ba0c56cfad9c8f912c773",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-composer",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-composer.png",
+        "sha256": "0f1e4d8862c1085637c8c97c7feaea3e3120bd004a5d0a01ac4f9bb6d2ba97f7",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-composer.png",
+        "sha256": "8d92838ab691f0d58dc40174ad8a39e8fcf8e0207d1287885bc34036e752d21c",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-notifications",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-notifications.png",
+        "sha256": "00ac234a3f0381a27f4c37b3c7e4cc0f852216db71e483889a6cc308bf1ae30c",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-notifications.png",
+        "sha256": "ff216b715cf1376f3ac5b2d24f6f1a9e9cc30a6a56911f993709b50dad8bf152",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-memory",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-memory.png",
+        "sha256": "6f62142fce219168d3d78eb38f72d6214387ac3777d4d76747d0bde9bc6f836d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-memory.png",
+        "sha256": "630ddb46053ccdd6aa7371bf3a63212bc8b2975361446dca0d3bcd4c0ff67b17",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-rules",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-rules.png",
+        "sha256": "2eff2dad6b28605ac1ad21f954f4f19ae800b78d541799d92520b62ff192a019",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-rules.png",
+        "sha256": "065363fcac766d3b27903a7fb8aa008361ae53cecedd8c1e4d9ce10a719c1ab2",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-providers",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-providers.png",
+        "sha256": "ab8bc00b4177af04f18aaedbbe9841de4a05e364f9fd0b8165c0b93394a92597",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-providers.png",
+        "sha256": "c7111ed94b65ba57b1ed018ca82cd5410f6f8488aa2a52087a47528434643690",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-mcp",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-mcp.png",
+        "sha256": "0274b28324ccd78a66fa4a2aa6e9310dc2efe7d191dedba4dcaac442df666b03",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-mcp.png",
+        "sha256": "fd1aec8bc37f1e0b4dc5582558c64ca09d72a8b49b07b4587a40a11bf1bd3741",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-usage",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-usage.png",
+        "sha256": "69a26efe4c0807a69572c7a59c416f43661f2fd69ca8462778ddc685b861dccb",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-usage.png",
+        "sha256": "59f72cf0012ce9bf4585b27d47adda0d4e3a9f44b2c21b1bf3378f25f732854e",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-appearance",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-appearance.png",
+        "sha256": "24eae5cf5421663ddacc20a076801d3be1cd482162fa30023bd4498f672a0948",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-appearance.png",
+        "sha256": "86e5f96b6fb425e55d9e83b479e69580b61a1b28789effa924e40b7699f9e428",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-about",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-about.png",
+        "sha256": "33cd9b81245288013b7c335c49605a286ed2a47651ae3e2e7de8e0a17d9e3c29",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-dark-settings-about.png",
+        "sha256": "5edeef1e01779474550c0721df42cda4e7caacb1cce881a7cace782c5685283d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-general",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-general.png",
+        "sha256": "a0a296892892042cd0cb928292541384b3613997a1897788a2d864cb869cb781",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-general.png",
+        "sha256": "c51d58a5fc312e124ae113edbcd2e5b7863d23ff8e56c3bd4218effc26ccbebf",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-composer",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-composer.png",
+        "sha256": "e4005f4a458076c57c2690db366d4737f5d34f49db3da742c10a87ffa2540582",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-composer.png",
+        "sha256": "82f1e72d70311d7635dd15d31c753a8da64b3510bafa3030d4c1609f4ce01271",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-notifications",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-notifications.png",
+        "sha256": "164932946237052897ea5197ee475b6ce3a29f8af376f4946bf2b384ee1b4ff7",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-notifications.png",
+        "sha256": "e00987a33638c9793e256d6d2500a510bed16d77e61c8bab9144a378517c7008",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-memory",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-memory.png",
+        "sha256": "4ae13246b2ad9781772aae382c12956fe8f11ae237e19a216bdab822b9a759d0",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-memory.png",
+        "sha256": "3af8c48bd61ec8ec16acdfd2b4a77263a1dac0dc9f644061e690a4592bbf6154",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-rules",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-rules.png",
+        "sha256": "bf233cfe96a883f5f8d7ccd08a2c6c95d0c4be7f88deea8b6fa9f5b283476860",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-rules.png",
+        "sha256": "fc0079774049b3a20b99e5ab0fd9a46402258e2292cb44737d3bfaf79117f6eb",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-providers",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-providers.png",
+        "sha256": "b3e258dca6b48180c58e7f529d02a347bb6a04061442ff4054edf00867681eeb",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-providers.png",
+        "sha256": "7c2c71ef4e3d05502e9e79530a9de12bd1e3f2f536cfee6b0fcc0c813069c951",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-mcp",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-mcp.png",
+        "sha256": "e25f454254cbd40aa99bf1437548cb19a3031f463f3a31151130966687d271bc",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-mcp.png",
+        "sha256": "1672204249de50639d7a7c6dd907b487a8e6202f6479919f6802c8c7cf5db4ff",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-usage",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-usage.png",
+        "sha256": "c424e149f81cd684221aad4bf9d27d3284590ae988e697a244e33cf9dcdc7717",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-usage.png",
+        "sha256": "6c4c5cdbbe07312b091b7b6ef85d17c82684dbaef0b984c67c78825f0802e899",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-appearance",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-appearance.png",
+        "sha256": "0029c5f11f99d392b9710b3a1bbd65831bcbb54119358f07ad17c2bcfc38ad74",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-appearance.png",
+        "sha256": "50175f1b7afe3dd1936a1d69ffedf06f36fa558ede31811363f107b161410860",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-about",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-about.png",
+        "sha256": "43eb01e7b3dd651dfa10045e04668e9f07121f26cd21f9e7cf39d16a499330ad",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-final/gpui-light-settings-about.png",
+        "sha256": "bee6498df4c9d9a966613d03df425b3c1e9aca5b4fa70fe43460793de62c4477",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-general-bottom",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-general-bottom.png",
+        "sha256": "c5e305e4a1b0332a6805ed81d4bb767d83083dc0abf608fb0efaec376cbc941f",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-bottom/gpui-basalt-settings-general-bottom.png",
+        "sha256": "b192a8216d38f5202ad4b9a059886466d0f9f0f52e04d1a15f5d00311f2ac6a4",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "basalt-settings-appearance-bottom",
+      "electron": {
+        "path": "rust/visual/baseline/electron-basalt-settings-appearance-bottom.png",
+        "sha256": "a4c441aae12f4a337df30f43ce454ed3b0875bdb216099809346781d19e42780",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-bottom/gpui-basalt-settings-appearance-bottom.png",
+        "sha256": "dde8e96f143b67689a71d74513d0f44a54cb41c5959a18ef2b19fe6260e1e936",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-general-bottom",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-general-bottom.png",
+        "sha256": "a20089dde9909d1718ba16221fd2b7b46a3e241e0278267ed38ef4552b556f67",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-bottom/gpui-dark-settings-general-bottom.png",
+        "sha256": "d7fa625cf25d16f455556c91a7e0a8fd0c7a947a8ed4dbecb07a1a2d80022b99",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "dark-settings-appearance-bottom",
+      "electron": {
+        "path": "rust/visual/baseline/electron-dark-settings-appearance-bottom.png",
+        "sha256": "58abe1937b965ee106533037bba3b9fd2af13a832e2df3a31881d9a413413082",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-bottom/gpui-dark-settings-appearance-bottom.png",
+        "sha256": "a3dda8fe8d1dad29c05fb737f91007d60d9eb13b9481478446fcb115beb095c1",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-general-bottom",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-general-bottom.png",
+        "sha256": "2abb04e33eed06c317f4278ad4b87c517b59d3293cad2afed95647d5746419d4",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-bottom/gpui-light-settings-general-bottom.png",
+        "sha256": "9dacc4cf886327b01a36c4d5c5e77a0c3e63356d76bece3936d63fdd8aa9842b",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "light-settings-appearance-bottom",
+      "electron": {
+        "path": "rust/visual/baseline/electron-light-settings-appearance-bottom.png",
+        "sha256": "f2d76b70bf04d9807cbbfe4decbff747a5af5ac5bf3dc136847863f9979751be",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "gpui": {
+        "path": "rust/visual/native/settings-frame-bottom/gpui-light-settings-appearance-bottom.png",
+        "sha256": "822860c1df7861bf2e070de3c025bcbf776a2ec65638e732824169c4e732c704",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    }
+  ],
+  "residuals": [
+    "Settings body controls, typography and row spacing still have page-specific differences; this checkpoint addresses the shared frame and focus behavior.",
+    "Source scrollbar and scroll-edge fades, panel transitions, spring navigation glider and hover/press motion remain open.",
+    "Responsive narrow/short geometry, custom appearance combinations and real Windows/macOS rendering require separate validation.",
+    "Background app/sidebar/message chrome still differs from Electron. Full application parity is not attested."
+  ]
+}

@@ -517,6 +517,9 @@ impl Scoria {
             composer: composer.clone(),
             inputs: BTreeMap::new(),
             switch_focus: [
+                "settings-dialog",
+                "settings-tab",
+                "settings-close",
                 "predictions",
                 "notifications",
                 "sound",
@@ -3347,8 +3350,84 @@ impl Scoria {
         content.into_any_element()
     }
 
+    fn step_settings_focus(&self, reverse: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let inside = &self.switch_focus["settings-dialog"];
+        let mut seen = Vec::new();
+        loop {
+            if reverse {
+                window.focus_prev(cx)
+            } else {
+                window.focus_next(cx)
+            }
+            if inside.contains_focused(window, cx) {
+                break;
+            }
+            let focused = window.focused(cx);
+            if seen.contains(&focused) {
+                window.focus(&self.switch_focus["settings-tab"], cx);
+                break;
+            }
+            seen.push(focused);
+        }
+    }
     fn settings_view(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let basalt = self.prefs.theme == "basalt";
+        let foreground = if light {
+            0
+        } else if basalt {
+            0xe9ecee
+        } else {
+            0xffffff
+        };
+        let primary = rgba((foreground << 8) | 235);
+        let secondary = rgba((foreground << 8) | 166);
+        let contour = if light {
+            0xffffff
+        } else if basalt {
+            0x262e36
+        } else {
+            0x202020
+        };
+        let outer = if light {
+            rgba(0x1e30581a)
+        } else {
+            rgba(if basalt { 0x00000094 } else { 0x00000080 })
+        };
+        let scale = self.size_state.zoom;
+        let rim = vec![
+            BoxShadow {
+                color: rgb(contour).into(),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(0.),
+                spread_radius: px(1.5 * scale),
+                inset: true,
+            },
+            BoxShadow {
+                color: outer.into(),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(0.),
+                spread_radius: px(1.5 * scale),
+                inset: false,
+            },
+        ];
+        let active = if light {
+            0xeaeaea
+        } else if basalt {
+            0x2a333c
+        } else {
+            0x2b2e36
+        };
+        // Opaque fallback for overlays.css' blurred glass, sampled on the default
+        // theme scenes. Sampling the live backdrop remains separate renderer work.
+        let ground = if light {
+            0xd1d1d1
+        } else if basalt {
+            0x3b4147
+        } else {
+            0x3d3d3d
+        };
         let page = self.settings.as_deref().unwrap_or("general");
         let nav = div()
             .w(design(180.))
@@ -3374,37 +3453,79 @@ impl Scoria {
                 let name = tab.to_owned();
                 div()
                     .id(SharedString::from(format!("tab-{tab}")))
+                    .role(Role::Tab)
+                    .aria_label(title.clone())
+                    .aria_selected(page == tab)
+                    .when(page == tab, |s| {
+                        s.track_focus(&self.switch_focus["settings-tab"])
+                            .tab_stop(true)
+                    })
                     .h(design(34.))
-                    .px(design(12.))
+                    .pl(design(10.))
+                    .pr(design(12.))
                     .flex()
                     .items_center()
                     .gap(design(10.))
                     .rounded(design(17.))
                     .cursor_pointer()
                     .text_size(design(14.))
-                    .text_color(rgb(if page == tab { p.text } else { p.muted }))
-                    .when(page == tab, |s| s.bg(rgb(p.raised)))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(if page == tab { primary } else { secondary })
+                    .when(page == tab, |s| s.bg(rgb(active)))
                     .hover(move |s| s.bg(rgb(p.raised)))
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        this.command(Command::Page(name.clone()), window, cx)
+                        this.command(Command::Page(name.clone()), window, cx);
+                        window.focus(&this.switch_focus["settings-tab"], cx);
+                    }))
+                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                        let step = match event.keystroke.key.as_str() {
+                            "down" => 1,
+                            "up" => -1,
+                            _ => return,
+                        };
+                        cx.stop_propagation();
+                        let at = TABS
+                            .iter()
+                            .position(|tab| Some(*tab) == this.settings.as_deref())
+                            .unwrap_or(0) as isize;
+                        this.command(
+                            Command::Page(
+                                TABS[(at + step).rem_euclid(TABS.len() as isize) as usize].into(),
+                            ),
+                            window,
+                            cx,
+                        );
+                        window.focus(&this.switch_focus["settings-tab"], cx);
                     }))
                     .child(
                         svg()
                             .path(SharedString::from(format!("{tab}.svg")))
-                            .size(design(16.))
-                            .text_color(rgb(if page == tab { p.text } else { p.muted })),
+                            .size(design(17.))
+                            .text_color(if page == tab { primary } else { secondary }),
                     )
                     .child(title)
                     .into_any_element()
             }));
         let body = self.settings_body(page, window, cx);
         div()
+            .id("settings-dialog")
+            .role(Role::Dialog)
+            .aria_label(self.t("settings"))
+            .track_focus(&self.switch_focus["settings-dialog"])
+            .tab_group()
+            .tab_stop(false)
             .absolute()
             .inset_0()
             .flex()
             .items_center()
             .justify_center()
-            .bg(rgba(0x00000094))
+            .bg(rgba(if light {
+                0x00000033
+            } else if basalt {
+                0x080a0c94
+            } else {
+                0x00000080
+            }))
             .occlude()
             .child(
                 div()
@@ -3413,13 +3534,25 @@ impl Scoria {
                     .h(design(640.))
                     .max_h(relative(0.94))
                     .flex()
-                    .bg(rgb(if self.prefs.theme == "basalt" {
-                        0x394147
-                    } else {
-                        p.background
-                    }))
+                    .text_color(primary)
+                    .bg(rgb(ground))
                     .rounded(design(20.))
-                    .shadow_lg()
+                    .shadow(vec![
+                        BoxShadow {
+                            color: rgba(if light { 0x141e3c1f } else { 0xffffff29 }).into(),
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(0.),
+                            spread_radius: px(0.6 * scale),
+                            inset: true,
+                        },
+                        BoxShadow {
+                            color: rgba(if light { 0x00000025 } else { 0x00000073 }).into(),
+                            offset: point(px(0.), px(24. * scale)),
+                            blur_radius: px(64. * scale),
+                            spread_radius: px(0.),
+                            inset: false,
+                        },
+                    ])
                     .overflow_hidden()
                     .child(nav)
                     .child(
@@ -3435,6 +3568,7 @@ impl Scoria {
                             .overflow_y_scroll()
                             .bg(rgb(p.surface))
                             .rounded(design(12.))
+                            .shadow(rim)
                             .child(
                                 div()
                                     .flex()
@@ -3442,13 +3576,59 @@ impl Scoria {
                                     .justify_between()
                                     .h(design(32.))
                                     .mb(design(8.))
+                                    .mr(design(-14.))
                                     .child(
                                         div()
                                             .text_size(design(17.))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .child(self.t(&format!("settings.{page}"))),
                                     )
-                                    .child(self.button("close-settings", "×", Command::Close, cx)),
+                                    .child(
+                                        div()
+                                            .id("close-settings")
+                                            .focusable()
+                                            .tab_stop(true)
+                                            .role(Role::Button)
+                                            .aria_label(self.t("button.close"))
+                                            .size(design(32.))
+                                            .flex_shrink_0()
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .rounded_full()
+                                            .cursor_pointer()
+                                            .text_color(secondary)
+                                            .hover(move |s| s.text_color(primary))
+                                            .focus_visible(move |s| {
+                                                s.shadow(vec![BoxShadow {
+                                                    color: rgba((foreground << 8) | 89).into(),
+                                                    offset: point(px(0.), px(0.)),
+                                                    blur_radius: px(0.),
+                                                    spread_radius: px(2. * scale),
+                                                    inset: true,
+                                                }])
+                                            })
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.command(Command::Close, window, cx)
+                                            }))
+                                            .on_key_down(cx.listener(
+                                                |this, event: &KeyDownEvent, window, cx| {
+                                                    if matches!(
+                                                        event.keystroke.key.as_str(),
+                                                        "enter" | "space"
+                                                    ) {
+                                                        cx.stop_propagation();
+                                                        this.command(Command::Close, window, cx)
+                                                    }
+                                                },
+                                            ))
+                                            .child(
+                                                svg()
+                                                    .path("settings-close.svg")
+                                                    .size(design(22.))
+                                                    .text_color(secondary),
+                                            ),
+                                    ),
                             )
                             .children(body),
                     ),
@@ -4196,6 +4376,12 @@ impl Render for Scoria {
             >= 970.
             || !self.split_open
                 && f32::from(size_ui::area(window, cx).size.width) / self.size_state.zoom >= 970.;
+        if self.settings.is_some()
+            && self.overlay.is_none()
+            && !self.switch_focus["settings-dialog"].contains_focused(window, cx)
+        {
+            window.focus(&self.switch_focus["settings-tab"], cx);
+        }
         let p = self.palette();
         let placeholder = self.t("composer.placeholder");
         self.composer
@@ -4264,6 +4450,8 @@ impl Render for Scoria {
                 cx.stop_propagation();
                 if this.overlay.as_deref() == Some("models") {
                     this.step_picker(false, w, cx);
+                } else if this.settings.is_some() && this.overlay.is_none() {
+                    this.step_settings_focus(false, w, cx);
                 } else {
                     w.focus_next(cx)
                 }
@@ -4272,6 +4460,8 @@ impl Render for Scoria {
                 cx.stop_propagation();
                 if this.overlay.as_deref() == Some("models") {
                     this.step_picker(true, w, cx);
+                } else if this.settings.is_some() && this.overlay.is_none() {
+                    this.step_settings_focus(true, w, cx);
                 } else {
                     w.focus_prev(cx)
                 }

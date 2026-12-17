@@ -1,0 +1,192 @@
+{
+  "source": "real GPUI native X11 window",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "settings-general",
+      "file": "gpui-basalt-settings-general.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-composer",
+      "file": "gpui-basalt-settings-composer.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-notifications",
+      "file": "gpui-basalt-settings-notifications.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-memory",
+      "file": "gpui-basalt-settings-memory.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-rules",
+      "file": "gpui-basalt-settings-rules.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-providers",
+      "file": "gpui-basalt-settings-providers.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-mcp",
+      "file": "gpui-basalt-settings-mcp.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-usage",
+      "file": "gpui-basalt-settings-usage.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance",
+      "file": "gpui-basalt-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-about",
+      "file": "gpui-basalt-settings-about.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-general",
+      "file": "gpui-dark-settings-general.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-composer",
+      "file": "gpui-dark-settings-composer.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-notifications",
+      "file": "gpui-dark-settings-notifications.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-memory",
+      "file": "gpui-dark-settings-memory.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-rules",
+      "file": "gpui-dark-settings-rules.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-providers",
+      "file": "gpui-dark-settings-providers.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-mcp",
+      "file": "gpui-dark-settings-mcp.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-usage",
+      "file": "gpui-dark-settings-usage.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance",
+      "file": "gpui-dark-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-about",
+      "file": "gpui-dark-settings-about.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-general",
+      "file": "gpui-light-settings-general.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-composer",
+      "file": "gpui-light-settings-composer.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-notifications",
+      "file": "gpui-light-settings-notifications.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-memory",
+      "file": "gpui-light-settings-memory.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-rules",
+      "file": "gpui-light-settings-rules.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-providers",
+      "file": "gpui-light-settings-providers.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-mcp",
+      "file": "gpui-light-settings-mcp.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-usage",
+      "file": "gpui-light-settings-usage.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance",
+      "file": "gpui-light-settings-appearance.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-about",
+      "file": "gpui-light-settings-about.png",
+      "status": "captured"
+    }
+  ],
+  "missing": [],
+  "binary": "/mnt/storage/.codex-builds/scoria-verified-target/debug/scoria",
+  "binary_sha256": "f91938e2279484310d0304ae8126bd5e3ad4ad9fe45065b9284da76315bd429a"
+}

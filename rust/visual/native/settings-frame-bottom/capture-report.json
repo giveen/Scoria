@@ -1,0 +1,48 @@
+{
+  "source": "real GPUI native X11 window",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "settings-general-bottom",
+      "file": "gpui-basalt-settings-general-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "basalt",
+      "screen": "settings-appearance-bottom",
+      "file": "gpui-basalt-settings-appearance-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-general-bottom",
+      "file": "gpui-dark-settings-general-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "dark",
+      "screen": "settings-appearance-bottom",
+      "file": "gpui-dark-settings-appearance-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-general-bottom",
+      "file": "gpui-light-settings-general-bottom.png",
+      "status": "captured"
+    },
+    {
+      "theme": "light",
+      "screen": "settings-appearance-bottom",
+      "file": "gpui-light-settings-appearance-bottom.png",
+      "status": "captured"
+    }
+  ],
+  "missing": [],
+  "binary": "/mnt/storage/.codex-builds/scoria-verified-target/debug/scoria",
+  "binary_sha256": "f91938e2279484310d0304ae8126bd5e3ad4ad9fe45065b9284da76315bd429a"
+}

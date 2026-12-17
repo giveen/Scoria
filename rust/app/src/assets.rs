@@ -95,6 +95,9 @@ impl AssetSource for Assets {
             "notes-close.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/notes-close.svg"
             ))),
+            "settings-close.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/settings-close.svg"
+            ))),
             "general.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/general.svg"))),
             "composer.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/composer.svg"))),
             "notifications.svg" => Some(Cow::Borrowed(include_bytes!(
