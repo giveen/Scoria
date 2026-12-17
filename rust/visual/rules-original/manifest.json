@@ -1,0 +1,73 @@
+{
+  "scope": "Actual Electron reference; native parity not attested",
+  "capture_git_head": "abd8613e35356e7d526b8aea5cbdfd72e1c7369f",
+  "source_hashes": {
+    "src/settings/rules.js": "3d9356939303b38549dee77d1265df18d6a5d211eb4812f6975844c492260c15",
+    "src/settings/settings-rules.js": "cd022637e4f49f00c319cc94ee430e1ec8125a80103280b3791eb7bd14f027bd",
+    "src/styles/settings-rules.css": "24aa7bb6438fe72a6e7f48e3d1447782d0d6bdd28445beeaaa6c89da5618acf0",
+    "src/i18n/i18n.js": "baa3495d96e6821daf4efba5a20e97908e7deefeb5cbb3bbb67ce4f19c6dca01",
+    "rust/visual/fixtures/rules-editor.json": "38241a95c893c9a4d9ab54ec9bbf4a4b06761565350c97312c66f910f748752c"
+  },
+  "frames": [
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-wall.png",
+      "sha256": "d7b5af2132ff78ab4405b5422b27189c4369243b1a066ff79eb62db49e51a032"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-menu-model.png",
+      "sha256": "3ab9b57b745a3d72196fc7322ffe64faf4dbfae9c7a63a5abbc0eaa9d18a23f4"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-wall-bottom.png",
+      "sha256": "9bf4e1ca33b7f9400dc4ca0e87f0c3a8db67bdbfc255062be1fc2cec049dc096"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-editor.png",
+      "sha256": "b9473bdacb1a9f0f191fc0abe4e4151c97b12382f702172fdb1b026bc35b2479"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-menu-when.png",
+      "sha256": "c7dd22c7a40bead446e4a75fc47a1639526a09e6bb7fe42422aeab4e467b6de8"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-menu-steps.png",
+      "sha256": "95316cf3df74aabf1be648d8af2c07bcb90d92971baf808b9822818a546a7b83"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-menu-field.png",
+      "sha256": "c2307aaa3f636d6fa5754fd1aa1e64f6f80881abd6f4493df4c59c5055262b00"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-menu-op.png",
+      "sha256": "18c7bf84d84800825614db612e59a6932c47712704786cd46436e5b4a13f145c"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-library.png",
+      "sha256": "f91469ad0f73154d9fb9e710f81a9499cad9776f40747d0d0365c6794a1583d7"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-library-conditions.png",
+      "sha256": "7b2d4b39f713cf6526dd4a6e20b47abd8902a5e4c0a3620f424252b845c3140d"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-handlers.png",
+      "sha256": "5329ed21f93c405e2c13c7170086ba78172b7107670e99af682711903b08126b"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-handlers-bottom.png",
+      "sha256": "f3df34b552ac558ae99885cae044bc8d8d49e09d3784e50cd1a1c8f578b1e173"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-menu-shell.png",
+      "sha256": "ed5ccada18b4fe25e86410ee9b166c3fa000a3b26affe76a263e664f2f815a63"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-invalid-import.png",
+      "sha256": "f1c55c779ed96eab5f947c2095871f818ed8ac02963e35ab196f862a75fe143c"
+    },
+    {
+      "path": "rust/visual/rules-original/electron-basalt-rules-project-held.png",
+      "sha256": "302e7cf8c36b07cec90fe2ae1010fd90e70ddeae978419e1f5caa31be8d00ab8"
+    }
+  ]
+}

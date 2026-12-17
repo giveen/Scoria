@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {"id":"ask","on":true,"name":"Ask before commands","event":"PreToolUse","matcher":"Bash|PowerShell","if":[],"then":[{"type":"ask"}]},
+    {"id":"block","on":true,"name":"Keep private files safe","event":"PreToolUse","matcher":"Read","if":[{"field":"path","op":"contains","value":"private"}],"then":[{"type":"deny","reason":"Keep this file private"}]},
+    {"id":"check","on":true,"name":"Check before finishing","event":"Stop","if":[],"then":[{"type":"check","command":"npm test"}]},
+    {"id":"script","on":true,"name":"Record completed work","event":"PostToolUse","matcher":"Write","if":[],"then":[{"type":"command","shell":"bash","command":"printf '%s\\n' owned"}]},
+    {"id":"notify","on":true,"name":"Tell me when it finishes","event":"Stop","if":[],"then":[{"type":"notify","text":"The owned task finished"}]},
+    {"id":"tell","on":true,"name":"Keep answers concise","event":"UserPromptSubmit","if":[],"then":[{"type":"context","text":"Use clear, concise language"}]},
+    {"id":"log","on":true,"name":"Log the last step","event":"PostToolBatch","if":[],"then":[{"type":"log"}]},
+    {"id":"off","on":false,"name":"Paused notification","event":"Stop","if":[],"then":[{"type":"notify","text":"Paused"}]},
+    {"id":"wrong","on":true,"name":"Imported helper needs adapting","event":"PreToolUse","matcher":"Bash","if":[],"then":[{"type":"agent","prompt":"Judge the owned task"}],"from":{"kind":"claude-code","scope":"pasted"}}
+  ],
+  "editor": {"id":"mixed","on":true,"name":"Check project changes","event":"PreToolUse","matcher":"Bash|PowerShell","ccIf":"Bash(git *)","if":[{"field":"command","op":"contains","value":"git"},{"field":"risky","op":"isOn","value":true}],"then":[{"type":"ask"},{"type":"context","text":"Keep changes focused"},{"type":"notify","text":"An owned command is ready"}]},
+  "handlers": {"id":"handlers","on":true,"name":"Owned hook handlers","event":"PreToolUse","matcher":"Bash","if":[],"then":[{"type":"command","shell":"bash","command":"printf '%s\\n' owned"},{"type":"http","url":"https://owned.invalid/hook"},{"type":"prompt","prompt":"Check only this owned request. Return a JSON verdict."}]}
+}

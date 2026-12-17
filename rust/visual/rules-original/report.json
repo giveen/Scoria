@@ -1,0 +1,5646 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-rules-wall.png",
+    "electron-basalt-rules-menu-model.png",
+    "electron-basalt-rules-wall-bottom.png",
+    "electron-basalt-rules-editor.png",
+    "electron-basalt-rules-menu-when.png",
+    "electron-basalt-rules-menu-steps.png",
+    "electron-basalt-rules-menu-field.png",
+    "electron-basalt-rules-menu-op.png",
+    "electron-basalt-rules-library.png",
+    "electron-basalt-rules-library-conditions.png",
+    "electron-basalt-rules-handlers.png",
+    "electron-basalt-rules-handlers-bottom.png",
+    "electron-basalt-rules-menu-shell.png",
+    "electron-basalt-rules-invalid-import.png",
+    "electron-basalt-rules-project-held.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {
+    "wall": {
+      "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.\n\nOwned rules model\n\nAll Rules\nAsk before commands\nKeep private files safe\nCheck before finishing\nRecord completed work\nTell me when it finishes\nKeep answers concise\nLog the last step\nPaused notification\nNeeds adapting\nImported helper needs adapting\nNew rule\nBring hooks from Claude Code\nShow rules.json",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 715
+      },
+      "controls": [
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-ask-input",
+          "label": "Describe a rule — or paste a hook",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Describe a rule — or paste a hook",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 240,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 243,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Make the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 240,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 376,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 376,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 376,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 494,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 494,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 494,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 612,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 612,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tile is-new",
+          "label": "New rule",
+          "dataset": {
+            "action": "new"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "New rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 717,
+            "width": 174.65625,
+            "height": 108
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Bring hooks from Claude Code",
+          "dataset": {
+            "action": "claude"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Bring hooks from Claude Code",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 843,
+            "width": 241.328125,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Show rules.json",
+          "dataset": {
+            "action": "folder"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Show rules.json",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 703.328125,
+            "y": 843,
+            "width": 125.28125,
+            "height": 30
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead rules-lead",
+          "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 60
+          }
+        }
+      ]
+    },
+    "wall-bottom": {
+      "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.\n\nOwned rules model\n\nAll Rules\nAsk before commands\nKeep private files safe\nCheck before finishing\nRecord completed work\nTell me when it finishes\nKeep answers concise\nLog the last step\nPaused notification\nNeeds adapting\nImported helper needs adapting\nNew rule\nBring hooks from Claude Code\nShow rules.json",
+      "rect": {
+        "x": 454,
+        "y": -7,
+        "width": 544,
+        "height": 715
+      },
+      "controls": [
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-ask-input",
+          "label": "Describe a rule — or paste a hook",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Describe a rule — or paste a hook",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 75,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 78,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Make the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 75,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 211,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 211,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 211,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 329,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 329,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 329,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 447,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 447,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tile is-new",
+          "label": "New rule",
+          "dataset": {
+            "action": "new"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "New rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 552,
+            "width": 174.65625,
+            "height": 108
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Bring hooks from Claude Code",
+          "dataset": {
+            "action": "claude"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Bring hooks from Claude Code",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 678,
+            "width": 241.328125,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Show rules.json",
+          "dataset": {
+            "action": "folder"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Show rules.json",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 703.328125,
+            "y": 678,
+            "width": 125.28125,
+            "height": 30
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead rules-lead",
+          "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": -7,
+            "width": 544,
+            "height": 60
+          }
+        }
+      ]
+    },
+    "editor": {
+      "text": "All Rules\nOwned rules model\nBefore the agent\nruns a command\nIf it matches\nIf\nthe command\ncontains\nIf\nit pays, sends or deletes\nAsk me\nThe card in the chat — even in Full access\nTell the agent\nNotify me\nEnd If\nAdd a condition or an action\nTry it on the last 7 days\nDelete rule",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 773.28125
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-back",
+          "label": "All Rules",
+          "dataset": {
+            "action": "back"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All Rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 159,
+            "width": 95.65625,
+            "height": 30
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-name",
+          "label": "Name of the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "New rule",
+          "value": "Check project changes",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 595,
+            "y": 159,
+            "width": 262,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-done",
+          "label": "Done",
+          "dataset": {
+            "action": "done"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 966,
+            "y": 158,
+            "width": 32,
+            "height": 32
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-revise-input",
+          "label": "Ask to change this rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Ask to change this rule",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 212,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 216,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Change the rule",
+          "dataset": {
+            "action": "revise"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 212,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Before the agent",
+          "dataset": {
+            "part": "when",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Before the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 278,
+            "width": 144.640625,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "runs a command",
+          "dataset": {
+            "part": "steps",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "runs a command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 652.640625,
+            "y": 278,
+            "width": 145.421875,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "ccIf",
+          "dataset": {
+            "part": "ccIf",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Bash(git *)",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 599.5625,
+            "y": 344,
+            "width": 106.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "the command",
+          "dataset": {
+            "part": "field",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 519.265625,
+            "y": 410,
+            "width": 125.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "contains",
+          "dataset": {
+            "part": "op",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "contains",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 651,
+            "y": 410,
+            "width": 89.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "value",
+          "dataset": {
+            "part": "value",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "git",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 746.734375,
+            "y": 410,
+            "width": 48,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 412,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "it pays, sends or deletes",
+          "dataset": {
+            "part": "field",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "it pays, sends or deletes",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 519.265625,
+            "y": 476,
+            "width": 191.78125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 478,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 544,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "text",
+          "dataset": {
+            "part": "text",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Keep changes focused",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 635.0625,
+            "y": 642,
+            "width": 167.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 644,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "text",
+          "dataset": {
+            "part": "text",
+            "index": "2"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "An owned command is ready",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 607.921875,
+            "y": 708,
+            "width": 210.328125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 710,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-add",
+          "label": "Add a condition or an action",
+          "dataset": {
+            "action": "add"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Add a condition or an action",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 787.28125,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Try it on the last 7 days",
+          "dataset": {
+            "action": "try"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Try it on the last 7 days",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 843.28125,
+            "width": 185.578125,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-danger",
+          "label": "Delete rule",
+          "dataset": {
+            "action": "delete"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Delete rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 893.28125,
+            "width": 104.515625,
+            "height": 32
+          }
+        }
+      ],
+      "blocks": []
+    },
+    "library": {
+      "text": "All Rules\nOwned rules model\nBefore the agent\nruns a command\nIf it matches\nIf\nthe command\ncontains\nIf\nit pays, sends or deletes\nAsk me\nThe card in the chat — even in Full access\nTell the agent\nNotify me\nEnd If\nActions\nConditions\nBlock it\nAsk me\nLet it go without asking\nTell the agent\nRun a check\nNotify me\nWrite it to the journal\nEnd the turn\nRun my script\nSend it to an address\nAsk the model\nTry it on the last 7 days\nDelete rule",
+      "rect": {
+        "x": 454,
+        "y": -65,
+        "width": 544,
+        "height": 953.28125
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-back",
+          "label": "All Rules",
+          "dataset": {
+            "action": "back"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All Rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": -64,
+            "width": 95.65625,
+            "height": 30
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-name",
+          "label": "Name of the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "New rule",
+          "value": "Check project changes",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 595,
+            "y": -64,
+            "width": 262,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-done",
+          "label": "Done",
+          "dataset": {
+            "action": "done"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 966,
+            "y": -65,
+            "width": 32,
+            "height": 32
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-revise-input",
+          "label": "Ask to change this rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Ask to change this rule",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": -11,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": -7,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Change the rule",
+          "dataset": {
+            "action": "revise"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": -11,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Before the agent",
+          "dataset": {
+            "part": "when",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Before the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "width": 144.640625,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "runs a command",
+          "dataset": {
+            "part": "steps",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "runs a command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 652.640625,
+            "y": 55,
+            "width": 145.421875,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "ccIf",
+          "dataset": {
+            "part": "ccIf",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Bash(git *)",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 599.5625,
+            "y": 121,
+            "width": 106.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "the command",
+          "dataset": {
+            "part": "field",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 519.265625,
+            "y": 187,
+            "width": 125.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "contains",
+          "dataset": {
+            "part": "op",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "contains",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 651,
+            "y": 187,
+            "width": 89.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "value",
+          "dataset": {
+            "part": "value",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "git",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 746.734375,
+            "y": 187,
+            "width": 48,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 189,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "it pays, sends or deletes",
+          "dataset": {
+            "part": "field",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "it pays, sends or deletes",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 519.265625,
+            "y": 253,
+            "width": 191.78125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 255,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 321,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "text",
+          "dataset": {
+            "part": "text",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Keep changes focused",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 635.0625,
+            "y": 419,
+            "width": 167.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 421,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "text",
+          "dataset": {
+            "part": "text",
+            "index": "2"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "An owned command is ready",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 607.921875,
+            "y": 485,
+            "width": 210.328125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 487,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "tab",
+          "id": "",
+          "class": "rules-seg-tab",
+          "label": "Actions",
+          "dataset": {
+            "tab": "then"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Actions",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 467,
+            "y": 577.28125,
+            "width": 72.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "tab",
+          "id": "",
+          "class": "rules-seg-tab",
+          "label": "Conditions",
+          "dataset": {
+            "tab": "if"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Conditions",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 539.3125,
+            "y": 577.28125,
+            "width": 93.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-lib-close",
+          "label": "Remove",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 960,
+            "y": 577.28125,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Block it",
+          "dataset": {
+            "pick": "then:deny"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Block it",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 618.28125,
+            "width": 99.34375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Ask me",
+          "dataset": {
+            "pick": "then:ask"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Ask me",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 569.34375,
+            "y": 618.28125,
+            "width": 98.140625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Let it go without asking",
+          "dataset": {
+            "pick": "then:allow"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Let it go without asking",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 673.484375,
+            "y": 618.28125,
+            "width": 209.640625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Tell the agent",
+          "dataset": {
+            "pick": "then:context"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Tell the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 658.28125,
+            "width": 141.21875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Run a check",
+          "dataset": {
+            "pick": "then:check"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Run a check",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 611.21875,
+            "y": 658.28125,
+            "width": 129.921875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Notify me",
+          "dataset": {
+            "pick": "then:notify"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Notify me",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 747.140625,
+            "y": 658.28125,
+            "width": 115.96875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Write it to the journal",
+          "dataset": {
+            "pick": "then:log"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Write it to the journal",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 698.28125,
+            "width": 195.5625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "End the turn",
+          "dataset": {
+            "pick": "then:stop"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "End the turn",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 665.5625,
+            "y": 698.28125,
+            "width": 133.4375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Run my script",
+          "dataset": {
+            "pick": "then:command"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Run my script",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 805,
+            "y": 698.28125,
+            "width": 141.921875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Send it to an address",
+          "dataset": {
+            "pick": "then:http"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Send it to an address",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 738.28125,
+            "width": 189.59375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "Ask the model",
+          "dataset": {
+            "pick": "then:prompt"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Ask the model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 659.59375,
+            "y": 738.28125,
+            "width": 145.390625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Try it on the last 7 days",
+          "dataset": {
+            "action": "try"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Try it on the last 7 days",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 800.28125,
+            "width": 185.578125,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-danger",
+          "label": "Delete rule",
+          "dataset": {
+            "action": "delete"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Delete rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 850.28125,
+            "width": 104.515625,
+            "height": 32
+          }
+        }
+      ],
+      "blocks": []
+    },
+    "library-conditions": {
+      "text": "All Rules\nOwned rules model\nBefore the agent\nruns a command\nIf it matches\nIf\nthe command\ncontains\nIf\nit pays, sends or deletes\nAsk me\nThe card in the chat — even in Full access\nTell the agent\nNotify me\nEnd If\nActions\nConditions\nthe command\nthe path\nthe site\nthe address\nwhat it clicks\nit pays, sends or deletes\nthe search\nthe new text\nthe tool\nTry it on the last 7 days\nDelete rule",
+      "rect": {
+        "x": 454,
+        "y": -65,
+        "width": 544,
+        "height": 913.28125
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-back",
+          "label": "All Rules",
+          "dataset": {
+            "action": "back"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All Rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": -64,
+            "width": 95.65625,
+            "height": 30
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-name",
+          "label": "Name of the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "New rule",
+          "value": "Check project changes",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 595,
+            "y": -64,
+            "width": 262,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-done",
+          "label": "Done",
+          "dataset": {
+            "action": "done"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 966,
+            "y": -65,
+            "width": 32,
+            "height": 32
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-revise-input",
+          "label": "Ask to change this rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Ask to change this rule",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": -11,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": -7,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Change the rule",
+          "dataset": {
+            "action": "revise"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": -11,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Before the agent",
+          "dataset": {
+            "part": "when",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Before the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "width": 144.640625,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "runs a command",
+          "dataset": {
+            "part": "steps",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "runs a command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 652.640625,
+            "y": 55,
+            "width": 145.421875,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "ccIf",
+          "dataset": {
+            "part": "ccIf",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Bash(git *)",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 599.5625,
+            "y": 121,
+            "width": 106.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "the command",
+          "dataset": {
+            "part": "field",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 519.265625,
+            "y": 187,
+            "width": 125.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "contains",
+          "dataset": {
+            "part": "op",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "contains",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 651,
+            "y": 187,
+            "width": 89.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "value",
+          "dataset": {
+            "part": "value",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "git",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 746.734375,
+            "y": 187,
+            "width": 48,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 189,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "it pays, sends or deletes",
+          "dataset": {
+            "part": "field",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "it pays, sends or deletes",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 519.265625,
+            "y": 253,
+            "width": 191.78125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 255,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 321,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "text",
+          "dataset": {
+            "part": "text",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Keep changes focused",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 635.0625,
+            "y": 419,
+            "width": 167.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 421,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-value",
+          "label": "text",
+          "dataset": {
+            "part": "text",
+            "index": "2"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "An owned command is ready",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 607.921875,
+            "y": 485,
+            "width": 210.328125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 487,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "tab",
+          "id": "",
+          "class": "rules-seg-tab",
+          "label": "Actions",
+          "dataset": {
+            "tab": "then"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Actions",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 467,
+            "y": 577.28125,
+            "width": 72.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "tab",
+          "id": "",
+          "class": "rules-seg-tab",
+          "label": "Conditions",
+          "dataset": {
+            "tab": "if"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Conditions",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 539.3125,
+            "y": 577.28125,
+            "width": 93.734375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-lib-close",
+          "label": "Remove",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 960,
+            "y": 577.28125,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the command",
+          "dataset": {
+            "pick": "if:command"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the command",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 618.28125,
+            "width": 142.609375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the path",
+          "dataset": {
+            "pick": "if:path"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the path",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 612.609375,
+            "y": 618.28125,
+            "width": 106.65625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the site",
+          "dataset": {
+            "pick": "if:site"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the site",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 725.265625,
+            "y": 618.28125,
+            "width": 99.890625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the address",
+          "dataset": {
+            "pick": "if:url"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the address",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 831.15625,
+            "y": 618.28125,
+            "width": 127.71875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "what it clicks",
+          "dataset": {
+            "pick": "if:element"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "what it clicks",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 658.28125,
+            "width": 137.640625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "it pays, sends or deletes",
+          "dataset": {
+            "pick": "if:risky"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "it pays, sends or deletes",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 607.640625,
+            "y": 658.28125,
+            "width": 210.421875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the search",
+          "dataset": {
+            "pick": "if:query"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the search",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 824.0625,
+            "y": 658.28125,
+            "width": 119.734375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the new text",
+          "dataset": {
+            "pick": "if:content"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the new text",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 464,
+            "y": 698.28125,
+            "width": 134.09375,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-chip-add",
+          "label": "the tool",
+          "dataset": {
+            "pick": "if:tool"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "the tool",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 604.09375,
+            "y": 698.28125,
+            "width": 101.921875,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Try it on the last 7 days",
+          "dataset": {
+            "action": "try"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Try it on the last 7 days",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 760.28125,
+            "width": 185.578125,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-danger",
+          "label": "Delete rule",
+          "dataset": {
+            "action": "delete"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Delete rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 810.28125,
+            "width": 104.515625,
+            "height": 32
+          }
+        }
+      ],
+      "blocks": []
+    },
+    "handlers": {
+      "text": "All Rules\nOwned rules model\nBefore the agent\nRun my script in\nBash\nGets the step as JSON\nexit 0 · go on\nexit 2 · block, stderr is the reason\nSend it to\nAsk the model whether it holds\nAdd a condition or an action\nTry it on the last 7 days\nDelete rule",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 678.5
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-back",
+          "label": "All Rules",
+          "dataset": {
+            "action": "back"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All Rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 159,
+            "width": 95.65625,
+            "height": 30
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-name",
+          "label": "Name of the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "New rule",
+          "value": "Owned hook handlers",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 595,
+            "y": 159,
+            "width": 262,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-done",
+          "label": "Done",
+          "dataset": {
+            "action": "done"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 966,
+            "y": 158,
+            "width": 32,
+            "height": 32
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-revise-input",
+          "label": "Ask to change this rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Ask to change this rule",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 212,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 216,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Change the rule",
+          "dataset": {
+            "action": "revise"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 212,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Before the agent",
+          "dataset": {
+            "part": "when",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Before the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 278,
+            "width": 144.640625,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "matcher",
+          "dataset": {
+            "part": "matcher",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Bash",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 652.640625,
+            "y": 278,
+            "width": 51.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Bash",
+          "dataset": {
+            "part": "shell",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Bash",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 625.515625,
+            "y": 344,
+            "width": 66.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 346,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-code",
+          "label": "printf '%s\\n' owned",
+          "dataset": {
+            "part": "command",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "printf '%s\\n' owned",
+          "placeholder": "",
+          "value": "printf '%s\\n' owned",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 468,
+            "y": 382,
+            "width": 516,
+            "height": 42
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "url",
+          "dataset": {
+            "part": "url",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "https://owned.invalid/hook",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 576.796875,
+            "y": 494,
+            "width": 223.5,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 496,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 562,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-code is-prompt",
+          "label": "Check only this owned request. Return a JSON verdict.",
+          "dataset": {
+            "part": "prompt",
+            "index": "2"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "Check only this owned request. Return a JSON verdict.",
+          "placeholder": "",
+          "value": "Check only this owned request. Return a JSON verdict.",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 468,
+            "y": 598,
+            "width": 516,
+            "height": 62.5
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-add",
+          "label": "Add a condition or an action",
+          "dataset": {
+            "action": "add"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Add a condition or an action",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 692.5,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Try it on the last 7 days",
+          "dataset": {
+            "action": "try"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Try it on the last 7 days",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 748.5,
+            "width": 185.578125,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-danger",
+          "label": "Delete rule",
+          "dataset": {
+            "action": "delete"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Delete rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 798.5,
+            "width": 104.515625,
+            "height": 32
+          }
+        }
+      ],
+      "blocks": []
+    },
+    "handlers-bottom": {
+      "text": "All Rules\nOwned rules model\nBefore the agent\nRun my script in\nBash\nGets the step as JSON\nexit 0 · go on\nexit 2 · block, stderr is the reason\nSend it to\nAsk the model whether it holds\nAdd a condition or an action\nTry it on the last 7 days\nDelete rule",
+      "rect": {
+        "x": 454,
+        "y": 29,
+        "width": 544,
+        "height": 678.5
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-back",
+          "label": "All Rules",
+          "dataset": {
+            "action": "back"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All Rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 30,
+            "width": 95.65625,
+            "height": 30
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-name",
+          "label": "Name of the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "New rule",
+          "value": "Owned hook handlers",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 595,
+            "y": 30,
+            "width": 262,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-done",
+          "label": "Done",
+          "dataset": {
+            "action": "done"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 966,
+            "y": 29,
+            "width": 32,
+            "height": 32
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-revise-input",
+          "label": "Ask to change this rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Ask to change this rule",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 83,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 87,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Change the rule",
+          "dataset": {
+            "action": "revise"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 83,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Before the agent",
+          "dataset": {
+            "part": "when",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Before the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 149,
+            "width": 144.640625,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "matcher",
+          "dataset": {
+            "part": "matcher",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Bash",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 652.640625,
+            "y": 149,
+            "width": 51.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Bash",
+          "dataset": {
+            "part": "shell",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Bash",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 625.515625,
+            "y": 215,
+            "width": 66.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 217,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-code",
+          "label": "printf '%s\\n' owned",
+          "dataset": {
+            "part": "command",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "printf '%s\\n' owned",
+          "placeholder": "",
+          "value": "printf '%s\\n' owned",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 468,
+            "y": 253,
+            "width": 516,
+            "height": 42
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "url",
+          "dataset": {
+            "part": "url",
+            "index": "1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "https://owned.invalid/hook",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 576.796875,
+            "y": 365,
+            "width": 223.5,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 367,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 433,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-code is-prompt",
+          "label": "Check only this owned request. Return a JSON verdict.",
+          "dataset": {
+            "part": "prompt",
+            "index": "2"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "Check only this owned request. Return a JSON verdict.",
+          "placeholder": "",
+          "value": "Check only this owned request. Return a JSON verdict.",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 468,
+            "y": 469,
+            "width": 516,
+            "height": 62.5
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-add",
+          "label": "Add a condition or an action",
+          "dataset": {
+            "action": "add"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Add a condition or an action",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 563.5,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Try it on the last 7 days",
+          "dataset": {
+            "action": "try"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Try it on the last 7 days",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 619.5,
+            "width": 185.578125,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-danger",
+          "label": "Delete rule",
+          "dataset": {
+            "action": "delete"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Delete rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 669.5,
+            "width": 104.515625,
+            "height": 32
+          }
+        }
+      ],
+      "blocks": []
+    },
+    "invalid-import": {
+      "text": "All Rules\nOwned rules model\nIt can’t run here as it is\nIt starts a helper with tools to judge, which a rule here doesn’t do\nAdapt\nBefore the agent\nStart a helper to judge\nAdd a condition or an action\nTry it on the last 7 days\nTurn on\nDiscard",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 552.5
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-back",
+          "label": "All Rules",
+          "dataset": {
+            "action": "back"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "All Rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 95.65625,
+            "height": 30
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-name",
+          "label": "Name of the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "New rule",
+          "value": "Imported helper needs adapting",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 595,
+            "y": 158,
+            "width": 262,
+            "height": 30
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-revise-input",
+          "label": "Ask to change this rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Ask to change this rule",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 210,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 214,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Change the rule",
+          "dataset": {
+            "action": "revise"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 210,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-primary",
+          "label": "Adapt",
+          "dataset": {
+            "action": "adapt"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Adapt",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 915.578125,
+            "y": 274,
+            "width": 70.421875,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tok",
+          "label": "Before the agent",
+          "dataset": {
+            "part": "when",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Before the agent",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 502,
+            "y": 368,
+            "width": 144.640625,
+            "height": 28
+          }
+        },
+        {
+          "tag": "input",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-tok is-code",
+          "label": "matcher",
+          "dataset": {
+            "part": "matcher",
+            "index": "-1"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "",
+          "value": "Bash",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 652.640625,
+            "y": 368,
+            "width": 51.3125,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-remove",
+          "label": "Remove",
+          "dataset": {
+            "action": "remove"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 964,
+            "y": 436,
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-code is-prompt",
+          "label": "Judge the owned task",
+          "dataset": {
+            "part": "prompt",
+            "index": "0"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "Judge the owned task",
+          "placeholder": "",
+          "value": "Judge the owned task",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 468,
+            "y": 472,
+            "width": 516,
+            "height": 62.5
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-add",
+          "label": "Add a condition or an action",
+          "dataset": {
+            "action": "add"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Add a condition or an action",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 566.5,
+            "width": 544,
+            "height": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Try it on the last 7 days",
+          "dataset": {
+            "action": "try"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Try it on the last 7 days",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 622.5,
+            "width": 185.578125,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-primary",
+          "label": "Turn on",
+          "dataset": {
+            "action": "turnOn"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Turn on",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": true,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 672.5,
+            "width": 81.75,
+            "height": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn",
+          "label": "Discard",
+          "dataset": {
+            "action": "discard"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Discard",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 543.75,
+            "y": 672.5,
+            "width": 80.328125,
+            "height": 32
+          }
+        }
+      ],
+      "blocks": []
+    },
+    "project-held": {
+      "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.\n\nMy rules\nProject “Example”\nThese rules came with the project\n\nThey run commands on this computer, so they stay off until you trust them. Trust them only if you know where the project comes from.\n\nnpm test\nprintf '%s\\n' owned\nTrust\nOwned rules model\n\nAll Rules\nAsk before commands\nKeep private files safe\nCheck before finishing\nRecord completed work\nTell me when it finishes\nKeep answers concise\nLog the last step\nPaused notification\nNeeds adapting\nImported helper needs adapting\nNew rule\nBring hooks from Claude Code\nShow rules.json",
+      "rect": {
+        "x": 454,
+        "y": 158,
+        "width": 544,
+        "height": 915
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-seg-tab",
+          "label": "My rules",
+          "dataset": {
+            "scope": "user"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "My rules",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 457,
+            "y": 237,
+            "width": 79.59375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-seg-tab",
+          "label": "Project “Example”",
+          "dataset": {
+            "scope": "project"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Project “Example”",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 536.59375,
+            "y": 237,
+            "width": 139.9375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-btn is-primary",
+          "label": "Trust",
+          "dataset": {
+            "action": "trust"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Trust",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 921.28125,
+            "y": 292,
+            "width": 64.71875,
+            "height": 32
+          }
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "role": "",
+          "id": "",
+          "class": "rules-ask-input",
+          "label": "Describe a rule — or paste a hook",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "maxLength": -1,
+          "text": "",
+          "placeholder": "Describe a rule — or paste a hook",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 440,
+            "width": 281.90625,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-model",
+          "label": "Owned rules model",
+          "dataset": {
+            "action": "model"
+          },
+          "name": "",
+          "title": "The model that writes rules: Owned rules model",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Owned rules model",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 791.90625,
+            "y": 443,
+            "width": 155.09375,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-send",
+          "label": "Make the rule",
+          "dataset": {},
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 440,
+            "width": 34,
+            "height": 34
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 576,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 576,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 576,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 694,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 694,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 957,
+            "y": 694,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "true",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 587.65625,
+            "y": 812,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "switch",
+          "id": "",
+          "class": "rules-on",
+          "label": "On",
+          "dataset": {
+            "action": "toggle"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "",
+          "placeholder": "",
+          "value": "",
+          "checked": "false",
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 772.328125,
+            "y": 812,
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-tile is-new",
+          "label": "New rule",
+          "dataset": {
+            "action": "new"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "New rule",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 917,
+            "width": 174.65625,
+            "height": 108
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Bring hooks from Claude Code",
+          "dataset": {
+            "action": "claude"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Bring hooks from Claude Code",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 1043,
+            "width": 241.328125,
+            "height": 30
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "role": "",
+          "id": "",
+          "class": "rules-link",
+          "label": "Show rules.json",
+          "dataset": {
+            "action": "folder"
+          },
+          "name": "",
+          "title": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "text": "Show rules.json",
+          "placeholder": "",
+          "value": "",
+          "checked": null,
+          "disabled": false,
+          "visible": true,
+          "rect": {
+            "x": 703.328125,
+            "y": 1043,
+            "width": 125.28125,
+            "height": 30
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "tag": "p",
+          "class": "settings-lead rules-lead",
+          "text": "Rules keep the agent in bounds: if it starts something you have forbidden, the app simply won’t let it — the agent can’t get round a rule. Say in words what worries you, and hand over the work without a care.",
+          "visible": true,
+          "rect": {
+            "x": 454,
+            "y": 158,
+            "width": 544,
+            "height": 60
+          }
+        }
+      ]
+    }
+  },
+  "lastScript": "(() => {\n  const root = document.querySelector(\"#settings-rules\");\n  if (!root) return null;\n  const visible = el => !!(el.getClientRects().length && !el.closest('[hidden]'));\n  const box = el => { const r = el.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; };\n  const text = el => (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ');\n  const controls = [...root.querySelectorAll('input,textarea,select,button,[role=\"switch\"],[role=\"radio\"],a')].filter(vi",
+  "rulesSourceHashes": {
+    "src/settings/rules.js": "3d9356939303b38549dee77d1265df18d6a5d211eb4812f6975844c492260c15",
+    "src/settings/settings-rules.js": "cd022637e4f49f00c319cc94ee430e1ec8125a80103280b3791eb7bd14f027bd",
+    "src/styles/settings-rules.css": "24aa7bb6438fe72a6e7f48e3d1447782d0d6bdd28445beeaaa6c89da5618acf0",
+    "src/i18n/i18n.js": "baa3495d96e6821daf4efba5a20e97908e7deefeb5cbb3bbb67ce4f19c6dca01",
+    "rust/visual/fixtures/rules-editor.json": "38241a95c893c9a4d9ab54ec9bbf4a4b06761565350c97312c66f910f748752c"
+  },
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "rulesTypography": {
+    ".rules-name": {
+      "font": "650 15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "lineHeight": "22.5px",
+      "fontWeight": "650",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "0px 8px",
+      "height": "30px"
+    },
+    ".rules-tok.is-code": {
+      "font": "500 13px / 19.5px ui-monospace, \"Cascadia Code\", Consolas, monospace",
+      "fontSize": "13px",
+      "lineHeight": "19.5px",
+      "fontWeight": "500",
+      "fontFamily": "ui-monospace, \"Cascadia Code\", Consolas, monospace",
+      "padding": "0px 10px",
+      "height": "28px"
+    },
+    "input.rules-tok.is-value": {
+      "font": "500 14px / 21px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "14px",
+      "lineHeight": "21px",
+      "fontWeight": "500",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "0px 10px",
+      "height": "28px"
+    },
+    ".rules-line": {
+      "font": "600 14.5px / 21.75px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "14.5px",
+      "lineHeight": "21.75px",
+      "fontWeight": "600",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "0px",
+      "height": "28px"
+    },
+    ".rules-ask": {
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "lineHeight": "22.5px",
+      "fontWeight": "400",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "6px 7px 6px 16px",
+      "height": "46px"
+    },
+    ".rules-revise-input": {
+      "font": "14px / 18px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "14px",
+      "lineHeight": "18px",
+      "fontWeight": "400",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "8px 0px",
+      "height": "34px"
+    }
+  },
+  "rulesMenuStyles": {
+    ".rules-menu": {
+      "backgroundColor": "rgba(255, 255, 255, 0.2)",
+      "boxShadow": "rgba(255, 255, 255, 0.16) 0px 0px 0px 0.6px inset, rgba(0, 0, 0, 0.36) 0px 22px 60px 0px, rgba(0, 0, 0, 0.18) 0px 4px 14px 0px",
+      "backdropFilter": "blur(34px) saturate(1.9) brightness(1.08)",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "20px",
+      "padding": "6px",
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "rect": {
+        "x": 494,
+        "y": 273,
+        "width": 300,
+        "height": 244
+      },
+      "offsetTop": 273
+    },
+    ".rules-menu-list": {
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "backdropFilter": "none",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px",
+      "padding": "0px",
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "rect": {
+        "x": 500,
+        "y": 321,
+        "width": 288,
+        "height": 190
+      },
+      "offsetTop": 48
+    },
+    ".rules-menu .lang-option": {
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "backdropFilter": "none",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "14px",
+      "padding": "8px 10px 8px 12px",
+      "font": "14px / 21px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontWeight": "400",
+      "lineHeight": "21px",
+      "rect": {
+        "x": 500,
+        "y": 321,
+        "width": 288,
+        "height": 38
+      },
+      "offsetTop": 0
+    },
+    ".rules-menu .rules-seg": {
+      "backgroundColor": "rgba(233, 236, 238, 0.07)",
+      "boxShadow": "none",
+      "backdropFilter": "none",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "12px",
+      "padding": "3px",
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "rect": {
+        "x": 502,
+        "y": 281,
+        "width": 284,
+        "height": 34
+      },
+      "offsetTop": 8
+    },
+    ".rules-menu .lang-name": {
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "backdropFilter": "none",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px",
+      "padding": "0px",
+      "font": "550 14px / 21px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontWeight": "550",
+      "lineHeight": "21px",
+      "rect": {
+        "x": 544,
+        "y": 335,
+        "width": 92.03125,
+        "height": 10
+      },
+      "offsetTop": 14
+    }
+  },
+  "rulesScreens": "Actual Source RulesSettings wall/editor/pickers/library and CSS. Rules files use the disposable home; catalogue/status values are inert owned fixtures, external requests are blocked, and no hook actions or authoring calls are executed."
+}
