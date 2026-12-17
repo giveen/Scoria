@@ -109,6 +109,7 @@ fn main() -> anyhow::Result<()> {
             move |window, cx| {
                 let root =
                     cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx));
+                root.update(cx, |root, cx| root.focus_main(window, cx));
                 native_window::install(&root, window, cx, activation);
                 root
             },

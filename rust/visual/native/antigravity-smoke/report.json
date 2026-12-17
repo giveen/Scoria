@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "stage": "antigravity",
+      "name": "The native account check reaches the official ACP initialization and probe",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Native model discovery preserves source effort, vision and context metadata",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "An Antigravity harness response streams into the native conversation",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Source session fingerprints are saved with the chat record",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "A later native user turn keeps the harness session and sends only its exact new tail",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Concurrent account probes and chats share the one official warm ACP process",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Harness permissions use source allow-once selection while unoffered client filesystem stays denied",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "ACP available commands appear as native slash suggestions",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Inline harness images become a native image step for display and later model context",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Pending harness tool activity remains visible while the native turn waits",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "The native UI finishes cancellation before the next user turn",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Stopping a stalled native reply sends session cancellation without retrying the prompt",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Physical Ctrl+Q exits while the harness prompt is pending",
+      "passed": true
+    },
+    {
+      "stage": "antigravity",
+      "name": "Application shutdown reaps its own warm ACP process",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "8e06f60de1575ef93969d7acb86d335aea0f3574a078d38361cb15a583bd3e26"
+}

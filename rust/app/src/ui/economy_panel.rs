@@ -137,10 +137,18 @@ impl Scoria {
         self.busy = true;
         self.status = "Compacting conversation…".into();
         self.overlay = None;
+        let usage = scoria::usage::Usage(self.store.clone());
+        let usage_name = model
+            .and_then(|model| model["name"].as_str())
+            .map(str::to_owned);
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let result = (|| -> anyhow::Result<Value> {
-                let mut options = providers::CompletionOptions::default();
+                let mut options = providers::CompletionOptions {
+                    usage: Some(usage),
+                    usage_name,
+                    ..Default::default()
+                };
                 if config.id == "chatgpt" {
                     config.base_url = "https://chatgpt.com/backend-api/codex".into();
                     options.account = Some(

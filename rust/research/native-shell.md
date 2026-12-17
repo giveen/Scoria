@@ -65,9 +65,15 @@ Routine dispatch treats an existing quick turn as busy. Notification looking key
 come from the actual selected pane in each focused/visible window; a retired quick
 turn can notify without being mistaken for the selected chat.
 
-Source/validation remains partial: the shortcut editor currently accepts text
-rather than recording a pressed accelerator; geometry persistence, drag/resize,
-10-minute freshness, delete confirmation, glass/animations, photo viewer, exact
+The shortcut recorder intercepts keys before GPUI app actions, so recording Ctrl+Q
+does not quit the app. Escape and blur cancel; invalid plain letters keep recording.
+Conflicts preserve the saved accelerator and its previous owned grab. Its waiting
+thread polls the X11 connection and an owned shutdown socket without periodic wakeups.
+Source 10-minute freshness preserves busy chats and unseen hidden replies; the
+absence clock includes suspend. Source differential tests cover all freshness flags
+and the exact timeout boundary, plus numeric-array coercion and negative monitors.
+
+Source/validation remains partial: glass/animations, photo viewer, exact
 layout and remaining keyboard/provider/account affordances still need parity work.
 Only X11 has the native shortcut/window implementation. No platform or behavior has
 been waived. The earlier statement that Quick is hidden in the tray describes the
@@ -82,3 +88,36 @@ drop and request delivery, visible-quiet and retired-turn notification policy, a
 Escape hide. Three actual original Quick window captures (empty, a stored completed
 fixture and actual Renew UI) are compared at `visual/quick-comparison/index.html`; they show substantial
 remaining header, empty-state, composer positioning and typography differences.
+
+Thirteen physical checks in `visual/native/quick-settings-smoke/report.json` cover
+shortcut conflict refusal, release/replacement, pressed-key recording, Ctrl+Q,
+Escape cancellation, modifier order, the actual quick window and persistent Off.
+The original twelve Quick checks were rerun after recorder/freshness integration.
+
+Quick permanent Delete now asks twice within three seconds, cancels/declines a busy
+turn, waits for its owner to stop, and removes the source seven stores plus its
+latest index entry and routine links in one recoverable operation. The scheduler
+and store use their normal lock order, with no nested Store mutation. Failed final
+cleanup restores opaque chat stores, index and quarantined picture tree; focused tests cover recovery,
+concurrent index preservation, routine-lock completion and empty-folder release.
+Only an empty app-owned workspace can be released; agent-created files remain.
+Ten physical checks in `visual/native/quick-delete-smoke/report.json` include
+confirmation expiry, all seven sidecars, real busy cancellation and a deliberately
+late provider response that cannot recreate the deleted chat. Picture deletion
+renames only the exact owned profile/pictures/<id> tree, rejects symlink roots,
+and cleans the quarantine after commit. Other chats and descendant symlink targets
+remain untouched. A post-commit cleanup failure retains the remaining quarantine
+and surfaces a warning on the fresh owner rather than recreating the deleted chat.
+Exact icon styling,
+pointer-leave disarming and deletion animation remain open.
+
+The X11 title and corner now move/resize the actual popup, including the source
+minimum card size, title double-click home and corner double-click size reset about
+the existing center. The controller uses the RandR monitor nearest the pointer and
+intersects its bounds with the current EWMH work area. Releases persist normalized
+center shares and logical dimensions to quick.json; showing a hidden card applies
+that geometry on the pointer's display. Eleven private physical geometry checks
+in `visual/native/quick-geometry-smoke/report.json` include drag, resize, reset,
+minimum size, a changed work area, hide/reopen and process restart. Source math
+differentials cover scale2 and negative monitors; mixed-DPI multi-monitor hardware
+and per-monitor complex panel struts still need validation and parity work.

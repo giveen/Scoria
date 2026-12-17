@@ -1,13 +1,15 @@
 //! An owned X11 passive key grab. The UI polls events; no GPUI code runs on this reader thread.
 use anyhow::{Context, Result, anyhow, bail};
+use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use std::{
+    io::Write,
+    os::{fd::AsFd, unix::net::UnixStream},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
     thread::{self, JoinHandle},
-    time::Duration,
 };
 use x11rb::{
     connection::Connection,
@@ -24,6 +26,7 @@ pub struct GlobalShortcut {
     key: u8,
     masks: Vec<ModMask>,
     stop: Arc<AtomicBool>,
+    stop_signal: UnixStream,
     events: Mutex<mpsc::Receiver<()>>,
     reader: Option<JoinHandle<()>>,
 }
@@ -89,6 +92,7 @@ impl GlobalShortcut {
         let stop = Arc::new(AtomicBool::new(false));
         let stop_reader = stop.clone();
         let read_connection = connection.clone();
+        let (stop_signal, stop_read) = UnixStream::pair()?;
         let (sender, events) = mpsc::channel();
         let reader = thread::spawn(move || {
             let mut down = false;
@@ -119,7 +123,29 @@ impl GlobalShortcut {
                         released_at = Some(event.time);
                     }
                     Ok(Some(_)) => {}
-                    Ok(None) => thread::sleep(Duration::from_millis(10)),
+                    Ok(None) => {
+                        let mut fds = [
+                            PollFd::new(read_connection.stream().as_fd(), PollFlags::POLLIN),
+                            PollFd::new(stop_read.as_fd(), PollFlags::POLLIN),
+                        ];
+                        match poll(&mut fds, PollTimeout::NONE) {
+                            Ok(_) => {
+                                if fds[1].revents().is_some_and(|flags| !flags.is_empty())
+                                    || fds[0].revents().is_some_and(|flags| {
+                                        flags.intersects(
+                                            PollFlags::POLLERR
+                                                | PollFlags::POLLHUP
+                                                | PollFlags::POLLNVAL,
+                                        )
+                                    })
+                                {
+                                    break;
+                                }
+                            }
+                            Err(nix::errno::Errno::EINTR) => {}
+                            Err(_) => break,
+                        }
+                    }
                     Err(_) => break,
                 }
             }
@@ -130,6 +156,7 @@ impl GlobalShortcut {
             key,
             masks: grabbed,
             stop,
+            stop_signal,
             events: Mutex::new(events),
             reader: Some(reader),
         })
@@ -157,6 +184,7 @@ pub fn same_binding(first: &str, second: &str) -> bool {
 impl Drop for GlobalShortcut {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
+        let _ = self.stop_signal.write_all(&[1]);
         if let Some(reader) = self.reader.take() {
             let _ = reader.join();
         }

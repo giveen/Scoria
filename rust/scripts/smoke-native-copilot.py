@@ -73,7 +73,8 @@ def main():
                 state.wait(lambda:not Path(f'/proc/{pid}').exists(),'Stopped Copilot reply child was not reaped')
                 f.check('Stopping a native Copilot reply reaps its owned process',True)
                 f.shot('stream-cancelled')
-                f.click(650,750);f.text('Quit while the owned CLI waits');f.keys('Return')
+                # The cancellation status now remains visible below the composer.
+                f.click(650,710);f.text('Quit while the owned CLI waits');f.keys('Return')
                 state.wait(lambda:sum(record.get('method')=='session.send' for record in records())==4,'Quit fixture did not start its owned CLI prompt')
                 pid=int(cli.with_suffix('.pid').read_text())
                 f.keys('ctrl+q')

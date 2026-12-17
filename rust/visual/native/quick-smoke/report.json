@@ -63,7 +63,7 @@
   ],
   "error": null,
   "probe": false,
-  "binary_sha256": "4a36952964a1e71673ceb3498aff3fb759e0c7829cf1c4c8cb391703e5de15e6",
+  "binary_sha256": "244540b7e0e2899822546cf93fec746f73ce5e0b330d231710118725b1494482",
   "notifications": {
     "notes": [
       {
@@ -86,6 +86,11 @@
         "uri": "application://scoria.desktop",
         "count": 0,
         "visible": false
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 1,
+        "visible": true
       }
     ]
   }

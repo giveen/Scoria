@@ -1,0 +1,77 @@
+{
+  "checks": [
+    {
+      "stage": "quick",
+      "name": "An owned global shortcut opens the native quick window",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Dragging the Quick title moves the actual popup by the pointer delta",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Drag release persists the source normalized window center",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "The physical corner grip resizes the real Quick window",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Resize release persists logical card dimensions",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Double pressing the corner restores source dimensions about the existing center",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Double pressing the title restores the original screen shares",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Corner resize enforces the original340by380minimum",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Title reset honors the private desktop work area",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Reopening Quick restores the saved size and shares in the current work area",
+      "passed": true
+    },
+    {
+      "stage": "quick-restart",
+      "name": "Quick geometry survives process restart",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "probe": false,
+  "binary_sha256": "ec2696ac2436052b6d05ec4f8afebe5f14cfbaa03324283621f4cd45d9b5ff0d",
+  "saved_quick": {
+    "on": true,
+    "shortcut": "Ctrl+Alt+Q",
+    "startup": false,
+    "width": 340.0,
+    "height": 380.0,
+    "fx": 0.5,
+    "fy": 0.46
+  },
+  "actual_bounds": {
+    "X": 430,
+    "Y": 178,
+    "WIDTH": 340,
+    "HEIGHT": 380
+  }
+}

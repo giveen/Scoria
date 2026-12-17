@@ -1,0 +1,57 @@
+{
+  "checks": [
+    {
+      "stage": "quick",
+      "name": "An owned global shortcut opens the native quick window",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Quick chat completes a real loopback provider turn",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Quick chat is persisted in the original list with its quick marker",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "A focused visible quick reply stays quiet across the main notification watcher",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "The first Delete press preserves the chat and every source sidecar",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Delete confirmation expires after the original three-second window",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Confirmed Delete removes all seven source stores and the latest index entry",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Permanent Delete removes only its picture tree and preserves other chats and symlink targets",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Deleting a busy quick chat cancels its real provider turn and removes its owner",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "A late provider response cannot resurrect a permanently deleted quick chat",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "probe": false,
+  "binary_sha256": "f443d60ed7121c0067ac4ba324e3fe761022f896f08f5b85535b210ac586ded0"
+}

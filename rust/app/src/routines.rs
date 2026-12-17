@@ -433,6 +433,26 @@ impl RoutineService {
         self.refresh_cancellations()?;
         Ok(removed)
     }
+    /// The scheduler lock precedes the store writer lock, matching normal routine mutation.
+    /// Permanently deleting a chat and its routine links must not reenter Store.update.
+    pub fn delete_chat(&self, chat: &str) -> Result<Option<crate::model::DeletedChat>> {
+        let lock = open_lock(&self.store.root().join(".routines-scheduler.lock"), false)?;
+        lock.lock()?;
+        let result = self.store.transaction(|tx| {
+            let mut state = read_state(tx.read(KEY)?)?;
+            anyhow::ensure!(
+                !state
+                    .native_runs
+                    .iter()
+                    .any(|run| run.chat == chat && !run.status.terminal()),
+                "A routine still owns this chat; stop it before deleting."
+            );
+            state.items.retain(|item| item.chat != chat);
+            let routines = serde_json::to_value(state)?;
+            crate::model::delete_within(tx, chat, || tx.write(KEY, &routines))
+        })?;
+        Ok(result)
+    }
     /// Advance and persist deadlines BEFORE returning tickets; each missed schedule coalesces into one run.
     pub fn claim_due(&self) -> Result<Vec<RunTicket>> {
         self.refresh_cancellations()?;

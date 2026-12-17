@@ -22,6 +22,9 @@ pub(crate) struct Transaction<'a> {
     store: &'a Store,
 }
 impl Transaction<'_> {
+    pub(crate) fn root(&self) -> &Path {
+        self.store.root()
+    }
     pub(crate) fn read(&self, key: &str) -> Result<Option<Value>> {
         self.store.read(key)
     }

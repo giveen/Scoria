@@ -433,7 +433,7 @@ fn length_limited_tool_calls_are_never_executable_and_cancel_is_observed() {
 }
 
 #[test]
-fn missing_accounts_unimplemented_adapters_and_credential_urls_are_rejected() {
+fn missing_accounts_cancelled_harness_and_credential_urls_are_rejected() {
     assert!(
         providers::complete(
             &config("http://127.0.0.1:1".into(), "chatgpt"),
@@ -452,11 +452,11 @@ fn missing_accounts_unimplemented_adapters_and_credential_urls_are_rejected() {
             &[],
             "",
             |_| {},
-            &AtomicBool::new(false)
+            &AtomicBool::new(true)
         )
         .unwrap_err()
         .to_string()
-        .contains("adapter")
+        .contains("cancelled")
     );
     let mut copilot = config("/not/a/copilot/executable".into(), "copilot");
     copilot.kind = "copilot-token".into();

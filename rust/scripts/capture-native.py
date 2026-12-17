@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import select
 from pathlib import Path
 import shutil
@@ -156,6 +157,9 @@ class NativeCapture:
         log.close()
 
     def shot(self, window, name):
+        # Evidence is checked out by native Windows CI too. UI labels such as
+        # "Shortcut:" must not create filenames that Windows cannot represent.
+        name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '-', name).rstrip(' .')
         target = self.output / f"gpui-{name}.png"
         run(["import", "-window", window, "PNG:" + str(target)], self.env, timeout=15)
         with Image.open(target) as image:

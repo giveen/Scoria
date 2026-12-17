@@ -17,17 +17,21 @@ mod linux {
         cell::{Cell, RefCell},
         rc::Rc,
         sync::Arc,
-        time::{Duration, Instant},
+        time::{Duration, SystemTime},
     };
     use x11rb::{
         connection::Connection,
-        protocol::xproto::{ConfigureWindowAux, ConnectionExt, StackMode},
+        protocol::{
+            randr::ConnectionExt as _,
+            xproto::{AtomEnum, ConfigureWindowAux, ConnectionExt, KeyButMask, StackMode},
+        },
         rust_connection::RustConnection,
     };
 
     struct Native {
         connection: RustConnection,
         id: u32,
+        root: u32,
     }
     impl Native {
         fn new(window: &Window) -> Result<Self> {
@@ -36,10 +40,113 @@ mod linux {
                 RawWindowHandle::Xlib(h) => u32::try_from(h.window)?,
                 _ => bail!("Native per-window hide/show is unavailable on this display backend"),
             };
-            let (connection, _) =
+            let (connection, screen) =
                 x11rb::connect(None).context("Connect to the application's X11 display")?;
             connection.get_window_attributes(id)?.reply()?;
-            Ok(Self { connection, id })
+            let root = connection.setup().roots[screen].root;
+            Ok(Self {
+                connection,
+                id,
+                root,
+            })
+        }
+        fn bounds(&self) -> Result<quick_config::Area> {
+            let b = self.connection.get_geometry(self.id)?.reply()?;
+            Ok(quick_config::Area {
+                x: b.x.into(),
+                y: b.y.into(),
+                width: b.width.into(),
+                height: b.height.into(),
+            })
+        }
+        fn configure(&self, bounds: quick_config::Area) -> Result<()> {
+            self.connection
+                .configure_window(
+                    self.id,
+                    &ConfigureWindowAux::new()
+                        .x(bounds.x.round() as i32)
+                        .y(bounds.y.round() as i32)
+                        .width(bounds.width.round().max(1.) as u32)
+                        .height(bounds.height.round().max(1.) as u32),
+                )?
+                .check()?;
+            self.connection.flush()?;
+            Ok(())
+        }
+        fn pointer(&self) -> Result<(f64, f64, bool)> {
+            let pointer = self.connection.query_pointer(self.root)?.reply()?;
+            Ok((
+                pointer.root_x.into(),
+                pointer.root_y.into(),
+                pointer.mask.contains(KeyButMask::BUTTON1),
+            ))
+        }
+        fn area(&self, x: f64, y: f64) -> Result<quick_config::Area> {
+            let root = self.connection.get_geometry(self.root)?.reply()?;
+            let fallback = quick_config::Area {
+                x: 0.,
+                y: 0.,
+                width: root.width.into(),
+                height: root.height.into(),
+            };
+            let monitors = self
+                .connection
+                .randr_get_monitors(self.root, true)
+                .ok()
+                .and_then(|cookie| cookie.reply().ok());
+            let distance = |a: &quick_config::Area| {
+                (x - x.clamp(a.x, a.x + a.width)).powi(2)
+                    + (y - y.clamp(a.y, a.y + a.height)).powi(2)
+            };
+            let mut area = monitors
+                .into_iter()
+                .flat_map(|r| r.monitors)
+                .map(|m| quick_config::Area {
+                    x: m.x.into(),
+                    y: m.y.into(),
+                    width: m.width.into(),
+                    height: m.height.into(),
+                })
+                .filter(|a| a.width > 0. && a.height > 0.)
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+                .unwrap_or(fallback);
+            let property = |name: &[u8]| -> Result<Vec<u32>> {
+                let atom = self.connection.intern_atom(true, name)?.reply()?.atom;
+                if atom == 0 {
+                    return Ok(Vec::new());
+                }
+                Ok(self
+                    .connection
+                    .get_property(false, self.root, atom, AtomEnum::CARDINAL, 0, u32::MAX)?
+                    .reply()?
+                    .value32()
+                    .map(|values| values.collect())
+                    .unwrap_or_default())
+            };
+            let desktop = property(b"_NET_CURRENT_DESKTOP")
+                .ok()
+                .and_then(|v| v.first().copied())
+                .unwrap_or_default() as usize;
+            if let Ok(work) = property(b"_NET_WORKAREA")
+                && let Some(work) =
+                    work.get(desktop.saturating_mul(4)..desktop.saturating_mul(4).saturating_add(4))
+            {
+                let left = area.x.max(f64::from(work[0] as i32));
+                let top = area.y.max(f64::from(work[1] as i32));
+                let right =
+                    (area.x + area.width).min(f64::from(work[0] as i32) + f64::from(work[2]));
+                let bottom =
+                    (area.y + area.height).min(f64::from(work[1] as i32) + f64::from(work[3]));
+                if right > left && bottom > top {
+                    area = quick_config::Area {
+                        x: left,
+                        y: top,
+                        width: right - left,
+                        height: bottom - top,
+                    };
+                }
+            }
+            Ok(area)
         }
         fn hide(&self) -> Result<()> {
             self.connection.unmap_window(self.id)?.check()?;
@@ -62,22 +169,121 @@ mod linux {
         handle: WindowHandle<QuickShell>,
         native: Arc<Native>,
         hidden: bool,
-        away: Instant,
+        away: SystemTime,
+        held: Option<Held>,
+        scale: f64,
+    }
+    #[derive(Clone, Copy)]
+    struct Held {
+        bounds: quick_config::Area,
+        x: f64,
+        y: f64,
+        resize: bool,
     }
     impl QuickWindow {
-        fn show(&mut self, cx: &mut AsyncApp) -> Result<()> {
+        fn geometry(
+            &mut self,
+            resize: bool,
+            reset: bool,
+            at: (f64, f64),
+            config: &Config,
+        ) -> Result<Option<Config>> {
+            let bounds = self.native.bounds()?;
+            if reset {
+                self.held = None;
+                let area = self
+                    .native
+                    .area(bounds.x + bounds.width / 2., bounds.y + bounds.height / 2.)?;
+                let mut next = config.clone();
+                if resize {
+                    (next.fx, next.fy) = quick_config::spot_of(area, bounds);
+                    next.width = 380.;
+                    next.height = 540.;
+                } else {
+                    next.fx = 0.5;
+                    next.fy = 0.46;
+                }
+                self.native
+                    .configure(quick_config::box_at(area, &next, self.scale))?;
+                return Ok(Some(next));
+            }
+            self.held = Some(Held {
+                bounds,
+                x: bounds.x + at.0 * self.scale,
+                y: bounds.y + at.1 * self.scale,
+                resize,
+            });
+            Ok(None)
+        }
+        fn geometry_tick(&mut self, config: &Config) -> Result<Option<Config>> {
+            let Some(held) = self.held else {
+                return Ok(None);
+            };
+            let (x, y, down) = self.native.pointer()?;
+            let area = self.native.area(x, y)?;
+            let mut bounds = held.bounds;
+            if held.resize {
+                let (width, height) = quick_config::card_for(
+                    area,
+                    bounds,
+                    (held.bounds.width + x - held.x) / self.scale,
+                    (held.bounds.height + y - held.y) / self.scale,
+                    self.scale,
+                );
+                bounds.width = width * self.scale;
+                bounds.height = height * self.scale;
+            } else {
+                bounds.x = ((held.bounds.x + x - held.x)
+                    .max(area.x)
+                    .min((area.x + area.width - bounds.width).max(area.x))
+                    + 0.5)
+                    .floor();
+                bounds.y = ((held.bounds.y + y - held.y)
+                    .max(area.y)
+                    .min((area.y + area.height - bounds.height).max(area.y))
+                    + 0.5)
+                    .floor();
+            }
+            self.native.configure(bounds)?;
+            if !down {
+                self.held = None;
+                let mut next = config.clone();
+                (next.fx, next.fy) = quick_config::spot_of(area, bounds);
+                next.width = (bounds.width / self.scale).round();
+                next.height = (bounds.height / self.scale).round();
+                return Ok(Some(next));
+            }
+            Ok(None)
+        }
+        fn show(&mut self, config: &Config, cx: &mut AsyncApp) -> Result<()> {
+            if self.hidden {
+                let (x, y, _) = self.native.pointer()?;
+                let area = self.native.area(x, y)?;
+                self.native
+                    .configure(quick_config::box_at(area, config, self.scale))?;
+            }
+            let away_ms = if self.hidden {
+                self.away.elapsed().unwrap_or_default().as_millis()
+            } else {
+                0
+            };
+            self.handle
+                .update(cx, |shell, window, cx| shell.shown(away_ms, window, cx))??;
             self.native.show()?;
             self.hidden = false;
             self.handle.update(cx, |shell, window, cx| {
+                shell.visible(cx);
                 shell.focus(window, cx);
                 window.refresh();
             })?;
             Ok(())
         }
-        fn hide(&mut self) -> Result<()> {
+        fn hide(&mut self, cx: &mut AsyncApp) -> Result<()> {
             self.native.hide()?;
+            self.handle
+                .update(cx, |shell, _, cx| shell.set_hidden(true, cx))?;
             self.hidden = true;
-            self.away = Instant::now();
+            self.away = SystemTime::now();
             Ok(())
         }
     }
@@ -106,6 +312,8 @@ mod linux {
             });
         let bounds = quick_config::box_at(area, &config, 1.);
         let registry = Rc::downgrade(desktop);
+        let created = Rc::new(RefCell::new(None));
+        let created_window = created.clone();
         let handle = cx
             .open_window(
                 WindowOptions {
@@ -124,27 +332,64 @@ mod linux {
                     window_min_size: Some(size(px(340.), px(380.))),
                     ..Default::default()
                 },
-                move |window, cx| cx.new(|cx| QuickShell::new(factory, registry, window, cx)),
+                move |window, cx| {
+                    // GPUI maps X11 windows before building their root, even with show:false.
+                    // Keep the new window inaccessible until its chat and controller exist.
+                    *created_window.borrow_mut() = Some(
+                        Native::new(window)
+                            .and_then(|native| {
+                                native.hide()?;
+                                Ok((Arc::new(native), f64::from(window.scale_factor())))
+                            })
+                            .map_err(|error| error.to_string()),
+                    );
+                    cx.new(|cx| QuickShell::new(factory, registry, window, cx))
+                },
             )
             .await?;
         let registry = Rc::downgrade(desktop);
-        let native = handle.update(cx, |_, window, cx| -> Result<Arc<Native>> {
-            let native = Arc::new(Native::new(window)?);
+        let outcome = created
+            .borrow_mut()
+            .take()
+            .context("The quick window controller was not created")?
+            .map_err(anyhow::Error::msg);
+        let (native, scale) = match outcome {
+            Ok(native) => native,
+            Err(error) => {
+                let _ = handle.update(cx, |_, window, _| window.remove_window());
+                return Err(error);
+            }
+        };
+        handle.update(cx, |_, window, cx| {
             window.on_window_should_close(cx, move |_, _| {
                 if let Some(registry) = registry.upgrade() {
                     registry.borrow_mut().requests.push_back(Request::Hide);
                 }
                 false
             });
-            Ok(native)
-        })??;
+        })?;
         desktop.borrow_mut().quick = Some(handle);
         Ok(QuickWindow {
             handle,
             native,
             hidden: true,
-            away: Instant::now(),
+            away: SystemTime::now(),
+            held: None,
+            scale,
         })
+    }
+    async fn save_geometry(
+        desktop: &Rc<RefCell<Desktop>>,
+        next: Config,
+        cx: &mut AsyncApp,
+    ) -> Result<()> {
+        let profile = desktop.borrow().profile.clone();
+        let saved = next.clone();
+        cx.background_executor()
+            .spawn(async move { saved.save(profile) })
+            .await?;
+        desktop.borrow_mut().config = next;
+        Ok(())
     }
     fn changed(desktop: &Rc<RefCell<Desktop>>, cx: &mut AsyncApp) {
         let (handle, shortcut) = {
@@ -251,8 +496,10 @@ mod linux {
             let mut current = None::<Arc<Tray>>;
             let mut quick = None::<QuickWindow>;
             let mut hotkey = None::<GlobalShortcut>;
+            let mut recording = false;
             let mut ticks = 0_u64;
             let mut next_attempt = 0_u64;
+            let mut policy = (false, String::new());
             let initial = desktop.borrow().config.clone();
             if initial.on {
                 let key = initial.shortcut.clone();
@@ -285,15 +532,19 @@ mod linux {
                         window.refresh();
                     });
                 }
-                let Ok((routine, language)) =
-                    handle.read_with(cx, |root, _| root.desktop_tray_policy())
-                else {
+                if ticks == 1 || ticks.is_multiple_of(25) {
+                    match handle.read_with(cx, |root, _| root.desktop_tray_policy()) {
+                        Ok(next) => policy = next,
+                        Err(_) => break,
+                    }
+                } else if handle.read_with(cx, |_, _| ()).is_err() {
                     break;
-                };
+                }
+                let (routine, language) = policy.clone();
                 let on = desktop.borrow().config.on;
                 let stay = routine || on;
                 shortcut_ready.set(hotkey.as_ref().is_some_and(GlobalShortcut::available));
-                if hotkey.as_ref().is_some_and(GlobalShortcut::triggered) {
+                if !recording && hotkey.as_ref().is_some_and(GlobalShortcut::triggered) {
                     desktop.borrow_mut().requests.push_back(Request::Toggle);
                 }
                 if current.is_none() && stay && ticks >= next_attempt {
@@ -359,9 +610,34 @@ mod linux {
                     }
                 }
                 let requests: Vec<_> = desktop.borrow_mut().requests.drain(..).collect();
+                if let Some(q) = &mut quick {
+                    let config = desktop.borrow().config.clone();
+                    match q.geometry_tick(&config) {
+                        Ok(Some(next)) => {
+                            if let Err(error) = save_geometry(&desktop, next, cx).await {
+                                desktop.borrow_mut().error = error.to_string();
+                                changed(&desktop, cx);
+                            }
+                        }
+                        Err(error) => {
+                            q.held = None;
+                            desktop.borrow_mut().error = error.to_string();
+                            changed(&desktop, cx);
+                        }
+                        _ => {}
+                    }
+                }
                 for request in requests {
                     let result: Result<()> = async {
                         match request {
+                            Request::Geometry { resize, reset, at } => {
+                                let config = desktop.borrow().config.clone();
+                                if let Some(q) = &mut quick
+                                    && let Some(next) = q.geometry(resize, reset, at, &config)?
+                                {
+                                    save_geometry(&desktop, next, cx).await?;
+                                }
+                            }
                             Request::Show | Request::Toggle => {
                                 if !desktop.borrow().config.on {
                                     bail!("Quick chat is switched off.");
@@ -372,14 +648,15 @@ mod linux {
                                 }
                                 let q = quick.as_mut().unwrap();
                                 if toggle && !q.hidden {
-                                    q.hide()?;
+                                    q.hide(cx)?;
                                 } else {
-                                    q.show(cx)?;
+                                    let config = desktop.borrow().config.clone();
+                                    q.show(&config, cx)?;
                                 }
                             }
                             Request::Hide => {
                                 if let Some(q) = &mut quick {
-                                    q.hide()?;
+                                    q.hide(cx)?;
                                 }
                             }
                             Request::Renew => {
@@ -387,6 +664,11 @@ mod linux {
                                     q.handle.update(cx, |shell, window, cx| {
                                         shell.renew(window, cx)
                                     })??;
+                                }
+                            }
+                            Request::Delete => {
+                                if let Some(q) = &quick {
+                                    q.handle.update(cx, |shell, _, cx| shell.delete(cx))??;
                                 }
                             }
                             Request::Expand => {
@@ -400,7 +682,7 @@ mod linux {
                                     handle.update(cx, |root, window, cx| {
                                         root.quick_open_id(id, window, cx)
                                     })??;
-                                    q.hide()?;
+                                    q.hide(cx)?;
                                     native.show()?;
                                     hidden.set(false);
                                     handle.update(cx, |_, window, _| {
@@ -411,7 +693,7 @@ mod linux {
                             }
                             Request::Settings(page) => {
                                 if let Some(q) = &mut quick {
-                                    q.hide()?;
+                                    q.hide(cx)?;
                                 }
                                 native.show()?;
                                 hidden.set(false);
@@ -427,7 +709,7 @@ mod linux {
                                 apply_config(&desktop, next, &mut hotkey, cx).await?;
                                 if !on && let Some(q) = &mut quick {
                                     q.handle.read_with(cx, |shell, cx| shell.cancel_all(cx))?;
-                                    q.hide()?;
+                                    q.hide(cx)?;
                                 }
                             }
                             Request::Shortcut(shortcut) => {
@@ -439,17 +721,55 @@ mod linux {
                                 next.shortcut = shortcut;
                                 apply_config(&desktop, next, &mut hotkey, cx).await?;
                             }
+                            Request::Record(on) => {
+                                recording = on;
+                                if on {
+                                    hotkey = None;
+                                } else if desktop.borrow().config.on {
+                                    let shortcut = desktop.borrow().config.shortcut.clone();
+                                    let result = cx
+                                        .background_executor()
+                                        .spawn(async move { GlobalShortcut::register(&shortcut) })
+                                        .await;
+                                    match result {
+                                        Ok(binding) => {
+                                            hotkey = Some(binding);
+                                            desktop.borrow_mut().shortcut_failed = false;
+                                        }
+                                        Err(error) => {
+                                            desktop.borrow_mut().shortcut_failed = true;
+                                            desktop.borrow_mut().error = error.to_string();
+                                        }
+                                    }
+                                }
+                                changed(&desktop, cx);
+                            }
                         }
                         Ok(())
                     }
                     .await;
                     if let Err(error) = result {
                         desktop.borrow_mut().error = error.to_string();
+                        if let Some(q) = &quick {
+                            let _ = q.handle.update(cx, |shell, _, cx| {
+                                shell.report_error(error.to_string(), cx);
+                            });
+                        }
                         changed(&desktop, cx);
                     }
                 }
                 if let Some(q) = &quick {
-                    let _ = q.handle.update(cx, |shell, _, cx| shell.prune(cx));
+                    let result = q.handle.update(cx, |shell, window, cx| {
+                        shell.prune(cx);
+                        shell.finish_delete(window, cx)
+                    });
+                    if let Ok(Err(error)) = result {
+                        desktop.borrow_mut().error = error.to_string();
+                        let _ = q
+                            .handle
+                            .update(cx, |shell, _, cx| shell.report_error(error.to_string(), cx));
+                        changed(&desktop, cx);
+                    }
                 }
                 if !desktop.borrow().config.on
                     && quick.as_ref().is_some_and(|q| {

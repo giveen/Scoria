@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "since": 1794027332397,
+  "days": {
+    "2026-12-16": {
+      "custom|alpha": [
+        700,
+        350,
+        0,
+        300,
+        1
+      ],
+      "custom|beta": [
+        100,
+        0,
+        0,
+        100,
+        1
+      ]
+    },
+    "2026-12-10": {
+      "custom|alpha": [
+        300,
+        0,
+        0,
+        200,
+        1
+      ]
+    },
+    "2026-11-17": {
+      "custom|alpha": [
+        50,
+        0,
+        0,
+        50,
+        1
+      ]
+    },
+    "2026-11-06": {
+      "custom|beta": [
+        40,
+        0,
+        0,
+        60,
+        1
+      ]
+    }
+  },
+  "names": {
+    "custom|alpha": "Usage Alpha",
+    "custom|beta": "Usage Beta"
+  },
+  "rates": {},
+  "unknown": "PRESERVE_USAGE_METADATA"
+}

@@ -1,0 +1,80 @@
+{
+  "checks": [
+    {
+      "stage": "quick-settings",
+      "name": "A conflicting shortcut reports the desktop refusal",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Rejected shortcut keeps the previous saved accelerator",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "A released accelerator can replace the previous global binding",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "The replaced accelerator no longer opens Quick",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "The accepted replacement opens a real Quick window",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Shortcut recorder waits for an accelerator",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "A plain letter is ignored while recording a shortcut",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Escape cancels recording without closing the app or changing quick.json",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Recording Ctrl+Q intercepts app Quit and saves the accelerator",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "The recorded accelerator opens the actual quick window",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Shortcut recording preserves the source modifier order",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Quick Off releases its global shortcut",
+      "passed": true
+    },
+    {
+      "stage": "quick-settings",
+      "name": "Quick Off survives process restart",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "fd0c693b76adc3486dd6f1a6b118ef35c4e5c07f7c6cc5e3c9e298ba2a2aaf41",
+  "saved_quick": {
+    "on": false,
+    "shortcut": "Control+Shift+J",
+    "startup": false,
+    "width": 380.0,
+    "height": 540.0,
+    "fx": 0.5,
+    "fy": 0.46
+  }
+}

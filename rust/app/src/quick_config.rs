@@ -87,10 +87,22 @@ fn number(value: &Value) -> Option<f64> {
         Value::Null => Some(0.),
         Value::String(s) if s.trim().is_empty() => Some(0.),
         Value::String(s) => s.trim().parse().ok(),
-        Value::Array(items) if items.is_empty() => Some(0.),
-        Value::Array(items) if items.len() == 1 => number(&items[0]),
+        Value::Array(items) => number(&Value::String(array_string(items))),
         _ => None,
     }
+}
+fn array_string(items: &[Value]) -> String {
+    items
+        .iter()
+        .map(|value| match value {
+            Value::Null => String::new(),
+            Value::String(value) => value.clone(),
+            Value::Array(items) => array_string(items),
+            Value::Object(_) => "[object Object]".into(),
+            _ => value.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 pub fn valid_shortcut(shortcut: &str) -> bool {
     if shortcut.len() > 60 {
@@ -153,23 +165,39 @@ pub struct Area {
     pub width: f64,
     pub height: f64,
 }
+/// Source QuickChat.onShown keeps a busy or newly answered chat across a long absence.
+pub fn renew_after_absence(has_chat: bool, busy: bool, unseen: bool, away_ms: u128) -> bool {
+    has_chat && !busy && !unseen && away_ms > 10 * 60 * 1000
+}
+pub fn spot_of(area: Area, bounds: Area) -> (f64, f64) {
+    (
+        ((bounds.x + bounds.width / 2. - area.x) / area.width).clamp(0., 1.),
+        ((bounds.y + bounds.height / 2. - area.y) / area.height).clamp(0., 1.),
+    )
+}
+pub fn card_for(area: Area, bounds: Area, width: f64, height: f64, zoom: f64) -> (f64, f64) {
+    let clamp = |n: f64, low: f64, high: f64| n.max(low).min(high.max(low));
+    (
+        clamp(width, 340., (area.x + area.width - bounds.x) / zoom).round(),
+        clamp(height, 380., (area.y + area.height - bounds.y) / zoom).round(),
+    )
+}
 pub fn box_at(area: Area, config: &Config, zoom: f64) -> Area {
     let width = config.width * zoom;
     let height = config.height * zoom;
     let clamp = |n: f64, low: f64, high: f64| n.max(low).min(high.max(low));
+    let round = |n: f64| (n + 0.5).floor(); // JavaScript Math.round, including negative monitor coordinates.
     Area {
-        x: clamp(
+        x: round(clamp(
             area.x + area.width * config.fx - width / 2.,
             area.x,
             area.x + area.width - width,
-        )
-        .round(),
-        y: clamp(
+        )),
+        y: round(clamp(
             area.y + area.height * config.fy - height / 2.,
             area.y,
             area.y + area.height - height,
-        )
-        .round(),
+        )),
         width: width.round(),
         height: height.round(),
     }

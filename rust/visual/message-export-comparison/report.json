@@ -15,7 +15,7 @@
         1280,
         840
       ],
-      "mean_absolute_rgb_difference": 10.46389663938492
+      "mean_absolute_rgb_difference": 6.9092816840277775
     },
     {
       "name": "Chat export menu",
@@ -27,7 +27,7 @@
         1280,
         840
       ],
-      "mean_absolute_rgb_difference": 19.60988746279762
+      "mean_absolute_rgb_difference": 17.124564112103176
     },
     {
       "name": "Printed transcript",

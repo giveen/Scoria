@@ -24,6 +24,9 @@ pub(super) struct McpUi {
     result: Option<Value>,
 }
 impl McpUi {
+    pub(super) fn acp_servers(&self) -> Vec<Value> {
+        scoria::antigravity::trusted_mcp_servers(&self.configs)
+    }
     pub(super) fn load(store: &Store) -> anyhow::Result<Self> {
         let configs = store
             .read("native-mcp")?

@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-settings-usage-current-month",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage/electron-basalt-settings-usage-current-month.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-smoke/gpui-state-usage-current-month.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.963,
+      "pixels_changed_more_than_16_levels_pct": 6.293,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-comparison/difference-basalt-settings-usage-current-month.png"
+    },
+    {
+      "screen": "basalt-settings-usage-previous-month",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage/electron-basalt-settings-usage-previous-month.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-smoke/gpui-state-usage-previous-month.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.935,
+      "pixels_changed_more_than_16_levels_pct": 6.153,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-comparison/difference-basalt-settings-usage-previous-month.png"
+    },
+    {
+      "screen": "basalt-settings-usage",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage/electron-basalt-settings-usage.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-smoke/gpui-state-usage-original-ledger-periods-models.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 8.472,
+      "pixels_changed_more_than_16_levels_pct": 6.655,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-comparison/difference-basalt-settings-usage.png"
+    }
+  ]
+}

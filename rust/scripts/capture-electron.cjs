@@ -253,6 +253,22 @@ app.whenReady().then(async () => {
    finish();return;
   }
  report.settingsTabs = await js(`[...document.querySelectorAll('.settings-tab')].map(el => ({id:el.dataset.page,label:el.textContent.trim()}))`);
+  if (process.argv.includes('--usage-screens')) {
+   const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/native/usage-smoke/public-usage-fixture.json'),'utf8'));
+   await js(`(async()=>{await Theme.set('basalt');settings.hand.custom.address='http://127.0.0.1:9';await ChatStore.write('usage',${JSON.stringify(fixture)});await Usage.load();settings.open();settings.page('usage',true);return null;})()`);
+   await wait(`document.querySelector('#settings-usage .usage-provider')!==null`);
+   await shot('basalt-settings-usage');
+   const titles=[await js(`document.querySelector('#settings-usage .usage-range-title').textContent`)];
+   await js(`document.querySelector('#settings-usage [data-step="1"]').click();void 0`);
+   await shot('basalt-settings-usage-current-month');
+   titles.push(await js(`document.querySelector('#settings-usage .usage-range-title').textContent`));
+   await js(`document.querySelector('#settings-usage [data-step="1"]').click();void 0`);
+   await shot('basalt-settings-usage-previous-month');
+   titles.push(await js(`document.querySelector('#settings-usage .usage-range-title').textContent`));
+   assert.equal(new Set(titles).size,3);
+   report.usageScreens={fixture:'Native public original-format ledger, actual original UsageSettings renderer and month buttons',titles};
+   finish();return;
+  }
   for (const theme of process.argv.some(arg=>['--notes-screens','--notes-rich-screens','--export-screens'].includes(arg)) ? [] : ['basalt', 'dark', 'light']) {
   await js(`Theme.set(${JSON.stringify(theme)}).then(() => null)`);
   await shot(`${theme}-empty`);
@@ -298,7 +314,9 @@ app.whenReady().then(async () => {
  })()`);
    if (process.argv.includes('--export-screens')) {
     const messages=[{role:'user',text:'EXPORT_USER_SENTINEL: Preserve <tags> & names.',content:'EXPORT_USER_SENTINEL: Preserve <tags> & names.',attachments:[]},{role:'assistant',content:'EXPORT_ASSISTANT_SENTINEL: Final answer.',steps:[{role:'assistant',content:'Reading selected file',tool_calls:[{id:'export-read',function:{name:'read_file',arguments:'{}'}}]},{role:'tool',content:'PRIVATE_RAW_TOOL_NOT_EXPORTED',name:'read_file',tool_call_id:'export-read'},{role:'assistant',content:'EXPORT_ASSISTANT_SENTINEL: Final answer.'}]},{role:'compact',summary:'PRIVATE_SUMMARY_NOT_EXPORTED',resume:true,count:2},{role:'assistant',content:'Continued after summary.'}];
-    await js(`(async()=>{await Theme.set('basalt');await chat.open(visualChat);chat.active.messages=${JSON.stringify(messages)};chat.restore(chat.active);return null;})()`);
+    await js(`(async()=>{await Theme.set('basalt');await chat.open(visualChat);chat.clearListContent(chat.active.list);chat.active.messages=${JSON.stringify(messages)};chat.restore(chat.active);return null;})()`);
+    assert.equal(await js(`chat.active.list.textContent.includes('A focused workspace')`),false,'Previous conversation DOM was disposed');
+    assert(await js(`chat.active.list.textContent.includes('EXPORT_ASSISTANT_SENTINEL')`),'Export fixture is actually rendered');
     await shot('basalt-message-export-controls');
     const exported=await js(`({md:chat.transcriptOf(chat.active.messages,'Planning a native workspace'),message:chat.transcriptOf([chat.active.messages[1]])})`);
     fs.writeFileSync(path.join(output,'original-chat.md'),exported.md);

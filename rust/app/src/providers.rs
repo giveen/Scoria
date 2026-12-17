@@ -151,6 +151,9 @@ fn checked(response: Response) -> Result<Response> {
 }
 
 pub fn models(config: &ProviderConfig) -> Result<Vec<Value>> {
+    if config.id == "antigravity" {
+        return crate::antigravity::models(config, &AtomicBool::new(false));
+    }
     if config.id == "copilot" {
         return crate::copilot::models(config, &AtomicBool::new(false));
     }
@@ -213,6 +216,10 @@ pub fn complete(
 
 #[derive(Clone, Debug, Default)]
 pub struct CompletionOptions {
+    pub usage: Option<crate::usage::Usage>,
+    pub usage_name: Option<String>,
+    pub antigravity_context: Option<crate::antigravity::SessionContext>,
+    pub antigravity_progress: Option<crate::antigravity::Progress>,
     pub copilot_session: Option<crate::copilot::Turn>,
     pub copilot_side_job: bool,
     pub tools: Vec<Value>,
@@ -233,9 +240,34 @@ pub fn complete_with_options(
     messages: &[Value],
     system: &str,
     options: &CompletionOptions,
+    on_delta: impl FnMut(String),
+    cancel: &AtomicBool,
+) -> Result<Value> {
+    let mut result = complete_inner(config, messages, system, options, on_delta, cancel)?;
+    if let Some(usage) = &options.usage
+        && let Err(error) = usage.record(
+            &config.id,
+            &config.model,
+            options.usage_name.as_deref().unwrap_or(""),
+            &result["usage"],
+        )
+    {
+        result["nativeUsageError"] = Value::String(error.to_string());
+    }
+    Ok(result)
+}
+
+fn complete_inner(
+    config: &ProviderConfig,
+    messages: &[Value],
+    system: &str,
+    options: &CompletionOptions,
     mut on_delta: impl FnMut(String),
     cancel: &AtomicBool,
 ) -> Result<Value> {
+    if config.id == "antigravity" {
+        return crate::antigravity::complete(config, messages, system, options, on_delta, cancel);
+    }
     if config.id == "copilot" {
         return crate::copilot::complete(config, messages, system, options, on_delta, cancel);
     }

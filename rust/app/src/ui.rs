@@ -20,6 +20,7 @@ use std::{
     },
     time::Duration,
 };
+mod antigravity_panel;
 mod appearance_panel;
 mod attachment_panel;
 mod auth_panel;
@@ -42,6 +43,7 @@ pub(crate) mod quick_panel;
 mod routine_panel;
 mod skills_panel;
 mod split_panel;
+mod usage_panel;
 
 actions!(
     scoria,
@@ -93,6 +95,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
 
 #[derive(Clone)]
 pub enum Command {
+    UsageStep(i32),
     Message(message_actions::MessageAction),
     New(bool),
     Open(String),
@@ -146,6 +149,8 @@ pub enum Command {
     Skill(skills_panel::SkillCommand),
     Auth(auth_panel::AuthCommand),
     Copilot(copilot_panel::CopilotCommand),
+    Antigravity(antigravity_panel::AntigravityCommand),
+    HarnessSlash(String),
     Note(notes_panel::NoteCommand),
     Routine(routine_panel::RoutineCommand),
     Economy,
@@ -165,6 +170,7 @@ pub enum Command {
 
 enum StreamEvent {
     Delta(String),
+    Harness(Value),
     Finished(std::result::Result<Value, String>),
     Checkpoint(Vec<Value>),
     Approval(String, Value, mpsc::Sender<bool>),
@@ -227,6 +233,7 @@ pub struct Scoria {
     skills: skills_panel::SkillsUi,
     auth: auth_panel::AuthUi,
     copilot: copilot_panel::CopilotUi,
+    antigravity: antigravity_panel::AntigravityUi,
     routines: routine_panel::RoutineUi,
     routine_worker: bool,
     protection_changing: Arc<AtomicBool>,
@@ -238,6 +245,7 @@ pub struct Scoria {
     awake: awake_panel::AwakeUi,
     notifications: notify_panel::NotifyUi,
     quick: quick_panel::QuickUi,
+    usage: usage_panel::UsageUi,
 }
 
 impl Scoria {
@@ -255,6 +263,13 @@ impl Scoria {
 }
 
 impl Scoria {
+    pub(crate) fn focus_main(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings.is_some() {
+            window.focus(&self.focus, cx);
+        } else {
+            window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+        }
+    }
     pub fn new(
         profile: PathBuf,
         screen: Option<String>,
@@ -478,6 +493,7 @@ impl Scoria {
             skills,
             auth,
             copilot: copilot_panel::CopilotUi::default(),
+            antigravity: antigravity_panel::AntigravityUi::default(),
             routines,
             routine_worker: false,
             protection_changing: Arc::new(AtomicBool::new(false)),
@@ -488,7 +504,8 @@ impl Scoria {
             backdrops,
             awake,
             notifications,
-            quick: quick_panel::QuickUi::default(),
+            quick: quick_panel::QuickUi::new(cx),
+            usage: usage_panel::UsageUi::default(),
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |_this, _, event, cx| {
@@ -891,6 +908,7 @@ impl Scoria {
             }
         }
         match command {
+            Command::UsageStep(delta) => self.usage_step(delta),
             Command::Message(action) => self.export_action(action, cx),
             Command::Quick(command) => self.quick_command(command, cx),
             Command::NotificationListen => self.listen_notification(),
@@ -912,6 +930,12 @@ impl Scoria {
             Command::Routine(command) => self.routine_command(command, window, cx),
             Command::Auth(command) => self.auth_command(command, cx),
             Command::Copilot(command) => self.copilot_command(command, cx),
+            Command::Antigravity(command) => self.antigravity_command(command, cx),
+            Command::HarnessSlash(name) => {
+                self.composer.update(cx, |input, cx| {
+                    input.set_text(format!("/{name} "), window, cx)
+                });
+            }
             Command::Skill(command) => self.skill_command(command, window, cx),
             Command::LanguageMenu => self.overlay = Some("language".into()),
             Command::Language(language) => {
@@ -1010,16 +1034,24 @@ impl Scoria {
                 if page == "notifications" {
                     self.begin_notification_preview();
                 }
+                if page == "usage" {
+                    self.usage.scope = 0;
+                }
                 self.settings = Some(page);
                 self.provider_page = None;
                 self.overlay = None;
+                window.focus(&self.focus, cx);
             }
             Command::Page(page) => {
                 if page == "notifications" {
                     self.begin_notification_preview();
                 }
+                if page == "usage" {
+                    self.usage.scope = 0;
+                }
                 self.settings = Some(page);
                 self.provider_page = None;
+                window.focus(&self.focus, cx);
             }
             Command::Close => {
                 if self.quick.is_quick && self.overlay.is_none() && self.settings.is_none() {
@@ -1171,7 +1203,7 @@ impl Scoria {
                 self.overlay = None;
             }
             Command::Provider(id) => {
-                if id != "chatgpt"
+                if !matches!(id.as_str(), "chatgpt" | "antigravity")
                     && let Some(config) = self.providers.get_mut(&id)
                     && config.api_key.is_empty()
                     && !(id == "copilot" && config.kind != "copilot-token")
@@ -1198,6 +1230,9 @@ impl Scoria {
                 }
                 if id == "copilot" {
                     self.copilot_command(copilot_panel::CopilotCommand::Status, cx);
+                }
+                if id == "antigravity" {
+                    self.antigravity_command(antigravity_panel::AntigravityCommand::Status, cx);
                 }
                 self.provider_page = Some(id);
                 if self.provider_page.as_deref() == Some("basalt") {
@@ -1322,12 +1357,13 @@ impl Scoria {
             self.status = "Server address must start with http:// or https://".into();
             return;
         }
-        let secret_saved = if id == "copilot"
-            && api_key.trim().is_empty()
-            && self
-                .providers
-                .get(&id)
-                .is_none_or(|config| config.kind != "copilot-token")
+        let secret_saved = if id == "antigravity"
+            || id == "copilot"
+                && api_key.trim().is_empty()
+                && self
+                    .providers
+                    .get(&id)
+                    .is_none_or(|config| config.kind != "copilot-token")
         {
             true
         } else {
@@ -1351,7 +1387,11 @@ impl Scoria {
                 }
                 .into();
             }
-            config.api_key = api_key;
+            config.api_key = if id == "antigravity" {
+                String::new()
+            } else {
+                api_key
+            };
             config.model = model.clone();
             let mut saved = config.clone();
             saved.api_key.clear();
@@ -1473,6 +1513,10 @@ impl Scoria {
         .detach();
     }
     fn discover_models(&mut self, cx: &mut Context<Self>) {
+        if self.provider_page.as_deref() == Some("antigravity") {
+            self.antigravity_command(antigravity_panel::AntigravityCommand::Models, cx);
+            return;
+        }
         if self.provider_page.as_deref() == Some("chatgpt") {
             self.auth_command(auth_panel::AuthCommand::Models, cx);
             return;
@@ -1560,7 +1604,7 @@ impl Scoria {
     }
     fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.notify();
-        if self.protection_changing.load(Ordering::Acquire) {
+        if self.quick.deleting || self.protection_changing.load(Ordering::Acquire) {
             return;
         }
         if self.pending_approval.is_some() && !self.busy {
@@ -1634,6 +1678,7 @@ impl Scoria {
             return;
         }
         if config.api_key.is_empty()
+            && config.id != "antigravity"
             && !(config.id == "copilot" && config.kind != "copilot-token")
             && !matches!(
                 config.id.as_str(),
@@ -1652,12 +1697,6 @@ impl Scoria {
         if config.model.is_empty() {
             self.settings = Some("providers".into());
             self.status = "Choose a provider and model before sending.".into();
-            return;
-        }
-        if config.id == "antigravity" {
-            self.status =
-                "This provider’s native chat and tool-session adapter is not implemented yet."
-                    .into();
             return;
         }
         if self.active.is_none() {
@@ -1680,7 +1719,7 @@ impl Scoria {
                 chat.extra.insert("quick".into(), json!(true));
             }
         }
-        let agent_mode = self.view != "consumer";
+        let agent_mode = self.view != "consumer" && config.id != "antigravity";
         let workspace = self
             .active
             .as_ref()
@@ -1694,7 +1733,9 @@ impl Scoria {
                 }
             })
             .unwrap_or_default();
-        if agent_mode && let Err(error) = std::fs::create_dir_all(&workspace) {
+        if (agent_mode || config.id == "antigravity")
+            && let Err(error) = std::fs::create_dir_all(&workspace)
+        {
             self.status = format!("Cannot create chat workspace: {error}");
             return;
         }
@@ -1749,6 +1790,35 @@ impl Scoria {
             .iter()
             .find(|model| model["id"] == self.pane_model);
         let completion = providers::CompletionOptions {
+            usage: Some(scoria::usage::Usage(self.store.clone())),
+            usage_name: model_metadata
+                .and_then(|model| model["name"].as_str())
+                .map(str::to_owned),
+            antigravity_context: (config.id == "antigravity").then(|| {
+                let chat = self
+                    .active
+                    .as_ref()
+                    .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id));
+                scoria::antigravity::SessionContext {
+                    key: format!(
+                        "{}:{}",
+                        self.profile.display(),
+                        self.active.as_deref().unwrap_or("")
+                    ),
+                    cwd: scope.cwd.clone(),
+                    mode: self.pane_mode.clone(),
+                    temporary: self.temporary,
+                    saved: chat.map(|chat| json!(chat.extra)).unwrap_or_default(),
+                    mcp_servers: self.mcp.acp_servers(),
+                    additional_directories: Vec::new(),
+                }
+            }),
+            antigravity_progress: (config.id == "antigravity").then(|| {
+                let tx = tx.clone();
+                scoria::antigravity::Progress(Arc::new(move |event| {
+                    let _ = tx.send(StreamEvent::Harness(event));
+                }))
+            }),
             copilot_session: (config.id == "copilot").then(scoria::copilot::Turn::new),
             effort: if matches!(config.id.as_str(), "openai" | "chatgpt")
                 || config.kind == "responses"
@@ -1917,6 +1987,14 @@ impl Scoria {
                                 this.pending_approval=Some((name,args,reply));
                             },
                             StreamEvent::Checkpoint(messages)=>{this.conversation.messages=messages;this.persist();},
+                            StreamEvent::Harness(event)=>{
+                                match event["type"].as_str().unwrap_or("") {
+                                    "reasoning"=>if let Some(message)=this.conversation.messages.last_mut(){let mut reasoning=message["reasoning"].as_str().unwrap_or_default().to_owned();reasoning.push_str(event["delta"].as_str().unwrap_or(""));message["reasoning"]=json!(reasoning);},
+                                    "commands"=>this.antigravity.commands=event["commands"].as_array().cloned().unwrap_or_default(),
+                                    "activity"=>this.status=event["tool"]["title"].as_str().or_else(||event["tool"]["name"].as_str()).unwrap_or("Antigravity is working…").to_owned(),
+                                    _=>{}
+                                }
+                            },
                             StreamEvent::Delta(text) => if let Some(message) = this.conversation.messages.last_mut() {
                                 if message["role"]!="assistant"{this.conversation.messages.push(json!({"role":"assistant","content":text.clone(),"text":text}));continue;}
                                 let mut content = message["content"].as_str().unwrap_or_default().to_owned(); content.push_str(&text);
@@ -1924,6 +2002,7 @@ impl Scoria {
                             },
                             StreamEvent::Finished(result) => {
                                 this.busy = false; done = true;
+                                if this.quick.is_quick && this.quick.hidden { this.quick.unseen = true; }
                                 this.pending_approval=None;
                                 match result {
                                     Ok(value) => {
@@ -1933,9 +2012,19 @@ impl Scoria {
                                             message["usage"] = value["usage"].clone();
                                             message["reasoning"] = value["reasoning"].clone();
                                             message["native"] = value["native"].clone();
+                                             message["images"] = value["images"].clone();
                                         }
+                                         if let Some(chat)=this.active.as_ref().and_then(|id|this.library.chats.iter_mut().find(|chat|&chat.id==id)) {
+                                             for name in ["agySessionId","agyHash","agyCount","agySystemHash"] {if let Some(value)=value.get(name){chat.extra.insert(name.into(),value.clone());}}
+                                         }
+                                         if let Some(used)=value["contextUsed"].as_u64(){this.conversation.tokens=used;}
+                                         if !this.temporary && let Some(images)=value["images"].as_array().filter(|images|!images.is_empty()) {
+                                             let mut blocks=vec![json!({"type":"text","text":"This message comes from the app, not from the user: the pictures your last tool calls returned, in order."})];
+                                             for image in images {blocks.push(json!({"type":"text","text":image["label"].as_str().unwrap_or("")}));blocks.push(json!({"type":"image_url","image_url":{"url":image["url"]}}));}
+                                             this.conversation.messages.push(json!({"role":"user","content":blocks,"nativeGeneratedImages":images}));
+                                         }
                                         if let Some(tokens) = value["usage"]["total_tokens"].as_u64() { this.conversation.tokens += tokens; }
-                                        this.status.clear();
+                                        this.status=value["nativeUsageError"].as_str().map(|error|format!("Usage could not be saved: {error}")).unwrap_or_default();
                                         let text=value["content"].as_str().unwrap_or_default().to_owned();
                                         this.notify_reply(&text,window,cx);
                                     },
@@ -2288,6 +2377,44 @@ impl Scoria {
 
     fn composer(&self, cx: &Context<Self>) -> AnyElement {
         let p = self.chat_palette();
+        let slash = self
+            .composer
+            .read(cx)
+            .text()
+            .trim_start()
+            .strip_prefix('/')
+            .filter(|text| !text.contains(char::is_whitespace));
+        let commands = if self.pane_provider == "antigravity" {
+            slash
+                .map(|prefix| {
+                    self.antigravity
+                        .commands
+                        .iter()
+                        .filter(|command| {
+                            command["name"]
+                                .as_str()
+                                .is_some_and(|name| name.starts_with(prefix))
+                        })
+                        .take(8)
+                        .enumerate()
+                        .filter_map(|(at, command)| {
+                            let name = command["name"].as_str()?;
+                            Some(self.button(
+                                format!("agy-slash-{at}"),
+                                format!(
+                                    "/{name} · {}",
+                                    command["description"].as_str().unwrap_or("")
+                                ),
+                                Command::HarnessSlash(name.into()),
+                                cx,
+                            ))
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         let model = if self.pane_model.is_empty() {
             "Model"
         } else {
@@ -2355,6 +2482,7 @@ impl Scoria {
                     .when(!self.attachments.is_empty(), |s| {
                         s.child(self.attachment_chips(cx))
                     })
+                    .children(commands)
                     .child(
                         div()
                             .min_h(px(26.))
@@ -2423,7 +2551,7 @@ impl Scoria {
     fn chat_view(&self, cx: &Context<Self>) -> AnyElement {
         let p = self.chat_palette();
         let empty = self.conversation.messages.is_empty();
-        let mut content = div().flex().flex_col().size_full().relative();
+        let mut content = div().flex().flex_col().size_full().min_h_0().relative();
         if self.quick.is_quick {
             content = content.child(self.quick_header(cx));
         } else {
@@ -2594,6 +2722,32 @@ impl Scoria {
                     continue;
                 }
                 let user = message["role"] == "user";
+                if let Some(images) = message["nativeGeneratedImages"].as_array() {
+                    for image in images {
+                        if let Some(picture) = image["url"]
+                            .as_str()
+                            .and_then(context_panel::image_from_url)
+                        {
+                            messages.push(
+                                div()
+                                    .w_full()
+                                    .py(px(8.))
+                                    .child(
+                                        img(picture)
+                                            .w_full()
+                                            .h(px(320.))
+                                            .max_h(px(560.))
+                                            .object_fit(ObjectFit::Contain),
+                                    )
+                                    .child(
+                                        self.hint(image["label"].as_str().unwrap_or("").to_owned()),
+                                    )
+                                    .into_any_element(),
+                            );
+                        }
+                    }
+                    continue;
+                }
                 let text = message["text"]
                     .as_str()
                     .or_else(|| message["content"].as_str())
@@ -2629,6 +2783,31 @@ impl Scoria {
                                 user,
                             )),
                     )
+                    .when(self.temporary, |s| {
+                        s.children(
+                            message["images"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .filter_map(|image| {
+                                    let picture = image["url"]
+                                        .as_str()
+                                        .and_then(context_panel::image_from_url)?;
+                                    Some(
+                                        div()
+                                            .w_full()
+                                            .child(
+                                                img(picture)
+                                                    .w_full()
+                                                    .h(px(320.))
+                                                    .max_h(px(560.))
+                                                    .object_fit(ObjectFit::Contain),
+                                            )
+                                            .into_any_element(),
+                                    )
+                                }),
+                        )
+                    })
                     .child(self.message_actions(at, message, text, cx));
                 messages.push(bubble.into_any_element());
             }
@@ -2982,6 +3161,9 @@ impl Scoria {
                     if id == "copilot" {
                         out.extend(self.copilot_settings(cx));
                     }
+                    if id == "antigravity" {
+                        out.extend(self.antigravity_settings(cx));
+                    }
                     if id != "chatgpt" {
                         out.push(self.block(vec![
                             self.label(if matches!(id.as_str(), "copilot" | "antigravity") {
@@ -2991,7 +3173,7 @@ impl Scoria {
                             }),
                             self.field("base_url", 52.),
                         ]));
-                        out.push(self.block(vec![self.label("API key"),self.field("api_key",52.),self.hint("Keys are saved in the system keychain. If it is unavailable, the key stays in memory for this session.")]));
+                        out.push(self.block(vec![self.label("API key"),self.field("api_key",52.),self.hint(if id == "antigravity" {"Used only by Sign in with API key. Authentication is saved by the official CLI."} else {"Keys are saved in the system keychain. If it is unavailable, the key stays in memory for this session."})]));
                         out.push(self.block(vec![
                             self.label("Model name"),
                             self.field("provider_model", 52.),
@@ -3162,22 +3344,7 @@ impl Scoria {
                 out.extend(self.mcp_settings(cx));
             }
             "usage" => {
-                out.push(self.hint(self.t("usage.lead")));
-                out.push(self.block(vec![
-                        div()
-                            .flex()
-                            .justify_between()
-                            .children(
-                                ["Today", "7 days", "30 days", "All time"]
-                                    .into_iter()
-                                    .map(|s| self.label(s)),
-                            )
-                            .into_any_element(),
-                        self.label(format!(
-                            "{} tokens in this conversation",
-                            self.conversation.tokens
-                        )),
-                    ]));
+                out.extend(self.usage_settings(cx));
             }
             "appearance" => {
                 out.push(self.hint(self.t("settings.appearance.lead")));

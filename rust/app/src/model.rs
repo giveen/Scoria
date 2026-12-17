@@ -115,11 +115,7 @@ impl Library {
         let title = title_from(text);
         let (folder, space) = if folder.is_empty() {
             (
-                std::env::var_os("SCORIA_CHATS_HOME")
-                    .map(std::path::PathBuf::from)
-                    .unwrap_or_else(|| dirs::home_dir().unwrap_or_default().join("Scoria/Chats"))
-                    .to_string_lossy()
-                    .into_owned(),
+                chats_home().to_string_lossy().into_owned(),
                 Some(id.clone()),
             )
         } else {
@@ -175,6 +171,199 @@ impl Library {
             bail!("Refusing to overwrite protected chat");
         }
         store.write(&format!("chats/{id}"), &serde_json::to_value(conversation)?)
+    }
+}
+
+pub fn chats_home() -> std::path::PathBuf {
+    std::env::var_os("SCORIA_CHATS_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| dirs::home_dir().unwrap_or_default().join("Scoria/Chats"))
+}
+
+/// Source Tools.release removes only an empty app-owned workspace; agent-created files remain the user's.
+pub fn release_chat_folder(chat: &Chat, home: &std::path::Path) -> bool {
+    let Some(space) = &chat.space else {
+        return false;
+    };
+    let mut components = std::path::Path::new(space).components();
+    if !matches!(components.next(), Some(std::path::Component::Normal(_)))
+        || components.next().is_some()
+    {
+        return false;
+    }
+    let Ok(root) = home.canonicalize() else {
+        return false;
+    };
+    if std::path::Path::new(&chat.folder)
+        .canonicalize()
+        .ok()
+        .as_ref()
+        != Some(&root)
+    {
+        return false;
+    }
+    let folder = root.join(space);
+    if std::fs::symlink_metadata(&folder).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+        return false;
+    }
+    std::fs::remove_dir(folder).is_ok()
+}
+
+/// Permanently delete the source chat stores while preserving other panes' index updates.
+/// The caller must first stop and release every editable owner of this chat. `finish`
+/// runs inside the store writer lock and must not reenter Store mutation methods.
+/// A failure restores the index and all seven chat stores.
+pub fn delete_permanently(
+    store: &Store,
+    id: &str,
+    finish: impl FnOnce() -> Result<()>,
+) -> Result<Option<DeletedChat>> {
+    store.transaction(|tx| delete_within(tx, id, finish))
+}
+pub(crate) fn delete_within(
+    tx: &crate::store::Transaction<'_>,
+    id: &str,
+    finish: impl FnOnce() -> Result<()>,
+) -> Result<Option<DeletedChat>> {
+    delete_within_using(tx, id, finish, |pictures| pictures.remove())
+}
+fn delete_within_using(
+    tx: &crate::store::Transaction<'_>,
+    id: &str,
+    finish: impl FnOnce() -> Result<()>,
+    cleanup: impl FnOnce(PictureQuarantine) -> Result<()>,
+) -> Result<Option<DeletedChat>> {
+    let Some(before) = tx.read("index")? else {
+        return Ok(None);
+    };
+    let mut next = before.clone();
+    let chats = next["chats"]
+        .as_array_mut()
+        .ok_or_else(|| anyhow::anyhow!("Chat index has no chat list"))?;
+    let Some(at) = chats
+        .iter()
+        .position(|chat| chat["id"].as_str() == Some(id))
+    else {
+        return Ok(None);
+    };
+    let chat = serde_json::from_value::<Chat>(chats.remove(at))?;
+    let mut backups = vec![("index".to_owned(), Some(before))];
+    for kind in [
+        "chats",
+        "mini",
+        "notes",
+        "record",
+        "drafts",
+        "permissions",
+        "helpers",
+    ] {
+        let key = format!("{kind}/{id}");
+        backups.push((key.clone(), tx.read(&key)?));
+    }
+    let pictures = PictureQuarantine::stage(tx.root().parent(), id)?;
+    let result = (|| {
+        for (key, _) in backups.iter().skip(1) {
+            tx.remove(key)?;
+        }
+        tx.write("index", &next)?;
+        finish()
+    })();
+    if let Err(error) = result {
+        let mut failures = Vec::new();
+        for (key, value) in backups.iter().rev() {
+            let restore = match value {
+                Some(value) => tx.write(key, value),
+                None => tx.remove(key),
+            };
+            if let Err(error) = restore {
+                failures.push(format!("{key}: {error}"));
+            }
+        }
+        if let Some(pictures) = &pictures
+            && let Err(error) = pictures.restore()
+        {
+            failures.push(format!("pictures: {error}"));
+        }
+        if !failures.is_empty() {
+            bail!(
+                "Deletion failed: {error}; restoration failed: {}",
+                failures.join("; ")
+            );
+        }
+        return Err(error);
+    }
+    let cleanup_error =
+        pictures.and_then(|pictures| cleanup(pictures).err().map(|error| error.to_string()));
+    Ok(Some(DeletedChat {
+        chat,
+        cleanup_error,
+    }))
+}
+
+/// A post-commit cleanup failure must never cause an old UI owner to recreate a deleted chat.
+#[derive(Debug)]
+pub struct DeletedChat {
+    pub chat: Chat,
+    pub cleanup_error: Option<String>,
+}
+struct PictureQuarantine {
+    original: std::path::PathBuf,
+    quarantine: std::path::PathBuf,
+}
+impl PictureQuarantine {
+    fn stage(profile: Option<&std::path::Path>, id: &str) -> Result<Option<Self>> {
+        // desktop/main.js invokes picture cleanup only for this source chat-id shape.
+        if id.is_empty()
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        {
+            return Ok(None);
+        }
+        let root = profile
+            .ok_or_else(|| anyhow::anyhow!("Chat profile has no parent"))?
+            .join("pictures");
+        let safe_directory = |path: &std::path::Path| -> Result<bool> {
+            match std::fs::symlink_metadata(path) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+                Err(error) => Err(error.into()),
+                Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => Ok(true),
+                Ok(_) => bail!(
+                    "Chat picture directory must be an owned directory: {}",
+                    path.display()
+                ),
+            }
+        };
+        if !safe_directory(&root)? {
+            return Ok(None);
+        }
+        let original = root.join(id);
+        if !safe_directory(&original)? {
+            return Ok(None);
+        }
+        let quarantine = root.join(format!(".scoria-deleted-{id}-{}", uuid::Uuid::new_v4()));
+        std::fs::rename(&original, &quarantine)?;
+        Ok(Some(Self {
+            original,
+            quarantine,
+        }))
+    }
+    fn restore(&self) -> Result<()> {
+        anyhow::ensure!(
+            std::fs::symlink_metadata(&self.original)
+                .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound),
+            "Refusing to replace a picture directory created during deletion"
+        );
+        std::fs::rename(&self.quarantine, &self.original)?;
+        Ok(())
+    }
+    fn remove(&self) -> Result<()> {
+        std::fs::remove_dir_all(&self.quarantine).map_err(|error| {
+            anyhow::anyhow!(
+                "Chat deleted, but picture cleanup failed at {}: {error}",
+                self.quarantine.display()
+            )
+        })
     }
 }
 
@@ -291,6 +480,49 @@ pub fn title_from(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn committed_picture_cleanup_failure_retains_quarantine_and_never_restores_deleted_owner()
+    -> Result<()> {
+        let temp =
+            std::env::temp_dir().join(format!("scoria-delete-warning-{}", uuid::Uuid::new_v4()));
+        let store = Store::new(temp.join("store"));
+        let mut library = Library::default();
+        let id = library.create("fixture", false, "/owned");
+        library.save(&store)?;
+        store.write(&format!("chats/{id}"), &json!({"messages":[]}))?;
+        let pictures = temp.join("pictures").join(&id);
+        std::fs::create_dir_all(&pictures)?;
+        std::fs::write(pictures.join("opaque.webp"), b"OGPS1 private fixture")?;
+        let deleted = store
+            .transaction(|tx| {
+                delete_within_using(
+                    tx,
+                    &id,
+                    || Ok(()),
+                    |_| bail!("Fixture refused final picture cleanup"),
+                )
+            })?
+            .unwrap();
+        assert!(
+            deleted
+                .cleanup_error
+                .unwrap()
+                .contains("refused final picture cleanup")
+        );
+        assert!(Library::load(&store)?.chats.is_empty());
+        assert!(store.read(&format!("chats/{id}"))?.is_none());
+        assert!(!pictures.exists());
+        let quarantine = std::fs::read_dir(temp.join("pictures"))?
+            .next()
+            .unwrap()?
+            .path();
+        assert_eq!(
+            std::fs::read(quarantine.join("opaque.webp"))?,
+            b"OGPS1 private fixture"
+        );
+        std::fs::remove_dir_all(temp)?;
+        Ok(())
+    }
     #[test]
     fn quoted_lines_do_not_name_chat_when_a_plain_line_exists() {
         assert_eq!(

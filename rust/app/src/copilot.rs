@@ -1,52 +1,61 @@
-//! The installed official Copilot CLI owns authentication. This module speaks its
-//! Content-Length JSON-RPC protocol; it never exchanges or reads CLI account tokens.
+//! The official Copilot CLI owns account authentication; no raw account tokens are read.
+use crate::cli_rpc::{Connection, Framing, RpcError};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
     sync::{
-        Arc, LazyLock, Mutex, Weak,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
     time::{Duration, Instant},
 };
-
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
-const MAX_FRAME: usize = 32 * 1024 * 1024;
 const LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-type OwnedChild = Arc<Mutex<Child>>;
-static CHILDREN: LazyLock<Mutex<BTreeMap<u32, Weak<Mutex<Child>>>>> =
-    LazyLock::new(|| Mutex::new(BTreeMap::new()));
-static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 mod session;
 pub use session::{Turn, complete, format_messages};
-
-/// Called by the application quit hook: workers may still be awaiting a reply or
-/// a native approval, so reaping cannot depend on a later provider callback.
 pub fn shutdown() {
-    SHUTTING_DOWN.store(true, Ordering::Release);
-    let children = {
-        let mut children = CHILDREN
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        std::mem::take(&mut *children)
-            .into_values()
-            .filter_map(|child| child.upgrade())
-            .collect::<Vec<_>>()
-    };
-    for child in children {
-        let mut child = child
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _ = child.kill();
-        let _ = child.wait();
+    crate::cli_rpc::shutdown();
+}
+pub struct Runtime(Connection);
+impl std::ops::Deref for Runtime {
+    type Target = Connection;
+    fn deref(&self) -> &Connection {
+        &self.0
     }
 }
-
+impl std::ops::DerefMut for Runtime {
+    fn deref_mut(&mut self) -> &mut Connection {
+        &mut self.0
+    }
+}
+impl Runtime {
+    pub fn start(path: &Path, key: &str, cancel: &AtomicBool) -> Result<Self> {
+        let mut args = vec!["--headless", "--no-auto-update", "--stdio"];
+        let mut env = Vec::new();
+        if !key.is_empty() {
+            args.extend([
+                "--auth-token-env",
+                "COPILOT_SDK_AUTH_TOKEN",
+                "--no-auto-login",
+            ]);
+            env.push(("COPILOT_SDK_AUTH_TOKEN", key));
+        }
+        let mut runtime = Self(Connection::spawn(
+            path,
+            &args,
+            &env,
+            key,
+            Framing::ContentLength,
+            cancel,
+        )?);
+        if let Err(error)=runtime.request("connect",json!({"clientInfo":{"applicationName":"Scoria","applicationVersion":env!("CARGO_PKG_VERSION")},"supportedTaskKinds":["agent","client","shell"]}),cancel){
+            if error.downcast_ref::<RpcError>().is_some_and(|error|error.code == -32601)||error.to_string().to_lowercase().contains("method not found")||error.to_string().to_lowercase().contains("unhandled method connect"){runtime.request("ping",json!({"message":"openghost"}),cancel)?;}else{return Err(error);}
+        }
+        Ok(runtime)
+    }
+}
 pub fn candidates(
     custom: &str,
     env: &BTreeMap<String, String>,
@@ -151,263 +160,6 @@ fn executable(path: &Path) -> bool {
     {
         true
     }
-}
-
-#[derive(Debug)]
-struct RpcError {
-    code: i64,
-    message: String,
-}
-impl std::fmt::Display for RpcError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-impl std::error::Error for RpcError {}
-
-/// One owned CLI. Dropping a cancelled, failed or finished probe always reaps it.
-pub struct Runtime {
-    child: OwnedChild,
-    pid: u32,
-    input: mpsc::SyncSender<Vec<u8>>,
-    replies: mpsc::Receiver<Result<Value, String>>,
-    next: u64,
-    pub cli_path: PathBuf,
-    secret: String,
-}
-impl Runtime {
-    pub fn start(path: &Path, key: &str, cancel: &AtomicBool) -> Result<Self> {
-        if cancel.load(Ordering::Acquire) || SHUTTING_DOWN.load(Ordering::Acquire) {
-            bail!("Request cancelled");
-        }
-        // Serialize process creation with the quit observer so a child cannot be
-        // spawned in the gap between its shutdown snapshot and application exit.
-        let mut children = CHILDREN
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if SHUTTING_DOWN.load(Ordering::Acquire) {
-            bail!("Request cancelled");
-        }
-        let mut command = Command::new(path);
-        command
-            .args(["--headless", "--no-auto-update", "--stdio"])
-            .env_remove("NODE_DEBUG")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        if !key.is_empty() {
-            command
-                .args([
-                    "--auth-token-env",
-                    "COPILOT_SDK_AUTH_TOKEN",
-                    "--no-auto-login",
-                ])
-                .env("COPILOT_SDK_AUTH_TOKEN", key);
-        }
-        let mut child = command
-            .spawn()
-            .context("Start the official GitHub Copilot CLI")?;
-        let Some(mut input) = child.stdin.take() else {
-            let _ = child.kill();
-            let _ = child.wait();
-            bail!("Copilot CLI has no input");
-        };
-        let Some(output) = child.stdout.take() else {
-            let _ = child.kill();
-            let _ = child.wait();
-            bail!("Copilot CLI has no output");
-        };
-        if let Some(mut stderr) = child.stderr.take() {
-            // Drain without retaining credential-bearing diagnostics or blocking the child.
-            std::thread::spawn(move || {
-                let _ = std::io::copy(&mut stderr, &mut std::io::sink());
-            });
-        }
-        let pid = child.id();
-        let child = Arc::new(Mutex::new(child));
-        if SHUTTING_DOWN.load(Ordering::Acquire) {
-            let mut child = child
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let _ = child.kill();
-            let _ = child.wait();
-            bail!("Request cancelled");
-        }
-        children.insert(pid, Arc::downgrade(&child));
-        drop(children);
-        let (tx, replies) = mpsc::sync_channel(16);
-        let (outbound, writes) = mpsc::sync_channel::<Vec<u8>>(16);
-        let failures = tx.clone();
-        std::thread::spawn(move || {
-            while let Ok(bytes) = writes.recv() {
-                if input.write_all(&bytes).and_then(|_| input.flush()).is_err() {
-                    let _ = failures.send(Err("Copilot CLI input disconnected".into()));
-                    break;
-                }
-            }
-        });
-        std::thread::spawn(move || {
-            let mut output = BufReader::new(output);
-            loop {
-                let frame = read_frame(&mut output).map_err(|error| error.to_string());
-                let done = frame.is_err();
-                if tx.send(frame).is_err() || done {
-                    break;
-                }
-            }
-        });
-        let mut runtime = Self {
-            child,
-            pid,
-            input: outbound,
-            replies,
-            next: 1,
-            cli_path: path.into(),
-            secret: key.into(),
-        };
-        if let Err(error) = runtime.request("connect", json!({"clientInfo":{"applicationName":"Scoria","applicationVersion":env!("CARGO_PKG_VERSION")},"supportedTaskKinds":["agent","client","shell"]}), cancel) {
-            if error.downcast_ref::<RpcError>().is_some_and(|error| error.code == -32601)
-                || error.to_string().to_lowercase().contains("method not found")
-                || error.to_string().to_lowercase().contains("unhandled method connect") {
-                runtime.request("ping", json!({"message":"openghost"}), cancel)?;
-            } else { return Err(error); }
-        }
-        Ok(runtime)
-    }
-    fn write(&mut self, message: &Value) -> Result<()> {
-        let bytes = serde_json::to_vec(message)?;
-        if bytes.len() > MAX_FRAME {
-            bail!("Copilot request exceeds the size limit");
-        }
-        let mut frame = format!("Content-Length: {}\r\n\r\n", bytes.len()).into_bytes();
-        frame.extend(bytes);
-        self.input
-            .try_send(frame)
-            .map_err(|_| anyhow::anyhow!("Copilot CLI input queue is blocked or closed"))?;
-        Ok(())
-    }
-    pub fn request(&mut self, method: &str, params: Value, cancel: &AtomicBool) -> Result<Value> {
-        self.request_timeout(method, params, cancel, RPC_TIMEOUT)
-    }
-    pub fn request_timeout(
-        &mut self,
-        method: &str,
-        params: Value,
-        cancel: &AtomicBool,
-        timeout: Duration,
-    ) -> Result<Value> {
-        let id = self.next;
-        self.next = self
-            .next
-            .checked_add(1)
-            .context("Copilot request identifier limit reached")?;
-        if cancel.load(Ordering::Acquire) {
-            bail!("Request cancelled");
-        }
-        self.write(&json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}))?;
-        let deadline = Instant::now() + timeout;
-        loop {
-            if cancel.load(Ordering::Acquire) {
-                bail!("Request cancelled");
-            }
-            if Instant::now() >= deadline {
-                bail!("Copilot CLI request timed out ({method})");
-            }
-            match self.replies.recv_timeout(Duration::from_millis(25)) {
-                Ok(Ok(reply)) if reply["id"] == id && reply.get("method").is_none() => {
-                    if let Some(error) = reply.get("error") {
-                        let message = error["message"].as_str().unwrap_or("Copilot CLI RPC error");
-                        let message = if self.secret.is_empty() {
-                            message.into()
-                        } else {
-                            message.replace(&self.secret, "[redacted]")
-                        };
-                        return Err(RpcError {
-                            code: error["code"].as_i64().unwrap_or_default(),
-                            message,
-                        }
-                        .into());
-                    }
-                    return Ok(reply["result"].clone());
-                }
-                Ok(Ok(reply)) if reply.get("method").is_some() && reply.get("id").is_some() => {
-                    self.write(&json!({"jsonrpc":"2.0","id":reply["id"],"error":{"code":-32601,"message":format!("Method not found: {}",reply["method"].as_str().unwrap_or(""))}}))?;
-                }
-                Ok(Ok(_)) | Err(mpsc::RecvTimeoutError::Timeout) => {}
-                Ok(Err(message)) => bail!("Copilot CLI disconnected: {message}"),
-                Err(mpsc::RecvTimeoutError::Disconnected) => bail!("Copilot CLI disconnected"),
-            }
-        }
-    }
-}
-impl Drop for Runtime {
-    fn drop(&mut self) {
-        let mut child = self
-            .child
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let (closed, _) = mpsc::sync_channel(1);
-        drop(std::mem::replace(&mut self.input, closed));
-        // Let queued cancellation/detach messages flush and EOF end the owned CLI.
-        // This transport lives on provider workers, never the GPUI event thread.
-        let until = Instant::now() + Duration::from_millis(200);
-        let mut exited = false;
-        while Instant::now() < until {
-            if matches!(child.try_wait(), Ok(Some(_))) {
-                exited = true;
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        // Only this child is owned; never kill by executable name or touch an interactive CLI.
-        if !exited {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        CHILDREN
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&self.pid);
-    }
-}
-
-fn read_frame(reader: &mut impl BufRead) -> Result<Value> {
-    let mut length = None;
-    let mut header_size = 0;
-    loop {
-        let mut line = Vec::new();
-        // Bound before allocating a line: a malicious or broken CLI cannot stream an unbounded header.
-        let count = reader.take(8193).read_until(b'\n', &mut line)?;
-        if count == 0 {
-            bail!("End of stream");
-        }
-        header_size += count;
-        if header_size > 8192 {
-            bail!("Copilot frame header is too large");
-        }
-        if line == b"\r\n" || line == b"\n" {
-            break;
-        }
-        let line = std::str::from_utf8(&line).context("Copilot frame header is not text")?;
-        if let Some((name, value)) = line.split_once(':')
-            && name.eq_ignore_ascii_case("content-length")
-        {
-            let parsed: usize = value
-                .trim()
-                .parse()
-                .context("Invalid Copilot Content-Length")?;
-            if length.replace(parsed).is_some() {
-                bail!("Duplicate Copilot Content-Length");
-            }
-        }
-    }
-    let length = length.context("Copilot frame has no Content-Length")?;
-    if length > MAX_FRAME {
-        bail!("Copilot frame exceeds the size limit");
-    }
-    let mut body = vec![0; length];
-    reader.read_exact(&mut body)?;
-    serde_json::from_slice(&body).context("Invalid Copilot frame JSON")
 }
 
 pub fn status(config: &crate::providers::ProviderConfig, cancel: &AtomicBool) -> Result<Value> {

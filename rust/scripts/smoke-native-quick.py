@@ -26,11 +26,13 @@ class Peer(BaseHTTPRequestHandler):
         if 'slow quick task' in text:Peer.gate.wait(40)
         answer='Slow quick task completed' if 'slow quick task' in text else 'Quick reply completed'
         reply=json.dumps({'choices':[{'message':{'content':answer},'finish_reason':'stop'}],'usage':{'total_tokens':3}}).encode()
-        self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(reply)));self.end_headers();self.wfile.write(reply)
+        try:
+            self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(reply)));self.end_headers();self.wfile.write(reply)
+        except (BrokenPipeError,ConnectionResetError):pass # A busy Delete owns and cancels this request.
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--probe',action='store_true');parser.add_argument('--settings-probe',action='store_true');args=parser.parse_args()
-    output=ROOT/'rust/visual/native/quick-smoke';output.mkdir(parents=True,exist_ok=True)
+    parser=argparse.ArgumentParser();parser.add_argument('--probe',action='store_true');parser.add_argument('--settings-probe',action='store_true');parser.add_argument('--delete-probe',action='store_true');parser.add_argument('--geometry-probe',action='store_true');args=parser.parse_args()
+    output=ROOT/('rust/visual/native/quick-geometry-smoke' if args.geometry_probe else 'rust/visual/native/quick-delete-smoke' if args.delete_probe else 'rust/visual/native/quick-smoke');output.mkdir(parents=True,exist_ok=True)
     report={'checks':[],'error':None,'probe':args.probe};server=ThreadingHTTPServer(('127.0.0.1',0),Peer);children=[]
     threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
@@ -66,6 +68,45 @@ def main():
                 time.sleep(.7);f.keys('ctrl+alt+q');focus_quick();f.shot('empty')
                 f.check('An owned global shortcut opens the native quick window',True)
                 if args.probe:return
+                if args.geometry_probe:
+                    def bounds():
+                        reply=state.capture.run(['xdotool','getwindowgeometry','--shell',f.window],ui.env).stdout
+                        return {k:int(v) for k,v in (line.split('=') for line in reply.splitlines()) if k in ['X','Y','WIDTH','HEIGHT']}
+                    def drag(x,y,dx,dy):
+                        b=bounds();state.capture.run(['xdotool','mousemove','--window',f.window,str(x),str(y),'mousedown','1'],ui.env);time.sleep(.15)
+                        state.capture.run(['xdotool','mousemove','--sync',str(b['X']+x+dx),str(b['Y']+y+dy)],ui.env);time.sleep(.2)
+                        state.capture.run(['xdotool','mouseup','1'],ui.env);time.sleep(.35)
+                    def double(x,y):
+                        state.capture.run(['xdotool','mousemove','--window',f.window,str(x),str(y),'click','--repeat','2','--delay','100','1'],ui.env);time.sleep(.5)
+                    drag(190,20,120,90)
+                    moved=bounds();f.check('Dragging the Quick title moves the actual popup by the pointer delta',moved['X']==120 and moved['Y']==90)
+                    saved=state.read(profile/'quick.json')
+                    f.check('Drag release persists the source normalized window center',abs(saved['fx']-(120+190)/1600)<1e-9 and abs(saved['fy']-(90+270)/1000)<1e-9)
+                    drag(370,530,100,80)
+                    resized=bounds();ui.expected_size=(resized['WIDTH'],resized['HEIGHT']);f.shot('resized')
+                    f.check('The physical corner grip resizes the real Quick window',resized['WIDTH']==480 and resized['HEIGHT']==620)
+                    saved=state.read(profile/'quick.json');f.check('Resize release persists logical card dimensions',saved['width']==480 and saved['height']==620)
+                    double(470,610)
+                    reset=bounds();ui.expected_size=(reset['WIDTH'],reset['HEIGHT']);f.shot('size-reset')
+                    f.check('Double pressing the corner restores source dimensions about the existing center',reset['WIDTH']==380 and reset['HEIGHT']==540 and reset['X']==170 and reset['Y']==130)
+                    double(190,20)
+                    home=bounds();f.check('Double pressing the title restores the original screen shares',home['X']==610 and home['Y']==190)
+                    drag(370,530,-500,-500)
+                    minimum=bounds();f.check('Corner resize enforces the original340by380minimum',minimum['WIDTH']==340 and minimum['HEIGHT']==380)
+                    state.capture.run(['xprop','-root','-f','_NET_WORKAREA','32c','-set','_NET_WORKAREA','0, 0, 1200, 800'],ui.env)
+                    double(170,20)
+                    work=bounds();f.check('Title reset honors the private desktop work area',work['X']==430 and work['Y']==178)
+                    report['saved_quick']=state.read(profile/'quick.json');report['actual_bounds']=work
+                    ui.expected_size=(work['WIDTH'],work['HEIGHT']);f.shot('workarea-home')
+                    f.keys('Escape');state.wait(lambda:not find_quick(),'Geometry fixture could not hide Quick')
+                    f.window=main_window;f.keys('ctrl+alt+q');state.wait(lambda:bool(find_quick()),'Geometry fixture could not reopen Quick')
+                    f.window=find_quick();time.sleep(.3)
+                    f.check('Reopening Quick restores the saved size and shares in the current work area',bounds()==work)
+                    f.close();ui.expected_size=(1280,840);f=state.Flow(ui,report,'quick-restart').start('empty',profile)
+                    time.sleep(.7);f.keys('ctrl+alt+q');state.wait(lambda:bool(find_quick()),'Restart did not restore Quick')
+                    f.window=find_quick();time.sleep(.3)
+                    f.check('Quick geometry survives process restart',bounds()==work)
+                    ui.expected_size=(work['WIDTH'],work['HEIGHT']);f.shot('geometry-restarted');return
                 f.text('quick task');f.keys('Return')
                 f.expect_text('Quick reply completed','Quick chat completes a real loopback provider turn')
                 chats=lambda:list((store/'chats').glob('*.json'))
@@ -74,6 +115,36 @@ def main():
                 f.check('Quick chat is persisted in the original list with its quick marker',chat.get('quick') is True)
                 f.check('A focused visible quick reply stays quiet across the main notification watcher',not state.read(notices)['notes'])
                 f.shot('completed')
+                if args.delete_probe:
+                    kinds=['chats','mini','notes','record','drafts','permissions','helpers']
+                    original=chat['id']
+                    for kind in kinds:
+                        target=store/kind/(original+'.json');target.parent.mkdir(exist_ok=True)
+                        if kind!='chats':target.write_text(json.dumps({'ownedDeleteFixture':kind}))
+                    picture_root=profile/'pictures';pictures=picture_root/original
+                    (pictures/'nested').mkdir(parents=True);(pictures/'nested/opaque.webp').write_bytes(b'OGPS1 owned encrypted picture fixture')
+                    (picture_root/'keep-other-chat').mkdir();(picture_root/'keep-other-chat/keep.webp').write_bytes(b'other chat picture fixture')
+                    outside=ui.temporary/'picture-link-target';outside.mkdir();(outside/'keep').write_text('outside picture tree')
+                    (pictures/'outside-link').symlink_to(outside,target_is_directory=True)
+                    f.click(56,20);time.sleep(.3);f.shot('delete-armed')
+                    f.check('The first Delete press preserves the chat and every source sidecar',all((store/kind/(original+'.json')).exists() for kind in kinds))
+                    time.sleep(3.2);f.click(56,20);time.sleep(.3)
+                    f.check('Delete confirmation expires after the original three-second window',(store/'chats'/(original+'.json')).exists())
+                    f.click(56,20)
+                    state.wait(lambda:not (store/'chats'/(original+'.json')).exists(),'Confirmed Quick delete did not remove its conversation')
+                    f.check('Confirmed Delete removes all seven source stores and the latest index entry',all(not (store/kind/(original+'.json')).exists() for kind in kinds) and not any(c['id']==original for c in state.read(store/'index.json')['chats']))
+                    state.wait(lambda:not any(p.name.startswith('.scoria-deleted-') for p in picture_root.iterdir()),'Deleted picture quarantine was not cleaned')
+                    f.check('Permanent Delete removes only its picture tree and preserves other chats and symlink targets',not pictures.exists() and (picture_root/'keep-other-chat/keep.webp').exists() and (outside/'keep').read_text()=='outside picture tree')
+                    time.sleep(.5);f.shot('deleted-empty')
+                    f.text('slow quick task');f.keys('Return')
+                    state.wait(lambda:any('slow quick task' in json.dumps(body) for body in Peer.requests),'Busy deletion fixture did not start')
+                    state.wait(lambda:bool(chats()),'Busy quick chat did not save before deletion')
+                    busy=chats()[0].stem;f.shot('delete-busy');f.click(56,20);f.click(56,20)
+                    state.wait(lambda:not (store/'chats'/(busy+'.json')).exists(),'Deleting a busy Quick did not cancel and release its owner')
+                    f.check('Deleting a busy quick chat cancels its real provider turn and removes its owner',not state.read(store/'index.json')['chats'])
+                    Peer.gate.set();time.sleep(1)
+                    f.check('A late provider response cannot resurrect a permanently deleted quick chat',not chats() and not state.read(store/'index.json')['chats'])
+                    f.shot('busy-deleted-empty');return
                 f.click(326,20);f.window=main_window;ui.expected_size=(1280,840)
                 f.expect_text('Quick reply completed','Expanding an idle quick chat transfers its saved transcript to main')
                 f.check('Idle expansion keeps exactly one stored conversation',len(chats())==1)

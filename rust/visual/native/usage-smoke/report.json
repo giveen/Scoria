@@ -1,0 +1,128 @@
+{
+  "checks": [
+    {
+      "stage": "usage",
+      "name": "Original ledger period includes 1200 tokens",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Original ledger period includes 1700 tokens",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Original ledger period includes 1800 tokens",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Original ledger period includes 1900 tokens",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Model names load from the original persisted ledger",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Opening Usage makes no provider request and does not rewrite the ledger",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Earlier month controls render different calendar scopes",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "The real native provider reply completes",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "One real provider request records input cache output and request count once",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Recording preserves old model rows and unknown metadata",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Usage survives restart and includes exactly the new 50 tokens",
+      "passed": true
+    },
+    {
+      "stage": "usage",
+      "name": "Escape closes Usage and restores the conversation",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "84a671109a1e0ce05de4712da4d1b0eae86051fd335fe9dfbdc4d0d988cdc672",
+  "saved_usage": {
+    "version": 1,
+    "since": 1794027332397,
+    "days": {
+      "2026-11-06": {
+        "custom|beta": [
+          40.0,
+          0.0,
+          0.0,
+          60.0,
+          1.0
+        ]
+      },
+      "2026-11-17": {
+        "custom|alpha": [
+          50.0,
+          0.0,
+          0.0,
+          50.0,
+          1.0
+        ]
+      },
+      "2026-12-10": {
+        "custom|alpha": [
+          300.0,
+          0.0,
+          0.0,
+          200.0,
+          1.0
+        ]
+      },
+      "2026-12-16": {
+        "custom|alpha": [
+          700.0,
+          350.0,
+          0.0,
+          300.0,
+          1.0
+        ],
+        "custom|beta": [
+          100.0,
+          0.0,
+          0.0,
+          100.0,
+          1.0
+        ],
+        "custom|owned-usage": [
+          33.0,
+          9.0,
+          0.0,
+          17.0,
+          1.0
+        ]
+      }
+    },
+    "names": {
+      "custom|alpha": "Usage Alpha",
+      "custom|beta": "Usage Beta"
+    },
+    "rates": {},
+    "unknown": "PRESERVE_USAGE_METADATA"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-settings-usage.png",
+    "electron-basalt-settings-usage-current-month.png",
+    "electron-basalt-settings-usage-previous-month.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "document.querySelector('#settings-usage .usage-range-title').textContent",
+  "settingsTabs": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "composer",
+      "label": "Composer"
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications"
+    },
+    {
+      "id": "memory",
+      "label": "Memory"
+    },
+    {
+      "id": "rules",
+      "label": "Rules"
+    },
+    {
+      "id": "providers",
+      "label": "Providers"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP"
+    },
+    {
+      "id": "usage",
+      "label": "Usage"
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance"
+    },
+    {
+      "id": "about",
+      "label": "About"
+    }
+  ],
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "usageScreens": {
+    "fixture": "Native public original-format ledger, actual original UsageSettings renderer and month buttons",
+    "titles": [
+      "Last 30 days",
+      "December 2026",
+      "November 2026"
+    ]
+  }
+}
