@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Home previews and saved folds",
+    "source_size": [
+      1279,
+      839
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": null
+  },
+  {
+    "name": "Show less retains the active family",
+    "source_size": [
+      1279,
+      839
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": null
+  },
+  {
+    "name": "Routine and project sections",
+    "source_size": [
+      1279,
+      839
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": null
+  }
+]

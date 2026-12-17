@@ -1,0 +1,70 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-sidebar-home-previews.png",
+    "electron-basalt-sidebar-active-family.png",
+    "electron-basalt-sidebar-projects-routines.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1279,
+    "height": 839
+  },
+  "actualViewport": {
+    "width": 1279,
+    "height": 839,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "sidebarInitial": {
+    "home": {
+      "path": "/tmp/scoria-visual-W7GB0Y/workspace",
+      "collapsed": false
+    },
+    "folders": [
+      {
+        "path": "/tmp/scoria-visual-W7GB0Y/BetaProject",
+        "name": "BetaProject",
+        "collapsed": true,
+        "added": 0
+      },
+      {
+        "path": "/tmp/scoria-visual-W7GB0Y/AlphaProject",
+        "name": "AlphaProject",
+        "collapsed": true,
+        "added": 0
+      },
+      {
+        "path": "/tmp/scoria-visual-W7GB0Y/EmptyProject",
+        "name": "EmptyProject",
+        "collapsed": true,
+        "added": 0
+      }
+    ],
+    "preview": {
+      "text": "PREVIEW_ANSWER words",
+      "mine": false,
+      "photo": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCABwAHADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAT/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAUH/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AiAR2WgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/Z"
+    },
+    "visibleIds": [
+      "protected",
+      "home-1",
+      "home-2",
+      "home-3",
+      "home-4",
+      "home-5",
+      "hidden-alpha"
+    ],
+    "protectedSaid": "",
+    "protectedPhoto": true
+  },
+  "sidebarScreens": "Actual source ChatList.render/preview/trim/collapse and Library folder methods, using the native source-format fixture and owned profile; scheduled fixtures supplied through actual Routines.take without running any schedule. No provider requests."
+}

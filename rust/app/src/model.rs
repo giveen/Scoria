@@ -42,6 +42,8 @@ pub struct Library {
     pub extra: BTreeMap<String, Value>,
     #[serde(skip)]
     baseline: Value,
+    #[serde(skip)]
+    inferred_folders: BTreeMap<String, Value>,
 }
 
 impl Default for Library {
@@ -53,6 +55,7 @@ impl Default for Library {
             home: json!({"collapsed": false}),
             extra: BTreeMap::new(),
             baseline: Value::Null,
+            inferred_folders: BTreeMap::new(),
         }
     }
 }
@@ -66,7 +69,71 @@ impl Library {
             .map(|v| v.unwrap_or_default())
             .map_err(anyhow::Error::from)?;
         library.baseline = serde_json::to_value(&library)?;
+        library.restore_source_folders(
+            chrono::Utc::now().timestamp_millis(),
+            if cfg!(target_os = "windows") {
+                "win32"
+            } else if cfg!(target_os = "macos") {
+                "darwin"
+            } else {
+                "linux"
+            },
+        );
         Ok(library)
+    }
+    /// Library.load/reload register every legacy project path, even without a folder row.
+    /// Changes stay local until an authorized save, preserving read-only profile bytes.
+    pub fn restore_source_folders(&mut self, now: i64, platform: &str) {
+        static SEP: std::sync::LazyLock<regex::Regex> =
+            std::sync::LazyLock::new(|| regex::Regex::new(r"[/\\]+").unwrap());
+        let migrate = |path: &str| {
+            let mut parts: Vec<_> = SEP.split(path).collect();
+            if let Some(index) = parts
+                .windows(2)
+                .position(|pair| pair == ["OpenGhost", "Chats"])
+            {
+                parts.splice(index..index + 2, ["Scoria", "Chats"]);
+                parts.join(if platform == "win32" { "\\" } else { "/" })
+            } else {
+                path.to_owned()
+            }
+        };
+        for chat in &mut self.chats {
+            chat.folder = migrate(&chat.folder);
+        }
+        // Source's moved(holder) rewrites holder.folder, including this optional legacy field.
+        for folder in &mut self.folders {
+            if let Some(path) = folder["folder"].as_str() {
+                folder["folder"] = json!(migrate(path));
+            }
+        }
+        for chat in &self.chats {
+            if chat.space.is_some() {
+                continue;
+            }
+            let same = |path: &str| {
+                if platform == "linux" {
+                    path == chat.folder
+                } else {
+                    path.to_lowercase() == chat.folder.to_lowercase()
+                }
+            };
+            if !self
+                .folders
+                .iter()
+                .any(|folder| folder["path"].as_str().is_some_and(same))
+            {
+                let name = chat
+                    .folder
+                    .rsplit(['/', '\\'])
+                    .find(|part| !part.is_empty())
+                    .unwrap_or(&chat.folder);
+                let folder = json!({"path":chat.folder,"name":name,"collapsed":false,"added":now});
+                self.inferred_folders
+                    .insert(chat.folder.clone(), folder.clone());
+                self.folders.push(folder);
+            }
+        }
     }
     pub fn save(&mut self, store: &Store) -> Result<()> {
         let mut saved = self.clone();
@@ -77,6 +144,7 @@ impl Library {
         } else {
             self.baseline.clone()
         };
+        let inferred = &self.inferred_folders;
         let merged = store.update("index", |latest| {
             let current = latest
                 .map(serde_json::from_value::<Self>)
@@ -84,8 +152,22 @@ impl Library {
                 .unwrap_or_default();
             let mut current = serde_json::to_value(current)?;
             for key in ["chats", "folders"] {
+                let mut before = baseline[key].clone();
+                if key == "folders"
+                    && let Some(rows) = before.as_array_mut()
+                {
+                    for (path, snapshot) in inferred {
+                        if !rows.iter().any(|row| row["path"].as_str() == Some(path))
+                            && current[key].as_array().is_some_and(|rows| {
+                                rows.iter().any(|row| row["path"].as_str() == Some(path))
+                            })
+                        {
+                            rows.push(snapshot.clone());
+                        }
+                    }
+                }
                 current[key] = merge_records(
-                    &baseline[key],
+                    &before,
                     &local[key],
                     &current[key],
                     if key == "chats" { "id" } else { "path" },
@@ -305,6 +387,175 @@ fn delete_within_using(
 pub struct DeletedChat {
     pub chat: Chat,
     pub cleanup_error: Option<String>,
+}
+
+pub(crate) fn project_chat_ids(
+    index: &Value,
+    path: &str,
+    case_insensitive: bool,
+) -> Result<Vec<String>> {
+    let same = |value: &str| {
+        if case_insensitive {
+            value.to_lowercase() == path.to_lowercase()
+        } else {
+            value == path
+        }
+    };
+    let chats = index["chats"]
+        .as_array()
+        .ok_or_else(|| anyhow::anyhow!("Chat index has no chat list"))?;
+    chats
+        .iter()
+        .filter(|chat| {
+            !chat.get("space").is_some_and(Value::is_string)
+                && chat["folder"].as_str().is_some_and(same)
+        })
+        .map(|chat| {
+            chat["id"]
+                .as_str()
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned)
+                .ok_or_else(|| anyhow::anyhow!("Project chat has no id"))
+        })
+        .collect()
+}
+/// Delete the project's app records only; the selected project directory is never opened.
+pub fn delete_project_permanently(
+    store: &Store,
+    path: &str,
+    case_insensitive: bool,
+    finish: impl FnOnce() -> Result<()>,
+) -> Result<Vec<DeletedChat>> {
+    store.transaction(|tx| delete_project_within(tx, path, case_insensitive, finish))
+}
+pub(crate) fn delete_project_within(
+    tx: &crate::store::Transaction<'_>,
+    path: &str,
+    case_insensitive: bool,
+    finish: impl FnOnce() -> Result<()>,
+) -> Result<Vec<DeletedChat>> {
+    anyhow::ensure!(!path.is_empty(), "A project path is required");
+    let before = tx
+        .read("index")?
+        .ok_or_else(|| anyhow::anyhow!("Chat index no longer exists"))?;
+    let mut next = before.clone();
+    let same = |value: &str| {
+        if case_insensitive {
+            value.to_lowercase() == path.to_lowercase()
+        } else {
+            value == path
+        }
+    };
+    let folders = next["folders"]
+        .as_array_mut()
+        .ok_or_else(|| anyhow::anyhow!("Chat index has no folder list"))?;
+    anyhow::ensure!(
+        folders
+            .iter()
+            .any(|folder| folder["path"].as_str().is_some_and(same)),
+        "The project folder no longer exists"
+    );
+    folders.retain(|folder| !folder["path"].as_str().is_some_and(same));
+    let ids = project_chat_ids(&before, path, case_insensitive)?;
+    let unique: std::collections::BTreeSet<_> = ids.iter().collect();
+    anyhow::ensure!(
+        unique.len() == ids.len(),
+        "Project contains duplicate chat ids"
+    );
+    let selected: Vec<Chat> = before["chats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|chat| {
+            chat["id"]
+                .as_str()
+                .is_some_and(|id| ids.iter().any(|selected| selected == id))
+        })
+        .cloned()
+        .map(serde_json::from_value)
+        .collect::<std::result::Result<_, _>>()?;
+    next["chats"].as_array_mut().unwrap().retain(|chat| {
+        !chat["id"]
+            .as_str()
+            .is_some_and(|id| ids.iter().any(|selected| selected == id))
+    });
+    let mut backups = vec![("index".to_owned(), Some(before))];
+    for id in &ids {
+        for kind in [
+            "chats",
+            "mini",
+            "notes",
+            "record",
+            "drafts",
+            "permissions",
+            "helpers",
+        ] {
+            let key = format!("{kind}/{id}");
+            backups.push((key.clone(), tx.read(&key)?));
+        }
+    }
+    let mut pictures = Vec::new();
+    let restore = |pictures: &[(String, PictureQuarantine)]| -> Vec<String> {
+        pictures
+            .iter()
+            .rev()
+            .filter_map(|(_, picture)| picture.restore().err().map(|error| error.to_string()))
+            .collect()
+    };
+    for id in &ids {
+        match PictureQuarantine::stage(tx.root().parent(), id) {
+            Ok(Some(picture)) => pictures.push((id.clone(), picture)),
+            Ok(None) => {}
+            Err(error) => {
+                let failures = restore(&pictures);
+                if !failures.is_empty() {
+                    bail!(
+                        "Could not stage project deletion: {error}; picture restoration failed: {}",
+                        failures.join("; ")
+                    );
+                }
+                return Err(error);
+            }
+        }
+    }
+    let result = (|| {
+        for (key, _) in backups.iter().skip(1) {
+            tx.remove(key)?;
+        }
+        tx.write("index", &next)?;
+        finish()
+    })();
+    if let Err(error) = result {
+        let mut failures = Vec::new();
+        for (key, value) in backups.iter().rev() {
+            let result = match value {
+                Some(value) => tx.write(key, value),
+                None => tx.remove(key),
+            };
+            if let Err(error) = result {
+                failures.push(format!("{key}: {error}"));
+            }
+        }
+        failures.extend(restore(&pictures));
+        if !failures.is_empty() {
+            bail!(
+                "Project deletion failed: {error}; restoration failed: {}",
+                failures.join("; ")
+            );
+        }
+        return Err(error);
+    }
+    let cleanup: std::collections::BTreeMap<_, _> = pictures
+        .into_iter()
+        .filter_map(|(id, picture)| picture.remove().err().map(|error| (id, error.to_string())))
+        .collect();
+    Ok(selected
+        .into_iter()
+        .map(|chat| DeletedChat {
+            cleanup_error: cleanup.get(&chat.id).cloned(),
+            chat,
+        })
+        .collect())
 }
 struct PictureQuarantine {
     original: std::path::PathBuf,

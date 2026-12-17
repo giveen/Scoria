@@ -1,0 +1,501 @@
+{
+  "checks": [
+    {
+      "stage": "sidebar",
+      "name": "Home row opens its original conversation",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Protected cached index words never enter the sidebar",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Home shows five root families before Show all",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "User image preview is cached as a source-sized112px square",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Show less keeps the active late root with its whole fork family",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Active family survives trimming without changing stored ancestry",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Search temporarily expands and exposes matching Home descendants",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Home collapse hides rows from interaction",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Routine section expands its scheduled conversations",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Routine section sorts by next due time rather than updated time",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Project ordering includes activity from archived chats",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Project collapse expands its own conversation rows",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Expired delete confirmation rearms without deleting the project",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Deleting a project group never removes actual project files",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Home, project and routine folds survive an actual restart",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Routine plus opens its dedicated creation form",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Cancelling a new routine publishes neither chat nor schedule",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Routine plus creates a private Scoria-kind chat with its saved model and own schedule",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Dragging an inactive sidebar row opens its saved conversation in the second pane",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Sidebar drop retains the original pane and never mutates the dropped history",
+      "passed": true
+    },
+    {
+      "stage": "sidebar",
+      "name": "Browsing previews, folds and projects makes no provider request",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "d04881117a1597e63abed4156c9c72d00acb4ef0b9021b3b42ad3fd0c7b6d16e",
+  "fixture": {
+    "index": {
+      "version": 1,
+      "chats": [
+        {
+          "id": "home-1",
+          "title": "HomeOne",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-1",
+          "space": "home-1",
+          "created": 0,
+          "updated": 1699999900000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-2",
+          "title": "HomeTwo",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-2",
+          "space": "home-2",
+          "created": 0,
+          "updated": 1699999800000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-3",
+          "title": "HomeThree",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-3",
+          "space": "home-3",
+          "created": 0,
+          "updated": 1699999700000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-4",
+          "title": "HomeFour",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-4",
+          "space": "home-4",
+          "created": 0,
+          "updated": 1699999600000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-5",
+          "title": "HomeFive",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-5",
+          "space": "home-5",
+          "created": 0,
+          "updated": 1699999500000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-6",
+          "title": "HomeSix",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-6",
+          "space": "home-6",
+          "created": 0,
+          "updated": 1699999400000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-7",
+          "title": "HomeSeven",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-7",
+          "space": "home-7",
+          "created": 0,
+          "updated": 1699999300000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "home-child",
+          "title": "ChildSix",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-child",
+          "space": "home-child",
+          "created": 0,
+          "updated": 1699999350000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom",
+          "fork": "home-6"
+        },
+        {
+          "id": "protected",
+          "title": "",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-protected",
+          "space": "protected",
+          "created": 0,
+          "updated": 1699999999999,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom",
+          "pinned": true,
+          "lock": {
+            "fixture": "never opened"
+          },
+          "preview": {
+            "text": "PRIVATE_CACHE_WORDS",
+            "mine": true,
+            "photo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAoCAIAAADmAupWAAAATklEQVR4nO3PAQ3AIADAMEAB0pCKxLv4k71VsM19z/iT9XXA2wzXGa4zXGe4znCd4TrDdYbrDNcZrjNcZ7jOcJ3hOsN1husM1xmuM1z3AAq6AWAS5KEkAAAAAElFTkSuQmCC"
+          }
+        },
+        {
+          "id": "project-alpha",
+          "title": "ProjectAlphaChat",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/AlphaProject",
+          "space": null,
+          "created": 0,
+          "updated": 1699999200000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "project-beta",
+          "title": "ProjectBetaChat",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/BetaProject",
+          "space": null,
+          "created": 0,
+          "updated": 1699999100000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom"
+        },
+        {
+          "id": "hidden-alpha",
+          "title": "HiddenAlpha",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/AlphaProject",
+          "space": null,
+          "created": 0,
+          "updated": 1700000000000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom",
+          "archived": true
+        },
+        {
+          "id": "routine-one",
+          "title": "RoutineFirst",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-routine-one",
+          "space": "routine-one",
+          "created": 0,
+          "updated": 1699999500000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom",
+          "routine": true
+        },
+        {
+          "id": "routine-two",
+          "title": "RoutineSecond",
+          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-routine-two",
+          "space": "routine-two",
+          "created": 0,
+          "updated": 1699999900000,
+          "model": "sidebar-fixture",
+          "nativeProvider": "custom",
+          "routine": true
+        }
+      ],
+      "folders": [
+        {
+          "path": "/tmp/scoria-native-visual-sd2h3ivy/BetaProject",
+          "name": "BetaProject",
+          "collapsed": true,
+          "added": 0
+        },
+        {
+          "path": "/tmp/scoria-native-visual-sd2h3ivy/AlphaProject",
+          "name": "AlphaProject",
+          "collapsed": true,
+          "added": 0
+        },
+        {
+          "path": "/tmp/scoria-native-visual-sd2h3ivy/EmptyProject",
+          "name": "EmptyProject",
+          "collapsed": true,
+          "added": 0
+        }
+      ],
+      "home": {
+        "collapsed": false
+      },
+      "unknown": "keep"
+    },
+    "bodies": {
+      "home-1": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "Picture prompt",
+            "attachments": [
+              {
+                "name": "green.png",
+                "image": true
+              }
+            ],
+            "content": [
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAoCAIAAADmAupWAAAATklEQVR4nO3PAQ3AIADAMEAB0pCKxLv4k71VsM19z/iT9XXA2wzXGa4zXGe4znCd4TrDdYbrDNcZrjNcZ7jOcJ3hOsN1husM1xmuM1z3AAq6AWAS5KEkAAAAAElFTkSuQmCC"
+                }
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": "# Omitted heading\n**PREVIEW_ANSWER** words"
+          }
+        ],
+        "tokens": 2
+      },
+      "home-2": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "home-3": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "home-4": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "home-5": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "home-6": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "home-7": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "home-child": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "protected": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "project-alpha": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "project-beta": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "hidden-alpha": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "routine-one": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      },
+      "routine-two": {
+        "version": 1,
+        "messages": [
+          {
+            "role": "user",
+            "text": "USER_ONLY_WORDS",
+            "content": "USER_ONLY_WORDS"
+          }
+        ],
+        "tokens": 1
+      }
+    },
+    "routines": {
+      "version": 1,
+      "items": [
+        {
+          "id": "r-one",
+          "chat": "routine-one",
+          "text": "First task",
+          "rule": {
+            "kind": "every",
+            "minutes": 60
+          },
+          "own": true,
+          "next": 1797586461562,
+          "created": 1797500061562
+        },
+        {
+          "id": "r-two",
+          "chat": "routine-two",
+          "text": "Second task",
+          "rule": {
+            "kind": "every",
+            "minutes": 60
+          },
+          "own": true,
+          "next": 1797672861562,
+          "created": 1797500061562
+        }
+      ]
+    }
+  },
+  "right_pane_word_point": [
+    1135,
+    81
+  ]
+}

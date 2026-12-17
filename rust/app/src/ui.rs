@@ -107,6 +107,7 @@ pub enum Command {
     UsageStep(i32),
     UsageRefresh,
     Message(message_actions::MessageAction),
+    Sidebar(chat_list::SidebarCommand),
     New(bool),
     Open(String),
     ToggleSidebar,
@@ -282,6 +283,7 @@ pub struct Scoria {
     photo: photo_panel::PhotoUi,
     usage: usage_panel::UsageUi,
     workspace_mode: workspace_panel::WorkspaceUi,
+    sidebar_state: chat_list::SidebarUi,
     message_edit: Option<message_edit::Editing>,
     forking: bool,
     pending_fork: Option<(String, Value)>,
@@ -478,6 +480,7 @@ impl Scoria {
         let workspace_mode = workspace_panel::WorkspaceUi::new(&prefs);
         let workspace_view = workspace_mode.state.mode.view();
         let model_picker = model_picker::ModelUi::new(&profile, fixture, screen.is_some());
+        let sidebar_state = chat_list::SidebarUi::new(&prefs);
         let mut this = Self {
             store,
             profile,
@@ -597,6 +600,7 @@ impl Scoria {
             photo: photo_panel::PhotoUi::default(),
             usage: usage_panel::UsageUi::new(fixture),
             workspace_mode,
+            sidebar_state,
             message_edit: None,
             forking: false,
             pending_fork: None,
@@ -720,6 +724,7 @@ impl Scoria {
         }
         this.refresh_backdrops();
         this.start_store_refresh(cx);
+        this.start_sidebar_updates(window, cx);
         this.start_routines(window, cx);
         this.start_notifications(window, cx);
         for key in [
@@ -917,6 +922,17 @@ impl Scoria {
             "Wait for chat protection to finish before transferring ownership."
         );
         self.save_active_settings();
+        if let Some(id) = self.active.as_ref() {
+            let preview = self.sidebar_preview_for(&self.conversation.messages);
+            if let Some(chat) = self
+                .library
+                .chats
+                .iter_mut()
+                .find(|chat| &chat.id == id && !chat.extra.contains_key("lock"))
+            {
+                chat.extra.insert("preview".into(), preview);
+            }
+        }
         self.library.save(&self.store)?;
         if let Some(id) = &self.active {
             if !self.routine_worker && self.routines.chat_busy(id) {
@@ -1090,6 +1106,7 @@ impl Scoria {
             Command::UsageStep(delta) => self.usage_step(delta),
             Command::UsageRefresh => self.refresh_usage(cx),
             Command::Message(action) => self.message_action(action, window, cx),
+            Command::Sidebar(action) => self.sidebar_command(action, window, cx),
             Command::Quick(command) => self.quick_command(command, cx),
             Command::NotificationListen => self.listen_notification(),
             Command::BackdropFiles => self.choose_backdrops(cx),
@@ -2529,11 +2546,14 @@ impl Scoria {
                 .child(self.button("temporary", "◌", Command::New(true), cx))
                 .into_any_element(),
         );
-        for (name, icon, title) in [
-            ("skills", "♧", "Skills"),
-            ("calendar", "▦", "Calendar"),
-            ("routines", "◷", "Routines"),
-        ] {
+        let query = self.input_text("search", cx).to_lowercase();
+        for (name, icon, title) in [("skills", "♧", "Skills"), ("calendar", "▦", "Calendar")] {
+            if !query.trim().is_empty()
+                || name == "skills"
+                    && self.workspace_mode.state.mode == scoria::workspace_mode::Mode::Chat
+            {
+                continue;
+            }
             items.push(
                 div()
                     .flex()
@@ -2546,56 +2566,7 @@ impl Scoria {
                     .into_any_element(),
             );
         }
-        items.push(
-            div()
-                .ml(px(38.))
-                .mr(px(20.))
-                .mt(px(4.))
-                .mb(px(12.))
-                .child(self.hint("Tasks Scoria does on its own, on time"))
-                .into_any_element(),
-        );
-        let query = self.input_text("search", cx).to_lowercase();
         items.extend(self.sidebar_chats(&query, cx));
-        if self.workspace_mode.state.mode == scoria::workspace_mode::Mode::Scoria {
-            items.push(
-                div()
-                    .mt(px(18.))
-                    .px(px(10.))
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .child(self.hint("Folders"))
-                    .child(self.button("choose-folder", "▱+", Command::ChooseFolder, cx))
-                    .into_any_element(),
-            );
-            if self.library.folders.is_empty() {
-                items.push(
-                    div()
-                        .px(px(10.))
-                        .mt(px(12.))
-                        .opacity(0.6)
-                        .child(self.hint("No folders yet"))
-                        .into_any_element(),
-                );
-            }
-            for folder in &self.library.folders {
-                items.push(
-                    div()
-                        .px(px(10.))
-                        .py(px(8.))
-                        .text_size(px(14.))
-                        .child(format!(
-                            "▱ {}",
-                            folder["name"]
-                                .as_str()
-                                .or_else(|| folder["path"].as_str())
-                                .unwrap_or("Folder")
-                        ))
-                        .into_any_element(),
-                );
-            }
-        }
         items.extend(self.sidebar_archived(&query, cx));
         div()
             .w(px(240.))
@@ -3928,7 +3899,14 @@ impl Scoria {
 
 impl Render for Scoria {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_sidebar_routines();
+        self.sync_sidebar_privacy(window, cx);
         self.sync_photo_media(window, cx);
+        self.sidebar_state.split_room = f32::from(window.viewport_size().width) >= 970.
+            || !self.split_open
+                && window
+                    .display(cx)
+                    .is_some_and(|display| f32::from(display.bounds().size.width) >= 970.);
         let p = self.palette();
         let placeholder = self.t("composer.placeholder");
         self.composer
@@ -4014,10 +3992,30 @@ impl Render for Scoria {
             .when(self.sidebar, |s| s.child(self.sidebar(cx)))
             .child(
                 div()
+                    .id("sidebar-split-target")
                     .flex()
                     .flex_1()
                     .min_w_0()
                     .h_full()
+                    .on_drag_move(cx.listener(
+                        |this, event: &DragMoveEvent<chat_list::SidebarDrag>, _, cx| {
+                            let over = event.event.position.x
+                                >= event.bounds.left() + event.bounds.size.width * 0.35
+                                && event.bounds.contains(&event.event.position);
+                            if this.sidebar_state.drop_over != over {
+                                this.sidebar_state.drop_over = over;
+                                cx.notify();
+                            }
+                        },
+                    ))
+                    .on_drop(
+                        cx.listener(|this, drag: &chat_list::SidebarDrag, window, cx| {
+                            this.sidebar_drop(drag, window, cx)
+                        }),
+                    )
+                    .drag_over::<chat_list::SidebarDrag>(|style, _, _, _| {
+                        style.border_2().border_color(rgb(0xff8138))
+                    })
                     .child(
                         div()
                             .flex_1()

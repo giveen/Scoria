@@ -212,6 +212,9 @@ impl Scoria {
         if let Some(parent) = self.parent.as_ref().and_then(WeakEntity::upgrade) {
             parent.update(cx, |parent, cx| {
                 parent.split_open = false;
+                if let Some(wanted) = parent.sidebar_state.split_sidebar.take() {
+                    parent.sidebar = wanted;
+                }
                 cx.notify();
             });
             return;
@@ -270,12 +273,18 @@ impl Scoria {
                 pane.routines.service = self.routines.service.clone();
                 pane.routines.busy = self.routines.busy.clone();
                 pane.sidebar = false;
+                pane.read_only = self.read_only;
                 pane.is_pane = true;
                 pane.parent = Some(parent);
             });
             self.split = Some(pane);
         }
         self.split_open = !self.split_open;
+        if !self.split_open
+            && let Some(wanted) = self.sidebar_state.split_sidebar.take()
+        {
+            self.sidebar = wanted;
+        }
         if self.split_open {
             let pane = self.split.as_ref().unwrap();
             window.focus(&pane.read(cx).composer.read(cx).focus_handle(cx), cx);

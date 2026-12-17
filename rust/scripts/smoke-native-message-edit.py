@@ -30,7 +30,7 @@ def protected_edit(ui,report,server):
     path=profile/f'store/chats/{chat}.json';path.write_text(json.dumps(fixture['chat']));initial=path.read_bytes();initial_requests=len(Peer.requests)
     f=state.Flow(ui,report,'protected-message-edit').start('empty',profile)
     try:
-        f.click(120,260);f.expect_text('Unlock chat','Protected message edits require the original password')
+        controls.open_saved_chat(f,chat);f.expect_text('Unlock chat','Protected message edits require the original password')
         observed=f.ocr('locked-actions');f.check('Locked chat exposes no edit or regeneration controls','Regenerate' not in observed and 'Original protected body' not in observed)
         f.check('Locked chat preserves its original ciphertext and makes no request',path.read_bytes()==initial and len(Peer.requests)==initial_requests)
         f.replace(600,435,fixture['password']);f.keys('Return');f.expect_text('Private ASCII chat','Original protected fixture unlocks for editing')
@@ -39,7 +39,7 @@ def protected_edit(ui,report,server):
         state.wait(lambda:decrypt()['messages'][0].get('text')=='PROTECTED_EDITED_QUESTION' and any(m.get('content')=='MESSAGE_ACTION_RESPONSE_COMPLETED' for m in decrypt()['messages']),'Original WebCrypto could not read protected edited reply')
         f.check('Edited protected chat stays sealed and original WebCrypto decrypts its new answer','sealed' in state.read(path) and 'messages' not in state.read(path) and all(b'PROTECTED_EDITED_QUESTION' not in file.read_bytes() for file in (profile/'store').rglob('*.json')))
         controls.click_word(f,'Edit',min_x=300);f.text('DISCARDED_PRIVATE_EDITOR');f.click(1204,32);controls.click_word(f,'Lock',last=True,min_x=300)
-        f.click(120,260);f.expect_text('Unlock chat','Relocking clears the protected message editor and key');f.shot('relocked-editor-cleared')
+        controls.open_saved_chat(f,chat);f.expect_text('Unlock chat','Relocking clears the protected message editor and key');f.shot('relocked-editor-cleared')
     finally:f.close()
 
 def attachment_controls(ui,report,server):
@@ -54,7 +54,7 @@ def attachment_controls(ui,report,server):
         path=profile/f'store/chats/{chat}.json';path.write_text(json.dumps({'version':1,'messages':[entry,{'role':'assistant','content':'Original attachment answer'}],'tokens':9}));before=path.read_bytes();count=len(Peer.requests)
         f=state.Flow(ui,report,f'{kind}-message-controls').start('empty',profile)
         try:
-            f.click(120,260);observed=f.ocr('attachment-controls')
+            controls.open_saved_chat(f,chat);observed=f.ocr('attachment-controls')
             if not image:
                 f.check('Saved file attachments offer neither Edit nor Regenerate','Regenerate' not in observed and 'Edit' not in observed and path.read_bytes()==before and len(Peer.requests)==count)
             else:
@@ -70,7 +70,7 @@ def attachment_controls(ui,report,server):
             before={str(file.relative_to(profile)):file.read_bytes() for file in (profile/'store').rglob('*.json')};count=len(Peer.requests)
             f=state.Flow(ui,report,'read-only-message-controls').start('empty',profile)
             try:
-                f.click(120,260);controls.click_word(f,'Edit',min_x=300);f.expect_text('unavailable','Read-only profile blocks opening a destructive message editor')
+                controls.open_saved_chat(f,chat);controls.click_word(f,'Edit',min_x=300);f.expect_text('unavailable','Read-only profile blocks opening a destructive message editor')
                 controls.click_word(f,'Regenerate',min_x=300)
                 f.check('Read-only edit/regenerate leave every stored byte and provider untouched',len(Peer.requests)==count and before=={str(file.relative_to(profile)):file.read_bytes() for file in (profile/'store').rglob('*.json')})
                 f.shot('read-only-actions-rejected')
@@ -90,7 +90,7 @@ def readiness_controls(ui,report,server):
         path=profile/f'store/chats/{chat}.json';messages=[{'role':'user','text':'READINESS_ORIGINAL','content':'READINESS_ORIGINAL'},{'role':'assistant','content':'READINESS_TAIL'},{'role':'user','text':'READINESS_LATER','content':'READINESS_LATER'},{'role':'assistant','content':'READINESS_LATER_TAIL'}];path.write_text(json.dumps({'version':1,'messages':messages,'tokens':999}))
         f=state.Flow(ui,report,kind).start('empty',profile)
         try:
-            f.click(120,260);f.click(630,750);f.text('Readiness draft remains');before=state.read(path);count=len(Peer.requests)
+            controls.open_saved_chat(f,chat);f.click(630,750);f.text('Readiness draft remains');before=state.read(path);count=len(Peer.requests)
             controls.click_word(f,'Regenerate',min_x=300);time.sleep(.2)
             f.check(f'{kind} regeneration preserves every message, token count and provider',state.read(path)==before and len(Peer.requests)==count)
             f.keys('Escape');f.expect_text('Readiness draft remains',f'{kind} rejection preserves the unsent draft')
@@ -108,7 +108,7 @@ def occlusion_controls(ui,report,server):
     path=profile/f'store/chats/{chat}.json';path.write_text(json.dumps({'version':1,'messages':[{'role':'user','text':'OCCLUDED_QUESTION','content':'OCCLUDED_QUESTION'},{'role':'assistant','content':'OCCLUDED_TAIL'}],'tokens':99}))
     f=state.Flow(ui,report,'occluded-message-actions').start('empty',profile)
     try:
-        f.click(120,260)
+        controls.open_saved_chat(f,chat)
         points={name:controls.word_point(f,name,min_x=300) for name in ['Edit','Regenerate']}
         before=path.read_bytes();count=len(Peer.requests);observations=[]
         for cover in ['Settings','Chat menu']:
@@ -150,7 +150,7 @@ def main():
             path.write_text(json.dumps({'version':1,'messages':messages,'tokens':9}))
             f=state.Flow(ui,report,'message-edit').start('empty',profile)
             try:
-                f.click(120,260);f.shot('initial-actions')
+                controls.open_saved_chat(f,chat);f.shot('initial-actions')
                 f.click(630,750);f.text('Unsent draft stays')
                 controls.click_word(f,'Regenerate',min_x=300)
                 state.wait(lambda:len(Peer.requests)==1,'Regeneration never reached owned local peer')

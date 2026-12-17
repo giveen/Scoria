@@ -24,7 +24,7 @@ class Peer(BaseHTTPRequestHandler):
         reply=''.join('data: '+json.dumps(event)+'\n\n' for event in events).encode()
         self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Content-Length',str(len(reply)));self.end_headers();self.wfile.write(reply)
 
-def word_point(flow,text,last=False,min_x=0):
+def word_point(flow,text,last=False,min_x=0,max_x=None,ordinal=0):
     screenshot=flow.ui.output/flow.shot('find-'+text)
     observed=flow.ui.temporary/'ocr-controls.png'
     with Image.open(screenshot) as image:ImageOps.invert(image.convert('L')).point(lambda p:255 if p>170 else 0).save(observed)
@@ -32,16 +32,24 @@ def word_point(flow,text,last=False,min_x=0):
     for path,mode in [(screenshot,'11'),(observed,'6'),(observed,'11')]:
         tsv=subprocess.run(['tesseract',str(path),'stdout','--psm',mode,'tsv'],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True).stdout
         words.extend(csv.DictReader(io.StringIO(tsv),delimiter='\t',quoting=csv.QUOTE_NONE))
-        matches=[word for word in words if word['text'].strip().casefold()==text.casefold() and int(word['left'])>=min_x]
-        if matches:
-            word=max(matches,key=lambda word:int(word['top'])) if last else matches[0]
+        matches=[word for word in words if word['text'].strip().casefold()==text.casefold() and int(word['left'])>=min_x and (max_x is None or int(word['left'])<max_x)]
+        unique=[]
+        for word in sorted(matches,key=lambda word:int(word['top'])):
+            if not any(abs(int(word['top'])-int(old['top']))<5 and abs(int(word['left'])-int(old['left']))<8 for old in unique):unique.append(word)
+        if len(unique)>ordinal:
+            word=max(unique,key=lambda word:int(word['top'])) if last else unique[ordinal]
             point=(int(word['left'])+int(word['width'])//2,int(word['top'])+int(word['height'])//2)
             return point
     raise AssertionError(f'{text!r} is not visible: '+str([word['text'] for word in words if word['text'].strip()][:80]))
 
-def click_word(flow,text,last=False,min_x=0):
-    point=word_point(flow,text,last,min_x)
+def click_word(flow,text,last=False,min_x=0,max_x=None,ordinal=0):
+    point=word_point(flow,text,last,min_x,max_x,ordinal)
     flow.click(*point);return point
+
+def open_saved_chat(flow,chat_id,ordinal=0):
+    chat=next(chat for chat in state.read(flow.profile/'store/index.json')['chats'] if chat['id']==chat_id)
+    word='Protected' if chat.get('lock') else chat['title'].split()[0]
+    return click_word(flow,word,max_x=240,ordinal=ordinal)
 
 def main():
     output=ROOT/'rust/visual/native/controls-smoke';output.mkdir(parents=True,exist_ok=True)

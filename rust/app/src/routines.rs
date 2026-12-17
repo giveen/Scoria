@@ -5,6 +5,9 @@ use crate::{
     store::Store,
 };
 use anyhow::{Context, Result, anyhow, bail};
+#[cfg(test)]
+#[path = "routines/creation_tests.rs"]
+mod creation_tests;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -360,6 +363,36 @@ impl RoutineService {
             Ok(item)
         })
     }
+    /// Sidebar creation publishes its dedicated chat, initial event and schedule together.
+    pub fn create_owned(&self, data: Value) -> Result<Routine> {
+        self.create_owned_using(data, || Ok(()))
+    }
+    fn create_owned_using(
+        &self,
+        data: Value,
+        finish: impl FnOnce() -> Result<()>,
+    ) -> Result<Routine> {
+        let now = self.clock.now_ms();
+        let text = clean_text(&data["text"]);
+        anyhow::ensure!(!text.is_empty(), "A routine needs task text");
+        let rule = RoutineRule::clean(&data["rule"], now, &self.zone)?;
+        let next = rule.next_after(now, &self.zone)?;
+        anyhow::ensure!(next != 0, "The routine time is already past");
+        let say = crate::routine_words::say(&rule, data["locale"].as_str().unwrap_or("en"), now)?;
+        let lock = open_lock(&self.store.root().join(".routines-scheduler.lock"), false)?;
+        lock.lock()?;
+        self.store.transaction(|tx| {
+            let before_index=tx.read("index")?;let before_routines=tx.read(KEY)?;let mut state=read_state(before_routines.clone())?;anyhow::ensure!(state.items.len()<MAX_ROUTINES,"The routines list is full");
+            let mut library:crate::model::Library=before_index.clone().map(serde_json::from_value).transpose()?.unwrap_or_default();let id=library.create(&text,false,"");let chat=library.chats.last_mut().context("Could not create a routine chat")?;chat.created=now;chat.updated=now;chat.extra.insert("routine".into(),json!(true));
+            for key in ["model","effort","nativeProvider"] {if let Some(value)=data.get(key).filter(|value|value.is_string()){chat.extra.insert(key.into(),value.clone());}}
+            if data["kind"]=="chat"{chat.extra.insert("kind".into(),json!("chat"));}
+            let item=Routine{id:format!("r{}",uuid::Uuid::new_v4().simple()),chat:id.clone(),text,own:true,effort:data["effort"].as_str().unwrap_or_default().into(),rule,created:now,next,..Default::default()};state.items.push(item.clone());
+            let body_key=format!("chats/{id}");anyhow::ensure!(tx.read(&body_key)?.is_none(),"The new routine chat id is already in use");
+            let result=(|| {tx.write(&body_key,&json!({"version":1,"messages":[{"role":"routine","kind":"set","routine":item.id,"text":item.text,"say":say}],"tokens":0}))?;tx.write(KEY,&serde_json::to_value(state)?)?;tx.write("index",&serde_json::to_value(library)?)?;finish()})();
+            if let Err(error)=result {let mut failures=Vec::new();for (key,value) in [("index",before_index),(KEY,before_routines),(&body_key,None)]{let result=match value{Some(value)=>tx.write(key,&value),None=>tx.remove(key)};if let Err(error)=result{failures.push(format!("{key}: {error}"));}}if !failures.is_empty(){bail!("Could not create routine: {error}; restoration failed: {}",failures.join("; "));}return Err(error)}
+            Ok(item)
+        })
+    }
     pub fn update(&self, id: &str, changes: &Value) -> Result<Routine> {
         let now = self.clock.now_ms();
         self.mutate(|state| {
@@ -452,6 +485,31 @@ impl RoutineService {
             crate::model::delete_within(tx, chat, || tx.write(KEY, &routines))
         })?;
         Ok(result)
+    }
+    pub fn delete_project(
+        &self,
+        path: &str,
+        case_insensitive: bool,
+    ) -> Result<Vec<crate::model::DeletedChat>> {
+        let lock = open_lock(&self.store.root().join(".routines-scheduler.lock"), false)?;
+        lock.lock()?;
+        self.store.transaction(|tx| {
+            let index = tx.read("index")?.context("Chat index no longer exists")?;
+            let ids = crate::model::project_chat_ids(&index, path, case_insensitive)?;
+            let mut state = read_state(tx.read(KEY)?)?;
+            anyhow::ensure!(
+                !state
+                    .native_runs
+                    .iter()
+                    .any(|run| ids.contains(&run.chat) && !run.status.terminal()),
+                "A routine still owns a project chat; stop it before deleting."
+            );
+            state.items.retain(|item| !ids.contains(&item.chat));
+            let routines = serde_json::to_value(state)?;
+            crate::model::delete_project_within(tx, path, case_insensitive, || {
+                tx.write(KEY, &routines)
+            })
+        })
     }
     /// Advance and persist deadlines BEFORE returning tickets; each missed schedule coalesces into one run.
     pub fn claim_due(&self) -> Result<Vec<RunTicket>> {

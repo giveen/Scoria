@@ -9,7 +9,7 @@
       1280,
       840
     ],
-    "mean_absolute_rgb_difference": 14.739105282738095
+    "mean_absolute_rgb_difference": 14.410948660714284
   },
   {
     "name": "Fork before the user question",
@@ -21,7 +21,7 @@
       1280,
       840
     ],
-    "mean_absolute_rgb_difference": 5.292056361607142
+    "mean_absolute_rgb_difference": 5.1162509300595245
   },
   {
     "name": "Fork after the assistant turn",
@@ -33,6 +33,6 @@
       1280,
       840
     ],
-    "mean_absolute_rgb_difference": 14.203565848214287
+    "mean_absolute_rgb_difference": 14.068385106646824
   }
 ]

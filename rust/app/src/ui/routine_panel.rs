@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 #[derive(Clone)]
 pub enum RoutineCommand {
     New,
+    Create,
     Edit(String),
     Kind(String),
     Save,
@@ -225,7 +226,16 @@ impl Scoria {
         self.routines.error.clear();
         let result = (|| -> anyhow::Result<()> {
             match command {
-                RoutineCommand::New | RoutineCommand::Edit(_) => {
+                RoutineCommand::Create | RoutineCommand::New | RoutineCommand::Edit(_) => {
+                    if matches!(command, RoutineCommand::Create)
+                        && (self.read_only
+                            || self.busy
+                            || self.pending_approval.is_some()
+                            || self.message_edit.is_some()
+                            || self.protection_changing.load(Ordering::Acquire))
+                    {
+                        anyhow::bail!("End the current reply or edit before creating a routine.");
+                    }
                     if matches!(command, RoutineCommand::New)
                         && !self.library.chats.iter().any(|chat| {
                             Some(&chat.id) == self.active.as_ref()
@@ -236,22 +246,24 @@ impl Scoria {
                     {
                         anyhow::bail!("Open a saved, unlocked chat before adding a routine.");
                     }
-                    let item = if let RoutineCommand::Edit(id) = command {
+                    let item = if let RoutineCommand::Edit(ref id) = command {
                         Some(
                             service
                                 .list()?
                                 .into_iter()
-                                .find(|item| item.id == id)
+                                .find(|item| &item.id == id)
                                 .ok_or_else(|| anyhow::anyhow!("Routine no longer exists"))?,
                         )
                     } else {
                         None
                     };
-                    self.routines.chat = item
-                        .as_ref()
-                        .map(|item| item.chat.clone())
-                        .or(self.active.clone());
-                    if self.routines.chat.is_none() {
+                    self.routines.chat =
+                        item.as_ref().map(|item| item.chat.clone()).or_else(|| {
+                            (!matches!(command, RoutineCommand::Create))
+                                .then(|| self.active.clone())
+                                .flatten()
+                        });
+                    if self.routines.chat.is_none() && !matches!(command, RoutineCommand::Create) {
                         anyhow::bail!("Open a saved chat before adding a routine.");
                     }
                     self.routines.id = item.as_ref().map(|item| item.id.clone());
@@ -320,9 +332,17 @@ impl Scoria {
                         self.inputs[key].update(cx, |input, cx| input.set_text(text, window, cx));
                     }
                     self.routines.editing = true;
+                    window.focus(&self.inputs["routine-text"].read(cx).focus_handle(cx), cx);
                 }
                 RoutineCommand::Kind(kind) => self.routines.kind = kind,
-                RoutineCommand::Back => self.routines.editing = false,
+                RoutineCommand::Back => {
+                    let creating = self.routines.id.is_none() && self.routines.chat.is_none();
+                    self.routines.editing = false;
+                    if creating {
+                        self.view = self.workspace_mode.state.mode.view().into();
+                        window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                    }
+                }
                 RoutineCommand::Save => {
                     let time = self.input_text("routine-time", cx);
                     let number = self.input_text("routine-interval", cx).parse::<u32>()?;
@@ -356,7 +376,32 @@ impl Scoria {
                     {
                         data["rule"] = rule;
                     }
-                    if let Some(id) = &self.routines.id {
+                    if self.routines.id.is_none() && self.routines.chat.is_none() {
+                        anyhow::ensure!(
+                            !self.read_only
+                                && !self.busy
+                                && self.pending_approval.is_none()
+                                && self.message_edit.is_none()
+                                && !self.protection_changing.load(Ordering::Acquire),
+                            "End the current reply or edit before creating a routine."
+                        );
+                        self.save_workspace_draft(cx)?;
+                        self.persist_checked()?;
+                        data["kind"] = json!(
+                            self.workspace_mode
+                                .state
+                                .mode
+                                .new_kind()
+                                .unwrap_or_default()
+                        );
+                        data["model"] = json!(self.pane_model);
+                        data["nativeProvider"] = json!(self.pane_provider);
+                        data["locale"] = json!(self.prefs.language);
+                        let item = service.create_owned(data)?;
+                        self.library = Library::load(&self.store)?;
+                        self.routines.editing = false;
+                        self.open_chat(item.chat, window, cx);
+                    } else if let Some(id) = &self.routines.id {
                         service.update(id, &data)?;
                     } else {
                         service.add(data)?;

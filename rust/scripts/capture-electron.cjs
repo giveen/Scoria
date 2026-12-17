@@ -156,6 +156,18 @@ app.whenReady().then(async () => {
    await wait(`modelStage.rows.some(row=>row.dataset.model==='custom:new')`);await settle();await js(`modelStage.pick(modelStage.rows.find(row=>row.dataset.model==='custom:new'));void 0`);await shot('basalt-model-switch-confirm');
    report.modelPickerScreens='Actual original model-stage rendering and confirmation, matching isolated native catalogue/history fixtures; all external requests blocked.';finish();return;
   }
+   if (process.argv.includes('--sidebar-screens')) {
+    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/native/sidebar-sections-smoke/report.json'),'utf8')).fixture;if(!fixture)throw Error('Run the native sidebar fixture first');
+    for(const folder of fixture.index.folders)folder.path=path.join(sandbox,folder.name);
+    fixture.index.chats=fixture.index.chats.map(chat=>({...chat,named:true,folder:typeof chat.space==='string'?path.join(sandbox,'private',chat.id):path.join(sandbox,path.basename(chat.folder))}));
+    await js(`(async()=>{await Theme.set('basalt');settings.models=[{id:'sidebar-fixture',api:'sidebar-fixture',provider:'custom',name:'Owned sidebar peer',context:128000,tools:true}];settings.model='sidebar-fixture';settings.connected=provider=>provider==='custom';const fixture=${JSON.stringify(fixture)};await ChatStore.write('index',fixture.index);for(const [id,body]of Object.entries(fixture.bodies))await ChatStore.write('chats/'+id,body);await library.reload();workspaceMode.set('ghost',{restore:false,animate:false});Routines.take(fixture.routines.items);chatList.routinesFolded=true;await chat.open('home-1');await chat.fillPreviews();chatList.query='';chatList.render();syncAll();return null})()`);
+    await wait(`chat.activeId==='home-1'&&chatList.homeGroup&&library.chat('home-1').preview?.text==='PREVIEW_ANSWER words'`);await shot('basalt-sidebar-home-previews');
+    report.sidebarInitial=await js(`({home:library.home,folders:library.folders,preview:library.chat('home-1').preview,visibleIds:[...document.querySelectorAll('.chat-row')].filter(row=>row.offsetParent&&!row.closest('[inert]')).map(row=>row.dataset.id),protectedSaid:chatList.rows.get('protected')?.said.textContent,protectedPhoto:chatList.rows.get('protected')?.photo.hidden})`);
+    assert.equal(report.sidebarInitial.protectedSaid,'');assert.equal(report.sidebarInitial.protectedPhoto,true);assert(!report.sidebarInitial.visibleIds.includes('home-6'));
+    await js(`(()=>{chatList.toggleMore(chatList.homeGroup);return null})()`);await js(`chat.open('home-6')`);await js(`(()=>{chatList.toggleMore(chatList.homeGroup);return null})()`);await wait(`chatList.rows.get('home-child')?.row.isConnected`);await shot('basalt-sidebar-active-family');
+    await js(`(()=>{library.toggleFolder(null);chatList.toggleGroup(chatList.routinesGroupEl);const folder=library.folders.find(folder=>folder.name==='AlphaProject');library.toggleFolder(folder.path);return null})()`);await shot('basalt-sidebar-projects-routines');
+    report.sidebarScreens='Actual source ChatList.render/preview/trim/collapse and Library folder methods, using the native source-format fixture and owned profile; scheduled fixtures supplied through actual Routines.take without running any schedule. No provider requests.';finish();return;
+   }
    if (process.argv.includes('--chat-tree-screens')) {
      const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/chat-tree-fixtures.json'),'utf8'));
      fixture.chats=fixture.chats.map(chat=>({...chat,kind:'chat',space:'tree-space',folder:path.join(sandbox,'workspace'),named:true,model:'tree-fixture',created:0}));
