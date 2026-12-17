@@ -20,6 +20,7 @@ use std::{
     },
     time::Duration,
 };
+mod about_panel;
 mod antigravity_panel;
 mod appearance_panel;
 mod attachment_panel;
@@ -98,6 +99,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
 
 #[derive(Clone)]
 pub enum Command {
+    About(about_panel::AboutCommand),
     Workspace(scoria::workspace_mode::Mode),
     UsageStep(i32),
     UsageRefresh,
@@ -215,6 +217,7 @@ pub struct Scoria {
     calendar: calendar_panel::CalendarUi,
     mcp: mcp_panel::McpUi,
     basalt: basalt_panel::BasaltUi,
+    about: about_panel::AboutUi,
     pending_approval: Option<permission_panel::PendingApproval>,
     unlocked: BTreeMap<String, (scoria::crypto::SecretKey, String)>,
     password_target: Option<String>,
@@ -518,6 +521,7 @@ impl Scoria {
             calendar,
             mcp,
             basalt,
+            about: about_panel::AboutUi::new(cx),
             pending_approval: None,
             unlocked: BTreeMap::new(),
             password_target: None,
@@ -720,6 +724,7 @@ impl Scoria {
             this.begin_usage(cx);
         }
         this.start_model_credentials(cx);
+        this.start_about(cx);
         if let Some(id) = this
             .provider_page
             .clone()
@@ -1098,6 +1103,7 @@ impl Scoria {
                 }
             }
             Command::Browser(command) => self.browser_command(command, cx),
+            Command::About(command) => self.about_command(command, cx),
             Command::Attach => self.choose_attachments(window, cx),
             Command::RemoveAttachment(index) => {
                 if index < self.attachments.len() {
@@ -3672,46 +3678,7 @@ impl Scoria {
                     self.hint(self.t("settings.transparency.hint")),
                 ]));
             }
-            "about" => {
-                out.push(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(12.))
-                        .child(img(SharedString::from("scoria.png")).size(px(64.)))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap(px(6.))
-                                .child(
-                                    div()
-                                        .text_size(px(24.))
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .child("Scoria"),
-                                )
-                                .child(self.hint("Version 1.6.2 · GPUI migration")),
-                        )
-                        .into_any_element(),
-                );
-                out.push(self.block(vec![
-                    self.hint(self.t("about.text")),
-                    self.label("Engine"),
-                    self.hint("GPUI 0.3.0 · Rust · Native GPU renderer"),
-                    self.label("Your data"),
-                    self.hint(self.profile.display().to_string()),
-                    self.button(
-                        "copy-about",
-                        "Copy details",
-                        Command::Copy(format!(
-                            "Scoria 1.6.2\nGPUI 0.3.0\n{}",
-                            std::env::consts::OS
-                        )),
-                        cx,
-                    ),
-                ]));
-                out.push(self.hint(self.t("about.licence")));
-            }
+            "about" => out.extend(self.about_settings(cx)),
             _ => {}
         }
         if !self.status.is_empty() {

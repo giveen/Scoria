@@ -21,6 +21,9 @@ pub(super) struct BasaltUi {
     busy: bool,
 }
 impl BasaltUi {
+    pub(super) fn status_reader(&self) -> Option<Arc<BasaltManager>> {
+        self.manager.clone()
+    }
     pub(super) fn peer(&self) -> Self {
         Self {
             manager: self.manager.clone(),

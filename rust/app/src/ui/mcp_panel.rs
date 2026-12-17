@@ -40,6 +40,9 @@ pub(super) struct McpUi {
     result: Option<Value>,
 }
 impl McpUi {
+    pub(super) fn connection_statuses(&self) -> Vec<Value> {
+        self.configs.iter().map(|config| json!({"status": if self.clients.contains_key(&config.id) {"connected"} else {"disconnected"}})).collect()
+    }
     fn cancel_connection(&mut self, id: &str) {
         if let Some((_, cancel)) = self.connecting.remove(id) {
             cancel.store(true, Ordering::Release);

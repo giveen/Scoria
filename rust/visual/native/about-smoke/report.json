@@ -1,0 +1,140 @@
+{
+  "checks": [
+    {
+      "stage": "about",
+      "name": "About shows the actual native engine",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "About shows version, operating system and source action cards",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Copy action shows temporary translated confirmation",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Copy label returns after the source timeout",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Copied diagnostics contain native identity, language and inert MCP counts",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Diagnostics omit command payloads and server names",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "About navigation returns to the action cards",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "About status does not start disabled MCP commands",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Source new link dispatches the original target",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Source Source link dispatches the original target",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Source Report link dispatches the original target",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Source Support link dispatches the original target",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Focused link Enter activates once without sending a conversation",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "Folder action creates and opens the app-owned chats home",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "About actions preserve the disabled MCP records",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "basalt About frame captured",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "dark About frame captured",
+      "passed": true
+    },
+    {
+      "stage": "about",
+      "name": "light About frame captured",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "fabd7d2a2d570a2712190c65aa48db0eef601a4946584aaf320813a11cadbb5b",
+  "diagnostics": "Scoria 1.6.2 beta\nLinux (7.3.0-15-generic, x64)\nGPUI 0.3.0 \u00b7 Rust \u00b7 Native GPU renderer\nLanguage: en\nBasalt: stopped\nMCP servers: 0/2 connected",
+  "keyboard_observation": {
+    "count_before": 4,
+    "events_after": [
+      [
+        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "https://github.com/giveen/Scoria/releases"
+      ],
+      [
+        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "https://github.com/giveen/Scoria"
+      ],
+      [
+        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "https://github.com/giveen/Scoria/issues/new"
+      ],
+      [
+        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "https://github.com/sponsors/ANDRETRIPOL"
+      ],
+      [
+        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "https://github.com/sponsors/ANDRETRIPOL"
+      ]
+    ],
+    "index_unchanged": true
+  },
+  "limits": "Private X11 clipboard and executable opener shims; no real browser/network or desktop folder service. Windows/macOS GUI runtime remains separate.",
+  "captures": [
+    "gpui-basalt-settings-about.png",
+    "gpui-dark-settings-about.png",
+    "gpui-light-settings-about.png",
+    "gpui-state-about-actions-completed.png",
+    "gpui-state-about-copied.png",
+    "gpui-state-about-find-Copy.png",
+    "gpui-state-about-find-General.png",
+    "gpui-state-about-find-Report.png",
+    "gpui-state-about-find-Source.png",
+    "gpui-state-about-find-Support.png",
+    "gpui-state-about-find-folder.png",
+    "gpui-state-about-find-new.png",
+    "gpui-state-about-initial.png",
+    "gpui-state-about-wait.png"
+  ]
+}
