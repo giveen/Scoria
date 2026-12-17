@@ -1,0 +1,47 @@
+# Native shell progress
+
+The native Linux tray now exports both `org.kde.StatusNotifierItem` and
+`org.freedesktop.StatusNotifierItem`, plus a `com.canonical.dbusmenu` menu. It supplies
+the bundled icon as an 18px ARGB pixmap, source-matched labels for all seven locales,
+Open and Quit actions, and watcher registration/host availability tracking. It
+re-registers after a watcher restart. Quick chat stays hidden and disabled in the
+menu until a real quick window owns its conversation.
+
+The X11 main window's standard `WM_DELETE_WINDOW` request is intercepted only when
+a live or running routine requires its owner and a usable desktop tray host is
+registered. The same window is unmapped; its GPUI root, routine timers, input drafts
+and pending model requests stay alive. Tray Open maps that window and requests
+activation; Quit exits explicitly. A lost tray host maps a hidden window again,
+and failed map requests remain pending for retry. With no live routine or no usable
+tray host, normal close behavior is retained.
+
+This is a partial shell port. Electron destroys its main renderer and reconstructs
+it when needed; native retains its existing owner to support the current routine
+implementation. Main-window busy-turn retention is verified, but does not establish
+quick-window ownership/handoff parity. Source quick chat, global shortcut, startup,
+geometry, blur/hide policy and photo window are still open. Calendar reminder
+background ownership also remains open.
+
+GPUI 0.3 Linux implements `App::hide` and `App::activate` as log-only no-ops. The
+X11 bridge therefore uses the installed x11rb/raw-window-handle dependencies to
+map/unmap the app's actual X11 window. GPUI handles its UnmapNotify/MapNotify events
+and updates visibility. Wayland has no equivalent per-window hide API exposed here;
+the native port currently preserves normal close behavior there. Windows/macOS
+tray and close-to-tray implementations remain open.
+
+Evidence:
+
+- `app/tests/tray.rs`: real private-bus properties, menu signature, icon byte format,
+  actions and disabled Quick policy; all original desktop label dictionaries;
+  host absence, registration refusal, host changes, watcher restart and drop cleanup.
+- `scripts/smoke-native-tray.py`: eight physical X11/private-desktop checks, including
+  real WM_DELETE requests, delayed model completion while hidden, background desktop
+  notification and unread badge, reopening the same conversation, tray host loss and
+  hidden Quit. It uses Xvfb/lavapipe and a loopback model, and never touches host desktop
+  or power services. Report and screenshots: `visual/native/tray-smoke/`.
+- `app/examples/x11-close-request.rs` sends the standard close request. `xdotool
+  windowclose` directly destroys an X window and bypasses a window-manager close veto,
+  so it is unsuitable for testing this lifetime path.
+
+Protocol references: [StatusNotifierItem](https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/StatusNotifierItem/)
+and [StatusNotifierWatcher](https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/StatusNotifierWatcher/).

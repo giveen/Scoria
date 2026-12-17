@@ -1,0 +1,72 @@
+{
+  "checks": [
+    {
+      "stage": "rich-notes",
+      "name": "Saved HTML opens as a native formatted page",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Opening a rich note preserves its original HTML and text",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Checkbox change preserves inline formatting and both checklist items",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Formatted page and checklist survive process restart",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Unticking restores the original source HTML",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Entering the plain editor explains its formatting consequence",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Entering the plain editor without typing preserves HTML",
+      "passed": true
+    },
+    {
+      "stage": "rich-notes",
+      "name": "Actual plain-text edits remove obsolete rich markup",
+      "passed": true
+    },
+    {
+      "stage": "protected-rich-notes",
+      "name": "Original protected conversation unlocks before opening rich notes",
+      "passed": true
+    },
+    {
+      "stage": "protected-rich-notes",
+      "name": "Original encrypted rich note renders through native decryption",
+      "passed": true
+    },
+    {
+      "stage": "protected-rich-notes",
+      "name": "Native checklist saves retain sealed storage and original WebCrypto compatibility",
+      "passed": true
+    },
+    {
+      "stage": "protected-rich-notes",
+      "name": "Protected rich HTML and text are absent from on-disk clear bytes",
+      "passed": true
+    },
+    {
+      "stage": "protected-rich-notes",
+      "name": "Restart drops the protected rich-note unlock key",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "probe": false,
+  "binary_sha256": "bd554890b0947fbe841cdeb42bcfb05d7f79063ae1758d51ab6af03fea445bce"
+}

@@ -1,0 +1,127 @@
+{
+  "checks": [
+    {
+      "stage": "tray",
+      "name": "A live routine registers a native tray with a real desktop host",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "Quick chat is not advertised before its real window is integrated",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "Native Close hides the same X11 window and keeps its process alive",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "A model turn completes and saves while its owning window is hidden",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "An X11-unmapped chat is unseen and delivers a background notification with unread badge",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "Tray Open restores the completed original conversation",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "Loss of the desktop tray host reveals the live root window",
+      "passed": true
+    },
+    {
+      "stage": "tray",
+      "name": "Tray Quit exits even when the main window is hidden",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "bd554890b0947fbe841cdeb42bcfb05d7f79063ae1758d51ab6af03fea445bce",
+  "hidden_reply_notifications": {
+    "notes": [
+      {
+        "id": 1,
+        "app_name": "Scoria",
+        "replaces_id": 0,
+        "app_icon": "scoria",
+        "summary": "Complete this request while the main window is hidden",
+        "body": "The hidden turn completed without losing its owner",
+        "actions": [
+          "default",
+          "Open"
+        ],
+        "suppress_sound": true,
+        "timeout": -1
+      }
+    ],
+    "badges": [
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      },
+      {
+        "uri": "application://scoria.desktop",
+        "count": 1,
+        "visible": true
+      }
+    ]
+  },
+  "desktop": {
+    "names": [
+      "org.kde.StatusNotifierItem-3141267-1"
+    ],
+    "current": "org.kde.StatusNotifierItem-3141267-1",
+    "menu": [
+      {
+        "id": 1,
+        "label": "Open Scoria",
+        "visible": true
+      },
+      {
+        "id": 2,
+        "label": "Quick chat",
+        "visible": false
+      },
+      {
+        "id": 3,
+        "label": null,
+        "visible": null
+      },
+      {
+        "id": 4,
+        "label": "Quit Scoria",
+        "visible": true
+      }
+    ],
+    "host": true,
+    "actions": [
+      {
+        "sequence": 1,
+        "action": "open",
+        "error": null
+      },
+      {
+        "sequence": 2,
+        "action": "",
+        "error": null
+      },
+      {
+        "sequence": 3,
+        "action": "",
+        "error": null
+      },
+      {
+        "sequence": 4,
+        "action": "quit",
+        "error": null
+      }
+    ]
+  }
+}

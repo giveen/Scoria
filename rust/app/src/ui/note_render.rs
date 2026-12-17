@@ -1,0 +1,182 @@
+use super::*;
+use gpui::{FontStyle, HighlightStyle, StrikethroughStyle, StyledText, UnderlineStyle};
+use scoria::note_document::{Block, Document, TONES, Tag};
+
+fn tone(name: &str, light: bool) -> u32 {
+    let colors = if light {
+        [
+            0x8054e2, 0x009280, 0x246ee2, 0xd8307c, 0xde9c00, 0xe66a14, 0x1e9646,
+        ]
+    } else {
+        [
+            0xbea0ff, 0x48dec8, 0x70acff, 0xff86c0, 0xffd460, 0xffa262, 0x80da86,
+        ]
+    };
+    colors[TONES.iter().position(|value| *value == name).unwrap_or(0)]
+}
+fn styled(block: &Block, p: Palette, scale: f32) -> StyledText {
+    let light = p.background > 0x808080;
+    let heading =
+        (block.tag == Tag::Heading).then(|| tone(TONES[block.heading % TONES.len()], light));
+    let mut text = String::new();
+    let mut highlights = Vec::new();
+    for span in &block.spans {
+        let start = text.len();
+        text.push_str(&span.text);
+        let color = span
+            .style
+            .tone
+            .as_deref()
+            .map(|name| tone(name, light))
+            .or(heading)
+            .unwrap_or(if span.style.strike || block.done || block.quote {
+                p.muted
+            } else {
+                p.text
+            });
+        highlights.push((
+            start..text.len(),
+            HighlightStyle {
+                color: Some(rgb(color).into()),
+                font_weight: span.style.bold.then_some(FontWeight::BOLD),
+                font_style: span.style.italic.then_some(FontStyle::Italic),
+                underline: span.style.underline.then_some(UnderlineStyle {
+                    thickness: px(1.5 * scale),
+                    color: Some(rgb(color).into()),
+                    wavy: false,
+                }),
+                strikethrough: (span.style.strike || block.done).then_some(StrikethroughStyle {
+                    thickness: px(scale),
+                    color: Some(rgb(color).into()),
+                }),
+                background_color: span
+                    .style
+                    .tone
+                    .as_ref()
+                    .map(|_| rgba((color << 8) | 43).into()),
+                ..Default::default()
+            },
+        ));
+    }
+    StyledText::new(text).with_highlights(highlights)
+}
+
+impl Scoria {
+    pub(super) fn rich_note_page(
+        &self,
+        document: &Document,
+        miniature: bool,
+        note_id: &str,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let p = self.palette();
+        let scale = if miniature { 0.6 } else { 1. };
+        let mut page = div()
+            .flex()
+            .flex_col()
+            .text_size(px(15. * scale))
+            .line_height(px(22.5 * scale));
+        for (at, block) in document.blocks().iter().enumerate() {
+            let size = match block.tag {
+                Tag::Title => 24.,
+                Tag::Heading => 18.,
+                _ => 15.,
+            } * scale;
+            let mut words = div()
+                .min_w_0()
+                .when(block.tag != Tag::Heading, |s| s.flex_1())
+                .text_size(px(size))
+                .line_height(px(if block.tag == Tag::Title {
+                    size * 1.2
+                } else if block.tag == Tag::Heading {
+                    size * 1.3
+                } else {
+                    size * 1.5
+                }))
+                .when(matches!(block.tag, Tag::Title | Tag::Heading), |s| {
+                    s.font_weight(FontWeight::BOLD)
+                })
+                .when(block.tag == Tag::Pre, |s| {
+                    s.font_family("DejaVu Sans Mono")
+                        .text_size(px(13. * scale))
+                        .p(px(10. * scale))
+                        .rounded(px(8. * scale))
+                        .bg(rgb(p.raised))
+                })
+                .when(block.quote, |s| {
+                    s.border_l_2()
+                        .border_color(rgb(p.muted))
+                        .pl(px(12. * scale))
+                })
+                .child(styled(block, p, scale));
+            if block.tag == Tag::Heading {
+                let color = tone(TONES[block.heading % TONES.len()], p.background > 0x808080);
+                words = words
+                    .px(px(size * 0.4))
+                    .py(px(size * 0.06))
+                    .rounded(px(size * 0.34))
+                    .bg(rgba((color << 8) | 38));
+            }
+            let mut row = div()
+                .flex()
+                .gap(px(8. * scale))
+                .mb(px(6. * scale))
+                .pl(px(block.indent.saturating_sub(1) as f32 * 20. * scale));
+            if let Some(node) = block.checkbox {
+                let note = note_id.to_owned();
+                row = row.child(
+                    div()
+                        .id(SharedString::from(format!("note-check-{note_id}-{at}")))
+                        .size(px(18. * scale))
+                        .mt(px(2. * scale))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(rgb(if block.done { 0xffcc00 } else { p.muted }))
+                        .when(block.done, |s| s.bg(rgb(0xffcc00)))
+                        .text_color(rgb(p.on_accent))
+                        .text_size(px(12. * scale))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when(!miniature, |s| {
+                            s.focusable()
+                                .tab_stop(true)
+                                .role(Role::CheckBox)
+                                .aria_label(
+                                    block
+                                        .spans
+                                        .iter()
+                                        .map(|span| span.text.as_str())
+                                        .collect::<String>(),
+                                )
+                                .aria_toggled(if block.done {
+                                    Toggled::True
+                                } else {
+                                    Toggled::False
+                                })
+                                .cursor_pointer()
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.note_command(
+                                        notes_panel::NoteCommand::ToggleCheck(note.clone(), node),
+                                        window,
+                                        cx,
+                                    )
+                                }))
+                        })
+                        .child(if block.done { "✓" } else { "" }),
+                );
+            } else if block.tag == Tag::Item {
+                row = row.child(
+                    div().text_color(rgb(p.muted)).child(
+                        block
+                            .number
+                            .map(|n| format!("{n}."))
+                            .unwrap_or_else(|| "•".into()),
+                    ),
+                );
+            }
+            page = page.child(row.when(block.done, |s| s.opacity(0.55)).child(words));
+        }
+        page.into_any_element()
+    }
+}

@@ -30,7 +30,7 @@ capture routes. This is screen coverage, not approval of parity.
 Earlier pinned binaries passed nine physical routine checks, ten Economy checks,
 and four split checks. Newer context/protection reports record their own SHA-256;
 these runs should not be treated as one binary's complete regression coverage.
-The Rust suite passes 170 tests after the context/protection/picture/awake/notification additions, browser handshake regressions and in-loop compaction; formatting
+The Rust suite passes 177 tests after the context/protection/picture/awake/notification additions, browser handshake regressions, in-loop compaction, rich-note documents and tray protocol; formatting
 and Clippy pass. Those checks do not validate remaining account adapters, system
 services, interactive widgets, packaging or full visual parity.
 
@@ -98,3 +98,11 @@ the badge frames and inert controls in `../notification-preview-smoke/report.jso
 The scene begins several pixels below Electron's, and its glass blur, gradient geometry,
 off-state saturation, speaker wave animation and accessibility preference integration
 still differ. Earlier observations of a static preview apply to the older pinned binary.
+
+Three rich-note pairs are recorded at `../../notes-rich-comparison/index.html`. Native
+pages now render titles, headings, inline styles/tones, preformatted text, quotes and
+interactive checklists; gallery pages retain their formatting. Original DOM differential
+tests and thirteen physical checks cover preservation, checkbox edits and encrypted saves.
+The source editor is directly editable and has a top formatting toolbar and date; native
+still opens a formatted page with an explicit plain-text editing fallback. Glass, typography,
+date/badge placement, selection, toolbar and transition differences remain visible.

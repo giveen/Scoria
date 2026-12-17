@@ -3,6 +3,8 @@ use super::*;
 #[derive(Clone)]
 pub enum NoteCommand {
     Layout(bool),
+    EditText,
+    ToggleCheck(String, usize),
     Add,
     Edit(String),
     Back,
@@ -15,6 +17,7 @@ pub(super) struct NotesUi {
     current: Option<String>,
     confirm: Option<String>,
     confirm_until: Option<std::time::Instant>,
+    preview: bool,
 }
 impl Default for NotesUi {
     fn default() -> Self {
@@ -23,6 +26,7 @@ impl Default for NotesUi {
             current: None,
             confirm: None,
             confirm_until: None,
+            preview: false,
         }
     }
 }
@@ -129,6 +133,32 @@ impl Scoria {
     ) {
         let done = matches!(&command, NoteCommand::Done(_));
         match command {
+            NoteCommand::EditText => {
+                self.notes.preview = false;
+                if let Some(note) = self.notes.data["items"].as_array().and_then(|items| {
+                    items
+                        .iter()
+                        .find(|note| note["id"].as_str() == self.notes.current.as_deref())
+                }) {
+                    let text = note["text"].as_str().unwrap_or("").to_owned();
+                    self.inputs["notes"].update(cx, |input, cx| input.set_text(text, window, cx));
+                    window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+                }
+            }
+            NoteCommand::ToggleCheck(id, node) => {
+                if let Some(note) = self.notes.data["items"]
+                    .as_array_mut()
+                    .and_then(|items| items.iter_mut().find(|note| note["id"] == id))
+                {
+                    let mut document = scoria::note_document::Document::from_note(note);
+                    if document.toggle_check(node) {
+                        note["html"] = document.html().into();
+                        note["text"] = document.text().into();
+                        note["edited"] = chrono::Utc::now().timestamp_millis().into();
+                        self.save_notes();
+                    }
+                }
+            }
             NoteCommand::Layout(list) => {
                 self.prefs.extra.insert(
                     "notesLayout".into(),
@@ -159,11 +189,17 @@ impl Scoria {
                     items.push(json!({"id":id,"text":"","html":"","done":false,"at":chrono::Utc::now().timestamp_millis(),"by":"user","reminded":0}));
                 }
                 self.notes.current = Some(id);
+                self.notes.preview = false;
                 self.inputs["notes"].update(cx, |i, cx| i.clear(window, cx));
                 window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
                 self.save_notes();
             }
             NoteCommand::Edit(id) => {
+                self.notes.preview = self.notes.data["items"]
+                    .as_array()
+                    .and_then(|items| items.iter().find(|item| item["id"] == id))
+                    .and_then(|note| note["html"].as_str())
+                    .is_some_and(|html| !html.is_empty());
                 let text = self.notes.data["items"]
                     .as_array()
                     .and_then(|items| items.iter().find(|item| item["id"] == id))
@@ -173,7 +209,11 @@ impl Scoria {
                 self.notes.current = Some(id);
                 self.notes.confirm = None;
                 self.inputs["notes"].update(cx, |i, cx| i.set_text(text, window, cx));
-                window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+                if self.notes.preview {
+                    window.focus(&self.focus, cx);
+                } else {
+                    window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+                }
             }
             NoteCommand::Done(id) | NoteCommand::Pin(id) => {
                 if let Some(note) = self.notes.data["items"]
@@ -223,8 +263,33 @@ impl Scoria {
     }
     pub(super) fn notes_view(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         if let Some(id) = &self.notes.current {
-            return vec![
-                self.field("notes", 300.),
+            let note = self.notes.data["items"]
+                .as_array()
+                .and_then(|items| items.iter().find(|note| note["id"] == *id));
+            let mut rows = if self.notes.preview {
+                let document = note
+                    .map(scoria::note_document::Document::from_note)
+                    .unwrap_or_default();
+                vec![
+                    self.rich_note_page(&document, false, id, cx),
+                    self.button(
+                        "note-edit-text",
+                        "Edit text",
+                        Command::Note(NoteCommand::EditText),
+                        cx,
+                    ),
+                ]
+            } else {
+                let mut rows = vec![self.field("notes", 300.)];
+                if note
+                    .and_then(|note| note["html"].as_str())
+                    .is_some_and(|html| !html.is_empty())
+                {
+                    rows.push(self.hint("Text edits remove formatting."));
+                }
+                rows
+            };
+            rows.push(
                 div()
                     .flex()
                     .children([
@@ -252,7 +317,8 @@ impl Scoria {
                         ),
                     ])
                     .into_any_element(),
-            ];
+            );
+            return rows;
         }
         Vec::new()
     }
@@ -411,7 +477,7 @@ impl Scoria {
         };
         let height;
         if self.notes.current.is_some() {
-            height = 460.;
+            height = if self.notes.preview { 640. } else { 460. };
             // Rich editing and formatting remain open; retain the existing safe plain-text editor.
             body = body.child(
                 div()
@@ -522,7 +588,12 @@ impl Scoria {
                                         .text_size(px(9.))
                                         .line_height(px(13.))
                                         .when(done, |s| s.opacity(0.55))
-                                        .child(text.to_owned()),
+                                        .child(self.rich_note_page(
+                                            &scoria::note_document::Document::from_note(note),
+                                            true,
+                                            &id,
+                                            cx,
+                                        )),
                                 ),
                         )
                         .child(title.text_center())

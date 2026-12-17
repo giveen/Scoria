@@ -238,7 +238,7 @@ app.whenReady().then(async () => {
    finish();return;
   }
  report.settingsTabs = await js(`[...document.querySelectorAll('.settings-tab')].map(el => ({id:el.dataset.page,label:el.textContent.trim()}))`);
-  for (const theme of process.argv.includes('--notes-screens') ? [] : ['basalt', 'dark', 'light']) {
+  for (const theme of process.argv.some(arg=>['--notes-screens','--notes-rich-screens'].includes(arg)) ? [] : ['basalt', 'dark', 'light']) {
   await js(`Theme.set(${JSON.stringify(theme)}).then(() => null)`);
   await shot(`${theme}-empty`);
   await js(`settings.open(); void 0`);
@@ -259,7 +259,7 @@ app.whenReady().then(async () => {
  await js(`settings.open(); settings.page('providers', true); void 0`);
  const providers = await js(`[...document.querySelectorAll('.provider-cell[data-open]')].map(el => ({id:el.dataset.open,label:el.innerText}))`);
  report.providers = {};
-  for (const provider of process.argv.includes('--notes-screens') ? [] : providers) {
+  for (const provider of process.argv.some(arg=>['--notes-screens','--notes-rich-screens'].includes(arg)) ? [] : providers) {
   await js(`settings.service(${JSON.stringify(provider.id)}, true); settings.scroller.scrollTop = 0; void 0`);
   await shot(`basalt-provider-${provider.id}`);
   report.providers[provider.id] = await schema('#settings-providers');
@@ -281,6 +281,16 @@ app.whenReady().then(async () => {
   await ChatStore.write('chats/'+item.id,{messages:[{role:'user',text:'Help me plan a native workspace.',content:'Help me plan a native workspace.',attachments:[]},{role:'assistant',content:'## A focused workspace\\n\\nKeep your conversations, notes, and tools close at hand.\\n\\n- Review the project\\n- Choose the next task\\n- Check the result\\n\\n~~~rust\\nfn main() { println!("Hello, Scoria!"); }\\n~~~',text:'A focused workspace'}],tokens:174});
   await chat.open(item.id);syncAll();await library.flush();return null;
  })()`);
+  if (process.argv.includes('--notes-rich-screens')) {
+   const richHtml='<h1>Native rich note</h1><p>Review <b>bold</b>, <i>italic</i>, <u>underlined</u> and <mark data-tone="pink">coloured words</mark>.</p><h2>Approved checklist</h2><ul class="notepad-checks"><li>Keep <b>exact names</b></li><li data-done="true">Already reviewed</li></ul><pre>let exact = "🦀";</pre><blockquote><p>Quoted context stays.</p></blockquote>';
+   const richText='Native rich note\nReview bold, italic, underlined and coloured words.\nApproved checklist\n[ ] Keep exact names\n[x] Already reviewed\nlet exact = "🦀";\nQuoted context stays.';
+   await js(`Theme.set('basalt').then(()=>null)`);
+   await js(`(()=>{chat.active.pad.items=[{id:'n1',html:${JSON.stringify(richHtml)},text:${JSON.stringify(richText)},at:1797379200000,by:'user'}];chat.active.pad.next=2;notepad.layout='grid';notepad.open();return null;})()`);
+   await shot('basalt-notes-rich-gallery');
+   await js(`notepad.openNote('n1');void 0`);await shot('basalt-notes-rich-page');
+   await js(`notepad.page.querySelector('.notepad-checks li').click();void 0`);await shot('basalt-notes-rich-ticked');
+   report.notesRichScreens='Actual original Notes renderer and checklist event, stored rich-note fixture, disposable profile';finish();return;
+  }
   if (process.argv.includes('--notes-screens')) {
    await js(`Theme.set('basalt').then(()=>null)`);
    await js(`notepad.open();void 0`);await shot('basalt-notes-empty');

@@ -39,6 +39,7 @@ python3 rust/scripts/smoke-native-browser.py
 python3 rust/scripts/smoke-native-controls.py
 python3 rust/scripts/smoke-native-state.py
 python3 rust/scripts/smoke-native-notes.py
+python3 rust/scripts/smoke-native-notes-rich.py
 python3 rust/scripts/smoke-native-skills.py
 python3 rust/scripts/smoke-native-attachments.py
 python3 rust/scripts/smoke-native-routines.py
@@ -52,6 +53,8 @@ python3 rust/scripts/smoke-native-awake.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example notification-fixture
 python3 rust/scripts/smoke-native-notifications.py
 python3 rust/scripts/smoke-native-notification-preview.py
+rust/scripts/native.sh build --example tray-fixture --example x11-close-request --example notification-fixture
+python3 rust/scripts/smoke-native-tray.py
 python3 rust/scripts/capture-native.py --software --baseline-matrix --interactions --instruction-point 650,540 --output rust/visual/current
 python3 rust/visual/compare.py --native rust/visual/current --output rust/visual/comparison
 python3 rust/visual/compare.py --baseline rust/visual/context-baseline --native rust/visual/native/context-smoke --pairs rust/visual/context-pairs.json --output rust/visual/context-comparison
@@ -61,6 +64,7 @@ python3 rust/visual/compare.py --baseline rust/visual/awake-baseline --native ru
 python3 rust/visual/compare.py --baseline rust/visual/notification-baseline --native rust/visual/native/notifications-smoke --pairs rust/visual/notification-pairs.json --output rust/visual/notification-comparison
 python3 rust/visual/compare.py --baseline rust/visual/agent-compaction-baseline --native rust/visual/native/agent-compaction-smoke --pairs rust/visual/agent-compaction-pairs.json --output rust/visual/agent-compaction-comparison
 python3 rust/visual/compare.py --baseline rust/visual/notes-baseline --native rust/visual/native/notes-smoke --pairs rust/visual/notes-pairs.json --output rust/visual/notes-comparison
+python3 rust/visual/compare.py --baseline rust/visual/notes-rich-baseline --native rust/visual/native/notes-rich-smoke --pairs rust/visual/notes-rich-pairs.json --output rust/visual/notes-rich-comparison
 ```
 
 UI checks require Xvfb, xdotool, ImageMagick, Pillow, and Tesseract. They create isolated
@@ -81,7 +85,12 @@ binary hash; evidence from different hashes is not interchangeable.
   gallery/card navigation, pinned/newest list ordering, view persistence, narrow windows,
   automatic editor focus, removal of blank notes on leaving and three-second delete guards.
   The native layout choice uses `notesLayout` in native preferences; Electron's localStorage
-  preference is not automatically migrated. Rich text, dates, glass and animations remain open.
+  preference is not automatically migrated. Rich editing, dates, glass and animations remain open.
+- [Rich note checks](visual/native/notes-rich-smoke/report.json): native styled pages and
+  gallery previews, checklist edits/restart, format preservation and protected saves readable
+  by original WebCrypto. Four Rust tests include fourteen cases executing original DOM helpers.
+  Selection-aware rich editing and the formatting toolbar remain open; the explicit plain
+  editor removes formatting on the first actual text change. [Implementation details](research/notes-rich.md).
 - [Split checks](visual/native/split-smoke/report.json): concurrent turns, separate histories,
   retained hidden panes, per-chat settings and existing-pane focus.
 - [Browser checks](visual/native/browser-smoke/report.json): native address entry and page
@@ -111,6 +120,11 @@ binary hash; evidence from different hashes is not interchangeable.
   and makes Sound/Listen inert. Original desktop-colored artwork, toast timing and motion
   curve are rendered natively; exact glass, gradient geometry, speaker animation and
   desktop reduced-motion preference integration remain open.
+- [Tray checks](visual/native/tray-smoke/report.json): real X11 close requests hide the
+  same window when live/running routines need their owner; a pending reply completes while
+  hidden and notifies through the private desktop fixture. Open restores the chat; host loss
+  restores visibility; Quit exits. Three Rust tests check the native desktop tray protocol,
+  original localized labels and lifecycle. [Platform limits](research/native-shell.md).
 
 General settings use the original context store for standing instructions and cached text/image
 files with thumbnails. These files are injected into requests without modifying saved conversation messages.
@@ -134,6 +148,13 @@ Focused chat replies stay quiet; background completions and approval requests ca
 open the originating chat. Unread counts use the launcher badge protocol. Real desktop/dock
 and audio hardware, Windows/macOS delivery, mini/quick chats and complete preview parity remain
 open. Capture harnesses isolate both D-Bus addresses and use dummy audio or a sound-process fixture.
+
+On X11, a registered desktop tray host lets the root window stay alive but hidden while
+live/running routines need it. A missing/lost tray host preserves or restores an accessible
+window. Wayland retains ordinary close behavior until native per-window hide/show is
+available. Quick chat, its shortcut/handoff, calendar background ownership and Windows/macOS
+tray integration remain open. This service retains the existing GPUI owner; Electron
+reconstructs its main renderer instead.
 
 Native skills support discovery, reviewed installation and agent resource tools. Routines
 support persisted schedules and native agent dispatch; their UI and system integration

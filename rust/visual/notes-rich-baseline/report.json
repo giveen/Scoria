@@ -1,0 +1,71 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-notes-rich-gallery.png",
+    "electron-basalt-notes-rich-page.png",
+    "electron-basalt-notes-rich-ticked.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "settingsTabs": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "composer",
+      "label": "Composer"
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications"
+    },
+    {
+      "id": "memory",
+      "label": "Memory"
+    },
+    {
+      "id": "rules",
+      "label": "Rules"
+    },
+    {
+      "id": "providers",
+      "label": "Providers"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP"
+    },
+    {
+      "id": "usage",
+      "label": "Usage"
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance"
+    },
+    {
+      "id": "about",
+      "label": "About"
+    }
+  ],
+  "providers": {},
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "notesRichScreens": "Actual original Notes renderer and checklist event, stored rich-note fixture, disposable profile"
+}

@@ -1,6 +1,7 @@
 mod assets;
 mod input;
 mod markdown;
+mod native_window;
 mod preferences;
 mod theme;
 mod ui;
@@ -88,7 +89,10 @@ fn main() -> anyhow::Result<()> {
                     ..Default::default()
                 },
                 move |window, cx| {
-                    cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx))
+                    let root =
+                        cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx));
+                    native_window::install(&root, window, cx);
+                    root
                 },
             )
             .detach_and_log_err(cx);

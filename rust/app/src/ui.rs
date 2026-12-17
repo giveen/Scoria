@@ -32,6 +32,7 @@ mod context_panel;
 mod economy_panel;
 mod effort_panel;
 mod mcp_panel;
+mod note_render;
 mod notes_panel;
 mod notify_panel;
 mod protection_panel;
@@ -229,6 +230,20 @@ pub struct Scoria {
     backdrops: backdrop_panel::BackdropUi,
     awake: awake_panel::AwakeUi,
     notifications: notify_panel::NotifyUi,
+}
+
+impl Scoria {
+    /// A real routine keeps the root owner alive when its X11 window is hidden in the tray.
+    /// Quick chat will join this policy when its independent window/turn ownership is integrated.
+    pub fn desktop_tray_policy(&self) -> (bool, String) {
+        let live = self
+            .routines
+            .service
+            .as_ref()
+            .is_some_and(|service| service.alive().unwrap_or(false));
+        let running = self.routines.busy.lock().is_ok_and(|busy| !busy.is_empty());
+        (live || running, self.prefs.language.clone())
+    }
 }
 
 impl Scoria {
