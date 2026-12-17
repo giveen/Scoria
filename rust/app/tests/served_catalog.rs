@@ -39,6 +39,7 @@ fn original_address_thinking_descriptions_and_errors() {
         for address in [
             " localhost:1234/v1/ ",
             "127.0.0.1:9876",
+            "not-a-url",
             "example.invalid/api",
             "https://example.invalid/v2beta1/messages",
             "http://[::1]:1234/v1",

@@ -39,7 +39,8 @@ Native validation bounds a stream line to 4MiB, combined answer/tool data to 64M
 and call indices to 256; oversize input fails explicitly.
 
 Existing native compatibility remains separate from the source stream contract:
-successful non-stream `application/json` replies are still accepted, and explicit
+successful non-stream `application/json` replies retain their raw usage envelope
+(including direct cached/written-token fields), and explicit
 native Responses/Anthropic profiles retain their existing adapters. Error JSON
 remains an error. These extensions do not replace the source SSE/NDJSON checks.
 

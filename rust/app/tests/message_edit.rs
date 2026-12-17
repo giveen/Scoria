@@ -166,7 +166,7 @@ fn disconnected_or_invalid_http_configurations_are_rejected_before_history_mutat
     let plan = Resend::prepare(&messages, 0, None).unwrap();
     for address in [
         "",
-        "not-a-url",
+        "http://[invalid",
         "file:///tmp/private",
         "http://user:password@127.0.0.1/v1",
         "http://127.0.0.1/v1?bad=query",
@@ -182,17 +182,28 @@ fn disconnected_or_invalid_http_configurations_are_rejected_before_history_mutat
         assert!(
             scoria::providers::validate_api_config(&config)
                 .and_then(|()| plan.apply(&mut history))
-                .is_err()
+                .is_err(),
+            "Invalid address was accepted: {address}"
         );
         assert_eq!(history, messages);
     }
-    assert!(
-        scoria::providers::validate_api_config(&scoria::providers::ProviderConfig {
-            id: "custom".into(),
-            base_url: "http://127.0.0.1:9/v1".into(),
-            model: "owned-fixture".into(),
-            ..Default::default()
-        })
-        .is_ok()
-    );
+    // Source custom addresses may omit their scheme, including single-label DNS
+    // hosts. Validation is syntactic and must not issue a connection probe.
+    for address in [
+        "http://127.0.0.1:9/v1",
+        "127.0.0.1:9",
+        "localhost:9",
+        "not-a-url",
+    ] {
+        assert!(
+            scoria::providers::validate_api_config(&scoria::providers::ProviderConfig {
+                id: "custom".into(),
+                base_url: address.into(),
+                model: "owned-fixture".into(),
+                ..Default::default()
+            })
+            .is_ok(),
+            "Valid source address was rejected: {address}"
+        );
+    }
 }

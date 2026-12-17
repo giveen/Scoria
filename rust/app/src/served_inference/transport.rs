@@ -305,7 +305,10 @@ async fn run(
                 .filter(|v| truthy(v))
                 .cloned()
                 .unwrap_or(json!("stop")),
-            usage: compatible_usage(&value["usage"]),
+            // Existing native JSON responses preserve their usage envelope,
+            // including direct cached_tokens/written_tokens extensions. Source
+            // SSE normalization below remains limited to its documented shape.
+            usage: value.get("usage").cloned().unwrap_or(Value::Null),
         };
         for call in &mut result.calls {
             if call["function"]["arguments"].is_array() || call["function"]["arguments"].is_object()
