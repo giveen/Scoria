@@ -27,7 +27,7 @@ fn coalesce(value: &Value) -> String {
         string(value)
     }
 }
-fn cut(value: &Value) -> String {
+pub(super) fn cut(value: &Value) -> String {
     let text = coalesce(value);
     if text.encode_utf16().count() <= TEXT_MOST {
         return text;
