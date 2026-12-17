@@ -50,6 +50,7 @@ pub mod responses;
 pub mod routine_words;
 pub mod routines;
 pub mod rules;
+pub mod rules_store;
 pub mod served_catalog;
 pub mod served_inference;
 pub mod sidebar_model;

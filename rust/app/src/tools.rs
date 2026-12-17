@@ -6,7 +6,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-const MAX_FILE: u64 = 20 * 1024 * 1024;
+pub(crate) const MAX_FILE: u64 = 20 * 1024 * 1024;
 
 pub(crate) fn physical(path: &Path) -> Result<PathBuf> {
     let mut parent = path.to_path_buf();

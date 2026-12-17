@@ -9,12 +9,17 @@ unsafe extern "system" {
     fn TerminateJobObject(job: Handle, code: u32) -> i32;
     fn CloseHandle(handle: Handle) -> i32;
 }
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn NtResumeProcess(process: Handle) -> i32;
+}
 pub(super) struct Group {
     handle: usize,
     active: Mutex<bool>,
+    contained: bool,
 }
 impl Group {
-    pub(super) fn new(child: &Child) -> Result<Self> {
+    pub(super) fn new(child: &Child, contained: bool) -> Result<Self> {
         let process = child
             .raw_handle()
             .context("Command process handle unavailable")?;
@@ -30,9 +35,22 @@ impl Group {
             unsafe { CloseHandle(handle) };
             bail!("Assign command job: {error}");
         }
+        if contained {
+            // The owned child starts suspended, so descendants cannot escape Job assignment.
+            // Native declaration: winsiderss/phnt ntpsapi.h, NtResumeProcess(HANDLE)->NTSTATUS.
+            let status = unsafe { NtResumeProcess(process) };
+            if status < 0 {
+                unsafe {
+                    TerminateJobObject(handle, 1);
+                    CloseHandle(handle);
+                }
+                bail!("Resume owned handler: NTSTATUS0x{:08x}", status as u32);
+            }
+        }
         Ok(Self {
             handle: handle as usize,
             active: Mutex::new(true),
+            contained,
         })
     }
     pub(super) fn poll(
@@ -44,10 +62,16 @@ impl Group {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let status = child.try_wait()?;
-        if status.is_some() {
+        if status.is_some() && !self.contained {
             *active = false;
         }
         Ok(status)
+    }
+    pub(super) fn finish(&self) {
+        *self
+            .active
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = false;
     }
     pub(super) fn kill(&self) -> std::io::Result<()> {
         if *self

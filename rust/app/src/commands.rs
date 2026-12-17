@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{
-    io::AsyncReadExt,
+    io::{AsyncReadExt, AsyncWriteExt},
     process::{Child, Command},
 };
 
@@ -139,25 +139,30 @@ struct Decoder {
 }
 impl Decoder {
     fn add(&mut self, bytes: &[u8], eof: bool, output: &mut Output) {
+        let text = self.text(bytes, eof);
+        output.add_clean(&self.ansi.clean(&text));
+    }
+    fn text(&mut self, bytes: &[u8], eof: bool) -> String {
         self.pending.extend_from_slice(bytes);
+        let mut output = String::new();
         let mut at = 0;
         while at < self.pending.len() {
             match std::str::from_utf8(&self.pending[at..]) {
                 Ok(text) => {
-                    output.add_clean(&self.ansi.clean(text));
+                    output.push_str(text);
                     at = self.pending.len();
                 }
                 Err(error) => {
                     let end = at + error.valid_up_to();
-                    output.add_clean(&self.ansi.clean(
+                    output.push_str(
                         std::str::from_utf8(&self.pending[at..end]).expect("valid UTF-8 prefix"),
-                    ));
+                    );
                     at = end;
                     if let Some(len) = error.error_len() {
-                        output.add_clean(&self.ansi.clean("\u{fffd}"));
+                        output.push('\u{fffd}');
                         at += len;
                     } else if eof {
-                        output.add_clean(&self.ansi.clean("\u{fffd}"));
+                        output.push('\u{fffd}');
                         at = self.pending.len();
                     } else {
                         break;
@@ -166,7 +171,69 @@ impl Decoder {
             }
         }
         self.pending.drain(..at);
+        output
     }
+}
+pub(crate) const FIRST_KEEP: usize = 64 * 1024;
+#[derive(Default)]
+pub(crate) struct FirstCapture {
+    decoder: Decoder,
+    text: String,
+    units: usize,
+    strip_bom: bool,
+    started: bool,
+}
+impl FirstCapture {
+    pub(crate) fn without_bom() -> Self {
+        Self {
+            strip_bom: true,
+            ..Self::default()
+        }
+    }
+    pub(crate) fn add(&mut self, bytes: &[u8], eof: bool) {
+        if self.full() {
+            return;
+        }
+        // No UTF-8 character needs more than three bytes per UTF-16 unit.
+        // A transport chunk may be much larger than the retained prefix.
+        let most = (FIRST_KEEP - self.units) * 3 + 7;
+        let bytes = &bytes[..bytes.len().min(most)];
+        let text = self.decoder.text(bytes, eof);
+        for ch in text.chars() {
+            if !self.started {
+                self.started = true;
+                if self.strip_bom && ch == '\u{feff}' {
+                    continue;
+                }
+            }
+            let units = ch.len_utf16();
+            if self.units + units > FIRST_KEEP {
+                self.units = FIRST_KEEP;
+                break;
+            }
+            self.units += units;
+            self.text.push(ch);
+        }
+    }
+    pub(crate) fn full(&self) -> bool {
+        self.units >= FIRST_KEEP
+    }
+    pub(crate) fn text(&self) -> &str {
+        &self.text
+    }
+}
+/// A trusted native handler request; JSON handler arguments cannot approve execution.
+pub struct RawProcess {
+    pub executable: OsString,
+    pub args: Vec<OsString>,
+    pub cwd: PathBuf,
+    pub environment: BTreeMap<OsString, OsString>,
+    pub input: Vec<u8>,
+    pub seconds: f64,
+}
+struct RawConfig {
+    environment: BTreeMap<OsString, OsString>,
+    input: Vec<u8>,
 }
 pub fn timeout_seconds(value: &Value) -> f64 {
     fn number(value: &Value) -> Option<f64> {
@@ -447,13 +514,15 @@ impl Drop for Lease {
 struct Group {
     pid: u32,
     active: Mutex<bool>,
+    contained: bool,
 }
 #[cfg(unix)]
 impl Group {
-    fn new(child: &Child) -> Result<Self> {
+    fn new(child: &Child, contained: bool) -> Result<Self> {
         Ok(Self {
             pid: child.id().context("Command has no process id")?,
             active: Mutex::new(true),
+            contained,
         })
     }
     fn kill(&self) -> std::io::Result<()> {
@@ -473,6 +542,67 @@ impl Group {
         Ok(())
     }
     fn poll(&self, child: &mut Child) -> std::io::Result<Option<std::process::ExitStatus>> {
+        if self.contained {
+            #[cfg(not(target_vendor = "apple"))]
+            {
+                use nix::sys::wait::{Id, WaitPidFlag, WaitStatus, waitid};
+                use std::os::unix::process::ExitStatusExt;
+                return match waitid(
+                    Id::Pid(nix::unistd::Pid::from_raw(self.pid as i32)),
+                    WaitPidFlag::WEXITED | WaitPidFlag::WNOHANG | WaitPidFlag::WNOWAIT,
+                )
+                .map_err(std::io::Error::from)
+                {
+                    Ok(WaitStatus::Exited(_, code)) => {
+                        Ok(Some(std::process::ExitStatus::from_raw(code << 8)))
+                    }
+                    Ok(WaitStatus::Signaled(_, signal, core)) => {
+                        Ok(Some(std::process::ExitStatus::from_raw(
+                            signal as i32 | if core { 0x80 } else { 0 },
+                        )))
+                    }
+                    Ok(_) => Ok(None),
+                    Err(error) => Err(error),
+                };
+            }
+            #[cfg(target_vendor = "apple")]
+            {
+                use std::os::unix::process::ExitStatusExt;
+                let mut info: nix::libc::siginfo_t = unsafe { std::mem::zeroed() };
+                // Darwin exposes POSIX waitid, but nix does not wrap it on Apple targets.
+                if unsafe {
+                    nix::libc::waitid(
+                        nix::libc::P_PID,
+                        self.pid,
+                        &mut info,
+                        nix::libc::WEXITED | nix::libc::WNOHANG | nix::libc::WNOWAIT,
+                    )
+                } != 0
+                {
+                    return Err(std::io::Error::last_os_error());
+                }
+                return Ok(if info.si_pid == 0 {
+                    None
+                } else {
+                    match info.si_code {
+                        nix::libc::CLD_EXITED => {
+                            Some(std::process::ExitStatus::from_raw(info.si_status << 8))
+                        }
+                        nix::libc::CLD_KILLED | nix::libc::CLD_DUMPED => {
+                            Some(std::process::ExitStatus::from_raw(
+                                info.si_status
+                                    | if info.si_code == nix::libc::CLD_DUMPED {
+                                        0x80
+                                    } else {
+                                        0
+                                    },
+                            ))
+                        }
+                        _ => None,
+                    }
+                });
+            }
+        }
         let mut active = self
             .active
             .lock()
@@ -483,11 +613,57 @@ impl Group {
         }
         Ok(status)
     }
+    fn reap(&self, child: &mut Child) -> std::io::Result<std::process::ExitStatus> {
+        // WNOWAIT keeps this owned PID reserved until descendants have been stopped.
+        // Reap and revoke kill authority together so shutdown cannot target a reused PID.
+        let mut active = self
+            .active
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let status = child
+            .try_wait()?
+            .ok_or_else(|| std::io::Error::other("Contained command has not exited"))?;
+        *active = false;
+        Ok(status)
+    }
 }
 #[cfg(windows)]
 type Group = windows::Group;
 
 impl Commands {
+    pub async fn capture(
+        &self,
+        request: RawProcess,
+        approved: bool,
+        cancel: &AtomicBool,
+    ) -> Result<Value> {
+        ensure!(
+            approved,
+            "Handler execution requires an approved rules scope"
+        );
+        let RawProcess {
+            executable,
+            args,
+            cwd,
+            environment,
+            input,
+            seconds,
+        } = request;
+        ensure!(
+            seconds.is_finite() && (1. ..=3600.).contains(&seconds),
+            "Handler timeout is invalid"
+        );
+        self.process_mode(
+            &executable,
+            &args,
+            &cwd,
+            seconds,
+            cancel,
+            None,
+            Some(RawConfig { environment, input }),
+        )
+        .await
+    }
     async fn shell_executable(&self, _cwd: &Path, _cancel: &AtomicBool) -> Result<PathBuf> {
         #[cfg(windows)]
         {
@@ -710,6 +886,21 @@ impl Commands {
         cancel: &AtomicBool,
         _scripts: Option<&Scripts>,
     ) -> Result<Value> {
+        self.process_mode(exe, args, cwd, seconds, cancel, _scripts, None)
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    async fn process_mode(
+        &self,
+        exe: &std::ffi::OsStr,
+        args: &[OsString],
+        cwd: &Path,
+        seconds: f64,
+        cancel: &AtomicBool,
+        _scripts: Option<&Scripts>,
+        mut raw: Option<RawConfig>,
+    ) -> Result<Value> {
+        let contained = raw.is_some();
         ensure!(
             !cancel.load(Ordering::Acquire) && !self.state.stopping.load(Ordering::Acquire),
             "Request cancelled"
@@ -718,12 +909,18 @@ impl Commands {
         command
             .args(args)
             .current_dir(cwd)
-            .stdin(Stdio::null())
+            .stdin(if contained {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         command.env_clear();
-        if let Some(environment) = &self.state.environment {
+        if let Some(config) = &raw {
+            command.envs(&config.environment);
+        } else if let Some(environment) = &self.state.environment {
             command.envs(environment);
         } else {
             command.envs(std::env::vars_os().filter(|(key, _)| {
@@ -731,15 +928,17 @@ impl Commands {
                 !key.starts_with("electron_") && !key.starts_with("npm_")
             }));
         }
-        command.envs([
-            ("NO_COLOR", "1"),
-            ("FORCE_COLOR", "0"),
-            ("GIT_TERMINAL_PROMPT", "0"),
-            ("GIT_PAGER", "cat"),
-            ("PAGER", "cat"),
-            ("PYTHONIOENCODING", "utf-8"),
-            ("PYTHONUTF8", "1"),
-        ]);
+        if !contained {
+            command.envs([
+                ("NO_COLOR", "1"),
+                ("FORCE_COLOR", "0"),
+                ("GIT_TERMINAL_PROMPT", "0"),
+                ("GIT_PAGER", "cat"),
+                ("PAGER", "cat"),
+                ("PYTHONIOENCODING", "utf-8"),
+                ("PYTHONUTF8", "1"),
+            ]);
+        }
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
@@ -756,7 +955,7 @@ impl Commands {
         }
         #[cfg(windows)]
         {
-            command.creation_flags(0x08000000);
+            command.creation_flags(0x08000000 | if contained { 0x00000004 } else { 0 });
         }
         let started = Instant::now();
         let (mut child, group, id) = {
@@ -772,12 +971,22 @@ impl Commands {
             let mut child = match command.spawn() {
                 Ok(child) => child,
                 Err(error) => {
+                    if contained {
+                        let message = if error.kind() == std::io::ErrorKind::NotFound {
+                            format!("{} was not found", exe.to_string_lossy())
+                        } else {
+                            error.to_string()
+                        };
+                        return Ok(
+                            json!({"missing":error.kind()==std::io::ErrorKind::NotFound,"error":message,"code":null,"stdout":"","stderr":"","timedOut":false,"cancelled":false,"ms":started.elapsed().as_millis()}),
+                        );
+                    }
                     return Ok(
                         json!({"missing":error.kind()==std::io::ErrorKind::NotFound,"error":error.to_string(),"code":null,"output":"","timedOut":false,"cancelled":false,"seconds":started.elapsed().as_secs_f64()}),
                     );
                 }
             };
-            let group = match Group::new(&child) {
+            let group = match Group::new(&child, contained) {
                 Ok(group) => Arc::new(group),
                 Err(error) => {
                     let _ = child.start_kill();
@@ -793,6 +1002,15 @@ impl Commands {
             group: group.clone(),
             state: self.state.clone(),
         };
+        let input = if let Some(config) = raw.take() {
+            let mut stdin = child.stdin.take().context("Handler stdin unavailable")?;
+            Some(tokio::spawn(async move {
+                let _ = stdin.write_all(&config.input).await;
+                let _ = stdin.shutdown().await;
+            }))
+        } else {
+            None
+        };
         #[cfg(windows)]
         {
             if let Some(scripts) = _scripts {
@@ -804,6 +1022,8 @@ impl Commands {
         let mut out = Decoder::default();
         let mut err = Decoder::default();
         let mut output = Output::default();
+        let mut first_out = FirstCapture::default();
+        let mut first_err = FirstCapture::default();
         let mut a = [0; 8192];
         let mut b = [0; 8192];
         let (mut stdout_done, mut stderr_done, mut timed_out, mut cancelled) =
@@ -817,25 +1037,43 @@ impl Commands {
                 break;
             }
             tokio::select! {
-                read=stdout.read(&mut a),if !stdout_done=>{let n=read.context("Read command stdout")?;stdout_done=n==0;out.add(&a[..n],stdout_done,&mut output);},
-                read=stderr.read(&mut b),if !stderr_done=>{let n=read.context("Read command stderr")?;stderr_done=n==0;err.add(&b[..n],stderr_done,&mut output);},
+                read=stdout.read(&mut a),if !stdout_done=>{let n=read.context("Read command stdout")?;stdout_done=n==0;if contained{first_out.add(&a[..n],stdout_done);}else{out.add(&a[..n],stdout_done,&mut output);}},
+                read=stderr.read(&mut b),if !stderr_done=>{let n=read.context("Read command stderr")?;stderr_done=n==0;if contained{first_err.add(&b[..n],stderr_done);}else{err.add(&b[..n],stderr_done,&mut output);}},
                 _=tick.tick()=>{
                     if exit.is_none() && let Some(status)=group.poll(&mut child).context("Wait for command")? {
                         exit=Some(status);exited=Some(tokio::time::Instant::now());
                         // Reaping and revoking kill authority share the same lock, so app
                         // shutdown cannot race a reused process/group id after normal exit.
-                        self.state.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id);
+                        if !contained{self.state.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id);}
                     }
                     cancelled|=cancel.load(Ordering::Acquire)||self.state.stopping.load(Ordering::Acquire);
                     timed_out|=tokio::time::Instant::now()>=deadline;
                     if cancelled||timed_out {group.kill().context("Stop owned command process tree")?;}
-                    if exited.is_some_and(|at|at.elapsed()>=GRACE) {break;}
+                    if !contained&&exited.is_some_and(|at|at.elapsed()>=GRACE) {break;}
                 }
             }
         }
         group
             .kill()
             .context("Clean up owned command process tree")?;
+        if contained {
+            #[cfg(unix)]
+            let status = group.reap(&mut child).context("Reap contained handler")?;
+            #[cfg(windows)]
+            let status = {
+                group.finish();
+                exit.context("Handler did not exit")?
+            };
+            if let Some(input) = input {
+                input.abort();
+                let _ = input.await;
+            }
+            first_out.add(&[], true);
+            first_err.add(&[], true);
+            return Ok(
+                json!({"code":if timed_out{None}else{status.code()},"stdout":first_out.text(),"stderr":first_err.text(),"timedOut":timed_out,"cancelled":cancelled,"ms":started.elapsed().as_millis()}),
+            );
+        }
         let status = exit.context("Command did not exit")?;
         out.add(&[], true, &mut output);
         err.add(&[], true, &mut output);
@@ -868,6 +1106,10 @@ impl Commands {
     }
 }
 static SHARED: LazyLock<Commands> = LazyLock::new(Commands::default);
+/// Shared ownership registry for trusted rule handlers and ordinary tool commands.
+pub fn shared() -> Commands {
+    SHARED.clone()
+}
 static RUNTIME: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)

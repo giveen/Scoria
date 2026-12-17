@@ -31,6 +31,9 @@ impl Transaction<'_> {
     pub(crate) fn write(&self, key: &str, value: &Value) -> Result<()> {
         self.store.write_locked(key, value)
     }
+    pub(crate) fn write_pretty(&self, key: &str, value: &Value) -> Result<()> {
+        self.store.write_formatted(key, value, true)
+    }
     pub(crate) fn remove(&self, key: &str) -> Result<()> {
         self.store.remove_locked(key)
     }
@@ -64,7 +67,7 @@ impl Store {
         work(&Transaction { store: self })
     }
 
-    fn file(&self, key: &str) -> Result<PathBuf> {
+    pub(crate) fn file(&self, key: &str) -> Result<PathBuf> {
         let parts: Vec<_> = key.split('/').collect();
         if parts.is_empty()
             || parts.len() > 2
@@ -132,6 +135,9 @@ impl Store {
         Ok(after)
     }
     fn write_locked(&self, key: &str, value: &Value) -> Result<()> {
+        self.write_formatted(key, value, false)
+    }
+    fn write_formatted(&self, key: &str, value: &Value, pretty: bool) -> Result<()> {
         let file = self.file(key)?;
         let parent = file.parent().context("Store path has no parent")?;
         fs::create_dir_all(parent)?;
@@ -145,7 +151,12 @@ impl Store {
                 options.mode(0o600);
             }
             let mut output = options.open(&temporary)?;
-            serde_json::to_writer(&mut output, value)?;
+            if pretty {
+                serde_json::to_writer_pretty(&mut output, value)?;
+                output.write_all(b"\n")?;
+            } else {
+                serde_json::to_writer(&mut output, value)?;
+            }
             output.flush()?;
             output.sync_all()?;
             drop(output);
