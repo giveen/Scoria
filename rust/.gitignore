@@ -31,6 +31,7 @@ visual/native/*
 !visual/native/instance-smoke/
 !visual/native/antigravity-smoke/
 !visual/native/usage-smoke/
+!visual/native/usage-accounts-smoke/
 !visual/native/tray-smoke/
 !visual/native/quick-smoke/
 !visual/native/quick-settings-smoke/

@@ -114,7 +114,9 @@ class NativeCapture:
         profile = profile or Path(tempfile.mkdtemp(prefix="profile-", dir=self.temporary))
         command = [str(self.binary), "--profile", str(profile), "--theme", theme]
         base_screen = screen.removesuffix("-bottom")
-        if base_screen.startswith(("settings-", "provider-")):
+        if base_screen == "usage-accounts":
+            command.extend(["--fixture", "--screen", "settings-usage"])
+        elif base_screen.startswith(("settings-", "provider-")):
             command.extend(["--screen", base_screen])
         elif base_screen in ["calendar", "split", "effort", "skills", "routine", "economy"]:
             command.extend(["--fixture", "--screen", base_screen])

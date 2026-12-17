@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "stage": "usage-accounts",
+      "name": "ChatGPT account window is visible with its reported percentage",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "ChatGPT unlimited-credit state renders",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "OpenAI available grants renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "Anthropic thirty-day costs renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "DeepSeek multiple-currency balance renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "OpenRouter remaining key allowance renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "OpenCode Go allowance percentage renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "Copilot optional premium allowance renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "Antigravity CLI allowance rows renders from the public provider result fixture",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "Account widgets close with Escape",
+      "passed": true
+    },
+    {
+      "stage": "usage-accounts",
+      "name": "Manual refresh repaints the explicit fixture without starting a provider",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "mode": "Public rust/fixtures/accounts.json via explicit --fixture; no real accounts, credentials or vendor requests. Native HTTP and stale-query controller tests are separate.",
+  "binary_sha256": "6400e70d9fe3028f81f539bf6b5d46517b7152b75b420f9828b65539ac314bda"
+}

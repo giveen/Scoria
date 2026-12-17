@@ -29,6 +29,11 @@ impl Default for AntigravityUi {
         }
     }
 }
+impl AntigravityUi {
+    pub(super) fn connected(&self) -> bool {
+        self.view["connected"] == true
+    }
+}
 impl Drop for AntigravityUi {
     fn drop(&mut self) {
         self.cancel.store(true, Ordering::Release);

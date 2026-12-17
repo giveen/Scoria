@@ -1,0 +1,10 @@
+{
+  "basalt-usage-accounts-top": "gpui-state-usage-accounts-top.png",
+  "basalt-usage-accounts-openai": "gpui-state-usage-accounts-openai.png",
+  "basalt-usage-accounts-anthropic": "gpui-state-usage-accounts-anthropic.png",
+  "basalt-usage-accounts-deepseek": "gpui-state-usage-accounts-deepseek.png",
+  "basalt-usage-accounts-openrouter": "gpui-state-usage-accounts-openrouter.png",
+  "basalt-usage-accounts-opencode-go": "gpui-state-usage-accounts-opencode-go.png",
+  "basalt-usage-accounts-copilot": "gpui-state-usage-accounts-copilot.png",
+  "basalt-usage-accounts-antigravity": "gpui-state-usage-accounts-antigravity.png"
+}

@@ -96,6 +96,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
 #[derive(Clone)]
 pub enum Command {
     UsageStep(i32),
+    UsageRefresh,
     Message(message_actions::MessageAction),
     New(bool),
     Open(String),
@@ -505,7 +506,7 @@ impl Scoria {
             awake,
             notifications,
             quick: quick_panel::QuickUi::new(cx),
-            usage: usage_panel::UsageUi::default(),
+            usage: usage_panel::UsageUi::new(fixture),
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |_this, _, event, cx| {
@@ -642,6 +643,9 @@ impl Scoria {
                     pane.persist();
                 });
             }
+        }
+        if this.settings.as_deref() == Some("usage") {
+            this.begin_usage(cx);
         }
         this
     }
@@ -909,6 +913,7 @@ impl Scoria {
         }
         match command {
             Command::UsageStep(delta) => self.usage_step(delta),
+            Command::UsageRefresh => self.refresh_usage(cx),
             Command::Message(action) => self.export_action(action, cx),
             Command::Quick(command) => self.quick_command(command, cx),
             Command::NotificationListen => self.listen_notification(),
@@ -928,9 +933,26 @@ impl Scoria {
             Command::EconomySize(value, ghost) => self.set_economy(value, ghost),
             Command::CompactNow => self.compact_now(cx),
             Command::Routine(command) => self.routine_command(command, window, cx),
-            Command::Auth(command) => self.auth_command(command, cx),
+            Command::Auth(command) => {
+                if matches!(
+                    command,
+                    auth_panel::AuthCommand::Login | auth_panel::AuthCommand::Logout
+                ) {
+                    self.invalidate_usage();
+                }
+                self.auth_command(command, cx)
+            }
             Command::Copilot(command) => self.copilot_command(command, cx),
-            Command::Antigravity(command) => self.antigravity_command(command, cx),
+            Command::Antigravity(command) => {
+                if matches!(
+                    command,
+                    antigravity_panel::AntigravityCommand::Login(_)
+                        | antigravity_panel::AntigravityCommand::Disconnect
+                ) {
+                    self.invalidate_usage();
+                }
+                self.antigravity_command(command, cx)
+            }
             Command::HarnessSlash(name) => {
                 self.composer.update(cx, |input, cx| {
                     input.set_text(format!("/{name} "), window, cx)
@@ -1035,7 +1057,7 @@ impl Scoria {
                     self.begin_notification_preview();
                 }
                 if page == "usage" {
-                    self.usage.scope = 0;
+                    self.begin_usage(cx);
                 }
                 self.settings = Some(page);
                 self.provider_page = None;
@@ -1047,7 +1069,7 @@ impl Scoria {
                     self.begin_notification_preview();
                 }
                 if page == "usage" {
-                    self.usage.scope = 0;
+                    self.begin_usage(cx);
                 }
                 self.settings = Some(page);
                 self.provider_page = None;
@@ -1341,6 +1363,7 @@ impl Scoria {
     }
 
     fn save_provider(&mut self, cx: &App) {
+        self.invalidate_usage();
         if self.read_only {
             return;
         }

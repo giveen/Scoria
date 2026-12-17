@@ -1,0 +1,141 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-usage-accounts-anthropic",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-anthropic.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-anthropic.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.923,
+      "pixels_changed_more_than_16_levels_pct": 7.681,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-anthropic.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-antigravity",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-antigravity.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-antigravity.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.866,
+      "pixels_changed_more_than_16_levels_pct": 7.998,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-antigravity.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-copilot",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-copilot.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-copilot.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.05,
+      "pixels_changed_more_than_16_levels_pct": 7.983,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-copilot.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-deepseek",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-deepseek.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-deepseek.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.863,
+      "pixels_changed_more_than_16_levels_pct": 7.524,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-deepseek.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-openai",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-openai.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-openai.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.997,
+      "pixels_changed_more_than_16_levels_pct": 7.475,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-openai.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-opencode-go",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-opencode-go.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-opencode-go.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.875,
+      "pixels_changed_more_than_16_levels_pct": 7.751,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-opencode-go.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-openrouter",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-openrouter.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-openrouter.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.738,
+      "pixels_changed_more_than_16_levels_pct": 7.539,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-openrouter.png"
+    },
+    {
+      "screen": "basalt-usage-accounts-top",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-usage-accounts/electron-basalt-usage-accounts-top.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/usage-accounts-smoke/gpui-state-usage-accounts-top.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 8.304,
+      "pixels_changed_more_than_16_levels_pct": 8.98,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/usage-accounts-comparison/difference-basalt-usage-accounts-top.png"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "chatgpt": {"plan":"plus","windows":[{"seconds":18000,"used":70,"resets":0}],"models":[],"credits":{"unlimited":true}},
+  "openai": {"available":7.5,"granted":10,"used":2.5},
+  "anthropic": {"spent30":4},
+  "deepseek": [{"currency":"USD","total":12.34},{"currency":"CNY","total":56.78}],
+  "openrouter": {"free":false,"left":9.25,"spent":2},
+  "opencode-go": {"plan":"go","used":12,"limit":100,"remaining":88},
+  "copilot": {"premium":{"used":50,"total":300,"remaining":250}},
+  "antigravity": {"limits":[{"name":"Gemini Models","window":"Weekly","remaining":94,"resets":0}]}
+}

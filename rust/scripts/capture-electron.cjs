@@ -269,6 +269,18 @@ app.whenReady().then(async () => {
    report.usageScreens={fixture:'Native public original-format ledger, actual original UsageSettings renderer and month buttons',titles};
    finish();return;
   }
+  if (process.argv.includes('--usage-account-screens')) {
+   const accounts=JSON.parse(fs.readFileSync(path.join(root,'rust/fixtures/accounts.json'),'utf8'));
+   await js(`(()=>{const values=${JSON.stringify(accounts)};UsageSettings.prototype.refresh=function(){this.accounts=values;this.balance=values.deepseek;this.credits=values.openrouter;this.limits={state:'ready',data:values.chatgpt};this.render(false);};settings.account.connected=true;settings.connected=provider=>Object.hasOwn(values,provider);settings.open();settings.page('usage',true);return null;})()`);
+   await wait(`document.querySelector('#settings-usage .usage-provider')!==null`);
+   await shot('basalt-usage-accounts-top');
+   for (const provider of ['openai','anthropic','deepseek','openrouter','opencode-go','copilot','antigravity']) {
+    await js(`document.querySelector('#settings-usage [data-provider="${provider}"]').scrollIntoView({block:'center'});void 0`);
+    await shot('basalt-usage-accounts-'+provider);
+   }
+   report.accountScreens='Actual original UsageSettings rendering of public accounts.json result shapes; refresh adapter supplies fixture results and never calls vendor accounts.';
+   finish();return;
+  }
   for (const theme of process.argv.some(arg=>['--notes-screens','--notes-rich-screens','--export-screens'].includes(arg)) ? [] : ['basalt', 'dark', 'light']) {
   await js(`Theme.set(${JSON.stringify(theme)}).then(() => null)`);
   await shot(`${theme}-empty`);

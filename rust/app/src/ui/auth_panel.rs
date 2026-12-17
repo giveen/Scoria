@@ -31,6 +31,9 @@ enum AuthResult {
     Limits(Value),
 }
 impl AuthUi {
+    pub(super) fn connected(&self) -> bool {
+        self.view["connected"] == true
+    }
     pub fn new(profile: &std::path::Path) -> Self {
         let absolute = if profile.is_absolute() {
             profile.to_path_buf()

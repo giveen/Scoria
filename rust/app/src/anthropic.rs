@@ -1031,27 +1031,49 @@ pub fn account(config: &ProviderConfig, cancel: &AtomicBool) -> Result<Option<Va
             Err(_) if !cancel.load(Ordering::Acquire) => return Ok(None),
             Err(error) => return Err(error),
         };
-        fn sum(value: &Value) -> f64 {
+        fn sum(value: &Value, spent: &mut f64) {
             match value {
-                Value::Array(items) => items.iter().map(sum).sum(),
-                Value::Object(object) => object
-                    .iter()
-                    .map(|(key, value)| {
+                Value::Array(items) => {
+                    for item in items {
+                        sum(item, spent);
+                    }
+                }
+                Value::Object(object) => {
+                    // Object.entries visits array-index property names first,
+                    // numerically, then other keys in insertion order.
+                    let mut entries = object.iter().collect::<Vec<_>>();
+                    entries.sort_by_key(|(key, _)| {
+                        key.parse::<u32>()
+                            .ok()
+                            .filter(|index| *index < u32::MAX && index.to_string() == key.as_str())
+                            .map(|index| (0, index))
+                            .unwrap_or((1, 0))
+                    });
+                    for (key, value) in entries {
                         let key = key.to_lowercase();
                         if (key.contains("cost") || key.contains("amount")) && value.is_number() {
-                            value
+                            *spent += value
                                 .as_f64()
                                 .filter(|value| value.is_finite())
-                                .unwrap_or(0.0)
+                                .unwrap_or(0.0);
                         } else {
-                            sum(value)
+                            sum(value, spent);
                         }
-                    })
-                    .sum(),
-                _ => 0.0,
+                    }
+                }
+                _ => {}
             }
         }
-        let spent = sum(value.get("data").unwrap_or(&value));
+        // Preserve the original depth-first running sum; subtree aggregation
+        // changes floating-point cancellation for credits and adjustments.
+        let mut spent = 0.;
+        sum(
+            value
+                .get("data")
+                .filter(|data| !data.is_null())
+                .unwrap_or(&value),
+            &mut spent,
+        );
         Ok(if spent > 0.0 {
             Some(json!({"spent30":spent}))
         } else {

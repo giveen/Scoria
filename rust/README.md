@@ -149,8 +149,9 @@ binary hash; evidence from different hashes is not interchangeable.
 
 Usage now reads the original daily/model ledger and records individual successful requests,
 including tool steps and summaries. Its periods, daily bars and month navigation have
-[source differentials and native GUI checks](research/usage-native.md); account balances,
-rate-header collection and full visual parity remain open.
+[source differentials and native GUI checks](research/usage-native.md). Native account
+balance/allowance adapters and per-minute refresh have source, loopback and public-fixture
+UI checks; live accounts, rate-header collection and full visual parity remain open.
 
 General settings use the original context store for standing instructions and cached text/image
 files with thumbnails. These files are injected into requests without modifying saved conversation messages.

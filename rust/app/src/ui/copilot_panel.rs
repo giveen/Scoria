@@ -24,6 +24,11 @@ impl Default for CopilotUi {
         }
     }
 }
+impl CopilotUi {
+    pub(super) fn connected(&self) -> bool {
+        self.view["connected"] == true
+    }
+}
 impl Drop for CopilotUi {
     fn drop(&mut self) {
         self.cancel.store(true, Ordering::Release);

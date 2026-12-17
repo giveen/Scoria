@@ -30,8 +30,25 @@ Evidence:
 - `visual/usage-comparison/index.html`: actual original UsageSettings rendering
   of the same public ledger and calendar-month buttons beside native captures.
 
-This is partial Usage parity. Account balances/allowances and refresh are still
-being ported. Native rate-header collection, usage peek, exact compact and localized
+Account balances and allowances now use the [native account adapters](provider-accounts.md),
+the existing ChatGPT limits adapter and Antigravity's CLI usage reader. The view
+refreshes configured providers on entry and every minute while visible, and offers
+a manual Refresh action. Optional/admin-scope refusals stay quiet as in the source;
+previous figures are retained only for the same credential generation. Changing
+a key or signing in/out invalidates caches across native peers and cancels pending
+queries. A real GPUI-entity test delivers out-of-order results after another peer
+changes identity; old money cannot replace or hide the new result.
+
+`visual/native/usage-accounts-smoke/report.json` records eleven physical widget,
+Escape and manual-refresh checks. `visual/usage-accounts-comparison/index.html`
+contains eight actual original/native account views. Both use the same bundled
+public result fixture; these captures never query vendor accounts. The separate
+backend loopback tests exercise transport, authentication, denial and cancellation.
+Native fixed currency codes/two-decimal output and ISO dates still differ from
+the source's Intl formatting, and account-card layout remains visibly different.
+
+This is partial Usage parity. Live account/platform validation, native rate-header
+collection, usage peek, exact compact and localized
 number/date formatting, chart hover/legend, animation, model/header styling and
 connected-account state remain open. Preserved old rate metadata is not evidence
 that new requests collect it. The original and native screenshots visibly differ;
