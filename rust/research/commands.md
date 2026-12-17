@@ -2,10 +2,11 @@
 
 `commands.rs` executes the platform shell and Git through the real agent tool loop.
 Its public execution API requires an application-owned approval boolean. Tool
-arguments cannot grant approval or claim read-only status. Ask mode asks for every
-shell/Git call, including Git reads; Full mode passes the user's existing app-owned
-grant. Cancellation while approval is pending prevents a late Yes from starting a
-command. The source Auto permission classifier is a separate, unfinished unit.
+arguments cannot grant approval or claim read-only status. The live app-owned
+Ask/Auto/Full mode follows the [source permission classifier](permissions.md): Ask
+still requests approval for shell calls while recognized read-only Git queries are
+quiet. Cancellation while approval is pending prevents a late Yes from starting a
+command.
 
 Source contracts ported from `desktop/tools.js` and the platform schema factory:
 
@@ -38,7 +39,8 @@ commands are cancelled on Stop, timeout, dropped execution future or actual Quit
 Reaping and revoking kill authority share one mutex; a completed/reused PID is never
 retained as a future kill token. No process discovery or process-name killing is used.
 
-Unix commands receive their own process group. Windows uses a private Job Object
+Unix commands receive their own session and process group through `setsid`, matching
+source detached spawning and removing the controlling terminal. Windows uses a private Job Object
 and a script gate: user code/Git argv is released only after successful job
 assignment, so descendants cannot start before containment. The job has no
 KILL_ON_JOB_CLOSE flag because normally completed source servers must survive.
@@ -47,31 +49,28 @@ to assign a job refuses execution before releasing the gate. OS kill failures ar
 reported rather than silently waiting forever.
 
 Validation uses only owned temporary directories, repositories, child processes
-and loopback providers. Nine backend tests cover source Output/timeout/schema
+and loopback providers. Eleven backend tests cover source Output/timeout/schema
 differentials; UTF-8/ANSI/noninteractive execution; script cleanup; private guards;
 literal Git arguments and unchanged configuration; cancellation/timeout/active Quit;
-future Drop; inherited-pipe grace; and completed background survival through Quit.
-Three loopback agent tests exercise the production Ask/Full/decline/cancellation
-path and prove model `approved`/`readOnly` fields cannot bypass it.
+future Drop; inherited-pipe grace; a detached owned session; and completed background
+survival through Quit. Eight loopback agent tests exercise the production
+Ask/Auto/Full/decline/cancellation path, live downgrade, discovery-owned MCP hints,
+private Git guards and model argument spoofing.
 
 `scripts/record-command-schemas.cjs` records the actual source factory's two schemas
 for all three platforms into compiled JSON; tests reevaluate the actual source and
 compare it with the shipped schemas. Linux checks exercise real commands. Windows
 GNU all-target compilation is checked; native Windows/macOS runtime validation is
-still required. The full source Auto classifier and broader agent harness remain
-open, so this checkpoint does not establish complete agent parity.
+still required. Broader agent tooling and purpose-card presentation remain open;
+these checks do not establish complete agent parity.
 
-The private Xvfb/lavapipe script `scripts/smoke-native-commands.py` passes 16 physical
-checks against a pinned executable: actual Ask Allow/Decline, Git approval and saved
+The private Xvfb/lavapipe script `scripts/smoke-native-commands.py` passes 14 physical
+checks against a pinned executable: actual Ask Allow/Decline, quiet read-only Git and saved
 stdout, composer Stop, another turn after Stop, and actual Ctrl-Q cleanup of an
 owned descendant. Captures and report are in `visual/native/commands-smoke/`.
 `tests/commands_windows.rs` supplies native Windows runtime cases for UTF-8,
 non-interactive PowerShell, active Job Object cleanup and normal background
 survival; their presence and cross-compilation do not establish a Windows run.
 
-The physical report records binary SHA-256
-`4f0f90cdceda14a5613191bd8eabee8bd89fdd5c4a500309115c21ab85834fe7`;
-its own SHA-256 is
-`0c4c52df561d1cf56950aff7e310de0a5c8dafd9cc2fbdda17ecf02effa3c1cf`.
 These are native interaction captures, not an original/native approval-card visual
 comparison. The source purpose-card presentation and full harness UI remain open.

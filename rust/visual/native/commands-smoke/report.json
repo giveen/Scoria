@@ -32,17 +32,7 @@
     },
     {
       "stage": "commands",
-      "name": "Ask approval is required again: Read the Git version",
-      "passed": true
-    },
-    {
-      "stage": "commands",
-      "name": "Even a read-only Git request asks in Ask mode",
-      "passed": true
-    },
-    {
-      "stage": "commands",
-      "name": "Approved Git stdout is returned to the agent",
+      "name": "Source read-only Git runs quietly in Ask and returns stdout",
       "passed": true
     },
     {
@@ -82,6 +72,6 @@
     }
   ],
   "error": null,
-  "binary_sha256": "4f0f90cdceda14a5613191bd8eabee8bd89fdd5c4a500309115c21ab85834fe7",
+  "binary_sha256": "557a4cfacf85e3d11dfdddb8bc6e813c26d4aa1365ef4dda8fec8b05f8517ccf",
   "cwd_is_owned": true
 }

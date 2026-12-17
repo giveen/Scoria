@@ -1,0 +1,320 @@
+{
+  "linux": {
+    "risk": [
+      {
+        "source": "\\brm\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bshred\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bmkfs\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bdd\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bshutdown\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\breboot\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bhalt\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bpoweroff\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bsudo\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bsu\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bkill\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bkillall\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bpkill\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bsystemctl\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bservice\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(apt|apt-get|dnf|yum|pacman|zypper)\\b[^\\n;|]*\\s(install|remove|purge|upgrade|dist-upgrade)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(npm|pnpm|yarn)\\s+(i|install|add|remove|uninstall)\\b[^\\n;|]*\\s(-g|--global)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bpip3?\\s+(install|uninstall)\\b[^\\n;|]*--user\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(chmod|chown)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(ufw|iptables|nft)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bgit\\s+(push|pull|clean|rebase|reset\\s+--hard|checkout\\s+(--|-f|\\.)|restore|filter-branch)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(curl|wget)\\b[^\\n|]*\\|\\s*(ba)?sh\\b",
+        "flags": ""
+      }
+    ],
+    "outside": [
+      {
+        "source": "(^|[^\\w.])\\.\\.\\/",
+        "flags": ""
+      },
+      {
+        "source": "\\$HOME\\b",
+        "flags": ""
+      },
+      {
+        "source": "(^|[\\s'\"(=,])~\\/",
+        "flags": ""
+      },
+      {
+        "source": "(^|[\\s'\"(=,])\\/(etc|usr|bin|sbin|boot|root|proc|sys|dev)\\b",
+        "flags": ""
+      }
+    ],
+    "absolute": {
+      "source": "(?:^|[\\s'\"(=,;|@])(\\/(?:[^\\s'\"|;,)<>`]|\\\\ )*)",
+      "flags": "g"
+    }
+  },
+  "darwin": {
+    "risk": [
+      {
+        "source": "\\brm\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bshred\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bmkfs\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bdd\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bshutdown\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\breboot\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bhalt\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bpoweroff\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bsudo\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bsu\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bkill\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bkillall\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bpkill\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bsystemctl\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bservice\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bbrew\\b[^\\n;|]*\\s(install|uninstall|upgrade|remove)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(npm|pnpm|yarn)\\s+(i|install|add|remove|uninstall)\\b[^\\n;|]*\\s(-g|--global)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bpip3?\\s+(install|uninstall)\\b[^\\n;|]*--user\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(chmod|chown)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(ufw|iptables|nft)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\bgit\\s+(push|pull|clean|rebase|reset\\s+--hard|checkout\\s+(--|-f|\\.)|restore|filter-branch)\\b",
+        "flags": ""
+      },
+      {
+        "source": "\\b(curl|wget)\\b[^\\n|]*\\|\\s*(ba)?sh\\b",
+        "flags": ""
+      }
+    ],
+    "outside": [
+      {
+        "source": "(^|[^\\w.])\\.\\.\\/",
+        "flags": ""
+      },
+      {
+        "source": "\\$HOME\\b",
+        "flags": ""
+      },
+      {
+        "source": "(^|[\\s'\"(=,])~\\/",
+        "flags": ""
+      },
+      {
+        "source": "(^|[\\s'\"(=,])\\/(etc|usr|bin|sbin|boot|root|proc|sys|dev)\\b",
+        "flags": ""
+      }
+    ],
+    "absolute": {
+      "source": "(?:^|[\\s'\"(=,;|@])(\\/(?:[^\\s'\"|;,)<>`]|\\\\ )*)",
+      "flags": "g"
+    }
+  },
+  "win32": {
+    "risk": [
+      {
+        "source": "\\b(Remove-Item|rm|rmdir|rd|del|erase|ri|Clear-Content|Clear-Item)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Format-Volume|Format-Disk|Clear-Disk|Initialize-Disk|diskpart|bcdedit|cipher)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Stop-Computer|Restart-Computer|shutdown|logoff)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Stop-Process|spps|kill|taskkill|Stop-Service|Set-Service|sc\\.exe)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Set-ExecutionPolicy|New-ItemProperty|Set-ItemProperty|Remove-ItemProperty|reg(\\.exe)?\\s+(add|delete|import|load))\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(HKLM|HKCU|HKCR|Registry)::?",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(winget|choco|scoop)\\s+(install|uninstall|upgrade|remove)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(npm|pnpm|yarn)\\s+(i|install|add|remove|uninstall)\\b[^\\n;|]*\\s(-g|--global)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\bpip3?\\s+(install|uninstall)\\b[^\\n;|]*--user\\b",
+        "flags": "i"
+      },
+      {
+        "source": "-Verb\\s+RunAs\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Invoke-Expression|iex)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Set-Acl|icacls|takeown|attrib)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(netsh|New-NetFirewallRule|Set-NetFirewallProfile|Disable-|Enable-WindowsOptionalFeature)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\bgit\\s+(push|pull|clean|rebase|reset\\s+--hard|checkout\\s+(--|-f|\\.)|restore|filter-branch)\\b",
+        "flags": "i"
+      },
+      {
+        "source": "\\b(Send-MailMessage|New-PSSession|Enter-PSSession|Invoke-Command)\\b",
+        "flags": "i"
+      }
+    ],
+    "outside": [
+      {
+        "source": "(^|[^\\w.])\\.\\.[\\\\/]",
+        "flags": ""
+      },
+      {
+        "source": "\\$env:(USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|ProgramData|ProgramFiles|windir|SystemRoot|SystemDrive|OneDrive|PUBLIC)",
+        "flags": "i"
+      },
+      {
+        "source": "\\$HOME\\b",
+        "flags": "i"
+      },
+      {
+        "source": "(^|[\\s'\"(=,])~[\\\\/]",
+        "flags": ""
+      },
+      {
+        "source": "(^|[\\s'\"(=,])\\\\\\\\[\\w.$-]+\\\\",
+        "flags": ""
+      }
+    ],
+    "absolute": {
+      "source": "(?:^|[\\s'\"(=,;|@])([a-zA-Z]:[\\\\/][^\\s'\"|;,)<>`]*)",
+      "flags": "g"
+    }
+  }
+}

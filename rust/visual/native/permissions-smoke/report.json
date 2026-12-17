@@ -1,0 +1,141 @@
+{
+  "checks": [
+    {
+      "stage": "permissions",
+      "name": "Ask waits even for a safe shell command",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Ask has no effect before approval",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Ask denial returns to the agent",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Ask denial preserves the workspace",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The real mode control selects auto",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Safe Auto completes without an approval click",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Auto writes exact bytes only in the owned project",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The first safe action runs under Auto",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The real mode control selects full",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The real mode control selects ask",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "A stricter mode is applied to the next tool of an existing turn",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The later tool waits after Auto changes to Ask",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The denied later action finishes its turn",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The denied later action has no effect",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The real mode control selects auto",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Risky Auto asks despite model-supplied full/approved/readOnly fields",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Risky Auto has no effect before the decision",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Risky Auto denial returns to the agent",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Declining a risky Auto action preserves its target",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The real mode control selects full",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Full runs its owned command without another approval",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The real mode control selects ask",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "Source read-only Git is quiet in Ask",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The final Ask request waits with its own card",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "A pending safe request still has no effect",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The existing mode setter clears the card and grants the now-safe request",
+      "passed": true
+    },
+    {
+      "stage": "permissions",
+      "name": "The granted pending action writes its exact owned bytes",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "557a4cfacf85e3d11dfdddb8bc6e813c26d4aa1365ef4dda8fec8b05f8517ccf"
+}

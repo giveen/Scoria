@@ -40,6 +40,7 @@ mod note_render;
 mod notes_panel;
 mod notify_panel;
 mod opencode_panel;
+mod permission_panel;
 pub(crate) mod photo_panel;
 mod protection_panel;
 pub(crate) mod quick_panel;
@@ -137,7 +138,7 @@ pub enum Command {
     Mcp(mcp_panel::McpCommand),
     Basalt(basalt_panel::BasaltCommand),
     ChooseFolder,
-    Approval(bool),
+    Approval(uuid::Uuid, bool),
     Unlock,
     Relock,
     Menu,
@@ -175,7 +176,7 @@ enum StreamEvent {
     Harness(Value),
     Finished(std::result::Result<Value, String>),
     Checkpoint(Vec<Value>),
-    Approval(String, Value, mpsc::Sender<bool>),
+    Approval(String, Value, PathBuf, Option<Value>, mpsc::Sender<bool>),
 }
 
 pub struct Scoria {
@@ -211,7 +212,7 @@ pub struct Scoria {
     calendar: calendar_panel::CalendarUi,
     mcp: mcp_panel::McpUi,
     basalt: basalt_panel::BasaltUi,
-    pending_approval: Option<(String, Value, mpsc::Sender<bool>)>,
+    pending_approval: Option<permission_panel::PendingApproval>,
     unlocked: BTreeMap<String, (scoria::crypto::SecretKey, String)>,
     password_target: Option<String>,
     unlocking: bool,
@@ -220,6 +221,8 @@ pub struct Scoria {
     pane_provider: String,
     pane_effort: String,
     pane_mode: String,
+    permission_mode: scoria::permissions::ModeHandle,
+    permission_owner: Option<String>,
     pane_speed: String,
     split: Option<Entity<Scoria>>,
     split_open: bool,
@@ -389,6 +392,8 @@ impl Scoria {
         let pane_provider = prefs.provider.clone();
         let pane_effort = prefs.effort.clone();
         let pane_mode = prefs.mode.clone();
+        let permission_mode =
+            scoria::permissions::ModeHandle::new(scoria::permissions::Mode::saved(&pane_mode));
         let pane_speed = prefs
             .extra
             .get("speed")
@@ -486,6 +491,8 @@ impl Scoria {
             pane_provider,
             pane_effort,
             pane_mode,
+            permission_mode,
+            permission_owner: None,
             pane_speed,
             split: None,
             split_open: false,
@@ -1067,10 +1074,8 @@ impl Scoria {
                     self.clear_locked_chat(window, cx);
                 }
             }
-            Command::Approval(allowed) => {
-                if let Some((_, _, reply)) = self.pending_approval.take() {
-                    let _ = reply.send(allowed);
-                }
+            Command::Approval(id, allowed) => {
+                self.answer_approval(Some(id), allowed);
             }
             Command::ChooseFolder => {
                 let paths = cx.prompt_for_paths(PathPromptOptions {
@@ -1181,9 +1186,7 @@ impl Scoria {
                 if self.overlay.take().is_none() {
                     self.settings = None;
                 }
-                if let Some((_, _, reply)) = self.pending_approval.take() {
-                    let _ = reply.send(false);
-                }
+                self.answer_approval(None, false);
                 self.password_target = None;
                 self.status.clear();
                 if self.settings.is_some() {
@@ -1272,6 +1275,8 @@ impl Scoria {
                 }
                 .into();
                 self.prefs.mode = self.pane_mode.clone();
+                self.sync_permission_mode();
+                self.resolve_mode_approval();
                 self.persist();
                 self.save_preferences();
             }
@@ -1888,6 +1893,7 @@ impl Scoria {
             self.status = format!("Cannot create chat workspace: {error}");
             return;
         }
+        self.sync_permission_mode();
         let mut scope = scoria::agent::AgentContext {
             compaction: None,
             cwd: workspace,
@@ -1897,7 +1903,7 @@ impl Scoria {
                 .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
                 .is_some_and(|chat| chat.space.is_none()),
             private_root: self.profile.clone(),
-            full_access: self.pane_mode == "full",
+            permission_mode: self.permission_mode.clone(),
             mcp: self.mcp.clients.clone(),
             skills: Some(self.skills.service.clone()),
             routines: self.active.as_ref().and_then(|id| {
@@ -1938,6 +1944,9 @@ impl Scoria {
         }
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
+        let ui_turn = cancel.clone();
+        let ui_mode = self.permission_mode.clone();
+        let ui_chat = self.active.clone();
         let mut system = String::new();
         let memory_off = scoria::workspace_mode::memory_off(
             self.active
@@ -2130,8 +2139,16 @@ impl Scoria {
                                     scoria::agent::AgentEvent::Approval {
                                         name,
                                         arguments,
+                                        cwd,
+                                        annotations,
                                         reply,
-                                    } => StreamEvent::Approval(name, arguments, reply),
+                                    } => StreamEvent::Approval(
+                                        name,
+                                        arguments,
+                                        cwd,
+                                        annotations,
+                                        reply,
+                                    ),
                                 };
                                 let _ = tx.send(event);
                             },
@@ -2164,13 +2181,21 @@ impl Scoria {
                 cx.background_executor().timer(Duration::from_millis(25)).await;
                 let mut done = false;
                 let result = this.update_in(cx, |this,window,cx| {
+                    if !Arc::ptr_eq(&this.cancel,&ui_turn)||this.active!=ui_chat||this.read_only {
+                        ui_turn.store(true,Ordering::Release);
+                        if this.pending_approval.as_ref().is_some_and(|pending|Arc::ptr_eq(&pending.owner,&ui_turn)){this.answer_approval(None,false);}
+                        if Arc::ptr_eq(&this.cancel,&ui_turn){this.busy=false;}
+                        done=true;return;
+                    }
                     loop {
                         let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
                         match event {
-                            StreamEvent::Approval(name,args,reply)=>{
+                            StreamEvent::Approval(name,args,cwd,annotations,reply)=>{
+                                if ui_turn.load(Ordering::Acquire) {let _=reply.send(false);continue;}
                                 let text=this.t("notify.approve").replace("{text}",&name);
-                                this.notify_reply(&text,window,cx);
-                                this.pending_approval=Some((name,args,reply));
+                                this.pending_approval=Some(permission_panel::PendingApproval{id:uuid::Uuid::new_v4(),name,arguments:args,cwd,annotations,reply,owner:ui_turn.clone(),mode:ui_mode.clone()});
+                                this.resolve_mode_approval();
+                                if this.pending_approval.is_some(){this.notify_reply(&text,window,cx);}
                             },
                             StreamEvent::Checkpoint(messages)=>{this.conversation.messages=messages;this.persist();},
                             StreamEvent::Harness(event)=>{
@@ -4068,7 +4093,9 @@ impl Render for Scoria {
                 self.overlay_view(overlay, cx)
             });
         }
-        if let Some((name, args, _)) = &self.pending_approval {
+        if let Some(pending) = &self.pending_approval {
+            let name = &pending.name;
+            let args = &pending.arguments;
             root = root.child(
                 div()
                     .absolute()
@@ -4097,13 +4124,13 @@ impl Render for Scoria {
                                     .child(self.button(
                                         "decline-action",
                                         "Decline",
-                                        Command::Approval(false),
+                                        Command::Approval(pending.id, false),
                                         cx,
                                     ))
                                     .child(self.button(
                                         "approve-action",
                                         "Allow once",
-                                        Command::Approval(true),
+                                        Command::Approval(pending.id, true),
                                         cx,
                                     )),
                             ),

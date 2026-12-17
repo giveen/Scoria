@@ -80,7 +80,7 @@ fn tool_steps_are_counted_once_and_survive_a_later_provider_error() {
         compaction: None,
         cwd: workspace,
         private_root: usage.0.root().to_path_buf(),
-        full_access: false,
+        permission_mode: scoria::permissions::ModeHandle::default(),
         mcp: BTreeMap::new(),
         skills: None,
         routines: None,

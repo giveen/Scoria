@@ -6,6 +6,7 @@ impl Scoria {
         self.pane_provider = self.prefs.provider.clone();
         self.pane_effort = self.prefs.effort.clone();
         self.pane_mode = self.prefs.mode.clone();
+        self.sync_permission_mode();
         self.pane_speed = self
             .prefs
             .extra
@@ -90,6 +91,7 @@ impl Scoria {
             }
         }
         self.normalize_model_options();
+        self.sync_permission_mode();
     }
 
     pub(super) fn start_store_refresh(&mut self, cx: &mut Context<Self>) {

@@ -314,9 +314,7 @@ impl QuickShell {
             if pane.active.is_some() {
                 pane.quick.deleting = true;
                 pane.cancel.store(true, Ordering::Release);
-                if let Some((_, _, reply)) = pane.pending_approval.take() {
-                    let _ = reply.send(false);
-                }
+                pane.answer_approval(None, false);
                 pane.status = "Deleting quick chat…".into();
             }
             Ok::<_, anyhow::Error>(())

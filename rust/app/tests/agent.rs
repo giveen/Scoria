@@ -130,7 +130,7 @@ fn mcp_resource_only_server_is_exposed_routes_names_and_respects_approval() {
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
-            full_access: false,
+            permission_mode: scoria::permissions::ModeHandle::default(),
             mcp: [("resource-only".into(), client.clone())]
                 .into_iter()
                 .collect(),
@@ -253,7 +253,11 @@ fn mcp_readonly_annotation_cannot_bypass_ask_mode() {
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
-            full_access,
+            permission_mode: scoria::permissions::ModeHandle::new(if full_access {
+                scoria::permissions::Mode::Full
+            } else {
+                scoria::permissions::Mode::Ask
+            }),
             mcp: [("readonly".into(), client.clone())].into_iter().collect(),
             skills: None,
             routines: None,
@@ -321,7 +325,7 @@ fn project_guide_is_current_project_only_and_cannot_grant_tool_permission() {
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
-            full_access: false,
+            permission_mode: scoria::permissions::ModeHandle::default(),
             mcp: Default::default(),
             skills: None,
             routines: None,
@@ -392,7 +396,7 @@ fn agent_routine_tool_requires_approval_and_cannot_edit_another_chats_schedule()
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
-            full_access: false,
+            permission_mode: scoria::permissions::ModeHandle::default(),
             mcp: Default::default(),
             skills: None,
             routines: Some(agent::RoutineContext {
@@ -490,7 +494,7 @@ fn agent_reads_declared_skill_instructions_and_scoped_resources() {
         compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
-        full_access: false,
+        permission_mode: scoria::permissions::ModeHandle::default(),
         mcp: Default::default(),
         skills: Some(skills),
         routines: None,
@@ -539,7 +543,7 @@ fn agent_waits_for_real_approval_before_writing_and_sanitizes_wire_history() {
             compaction: None,
             cwd: fixture.0.join("workspace"),
             private_root: fixture.0.join("profile"),
-            full_access: false,
+            permission_mode: scoria::permissions::ModeHandle::default(),
             mcp: Default::default(),
             skills: None,
             routines: None,
@@ -602,7 +606,7 @@ fn truncated_tool_calls_never_execute() {
         compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
-        full_access: true,
+        permission_mode: scoria::permissions::ModeHandle::new(scoria::permissions::Mode::Full),
         mcp: Default::default(),
         skills: None,
         routines: None,
@@ -636,7 +640,7 @@ fn cancellation_while_waiting_for_approval_never_runs_the_effect() {
         compaction: None,
         cwd: fixture.0.join("workspace"),
         private_root: fixture.0.join("profile"),
-        full_access: false,
+        permission_mode: scoria::permissions::ModeHandle::default(),
         mcp: Default::default(),
         skills: None,
         routines: None,

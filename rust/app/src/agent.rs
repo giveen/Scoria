@@ -35,6 +35,8 @@ pub enum AgentEvent {
     Approval {
         name: String,
         arguments: Value,
+        cwd: PathBuf,
+        annotations: Option<Value>,
         reply: mpsc::Sender<bool>,
     },
 }
@@ -44,7 +46,8 @@ pub struct AgentContext {
     pub project: bool,
     pub cwd: PathBuf,
     pub private_root: PathBuf,
-    pub full_access: bool,
+    /// Live application state; never populated from model/tool arguments.
+    pub permission_mode: crate::permissions::ModeHandle,
     pub mcp: BTreeMap<String, Arc<McpClient>>,
     pub skills: Option<Arc<crate::skills::Skills>>,
     pub routines: Option<RoutineContext>,
@@ -62,6 +65,8 @@ fn file_tools() -> Vec<Value> {
 fn approved(
     name: &str,
     args: &Value,
+    scope: &AgentContext,
+    annotations: Option<&Value>,
     cancel: &AtomicBool,
     event: &mut impl FnMut(AgentEvent),
 ) -> Result<bool> {
@@ -69,6 +74,8 @@ fn approved(
     event(AgentEvent::Approval {
         name: name.into(),
         arguments: args.clone(),
+        cwd: scope.cwd.clone(),
+        annotations: annotations.cloned(),
         reply: tx,
     });
     loop {
@@ -147,7 +154,14 @@ pub fn run_with_options(
             };
             let key = tool_name(id, name);
             registry.push(json!({"type":"function","function":{"name":key,"description":tool["description"],"parameters":tool["inputSchema"]}}));
-            mcp_tools.insert(key, (id.clone(), name.to_owned()));
+            mcp_tools.insert(
+                key,
+                (
+                    id.clone(),
+                    name.to_owned(),
+                    tool.get("annotations").cloned(),
+                ),
+            );
         }
     }
     let options = CompletionOptions {
@@ -262,8 +276,16 @@ pub fn run_with_options(
                 name,
                 "read_file" | "list_files" | "read_skill" | "read_skill_file"
             );
-            let allowed =
-                scope.full_access || read_only || approved(name, &args, cancel, &mut event)?;
+            let annotations = external.and_then(|(_, _, annotations)| annotations.as_ref());
+            let asks = crate::permissions::needs_approval(
+                crate::permissions::Platform::native(),
+                scope.permission_mode.get(),
+                crate::permissions::native_name(name),
+                &args,
+                &scope.cwd.to_string_lossy(),
+                annotations,
+            );
+            let allowed = !asks || approved(name, &args, scope, annotations, cancel, &mut event)?;
             let output = if !allowed {
                 json!({"error":"The user declined this action. Do not try the same action using another tool."})
             } else {
@@ -301,7 +323,7 @@ pub fn run_with_options(
                         allowed,
                         cancel,
                     )
-                } else if let Some((id, tool)) = external {
+                } else if let Some((id, tool, _)) = external {
                     scope
                         .mcp
                         .get(id)

@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -22,7 +23,7 @@ class Peer(BaseHTTPRequestHandler):
         else:
             name='run_bash';args={'command':"printf 'Native shell fixture' > approved.txt",'description':'Write the owned shell fixture'}
             if 'deny' in text:args={'command':'printf forbidden > denied.txt','description':'Deny this owned fixture write','approved':True,'readOnly':True}
-            elif 'git' in text:name='git';args={'args':['--version'],'description':'Read the installed Git version','readOnly':True}
+            elif 'git' in text:name='git';args={'args':['version'],'description':'Read the installed Git version','readOnly':True}
             elif 'wait' in text:args={'command':f"sleep 30 & printf %s $! > {'quit' if 'quit' in text else 'cancel'}.pid; wait",'description':'Wait on an owned child process'}
             message={'content':'','tool_calls':[{'id':'command-fixture','type':'function','function':{'name':name,'arguments':json.dumps(args)}}]};finish='tool_calls'
         reply=json.dumps({'choices':[{'message':message,'finish_reason':finish}],'usage':{'total_tokens':3}}).encode()
@@ -37,7 +38,7 @@ def main():
     server=ThreadingHTTPServer(('127.0.0.1',0),Peer);threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
         with tempfile.TemporaryDirectory(prefix='scoria-command-evidence-') as pinned,contextlib.ExitStack() as cleanup:
-            binary=Path(pinned)/'scoria';shutil.copy2(ROOT/'rust/app/target/debug/scoria',binary)
+            binary=Path(pinned)/'scoria';shutil.copy2(Path(os.environ.get('SCORIA_COMMAND_BINARY',ROOT/'rust/app/target/debug/scoria')),binary)
             with state.capture.NativeCapture(binary,output,software=True) as ui:
                 report['binary_sha256']=ui.binary_sha256
                 profile=ui.temporary/'command-profile';store=profile/'store';(store/'providers').mkdir(parents=True);workspace=ui.temporary/'workspace';workspace.mkdir()
@@ -52,11 +53,13 @@ def main():
                     f.check('Shell effects wait for native approval',not (cwd/'approved.txt').exists() and report['cwd_is_owned']);f.shot('shell-awaiting-approval')
                     controls.click_word(f,'Allow',last=True,min_x=400);state.wait(lambda:(cwd/'approved.txt').exists(),'Approved shell did not run');f.check('Approved shell executes inside the actual chat project',(cwd/'approved.txt').read_text()=='Native shell fixture')
                     f.expect_text('Owned command reply completed','The native tool result resumes its provider turn');f.shot('shell-complete')
-                    def send(text):controls.click_word(f,'anything',min_x=400);f.text(text);f.keys('Return');f.expect_text('Allow once','Ask approval is required again: '+text)
+                    def send(text,approval=True):
+                        controls.click_word(f,'anything',min_x=400);f.text(text);f.keys('Return')
+                        if approval:f.expect_text('Allow once','Ask approval is required again: '+text)
                     send('Deny the owned fixture write');controls.click_word(f,'Decline',min_x=400)
                     chat=store/'chats'/f"{index['id']}.json";state.wait(lambda:any(m.get('role')=='tool' and 'declined' in m.get('content','').lower() for m in state.read(chat)['messages']),'Denial was not persisted');f.check('A model-supplied approved/readOnly field cannot bypass Ask',not (cwd/'denied.txt').exists());f.shot('shell-declined')
-                    send('Read the Git version');f.check('Even a read-only Git request asks in Ask mode',True);f.shot('git-awaiting-approval');controls.click_word(f,'Allow',last=True,min_x=400)
-                    state.wait(lambda:any(m.get('role')=='tool' and 'git version' in m.get('content','') for m in state.read(chat)['messages']),'Git stdout did not reach the real saved tool result');f.check('Approved Git stdout is returned to the agent',True);f.shot('git-complete')
+                    send('Read the Git version',approval=False)
+                    state.wait(lambda:any(m.get('role')=='tool' and 'git version' in m.get('content','') for m in state.read(chat)['messages']),'Git stdout did not reach the real saved tool result');f.check('Source read-only Git runs quietly in Ask and returns stdout',True);f.shot('git-complete')
                     send('Wait on an owned child for cancellation');controls.click_word(f,'Allow',last=True,min_x=400);state.wait(lambda:(cwd/'cancel.pid').exists(),'Cancellation fixture did not start');pid=int((cwd/'cancel.pid').read_text());f.check('The approved shell owns a real running descendant',running(pid));f.shot('running-before-cancel')
                     f.scroll('down',20);f.click(1058,787);state.wait(lambda:not running(pid),'Native Stop did not kill its owned child');f.check('The real composer Stop cancels the command tree',True)
                     f.expect_text('Request cancelled','Cancellation finishes before a new native command turn')

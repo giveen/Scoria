@@ -8,7 +8,7 @@ use std::{
 
 const MAX_FILE: u64 = 20 * 1024 * 1024;
 
-fn physical(path: &Path) -> Result<PathBuf> {
+pub(crate) fn physical(path: &Path) -> Result<PathBuf> {
     let mut parent = path.to_path_buf();
     let mut tail = Vec::new();
     loop {
@@ -34,6 +34,19 @@ fn physical(path: &Path) -> Result<PathBuf> {
         }
     }
 }
+pub(crate) fn lexical(path: &Path) -> PathBuf {
+    let mut clean = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::ParentDir => {
+                clean.pop();
+            }
+            Component::CurDir => {}
+            part => clean.push(part.as_os_str()),
+        }
+    }
+    clean
+}
 
 pub fn resolve(cwd: &Path, private_root: &Path, given: &str) -> Result<PathBuf> {
     if given.trim().is_empty() {
@@ -50,16 +63,7 @@ pub fn resolve(cwd: &Path, private_root: &Path, given: &str) -> Result<PathBuf> 
         root.join(raw)
     };
     // Normalize `..` before resolving existing parents, including new files.
-    let mut clean = PathBuf::new();
-    for component in joined.components() {
-        match component {
-            Component::ParentDir => {
-                clean.pop();
-            }
-            Component::CurDir => {}
-            part => clean.push(part.as_os_str()),
-        }
-    }
+    let clean = lexical(&joined);
     let path = physical(&clean)?;
     if !path.starts_with(&root) {
         bail!("That path is outside this chat's project folder");

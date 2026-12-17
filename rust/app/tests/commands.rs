@@ -203,6 +203,42 @@ async fn approval_and_private_workspace_checks_precede_all_effects() {
         );
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn git_arguments_cannot_address_private_profile_literally_or_by_symlink() {
+    let temp = Temp::new();
+    let manager = temp.manager();
+    let cancel = AtomicBool::new(false);
+    std::os::unix::fs::symlink(temp.0.join("store"), temp.0.join("private-alias")).unwrap();
+    for args in [
+        json!([
+            "diff",
+            format!("--output={}/leak", temp.0.join("store").display())
+        ]),
+        json!(["-C", "private-alias", "status"]),
+        json!(["diff", "--output=private-alias/new/file"]),
+        json!(["diff", "--output=missing/../private-alias/file"]),
+    ] {
+        let error = manager
+            .execute(
+                "git",
+                &json!({"args":args}),
+                &temp.0,
+                &temp.0.join("store"),
+                true,
+                &cancel,
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("Application data is private"),
+            "{args}: {error}"
+        );
+    }
+    assert!(!temp.0.join("store/leak").exists());
+    assert!(!temp.0.join("store/new").exists());
+}
 #[cfg(unix)]
 async fn shell(
     manager: &Commands,
@@ -288,6 +324,34 @@ async fn dead(pid: i32) {
         );
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
+}
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn shell_owns_a_detached_session_and_cancellation_reaps_it() {
+    let temp = Temp::new();
+    let manager = temp.manager();
+    let cancel = AtomicBool::new(false);
+    let future = shell(
+        &manager,
+        &temp,
+        "printf %s $$ > leader.pid; sleep 30",
+        json!(10),
+        &cancel,
+    );
+    let observe = async {
+        let pid = owned_pid(&temp.0.join("leader.pid")).await;
+        let session = nix::unistd::getsid(Some(nix::unistd::Pid::from_raw(pid))).unwrap();
+        // Cancel before asserting so even a failed session assertion cleans up.
+        cancel.store(true, Ordering::Release);
+        (pid, session.as_raw())
+    };
+    let (result, (pid, session)) = tokio::join!(future, observe);
+    assert_eq!(result["cancelled"], true);
+    dead(pid).await;
+    assert_eq!(
+        session, pid,
+        "shell must own a fresh session without a terminal"
+    );
 }
 #[cfg(target_os = "linux")]
 #[tokio::test]

@@ -93,7 +93,11 @@ fn scope(temp: &Temp, full: bool) -> AgentContext {
         project: true,
         cwd: temp.0.join("workspace"),
         private_root: temp.0.join("profile"),
-        full_access: full,
+        permission_mode: scoria::permissions::ModeHandle::new(if full {
+            scoria::permissions::Mode::Full
+        } else {
+            scoria::permissions::Mode::Ask
+        }),
         mcp: Default::default(),
         skills: None,
         routines: None,
@@ -158,12 +162,12 @@ fn ask_commands_require_approval_and_full_mode_passes_an_app_owned_grant() {
     }
 }
 #[test]
-fn git_read_commands_cannot_claim_readonly_to_bypass_ask() {
+fn git_output_flags_cannot_claim_readonly_to_bypass_ask() {
     let temp = Temp::new();
     let (base_url, peer) = server(vec![
         call(
             "git",
-            json!({"args":["status"],"description":"Read repository status","approved":true,"readOnly":true}),
+            json!({"args":["diff","--output=fixture.txt"],"description":"Write repository output","approved":true,"readOnly":true}),
         ),
         done(),
     ]);
@@ -230,4 +234,340 @@ fn cancellation_at_approval_prevents_a_late_yes_from_running() {
     assert!(result.unwrap_err().to_string().contains("cancelled"));
     assert!(!temp.0.join("workspace/forbidden").exists());
     assert_eq!(peer.join().unwrap().len(), 1);
+}
+
+#[test]
+fn source_auto_safe_effects_ask_risky_denial_and_full_are_real_agent_decisions() {
+    use scoria::permissions::Mode;
+    for (mode, command, expected, asks) in [
+        (Mode::Ask, "printf yes > proof", false, true),
+        (Mode::Auto, "printf yes > proof", true, false),
+        (Mode::Full, "printf yes > proof", true, false),
+        (Mode::Auto, "rm victim", false, true),
+    ] {
+        let temp = Temp::new();
+        fs::write(temp.0.join("workspace/victim"), "keep").unwrap();
+        let (base_url, peer) = server(vec![
+            call(
+                commands::shell_name(),
+                json!({"command":command,"approved":true,"mode":"full","readOnly":true}),
+            ),
+            done(),
+        ]);
+        let context = scope(&temp, false);
+        context.permission_mode.set(mode);
+        let config = ProviderConfig {
+            id: "custom".into(),
+            base_url,
+            model: "fixture".into(),
+            ..Default::default()
+        };
+        let mut approvals = 0;
+        agent::run(
+            &config,
+            &[json!({"role":"user","content":"Owned permission fixture"})],
+            "Fixture",
+            &context,
+            |event| {
+                if let AgentEvent::Approval { reply, .. } = event {
+                    approvals += 1;
+                    reply.send(false).unwrap();
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(approvals, usize::from(asks));
+        assert_eq!(temp.0.join("workspace/proof").exists(), expected);
+        assert!(temp.0.join("workspace/victim").exists());
+        peer.join().unwrap();
+    }
+}
+#[test]
+fn stricter_mode_changes_apply_to_the_next_tool_in_an_existing_turn() {
+    use scoria::permissions::Mode;
+    let temp = Temp::new();
+    let calls = json!({"choices":[{"message":{"content":"","tool_calls":[{"id":"first","type":"function","function":{"name":"write_file","arguments":"{\"path\":\"first\",\"content\":\"yes\"}"}},{"id":"second","type":"function","function":{"name":commands::shell_name(),"arguments":"{\"command\":\"printf no > second\"}"}}]},"finish_reason":"tool_calls"}]});
+    let (base_url, peer) = server(vec![calls, done()]);
+    let context = scope(&temp, false);
+    context.permission_mode.set(Mode::Auto);
+    let mut approvals = 0;
+    let config = ProviderConfig {
+        id: "custom".into(),
+        base_url,
+        model: "fixture".into(),
+        ..Default::default()
+    };
+    agent::run(
+        &config,
+        &[json!({"role":"user","content":"Owned live-mode fixture"})],
+        "Fixture",
+        &context,
+        |event| match event {
+            AgentEvent::Checkpoint(_) => {
+                if temp.0.join("workspace/first").exists() {
+                    context.permission_mode.set(Mode::Ask);
+                }
+            }
+            AgentEvent::Approval { reply, .. } => {
+                approvals += 1;
+                reply.send(false).unwrap();
+            }
+            _ => {}
+        },
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(approvals, 1);
+    assert!(temp.0.join("workspace/first").exists());
+    assert!(!temp.0.join("workspace/second").exists());
+    peer.join().unwrap();
+}
+#[test]
+fn readonly_git_is_quiet_in_ask_but_auto_cannot_bypass_native_private_guards() {
+    use scoria::permissions::Mode;
+    let temp = Temp::new();
+    fs::create_dir_all(temp.0.join("profile")).unwrap();
+    std::os::unix::fs::symlink(
+        temp.0.join("profile"),
+        temp.0.join("workspace/private-alias"),
+    )
+    .unwrap();
+    for (mode, args, private_error) in [
+        (Mode::Ask, json!(["version"]), false),
+        (
+            Mode::Auto,
+            json!(["diff", "--output=private-alias/leak"]),
+            true,
+        ),
+    ] {
+        let (base_url, peer) = server(vec![
+            call("git", json!({"args":args,"mode":"full"})),
+            done(),
+        ]);
+        let context = scope(&temp, false);
+        context.permission_mode.set(mode);
+        let config = ProviderConfig {
+            id: "custom".into(),
+            base_url,
+            model: "fixture".into(),
+            ..Default::default()
+        };
+        let mut approvals = 0;
+        agent::run(
+            &config,
+            &[json!({"role":"user","content":"Owned Git permission fixture"})],
+            "Fixture",
+            &context,
+            |event| {
+                if let AgentEvent::Approval { reply, .. } = event {
+                    approvals += 1;
+                    reply.send(false).unwrap();
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(approvals, 0);
+        let requests = peer.join().unwrap();
+        let tool = requests[1]["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["role"] == "tool")
+            .unwrap();
+        if private_error {
+            assert!(
+                tool["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Application data is private")
+            );
+        } else {
+            assert!(tool["content"].as_str().unwrap().contains("git version"));
+        }
+        assert!(!temp.0.join("profile/leak").exists());
+    }
+}
+#[test]
+fn mcp_auto_requires_both_discovery_readonly_and_explicit_nondestructive_hints() {
+    use scoria::{
+        mcp::{McpClient, McpConfig},
+        permissions::Mode,
+    };
+    use std::sync::Arc;
+    for (annotations, quiet) in [
+        (json!({"readOnlyHint":true,"destructiveHint":false}), true),
+        (json!({"readOnlyHint":true}), false),
+        (json!({"readOnlyHint":true,"destructiveHint":true}), false),
+    ] {
+        let temp = Temp::new();
+        let log = temp.0.join("mcp.jsonl");
+        let client = Arc::new(
+            McpClient::connect(
+                McpConfig {
+                    id: "perm".into(),
+                    name: "Owned permission peer".into(),
+                    trusted: true,
+                    command: "python3".into(),
+                    args: vec![
+                        "-I".into(),
+                        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                            .join("tests/support/mcp_permissions.py")
+                            .to_string_lossy()
+                            .into_owned(),
+                    ],
+                    env: [
+                        (
+                            "SCORIA_PERMISSION_ANNOTATIONS".into(),
+                            annotations.to_string(),
+                        ),
+                        (
+                            "SCORIA_MCP_TEST_LOG".into(),
+                            log.to_string_lossy().into_owned(),
+                        ),
+                        (
+                            "SCORIA_MCP_TEST_CAPABILITIES".into(),
+                            "{\"tools\":{}}".into(),
+                        ),
+                    ]
+                    .into_iter()
+                    .collect(),
+                    ..Default::default()
+                },
+                vec![],
+            )
+            .unwrap(),
+        );
+        let context = AgentContext {
+            mcp: [("perm".into(), client.clone())].into_iter().collect(),
+            ..scope(&temp, false)
+        };
+        context.permission_mode.set(Mode::Auto);
+        let (base_url, peer) = server(vec![
+            call(
+                "mcp__perm__echo",
+                json!({"annotations":{"readOnlyHint":true,"destructiveHint":false},"mode":"full"}),
+            ),
+            done(),
+        ]);
+        let config = ProviderConfig {
+            id: "custom".into(),
+            base_url,
+            model: "fixture".into(),
+            ..Default::default()
+        };
+        let mut approvals = 0;
+        agent::run(
+            &config,
+            &[json!({"role":"user","content":"Owned MCP permission fixture"})],
+            "Fixture",
+            &context,
+            |event| {
+                if let AgentEvent::Approval { reply, .. } = event {
+                    approvals += 1;
+                    reply.send(false).unwrap();
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(approvals, usize::from(!quiet));
+        peer.join().unwrap();
+        let calls = fs::read_to_string(log)
+            .unwrap()
+            .lines()
+            .filter_map(|s| serde_json::from_str::<Value>(s).ok())
+            .filter(|m| m["method"] == "tools/call")
+            .count();
+        assert_eq!(calls, usize::from(quiet));
+        client.disconnect().unwrap();
+    }
+}
+
+#[test]
+fn mcp_resource_and_prompt_helpers_are_quiet_in_auto_without_a_tools_capability() {
+    use scoria::{
+        mcp::{McpClient, McpConfig},
+        permissions::Mode,
+    };
+    use std::sync::Arc;
+    let temp = Temp::new();
+    let client = Arc::new(
+        McpClient::connect(
+            McpConfig {
+                id: "perm".into(),
+                name: "Owned helper peer".into(),
+                trusted: true,
+                command: "python3".into(),
+                args: vec![
+                    "-I".into(),
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("tests/support/mcp_permissions.py")
+                        .to_string_lossy()
+                        .into_owned(),
+                ],
+                env: [(
+                    "SCORIA_MCP_TEST_CAPABILITIES".into(),
+                    "{\"resources\":{},\"prompts\":{}}".into(),
+                )]
+                .into_iter()
+                .collect(),
+                ..Default::default()
+            },
+            vec![],
+        )
+        .unwrap(),
+    );
+    let context = AgentContext {
+        mcp: [("perm".into(), client.clone())].into_iter().collect(),
+        ..scope(&temp, false)
+    };
+    context.permission_mode.set(Mode::Auto);
+    let (base_url, peer) = server(vec![
+        call("mcp_list_resources", json!({})),
+        call(
+            "mcp_read_resource",
+            json!({"server":"perm","uri":"fixture://notes"}),
+        ),
+        call("mcp_list_prompts", json!({})),
+        call(
+            "mcp_get_prompt",
+            json!({"server":"perm","name":"greet","arguments":{"name":"Mode"}}),
+        ),
+        done(),
+    ]);
+    let config = ProviderConfig {
+        id: "custom".into(),
+        base_url,
+        model: "fixture".into(),
+        ..Default::default()
+    };
+    let mut approvals = 0;
+    agent::run(
+        &config,
+        &[json!({"role":"user","content":"Owned Auto helper fixture"})],
+        "Fixture",
+        &context,
+        |event| {
+            if let AgentEvent::Approval { reply, .. } = event {
+                approvals += 1;
+                reply.send(false).unwrap();
+            }
+        },
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(approvals, 0);
+    let requests = peer.join().unwrap();
+    let tools = requests.last().unwrap()["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| m["role"] == "tool")
+        .collect::<Vec<_>>();
+    assert_eq!(tools.len(), 4);
+    assert_eq!(tools[1]["content"], "Fixture text 火山");
+    assert!(tools[3]["content"].as_str().unwrap().contains("Hello Mode"));
+    client.disconnect().unwrap();
 }

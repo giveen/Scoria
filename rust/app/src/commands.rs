@@ -286,6 +286,40 @@ fn git_flags(identity: bool) -> Vec<String> {
     }
     flags
 }
+fn git_private_guard(args: &[String], cwd: &Path, private: &Path) -> Result<()> {
+    let literal = |s: &str| s.replace('/', "\\").to_lowercase();
+    let canonical = crate::tools::physical(private)?;
+    let within = |path: &Path| {
+        if cfg!(any(windows, target_os = "macos")) {
+            let key = |path: &Path| path.to_string_lossy().replace('\\', "/").to_lowercase();
+            let path = key(path);
+            let root = key(&canonical);
+            path == root || path.starts_with(&format!("{root}/"))
+        } else {
+            path.starts_with(&canonical)
+        }
+    };
+    for arg in args {
+        ensure!(
+            !literal(arg).contains(&literal(&private.to_string_lossy())),
+            "{PRIVATE}"
+        );
+        for candidate in
+            std::iter::once(arg.as_str()).chain(arg.split_once('=').map(|(_, path)| path))
+        {
+            let path = Path::new(candidate);
+            let joined = if path.is_absolute() {
+                path.to_path_buf()
+            } else {
+                cwd.join(path)
+            };
+            if let Ok(path) = crate::tools::physical(&crate::tools::lexical(&joined)) {
+                ensure!(!within(&path), "{PRIVATE}");
+            }
+        }
+    }
+    Ok(())
+}
 pub fn shell_name() -> &'static str {
     if cfg!(windows) {
         "run_powershell"
@@ -581,6 +615,7 @@ impl Commands {
             }
             "git" => {
                 let args = git_args(&args["args"])?;
+                git_private_guard(&args, &cwd, private)?;
                 let probe = self
                     .git_process(&["--version".into()], &cwd, 10., cancel)
                     .await?;
@@ -707,7 +742,17 @@ impl Commands {
         ]);
         #[cfg(unix)]
         {
-            command.process_group(0);
+            use std::os::unix::process::CommandExt;
+            // Match detached source commands: no controlling terminal, with an
+            // owned process group for cancellation while the parent is alive.
+            // SAFETY: setsid is async-signal-safe; this hook calls no allocator.
+            unsafe {
+                command.as_std_mut().pre_exec(|| {
+                    nix::unistd::setsid()
+                        .map(|_| ())
+                        .map_err(std::io::Error::from)
+                });
+            }
         }
         #[cfg(windows)]
         {

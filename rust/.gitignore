@@ -45,6 +45,7 @@ visual/native/*
 !visual/native/photo-smoke/
 !visual/native/main-photo-smoke/
 !visual/native/commands-smoke/
+!visual/native/permissions-smoke/
 !visual/native/package-smoke/
 !visual/native/mcp-settings-smoke/
 __pycache__/
