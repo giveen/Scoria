@@ -283,10 +283,11 @@ impl Browser {
         };
         let address: SocketAddr = format!("127.0.0.1:{port}").parse()?;
         let stream = TcpStream::connect_timeout(&address, Duration::from_secs(5))?;
-        stream.set_read_timeout(Some(Duration::from_millis(250)))?;
-        stream.set_write_timeout(Some(Duration::from_secs(5)))?;
-        let (socket, _) = tungstenite::client(format!("ws://127.0.0.1:{port}{path}"), stream)
-            .map_err(|error| anyhow::anyhow!("Connect to owned Chrome DevTools socket: {error}"))?;
+        let socket = handshake_devtools(
+            stream,
+            &format!("ws://127.0.0.1:{port}{path}"),
+            Duration::from_secs(5),
+        )?;
         let mut inner = Inner {
             child: guard.0.take(),
             socket,
@@ -986,6 +987,45 @@ impl Inner {
     }
 }
 
+fn handshake_devtools(
+    stream: TcpStream,
+    endpoint: &str,
+    timeout: Duration,
+) -> Result<WebSocket<TcpStream>> {
+    use tungstenite::HandshakeError;
+    if timeout.is_zero() {
+        bail!("Chrome DevTools handshake timed out");
+    }
+    stream.set_read_timeout(Some(timeout.min(Duration::from_millis(250))))?;
+    stream.set_write_timeout(Some(timeout))?;
+    let started = Instant::now();
+    let mut result = tungstenite::client(endpoint, stream);
+    loop {
+        match result {
+            Ok((mut socket, _)) => {
+                socket
+                    .get_mut()
+                    .set_read_timeout(Some(Duration::from_millis(250)))?;
+                socket
+                    .get_mut()
+                    .set_write_timeout(Some(Duration::from_secs(5)))?;
+                return Ok(socket);
+            }
+            Err(HandshakeError::Interrupted(handshake)) => {
+                if started.elapsed() >= timeout {
+                    bail!("Chrome DevTools handshake timed out");
+                }
+                result = handshake.handshake();
+            }
+            Err(HandshakeError::Failure(error)) => {
+                return Err(anyhow::anyhow!(
+                    "Connect to owned Chrome DevTools socket: {error}"
+                ));
+            }
+        }
+    }
+}
+
 fn stop_child(child: &mut Child) {
     if child.try_wait().ok().flatten().is_some() {
         let _ = child.wait();
@@ -1010,4 +1050,71 @@ fn stop_child(child: &mut Child) {
     }
     let _ = child.kill();
     let _ = child.wait();
+}
+
+#[cfg(test)]
+mod handshake_tests {
+    use super::*;
+    use std::{io::Write, net::TcpListener};
+
+    #[test]
+    fn delayed_upgrade_resumes_instead_of_restarting_the_handshake() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            thread::sleep(Duration::from_millis(600));
+            let mut socket = tungstenite::accept(stream).unwrap();
+            socket.send(Message::Text("ready".into())).unwrap();
+        });
+        let stream = TcpStream::connect(address).unwrap();
+        let started = Instant::now();
+        let mut socket = handshake_devtools(
+            stream,
+            &format!("ws://{address}/devtools/browser/fixture"),
+            Duration::from_secs(2),
+        )
+        .unwrap();
+        assert!(started.elapsed() >= Duration::from_millis(500));
+        assert_eq!(socket.read().unwrap().into_text().unwrap(), "ready");
+        server.join().unwrap();
+    }
+    #[test]
+    fn stalled_upgrade_obeys_its_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (_stream, _) = listener.accept().unwrap();
+            thread::sleep(Duration::from_millis(500));
+        });
+        let started = Instant::now();
+        let result = handshake_devtools(
+            TcpStream::connect(address).unwrap(),
+            &format!("ws://{address}/fixture"),
+            Duration::from_millis(100),
+        );
+        assert!(result.unwrap_err().to_string().contains("timed out"));
+        assert!(started.elapsed() < Duration::from_millis(400));
+        server.join().unwrap();
+    }
+    #[test]
+    fn refused_upgrade_fails_without_retrying_or_connecting_again() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut input = [0u8; 4096];
+            assert!(stream.read(&mut input).unwrap() > 0);
+            stream
+                .write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+                .unwrap();
+        });
+        let result = handshake_devtools(
+            TcpStream::connect(address).unwrap(),
+            &format!("ws://{address}/fixture"),
+            Duration::from_secs(2),
+        );
+        assert!(result.unwrap_err().to_string().contains("403"));
+        server.join().unwrap();
+    }
 }
