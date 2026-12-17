@@ -16,10 +16,16 @@ reimplement its classifier. Code highlighting, translated labels and math drawin
 are inert dependencies in that oracle because their HTML is not media metadata.
 The existing eight photo ownership/geometry/decoding tests remain green.
 
+Inline image alternatives now render as linked captions, matching the original
+renderer, instead of adding a synthetic `[Image: ...] (URL)` label. Fourteen
+original-renderer cases cover Unicode captions, HTTP query strings, mail links,
+and rejected JavaScript/file/data/owned-picture link targets. All twelve native
+Markdown tests pass, including the existing safe-link checks.
+
 The native viewer still deduplicates image URLs across a message; the original
 renderer can put the same URL in several independent stacks. This unit does not
 establish full Markdown parser parity: source custom block classification, live
-partial-media holding, exact inline alternative text, mixed picture/video layout,
+partial-media holding, unusual inline parsing, mixed picture/video layout,
 stack placement inside the transcript and interactive media remain required work.
 It also does not replace earlier screenshots with evidence from a different
 binary; comparison reports retain their original recorded hashes.

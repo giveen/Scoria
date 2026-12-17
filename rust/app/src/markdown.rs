@@ -215,7 +215,6 @@ fn inlines(events: &mut VecDeque<Event<'_>>, stop: Option<TagEnd>) -> Vec<Span> 
     let mut spans = Vec::new();
     let (mut bold, mut italic, mut strike) = (0usize, 0usize, 0usize);
     let mut links: Vec<Option<String>> = Vec::new();
-    let mut images = Vec::new();
     while let Some(event) = events.pop_front() {
         if let Event::End(end) = event {
             if Some(end) == stop {
@@ -249,26 +248,11 @@ fn inlines(events: &mut VecDeque<Event<'_>>, stop: Option<TagEnd>) -> Vec<Span> 
             Event::End(TagEnd::Emphasis) => italic = italic.saturating_sub(1),
             Event::Start(Tag::Strikethrough) => strike += 1,
             Event::End(TagEnd::Strikethrough) => strike = strike.saturating_sub(1),
-            Event::Start(Tag::Link { dest_url, .. }) => {
+            Event::Start(Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. }) => {
                 links.push(safe_link(&dest_url).then(|| dest_url.to_string()))
             }
-            Event::End(TagEnd::Link) => {
+            Event::End(TagEnd::Link | TagEnd::Image) => {
                 links.pop();
-            }
-            Event::Start(Tag::Image { dest_url, .. }) => {
-                images.push(dest_url.to_string());
-                span.text = "[Image: ".into();
-                append_span(&mut spans, span);
-            }
-            Event::End(TagEnd::Image) => {
-                let url = images.pop().unwrap_or_default();
-                span.text = "]".into();
-                append_span(&mut spans, span.clone());
-                if !url.is_empty() {
-                    span.text = format!(" ({url})");
-                    span.link = safe_link(&url).then_some(url);
-                    append_span(&mut spans, span);
-                }
             }
             Event::Text(text) | Event::Html(text) | Event::InlineHtml(text) => {
                 span.text = text.to_string();
@@ -1263,6 +1247,75 @@ pub fn render(source: &str, palette: Palette, user: bool) -> AnyElement {
 mod tests {
     use super::*;
     #[test]
+    fn inline_image_captions_and_destinations_match_original_renderer() {
+        use std::{
+            io::Write,
+            process::{Command, Stdio},
+        };
+        let addresses = [
+            "https://example.test/photo.png",
+            "http://example.test/photo?a=1&b=2",
+            "mailto:person@example.test",
+            "javascript:alert",
+            "file:///private/photo.png",
+            "data:image/png;base64,AA==",
+            "ogpic://chat/owned/photo.webp",
+        ];
+        let cases: Vec<_> = addresses
+            .iter()
+            .flat_map(|address| {
+                [
+                    format!("before ![Photo]( {address} ) after"),
+                    format!("![Картинка 😀]({address} \"Title\")"),
+                ]
+            })
+            .collect();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut child = Command::new("node")
+            .arg(root.join("rust/app/tests/support/photo_markdown.cjs"))
+            .arg(&root)
+            .arg("--inline")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(serde_json::to_string(&cases).unwrap().as_bytes())
+            .unwrap();
+        let result = child.wait_with_output().unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let expected: Vec<serde_json::Value> = serde_json::from_slice(&result.stdout).unwrap();
+        for (source, expected) in cases.iter().zip(expected) {
+            let blocks = parse(source);
+            let Block::Paragraph(spans) = &blocks[0] else {
+                panic!("expected paragraph");
+            };
+            let mut links: Vec<(String, String)> = Vec::new();
+            for span in spans {
+                if let Some(url) = &span.link {
+                    if let Some(last) = links.last_mut().filter(|last| last.0 == *url) {
+                        last.1.push_str(&span.text);
+                    } else {
+                        links.push((url.clone(), span.text.clone()));
+                    }
+                }
+            }
+            assert_eq!(
+                serde_json::json!({"text":plain(spans),"links":links}),
+                expected,
+                "{source}"
+            );
+        }
+    }
+    #[test]
     fn restored_message_tones_match_the_original_utf16_seed_and_shuffle() {
         use std::{
             fs,
@@ -1523,7 +1576,9 @@ mod tests {
                 .filter(|span| span.text.contains("bad") || span.text.contains("file"))
                 .all(|span| span.link.is_none())
         );
-        assert!(plain(links).contains("[Image: pic] (https://example.com/p.png)"));
+        assert!(links.iter().any(|span| span.text.contains("pic")
+            && span.link.as_deref() == Some("https://example.com/p.png")));
+        assert!(!plain(links).contains("[Image:"));
         assert!(safe_link("mailto:test@example.com"));
         assert!(!safe_link("data:text/html,hi"));
         assert!(!safe_link("https://example.com\nmalicious"));
