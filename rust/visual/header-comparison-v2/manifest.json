@@ -1,0 +1,99 @@
+{
+  "full_parity_attested": false,
+  "source_report_sha256": "118440b51b8d59a473f2f435d851909ed3ec1cc761064d6aa87f4694e3ecffcc",
+  "source_hashes": {
+    "index.html": "2a487ea48b101b4c4a6eea9b3dad304133caf0b4bd740033300064f2530b3392",
+    "src/ui/icon-button.js": "47c3a532abefa9936f1a643352b357913a4274e2e40ac6614367d54eedebb7c9",
+    "src/ui/search-button.js": "021b1940c2c326e1842a9f92913568e66e694c295591e5c6ccc5dc3be6124e21",
+    "src/ui/add-button.js": "89385283db3c3e797eac33818f3540c41f19d1e29718c519c0297c2fed9e2fd2",
+    "src/ui/temp-button.js": "765f3d6f5ceeae15689f7a555d2ccdb6391ea1f083f400abb1363b8b4999ffe4",
+    "src/ui/sidebar-toggle.js": "5da96af2ed81f0ab4cb480f11a132eba47a13c3bccdcabf276e48039cd327157",
+    "src/ui/browser-toggle.js": "8a11741973ffb73fed38be74887b57deffdf111a600656058e0d1d4b3e564b29",
+    "src/settings/settings-button.js": "96edcd1baa8c88fd43aaa7af54ca8f0f807336e4a89b9ed3318975adbded0276",
+    "src/ui/usage-button.js": "f646ba8fe33af9b60c0d63460c8964bb69bd452fd30e887cce3b92dfaff9858e",
+    "src/ui/workspace-mode.js": "8c9368048bba415d5249746ec6f9ebbc0daa06f7e56cab8ecdb744722c2d5fed",
+    "src/ui/side-panels.js": "88ea14cf41e46610a1a6eed8861029e77c1ce19e6bf902c187bfdb2fbb548ff7",
+    "src/ui/notepad.js": "5fb1625cdb0b5db770e0bc7251f757bfe352594c61d1e390bd1d90d835cb5e52",
+    "src/styles/overlays.css": "5a00168a478323c5f1d53136a8cd4ce29eaccd4b0a57a1d6a7017a62f44197d4",
+    "src/styles/shell.css": "71e8cceffab33677cfdf4534380c90e1b0606b58a1c55d4b93935d20ceab009c",
+    "src/styles/diagrams.css": "b502ba18def8023f893fa31605de6a31d246e010511b69cdb77073e753fe91fa",
+    "src/styles/chat-mode.css": "d56deda7fe9b1f7bb2e3353a67f7671dd34a2b96e00806eafc5a57af81046add"
+  },
+  "native_report_sha256": "ce43210c8514a48dd75820a2279ad7c56b397a902ed6d59dc202bc86ae499015",
+  "native_binary_sha256": "dc6c6ae921c31c492d0a2d03b0e7c9650a2e8b026a7181799503aa528c8285bb",
+  "physical_checks": 36,
+  "pairs": [
+    {
+      "state": "basalt-empty",
+      "source": "rust/visual/header-original/electron-basalt-header-empty.png",
+      "source_sha256": "9b473ae1c09ff16cf3bc563909ff5ed3628985752980977d2fb531e185110ff9",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-basalt-empty.png",
+      "native_sha256": "0d824add2689afaa43fbfe502a9d4efc708bef1d54abd1f790bc53aa6c3a45ce"
+    },
+    {
+      "state": "dark-empty",
+      "source": "rust/visual/header-original/electron-dark-header-empty.png",
+      "source_sha256": "443058ae46eac7c2ad535a454525c1d42b413ace1726e035cb0003aaf2db188e",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-dark-empty.png",
+      "native_sha256": "473f87ea9db2a4cceb49913968ff3765124479337652a0f15202a9be6c8ee5b0"
+    },
+    {
+      "state": "light-empty",
+      "source": "rust/visual/header-original/electron-light-header-empty.png",
+      "source_sha256": "241b7e49071433d30ccec7d31b3a0d2848d22ccbe4e9a0f3cdace7486266ab57",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-light-empty.png",
+      "native_sha256": "6b91a36abe3b9a8f05df5db224a846a2b23683a0de29d9d9d7cf5e0688e54545"
+    },
+    {
+      "state": "basalt-notes",
+      "source": "rust/visual/header-original/electron-basalt-header-notes.png",
+      "source_sha256": "7e9095360122c9625328e38024e0124f62ce072aaeb4018503e15b3b21fb1c84",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-basalt-notes.png",
+      "native_sha256": "3067cad372eef275a7003f4cc1fa3f2c5a06ab4bac67ab5c8ebf78a9d607b810"
+    },
+    {
+      "state": "dark-notes",
+      "source": "rust/visual/header-original/electron-dark-header-notes.png",
+      "source_sha256": "b09b82eb4c5fdf45a7f8ed83075d50f11fe9cc9463c326c3498a288addf2bd6f",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-dark-notes.png",
+      "native_sha256": "5dbf0f8dd98a28b88797327a3899f662635cb1107eaa51f2ab8a6661bde4ff46"
+    },
+    {
+      "state": "light-notes",
+      "source": "rust/visual/header-original/electron-light-header-notes.png",
+      "source_sha256": "81c6fa46e9b02289550cd4b755120467e8e27266de0f19ab63c17481341d3db3",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-light-notes.png",
+      "native_sha256": "d77c142a281a2b951871f2f6e1e1fd56291a79aa95cd23d0edc3b7bb82a91966"
+    },
+    {
+      "state": "chat",
+      "source": "rust/visual/header-original/electron-basalt-header-chat.png",
+      "source_sha256": "c76d600fb94ff6340ce742cd5d525721c69242039a7be8a4f7e34692cb5b6435",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-basalt-chat.png",
+      "native_sha256": "d1ec8a26588ed4ab2031da891ce1536753c625a3dd912acb745b7572216083fd"
+    },
+    {
+      "state": "narrow",
+      "source": "rust/visual/header-original/electron-basalt-header-narrow.png",
+      "source_sha256": "c82333959a7b8a7ae34da2dc5eb61d1fde9ec3ef97e977fe93d208b3e2d02efb",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-basalt-narrow.png",
+      "native_sha256": "6f07d6784d8a02e750a134ca684e499d56ca0aaef6e52d5ff4196ff9326e8ee5"
+    },
+    {
+      "state": "peek",
+      "source": "rust/visual/header-original/electron-basalt-header-peek.png",
+      "source_sha256": "b214c5fa1454331ba5dc17a90c8a264cbe4b0e64946edd4bcb7d948383624576",
+      "native": "rust/visual/native/header-smoke-v2/gpui-state-header-basalt-peek.png",
+      "native_sha256": "387ccab51f2cb7dcf04af4ee8e77bc08679bf0a34ba1ca5ca3ddab9daace426c"
+    }
+  ],
+  "residuals": [
+    "Live backdrop blur/saturate/brightness remains open; the real alpha fills and contour colors are rendered over live content.",
+    "Per-chat Routines popover, Mini owner, docked browser/live state, inactive-workspace busy indicators and busy-workspace handoff remain separate controller work.",
+    "Sidebar manual width persistence/resize/snapping/bones and peek entry/exit motion remain separate work; this unit adds responsive default width and working peek.",
+    "Footer Usage currently opens the working Usage settings page; Source Usage peek and anchored Source row-menu presentation remain separate work.",
+    "Workspace label tracking/bloom and color easing, notes arrival/count pulses and exact ink-mass centering remain presentation gaps.",
+    "Transcript, composer and sidebar row body/icon differences outside the header are visible in the complete frames and are not attested by this unit.",
+    "Physical evidence is Linux X11/lavapipe only; Windows GNU cross-compilation does not establish Windows/macOS physical parity."
+  ]
+}

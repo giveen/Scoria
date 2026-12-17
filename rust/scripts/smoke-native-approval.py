@@ -61,7 +61,7 @@ class Peer(BaseHTTPRequestHandler):
 
 
 def main():
-    output = ROOT / 'rust/visual/native/approval-smoke'
+    output = Path(os.environ.get('SCORIA_MENU_OUTPUT', ROOT / 'rust/visual/native/approval-smoke'))
     output.mkdir(parents=True, exist_ok=True)
     report = {'checks': [], 'error': None}
     server = ThreadingHTTPServer(('127.0.0.1', 0), Peer)
@@ -77,6 +77,7 @@ def main():
                 (store / 'providers').mkdir(parents=True)
                 workspace = ui.temporary / 'workspace'
                 workspace.mkdir()
+                (store / 'index.json').write_text(json.dumps({'version':1,'chats':[],'folders':[{'path':str(workspace),'name':'workspace','collapsed':False}],'home':{'collapsed':False}}))
                 for name, value in [('awake', {'on': False, 'lid': False}), ('quick', {'on': False}), ('notify', {'on': False})]:
                     (profile / (name + '.json')).write_text(json.dumps(value))
                 (store / 'native-preferences.json').write_text(json.dumps({'provider': 'custom', 'model': 'approval-fixture', 'workspace': str(workspace), 'mode': 'ask'}))
@@ -90,7 +91,7 @@ def main():
                 def send(text, first=False):
                     before = count()
                     if first:
-                        f.click(650, 500)
+                        controls.click_word(f, 'anything', min_x=400)
                     else:
                         controls.click_word(f, 'anything', min_x=400)
                     f.text(text)
@@ -106,7 +107,7 @@ def main():
                     controls.click_word(f, 'Deny', last=True, min_x=400)
 
                 def reset():
-                    f.click(1204, 32)
+                    controls.open_chat_menu(f, chat.stem, row_word=record['title'].split()[0])
                     f.expect_text('Reset ASK permissions', 'The unlocked Ask chat exposes its scoped reset action')
                     controls.click_word(f, 'Reset', min_x=300)
                     state.wait(lambda: not permission.exists(), 'Reset did not remove the persisted permission file')
@@ -179,7 +180,7 @@ def main():
                     controls.click_word(f, 'Always', min_x=400)
                     finish(before)
 
-                    f.click(1204, 32)
+                    controls.open_chat_menu(f, chat.stem)
                     controls.click_word(f, 'password', min_x=300)
                     f.replace(600, 405, 'native-approval-fixture')
                     f.keys('Return')
@@ -191,7 +192,7 @@ def main():
                     f.check('Protected permissions use the original sealed format without command plaintext', 'sealed' in sealed and 'printf' not in permission.read_text() and 'rm owned' not in permission.read_text())
                     f.close()
                     f = state.Flow(ui, report, 'approval-protected').start('empty', profile)
-                    f.click(100, 260)
+                    controls.open_saved_chat(f, record['id'])
                     f.expect_text('Unlock chat', 'Restart never unlocks the protected permission file')
                     f.replace(600, 435, 'native-approval-fixture')
                     f.keys('Return')

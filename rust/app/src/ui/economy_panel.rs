@@ -280,7 +280,11 @@ impl Scoria {
             .items_end()
             .justify_center()
             .pb(design(120.))
-            .pl(design(if self.sidebar_shown() { 240. } else { 0. }))
+            .pl(design(if self.sidebar_shown() {
+                self.sidebar_width()
+            } else {
+                0.
+            }))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _, window, cx| this.command(Command::Close, window, cx)),

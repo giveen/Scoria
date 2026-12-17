@@ -60,7 +60,11 @@ impl Scoria {
         div()
             .absolute()
             .inset_0()
-            .pl(design(if self.sidebar_shown() { 240. } else { 0. }))
+            .pl(design(if self.sidebar_shown() {
+                self.sidebar_width()
+            } else {
+                0.
+            }))
             .pr(design(8.))
             .pb(design(78.))
             .flex()

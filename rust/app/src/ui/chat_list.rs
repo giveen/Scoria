@@ -165,7 +165,14 @@ impl Scoria {
         if target > width {
             window.resize(size(px(target * zoom), window.viewport_size().height));
         }
-        if target - (if self.sidebar_shown() { 240. } else { 0. }) < 970. {
+        if target
+            - (if self.sidebar_shown() {
+                self.sidebar_width()
+            } else {
+                0.
+            })
+            < 970.
+        {
             self.sidebar_state.split_sidebar = Some(self.sidebar);
             self.sidebar = false;
         }
@@ -1033,6 +1040,7 @@ impl Scoria {
                 .as_ref()
                 .is_some_and(|pane| pane.read(cx).active.as_ref() == Some(&chat.id));
         let keyboard = id.clone();
+        let context_id = id.clone();
         let fork = chat
             .extra
             .get("fork")
@@ -1110,8 +1118,8 @@ impl Scoria {
         div()
             .id(SharedString::from(format!("chat-{}", chat.id)))
             .role(Role::Button)
-            .focusable()
-            .tab_stop(true)
+            .track_focus(&self.chrome_row_focus(&chat.id, cx))
+            .tab_index(0)
             .aria_label(title.to_owned())
             .flex()
             .gap(design(6.))
@@ -1130,9 +1138,18 @@ impl Scoria {
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.command(Command::Open(id.clone()), window, cx)
             }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.open_sidebar_chat_menu(&context_id, window, cx);
+                }),
+            )
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                    this.command(Command::Open(keyboard.clone()), window, cx);
+                if event.keystroke.key == "f10" && event.keystroke.modifiers.shift
+                    || event.keystroke.key == "contextmenu"
+                {
+                    this.open_sidebar_chat_menu(&keyboard, window, cx);
                     window.prevent_default();
                     cx.stop_propagation();
                 }

@@ -129,11 +129,13 @@ impl Scoria {
             let conversation = self.library.conversation(&self.store, chat)?;
             if self.active.as_ref() == Some(chat) {
                 self.conversation = conversation.clone();
+                self.refresh_notes_count(cx);
             }
             if let Some(pane) = &self.split {
-                pane.update(cx, |pane, _| {
+                pane.update(cx, |pane, cx| {
                     if pane.active.as_ref() == Some(chat) {
                         pane.conversation = conversation;
+                        pane.refresh_notes_count(cx);
                     }
                 });
             }

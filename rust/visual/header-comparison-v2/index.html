@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>Scoria header comparison</title><style>body{background:#151a1f;color:#e9ecee;font:15px system-ui;margin:24px}section{margin:32px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}img{max-width:100%;height:auto}code{overflow-wrap:anywhere}</style><h1>Original and native header comparison</h1><p>Unaltered complete frames. Full parity is not attested.</p><ul>
+<li>Live backdrop blur/saturate/brightness remains open; the real alpha fills and contour colors are rendered over live content.</li>
+<li>Per-chat Routines popover, Mini owner, docked browser/live state, inactive-workspace busy indicators and busy-workspace handoff remain separate controller work.</li>
+<li>Sidebar manual width persistence/resize/snapping/bones and peek entry/exit motion remain separate work; this unit adds responsive default width and working peek.</li>
+<li>Footer Usage currently opens the working Usage settings page; Source Usage peek and anchored Source row-menu presentation remain separate work.</li>
+<li>Workspace label tracking/bloom and color easing, notes arrival/count pulses and exact ink-mass centering remain presentation gaps.</li>
+<li>Transcript, composer and sidebar row body/icon differences outside the header are visible in the complete frames and are not attested by this unit.</li>
+<li>Physical evidence is Linux X11/lavapipe only; Windows GNU cross-compilation does not establish Windows/macOS physical parity.</li>
+</ul>
+<section><h2>basalt-empty</h2><div class="pair">
+<figure><figcaption>source · <code>9b473ae1c09ff16cf3bc563909ff5ed3628985752980977d2fb531e185110ff9</code></figcaption><img src="../header-original/electron-basalt-header-empty.png"></figure>
+<figure><figcaption>native · <code>0d824add2689afaa43fbfe502a9d4efc708bef1d54abd1f790bc53aa6c3a45ce</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-basalt-empty.png"></figure>
+</div></section>
+<section><h2>dark-empty</h2><div class="pair">
+<figure><figcaption>source · <code>443058ae46eac7c2ad535a454525c1d42b413ace1726e035cb0003aaf2db188e</code></figcaption><img src="../header-original/electron-dark-header-empty.png"></figure>
+<figure><figcaption>native · <code>473f87ea9db2a4cceb49913968ff3765124479337652a0f15202a9be6c8ee5b0</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-dark-empty.png"></figure>
+</div></section>
+<section><h2>light-empty</h2><div class="pair">
+<figure><figcaption>source · <code>241b7e49071433d30ccec7d31b3a0d2848d22ccbe4e9a0f3cdace7486266ab57</code></figcaption><img src="../header-original/electron-light-header-empty.png"></figure>
+<figure><figcaption>native · <code>6b91a36abe3b9a8f05df5db224a846a2b23683a0de29d9d9d7cf5e0688e54545</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-light-empty.png"></figure>
+</div></section>
+<section><h2>basalt-notes</h2><div class="pair">
+<figure><figcaption>source · <code>7e9095360122c9625328e38024e0124f62ce072aaeb4018503e15b3b21fb1c84</code></figcaption><img src="../header-original/electron-basalt-header-notes.png"></figure>
+<figure><figcaption>native · <code>3067cad372eef275a7003f4cc1fa3f2c5a06ab4bac67ab5c8ebf78a9d607b810</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-basalt-notes.png"></figure>
+</div></section>
+<section><h2>dark-notes</h2><div class="pair">
+<figure><figcaption>source · <code>b09b82eb4c5fdf45a7f8ed83075d50f11fe9cc9463c326c3498a288addf2bd6f</code></figcaption><img src="../header-original/electron-dark-header-notes.png"></figure>
+<figure><figcaption>native · <code>5dbf0f8dd98a28b88797327a3899f662635cb1107eaa51f2ab8a6661bde4ff46</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-dark-notes.png"></figure>
+</div></section>
+<section><h2>light-notes</h2><div class="pair">
+<figure><figcaption>source · <code>81c6fa46e9b02289550cd4b755120467e8e27266de0f19ab63c17481341d3db3</code></figcaption><img src="../header-original/electron-light-header-notes.png"></figure>
+<figure><figcaption>native · <code>d77c142a281a2b951871f2f6e1e1fd56291a79aa95cd23d0edc3b7bb82a91966</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-light-notes.png"></figure>
+</div></section>
+<section><h2>chat</h2><div class="pair">
+<figure><figcaption>source · <code>c76d600fb94ff6340ce742cd5d525721c69242039a7be8a4f7e34692cb5b6435</code></figcaption><img src="../header-original/electron-basalt-header-chat.png"></figure>
+<figure><figcaption>native · <code>d1ec8a26588ed4ab2031da891ce1536753c625a3dd912acb745b7572216083fd</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-basalt-chat.png"></figure>
+</div></section>
+<section><h2>narrow</h2><div class="pair">
+<figure><figcaption>source · <code>c82333959a7b8a7ae34da2dc5eb61d1fde9ec3ef97e977fe93d208b3e2d02efb</code></figcaption><img src="../header-original/electron-basalt-header-narrow.png"></figure>
+<figure><figcaption>native · <code>6f07d6784d8a02e750a134ca684e499d56ca0aaef6e52d5ff4196ff9326e8ee5</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-basalt-narrow.png"></figure>
+</div></section>
+<section><h2>peek</h2><div class="pair">
+<figure><figcaption>source · <code>b214c5fa1454331ba5dc17a90c8a264cbe4b0e64946edd4bcb7d948383624576</code></figcaption><img src="../header-original/electron-basalt-header-peek.png"></figure>
+<figure><figcaption>native · <code>387ccab51f2cb7dcf04af4ee8e77bc08679bf0a34ba1ca5ca3ddab9daace426c</code></figcaption><img src="../native/header-smoke-v2/gpui-state-header-basalt-peek.png"></figure>
+</div></section>

@@ -60,20 +60,103 @@ impl Scoria {
         })
         .detach();
     }
-    pub(super) fn workspace_tab(&self, label: &str, mode: Mode, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn workspace_switch(&self, cx: &Context<Self>) -> AnyElement {
         div()
-            .border_b(design(2.))
-            .border_color(if mode == self.workspace_mode.state.mode {
-                rgb(self.palette().text)
+            .id("workspace-switch")
+            .relative()
+            .role(Role::TabList)
+            .tab_group()
+            .aria_label(self.t("workspace.label"))
+            .flex()
+            .items_center()
+            .gap(design(if self.sidebar_width() <= 215. {
+                10.
             } else {
-                rgba(0)
-            })
-            .child(self.button(
-                format!("{}-workspace", mode.saved()),
-                label.to_owned(),
-                Command::Workspace(mode),
-                cx,
-            ))
+                16.
+            }))
+            .h(design(32.))
+            .px(design(2.))
+            .on_hover(cx.listener(|this, hover, window, cx| {
+                if !hover {
+                    this.chrome_workspace_pointer(Some(None), Some(false), window, cx);
+                }
+            }))
+            .child(self.workspace_tab(&self.t("workspace.chat"), Mode::Chat, cx))
+            .child(self.workspace_tab(&self.t("workspace.ghost"), Mode::Scoria, cx))
+            .child(self.chrome_workspace_indicator(cx))
+            .into_any_element()
+    }
+    fn workspace_tab(&self, label: &str, mode: Mode, cx: &Context<Self>) -> AnyElement {
+        let active = mode == self.workspace_mode.state.mode;
+        let foreground = self.chrome_ink();
+        div()
+            .id(SharedString::from(format!("{}-workspace", mode.saved())))
+            .track_focus(&self.chrome_workspace_focus(usize::from(mode == Mode::Scoria), cx))
+            .tab_index(0)
+            .role(Role::Tab)
+            .aria_selected(active)
+            .aria_label(label.to_owned())
+            .h(design(28.))
+            .px(design(1.))
+            .relative()
+            .flex()
+            .items_center()
+            .rounded(design(6.))
+            .cursor_pointer()
+            .text_size(design(if self.sidebar_width() <= 215. {
+                13.5
+            } else {
+                15.
+            }))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(rgb(foreground).opacity(if active { 0.94 } else { 0.42 }))
+            .hover(move |s| s.text_color(rgb(foreground).opacity(if active { 0.94 } else { 0.74 })))
+            .focus_visible(|s| s.border(design(2.)).border_color(rgba(0xffffff59)))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.command(Command::Workspace(mode), window, cx)
+            }))
+            .on_hover(cx.listener(move |this, hover, window, cx| {
+                let hover = if *hover && mode != this.workspace_mode.state.mode {
+                    Some(mode == Mode::Scoria)
+                } else {
+                    None
+                };
+                this.chrome_workspace_pointer(Some(hover), None, window, cx);
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| {
+                    this.chrome_workspace_pointer(None, Some(true), window, cx)
+                }),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| {
+                    this.chrome_workspace_pointer(None, Some(false), window, cx)
+                }),
+            )
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                let next = match event.keystroke.key.as_str() {
+                    "home" => Some(Mode::Chat),
+                    "end" => Some(Mode::Scoria),
+                    "left" | "right" => Some(if this.workspace_mode.state.mode == Mode::Chat {
+                        Mode::Scoria
+                    } else {
+                        Mode::Chat
+                    }),
+                    _ => None,
+                };
+                if let Some(next) = next {
+                    cx.stop_propagation();
+                    this.command(Command::Workspace(next), window, cx);
+                    window.focus(
+                        &this.chrome_workspace_focus(usize::from(next == Mode::Scoria), cx),
+                        cx,
+                    );
+                }
+            }))
+            .child(label.to_owned())
+            .child(self.chrome_workspace_tab(usize::from(mode == Mode::Scoria), cx))
             .into_any_element()
     }
     pub(super) fn plain_chat(&self) -> bool {

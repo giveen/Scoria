@@ -26,6 +26,7 @@ pub mod copilot_card;
 pub mod crypto;
 pub mod economy;
 pub mod fork_prompt;
+pub mod header_chrome;
 pub mod instance;
 mod js_value;
 pub mod localization;

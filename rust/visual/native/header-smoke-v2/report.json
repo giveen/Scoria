@@ -1,0 +1,217 @@
+{
+  "checks": [
+    {
+      "stage": "header-basalt",
+      "name": "Header row opens its original owner",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Notes uses Source yellow glass at actual main y=11",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "The owner badge reads the two unfinished notes",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Notes header opens its actual owner shelf",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Changing chat replaces the badge cache with that owner count",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Protected row retains its real unlock gate",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Locked selection exposes no stale Notes badge",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Sidebar right-click retains the chat action menu",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Focused sidebar keyboard context opens the same owner menu",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Keyboard navigation reaches and activates the real workspace tab",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Real Tab and Shift+Tab move between the supplied workspace focus handles",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "End selects Scoria and retains tab focus for keyboard navigation",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Focus-visible follows keyboard input and disappears after a pointer click",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Sidebar click collapses its actual list",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Space activates the focused header exactly once",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Chat tab uses the app-owned workspace controller",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Narrow toggle opens the actual sidebar over its owner chat",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Outside press closes the narrow sidebar",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Escape closes the narrow sidebar",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Setting a real password clears the displayed owner",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "A genuinely encrypted chat exposes no old notes count",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "The real protected owner unlocks",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Unlock reloads the notes badge through its actual owner key",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Returning to a protected workspace keeps its unlock gate",
+      "passed": true
+    },
+    {
+      "stage": "header-basalt",
+      "name": "Workspace navigation revokes the protected badge before reopening",
+      "passed": true
+    },
+    {
+      "stage": "header-dark",
+      "name": "Header row opens its original owner",
+      "passed": true
+    },
+    {
+      "stage": "header-light",
+      "name": "Header row opens its original owner",
+      "passed": true
+    },
+    {
+      "stage": "header-size-0.8",
+      "name": "Size 0.8: actual Notes hit-testing follows zoom",
+      "passed": true
+    },
+    {
+      "stage": "header-size-0.8",
+      "name": "Size 0.8: held icon visibly uses the Source press motion",
+      "passed": true
+    },
+    {
+      "stage": "header-size-0.8",
+      "name": "Size 0.8: release outside does not activate New chat",
+      "passed": true
+    },
+    {
+      "stage": "header-size-1.25",
+      "name": "Size 1.25: actual Notes hit-testing follows zoom",
+      "passed": true
+    },
+    {
+      "stage": "header-size-1.25",
+      "name": "Size 1.25: held icon visibly uses the Source press motion",
+      "passed": true
+    },
+    {
+      "stage": "header-size-1.25",
+      "name": "Size 1.25: release outside does not activate New chat",
+      "passed": true
+    },
+    {
+      "stage": "header-size-2.0",
+      "name": "Size 2.0: actual Notes hit-testing follows zoom",
+      "passed": true
+    },
+    {
+      "stage": "header-size-2.0",
+      "name": "Size 2.0: held icon visibly uses the Source press motion",
+      "passed": true
+    },
+    {
+      "stage": "header-size-2.0",
+      "name": "Size 2.0: release outside does not activate New chat",
+      "passed": true
+    }
+  ],
+  "frames": {
+    "basalt-empty": "gpui-state-header-basalt-empty.png",
+    "basalt-notes": "gpui-state-header-basalt-notes.png",
+    "chat": "gpui-state-header-basalt-chat.png",
+    "narrow": "gpui-state-header-basalt-narrow.png",
+    "peek": "gpui-state-header-basalt-peek.png",
+    "encrypted-locked": "gpui-state-header-basalt-encrypted-locked.png",
+    "workspace-locked": "gpui-state-header-basalt-workspace-locked.png",
+    "dark-empty": "gpui-state-header-dark-empty.png",
+    "dark-notes": "gpui-state-header-dark-notes.png",
+    "light-empty": "gpui-state-header-light-empty.png",
+    "light-notes": "gpui-state-header-light-notes.png",
+    "size-0.8-held": "gpui-state-header-size-0.8-held.png",
+    "size-0.8": "gpui-state-header-size-0.8-settled.png",
+    "size-1.25-held": "gpui-state-header-size-1.25-held.png",
+    "size-1.25": "gpui-state-header-size-1.25-settled.png",
+    "size-2.0-held": "gpui-state-header-size-2.0-held.png",
+    "size-2.0": "gpui-state-header-size-2.0-settled.png"
+  },
+  "error": null,
+  "binary_sha256": "dc6c6ae921c31c492d0a2d03b0e7c9650a2e8b026a7181799503aa528c8285bb",
+  "notes_bounds": [
+    301,
+    12,
+    383,
+    40
+  ],
+  "badge_reads": [
+    "2",
+    "5",
+    "2"
+  ],
+  "workspace_keyboard_steps": 24
+}

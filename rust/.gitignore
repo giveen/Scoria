@@ -92,3 +92,6 @@ __pycache__/
 !visual/native/settings-scroll-smoke/
 !visual/native/plan-smoke/
 !visual/native/plan-proof-glimpse/
+!visual/native/header-smoke-v2/
+visual/header-original/i18n-*.json
+visual/native/header-smoke-v2/*keyboard-step-*.png

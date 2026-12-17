@@ -1,0 +1,107 @@
+{
+  "checks": [
+    {
+      "stage": "exports",
+      "name": "Message download uses the complete original assistant-part transcript",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "Whole-chat Markdown preserves source labels, tool names and compaction markers",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "Whole-chat HTML escapes user markup and preserves original document structure",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "Whole-chat PDF uses a real owned Chromium print and contains the transcript",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "Cancelling a native PDF picker creates neither output nor a print profile",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "All export operations leave the original chat, attachments and native blocks unchanged",
+      "passed": true
+    },
+    {
+      "stage": "exports",
+      "name": "Completed exports leave no temporary clear-text files or private Chrome profile",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "Locked export fixture requires its original password",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "Locked chat exposes no message download or transcript export controls",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "Original WebCrypto fixture unlocks before explicit export",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "Explicit unlocked export contains the decrypted title and body",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "Protected export leaves original ciphertext unchanged and no plaintext in its store",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "protected-exports",
+      "name": "Cancelled protected PDF export creates no extra clear-text file or print profile",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "dc6c6ae921c31c492d0a2d03b0e7c9650a2e8b026a7181799503aa528c8285bb",
+  "portal_isolation": {
+    "private_bus": true,
+    "private_x11": ":6",
+    "xdg_config_data_runtime_cache_isolated": true,
+    "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
+  }
+}

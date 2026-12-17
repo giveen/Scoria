@@ -1,4 +1,5 @@
 use super::*;
+use sha2::{Digest, Sha256};
 
 #[derive(Clone)]
 pub enum NoteCommand {
@@ -22,6 +23,7 @@ pub(super) struct NotesUi {
     confirm: Option<String>,
     confirm_until: Option<std::time::Instant>,
     preview: bool,
+    count: scoria::header_chrome::notes::BadgeCache,
 }
 impl Default for NotesUi {
     fn default() -> Self {
@@ -31,10 +33,97 @@ impl Default for NotesUi {
             confirm: None,
             confirm_until: None,
             preview: false,
+            count: scoria::header_chrome::notes::BadgeCache::default(),
         }
     }
 }
 impl Scoria {
+    /// Snapshot the lease on the UI thread; all file/decrypt work belongs to the worker.
+    pub(super) fn refresh_notes_count(&mut self, cx: &mut Context<Self>) {
+        self.notes.count.clear();
+        let Some(id) = self.active.clone() else {
+            return;
+        };
+        if !self.notes_visible() || self.protection_changing.load(Ordering::Acquire) {
+            return;
+        }
+        let lock = self.notes_lock().cloned();
+        let key = self
+            .unlocked
+            .get(&id)
+            .filter(|_| lock.is_some())
+            .map(|(key, _)| key.clone());
+        let key_guard: Option<[u8; 32]> = key
+            .as_ref()
+            .map(|key| Sha256::digest(key.to_base64().as_bytes()).into());
+        let ticket = self.notes.count.begin(id, lock);
+        let worker = ticket.clone();
+        let store = self.store.clone();
+        let task = cx.background_executor().spawn(async move {
+            worker
+                .read(&store, key.as_ref())
+                .map_err(|error| error.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let result = match result {
+                Ok(Some(count)) => Ok(count),
+                Ok(None) => return,
+                Err(error) => Err(error),
+            };
+            let _ = this.update(cx, |this, cx| {
+                let owner = this.active.clone();
+                let lock = this.notes_lock().cloned();
+                let same_key = match (&key_guard, &owner) {
+                    (Some(expected), Some(id)) => this.unlocked.get(id).is_some_and(|(key, _)| {
+                        let current: [u8; 32] = Sha256::digest(key.to_base64().as_bytes()).into();
+                        &current == expected
+                    }),
+                    (None, _) => lock.is_none(),
+                    _ => false,
+                };
+                let readable = same_key
+                    && this.notes_visible()
+                    && !this.protection_changing.load(Ordering::Acquire);
+                match this.notes.count.complete(
+                    &ticket,
+                    owner.as_deref(),
+                    lock.as_ref(),
+                    readable,
+                    result,
+                ) {
+                    scoria::header_chrome::notes::Completion::Stale => {}
+                    scoria::header_chrome::notes::Completion::Applied => cx.notify(),
+                    scoria::header_chrome::notes::Completion::Failed(error) => {
+                        this.status = format!("Could not load notes count: {error}");
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+    fn notes_lock(&self) -> Option<&Value> {
+        self.active
+            .as_ref()
+            .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
+            .and_then(|chat| chat.extra.get("lock"))
+    }
+    pub(super) fn notes_visible(&self) -> bool {
+        self.active.as_ref().is_some_and(|id| {
+            self.library.chats.iter().any(|chat| {
+                &chat.id == id
+                    && (!chat.extra.contains_key("lock") || self.unlocked.contains_key(id))
+            })
+        })
+    }
+    pub(super) fn notes_count(&self) -> usize {
+        self.notes.count.count(
+            self.active.as_deref(),
+            self.notes_lock(),
+            self.notes_visible() && !self.protection_changing.load(Ordering::Acquire),
+        )
+    }
     fn notes_body(&self, id: &str) -> anyhow::Result<Value> {
         let value = self
             .store
@@ -54,7 +143,15 @@ impl Scoria {
         self.notes = NotesUi::default();
         if let Some(id) = &self.active {
             match self.notes_body(id) {
-                Ok(body) => self.notes.data = body,
+                Ok(body) => {
+                    let lock = self.notes_lock().cloned();
+                    self.notes.count.known(
+                        id.clone(),
+                        lock,
+                        scoria::header_chrome::unfinished_notes(&body),
+                    );
+                    self.notes.data = body;
+                }
                 Err(e) => self.status = e.to_string(),
             }
         }
@@ -91,6 +188,13 @@ impl Scoria {
         })();
         if let Err(e) = result {
             self.status = e.to_string();
+        } else {
+            let lock = self.notes_lock().cloned();
+            self.notes.count.known(
+                id.clone(),
+                lock,
+                scoria::header_chrome::unfinished_notes(&self.notes.data),
+            );
         }
     }
     pub(super) fn update_note_text(&mut self, text: String) {

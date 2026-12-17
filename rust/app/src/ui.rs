@@ -39,6 +39,7 @@ mod context_panel;
 mod copilot_panel;
 mod economy_panel;
 mod effort_panel;
+mod header_chrome;
 mod mcp_panel;
 mod message_actions;
 mod message_edit;
@@ -266,6 +267,7 @@ pub struct Scoria {
     basalt: basalt_panel::BasaltUi,
     about: about_panel::AboutUi,
     theme_ui: theme_panel::ThemeUi,
+    chrome: header_chrome::ChromeUi,
     look_ui: appearance_panel::LookUi,
     pending_approval: Option<permission_panel::PendingApproval>,
     unlocked: BTreeMap<String, (scoria::crypto::SecretKey, String)>,
@@ -594,6 +596,7 @@ impl Scoria {
             basalt,
             about: about_panel::AboutUi::new(cx),
             theme_ui: theme_panel::ThemeUi::new(cx),
+            chrome: header_chrome::ChromeUi::default(),
             look_ui: appearance_panel::LookUi::new(cx),
             pending_approval: None,
             unlocked: BTreeMap::new(),
@@ -659,12 +662,14 @@ impl Scoria {
             .push(cx.observe_window_activation(window, |this, window, cx| {
                 if !window.is_window_active() {
                     this.cancel_rules_drag(cx);
+                    this.release_chrome(window, cx);
                 }
             }));
         this.subscriptions
             .push(cx.observe_window_visibility(window, |this, _, window, cx| {
                 if !window.is_visible() {
                     this.cancel_rules_drag(cx);
+                    this.release_chrome(window, cx);
                 }
             }));
         this.subscriptions
@@ -845,6 +850,7 @@ impl Scoria {
             this.open_provider_card(&id, cx);
         }
         this.start_about(cx);
+        this.refresh_notes_count(cx);
         this.start_basalt_updates(window, cx);
         this.start_copilot_updates(cx);
         this.start_antigravity_updates(cx);
@@ -1115,6 +1121,7 @@ impl Scoria {
             .any(|c| c.id == id && c.extra.contains_key("lock"))
             && !self.unlocked.contains_key(&id)
         {
+            self.chrome.peek = false;
             self.follow_workspace_record(&id, previous.as_deref());
             self.workspace_mode.pending = Some(id.clone());
             self.active = None;
@@ -1143,9 +1150,11 @@ impl Scoria {
         };
         match result {
             Ok(conversation) => {
+                self.chrome.peek = false;
                 self.follow_workspace_record(&id, previous.as_deref());
                 self.active = Some(id);
                 self.load_active_settings();
+                self.refresh_notes_count(cx);
                 self.conversation = conversation;
                 self.temporary = false;
                 self.view = self.workspace_mode.state.mode.view().into();
@@ -1160,6 +1169,16 @@ impl Scoria {
         }
     }
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        self.release_chrome(window, cx);
+        if matches!(command, Command::Close)
+            && self.chrome.peek
+            && self.settings.is_none()
+            && self.overlay.is_none()
+        {
+            self.chrome.peek = false;
+            cx.notify();
+            return;
+        }
         self.settings_scroll
             .update(cx, |scroll, cx| scroll.cancel(cx));
         if matches!(command, Command::Close) && self.ask.active() {
@@ -1336,6 +1355,7 @@ impl Scoria {
                     }
                     self.active = None;
                     self.browser.reset(uuid::Uuid::new_v4().to_string());
+                    self.chrome.peek = false;
                     self.status.clear();
                     self.clear_attachments();
                     self.reset_pane_settings();
@@ -1352,7 +1372,7 @@ impl Scoria {
                 }
             }
             Command::Open(id) => self.open_chat(id, window, cx),
-            Command::ToggleSidebar => self.sidebar = !self.sidebar,
+            Command::ToggleSidebar => self.toggle_sidebar_chrome(),
             Command::Settings(page) => {
                 if self.quick.is_quick {
                     self.quick_command(quick_panel::QuickCommand::Settings(page), cx);
@@ -1439,6 +1459,11 @@ impl Scoria {
                 if self.overlay.as_deref() == Some("skills") {
                     self.dismiss_skills(cx);
                 }
+                let context_focus = if self.overlay.as_deref() == Some("chat-menu") {
+                    self.take_chat_menu_focus()
+                } else {
+                    None
+                };
                 if self.overlay.take().is_none() {
                     self.settings = None;
                 }
@@ -1447,6 +1472,8 @@ impl Scoria {
                 self.status.clear();
                 if self.settings.is_some() {
                     window.focus(&self.focus, cx);
+                } else if let Some(focus) = context_focus {
+                    window.focus(&focus, cx);
                 } else {
                     window.focus(&self.composer.read(cx).focus_handle(cx), cx);
                 }
@@ -1847,6 +1874,7 @@ impl Scoria {
                                     this.follow_workspace_record(&id, previous.as_deref());
                                     this.active = Some(id);
                                     this.load_active_settings();
+                                    this.refresh_notes_count(cx);
                                     this.conversation = conversation;
                                     this.overlay = None;
                                     this.status.clear();
@@ -2739,6 +2767,7 @@ impl Scoria {
                                     Err(error) => this.status = error,
                                 }
                                 this.persist();
+                                this.refresh_notes_count(cx);
                             },
                         }
                     }
@@ -2882,21 +2911,44 @@ impl Scoria {
             .into_any_element()
     }
 
-    fn sidebar(&self, cx: &Context<Self>) -> AnyElement {
+    fn sidebar(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let mut items = Vec::new();
-        items.push(
-            div()
-                .flex()
-                .justify_between()
-                .items_center()
-                .mb(design(12.))
-                .child(self.button("search", "⌕", Command::Search, cx))
-                .child(self.workspace_tab("Chat", scoria::workspace_mode::Mode::Chat, cx))
-                .child(self.workspace_tab("Scoria", scoria::workspace_mode::Mode::Scoria, cx))
-                .child(self.button("new", "+", Command::New(false), cx))
-                .child(self.button("temporary", "◌", Command::New(true), cx))
-                .into_any_element(),
-        );
+        let icon = |id, kind, key: &str, command| {
+            self.chrome_button(
+                id,
+                header_chrome::ChromeAction::new(kind, &self.t(key), command),
+                false,
+                false,
+                window,
+                cx,
+            )
+        };
+        let header = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(design(6.))
+            .h(design(32.))
+            .flex_shrink_0()
+            .child(icon(
+                "search",
+                scoria::header_chrome::Icon::Search,
+                "search",
+                Command::Search,
+            ))
+            .child(self.workspace_switch(cx))
+            .child(icon(
+                "new",
+                scoria::header_chrome::Icon::Add,
+                "chat.new",
+                Command::New(false),
+            ))
+            .child(icon(
+                "temporary",
+                scoria::header_chrome::Icon::Temporary,
+                "chat.temporary.new",
+                Command::New(true),
+            ));
         let query = self.input_text("search", cx).to_lowercase();
         for (name, icon, title) in [("skills", "♧", "Skills"), ("calendar", "▦", "Calendar")] {
             if !query.trim().is_empty()
@@ -2920,14 +2972,16 @@ impl Scoria {
         items.extend(self.sidebar_chats(&query, cx));
         items.extend(self.sidebar_archived(&query, cx));
         div()
-            .w(design(240.))
+            .w(design(self.sidebar_width()))
+            .tab_group()
             .h_full()
             .flex_shrink_0()
             .px(design(10.))
             .pt(design(10.))
-            .pb(design(16.))
+            .pb(design(if self.chrome.peek { 10. } else { 18. }))
             .flex()
             .flex_col()
+            .child(header)
             .child(
                 div()
                     .id("sidebar-list")
@@ -2940,13 +2994,18 @@ impl Scoria {
                     .flex()
                     .justify_between()
                     .items_center()
-                    .child(self.button(
+                    .child(icon(
                         "settings",
-                        "⚙  Settings",
+                        scoria::header_chrome::Icon::Settings,
+                        "settings",
                         Command::Settings("general".into()),
-                        cx,
                     ))
-                    .child(self.button("usage", "◴", Command::Settings("usage".into()), cx)),
+                    .child(icon(
+                        "usage",
+                        scoria::header_chrome::Icon::Usage,
+                        "settings.usage",
+                        Command::Settings("usage".into()),
+                    )),
             )
             .into_any_element()
     }
@@ -3125,7 +3184,7 @@ impl Scoria {
             )
             .into_any_element()
     }
-    fn chat_view(&self, cx: &Context<Self>) -> AnyElement {
+    fn chat_view(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let p = self.chat_palette();
         let empty = self.conversation.messages.is_empty();
         let mut content = div()
@@ -3137,60 +3196,6 @@ impl Scoria {
             .child(self.plan_measure(0, cx));
         if self.quick.is_quick {
             content = content.child(self.quick_header(cx));
-        } else {
-            content = content.child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .px(design(10.))
-                    .pt(design(8.))
-                    .flex_shrink_0()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .relative()
-                            .child(self.plan_measure(1, cx))
-                            .when(!self.is_pane, |s| {
-                                s.child(self.button(
-                                    "sidebar-toggle",
-                                    "◫",
-                                    Command::ToggleSidebar,
-                                    cx,
-                                ))
-                            })
-                            .when(self.active.is_some(), |s| {
-                                s.child(self.button("notes", "Notes", Command::Notes, cx))
-                            }),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .relative()
-                            .child(self.plan_measure(2, cx))
-                            .when(self.ask.active(), |s| s.child(self.ask_stop_view(cx)))
-                            .child(self.button(
-                                "split-chat",
-                                if self.is_pane || self.split_open {
-                                    "Close split"
-                                } else {
-                                    "Split"
-                                },
-                                Command::Split,
-                                cx,
-                            ))
-                            .when(self.active.is_some(), |s| {
-                                s.child(self.button("chat-menu", "•••", Command::Menu, cx))
-                            })
-                            .child(self.button(
-                                "browser",
-                                "◎",
-                                Command::View("browser".into()),
-                                cx,
-                            )),
-                    ),
-            );
         }
         if empty {
             content = content.child(
@@ -3464,7 +3469,8 @@ impl Scoria {
                     .min_h_0()
                     .overflow_y_scroll()
                     .px(design(48.))
-                    .py(design(8.))
+                    .pt(design(56.))
+                    .pb(design(8.))
                     .flex()
                     .flex_col()
                     .items_center()
@@ -3489,7 +3495,12 @@ impl Scoria {
                     .child(self.composer(cx)),
             );
         }
-        content.child(self.plan_island(cx)).into_any_element()
+        content
+            .when(!self.quick.is_quick, |s| {
+                s.child(self.chat_chrome(window, cx))
+            })
+            .child(self.plan_island(cx))
+            .into_any_element()
     }
 
     fn step_settings_focus(&self, reverse: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -4543,9 +4554,19 @@ impl Render for Scoria {
         if previous_zoom != self.size_state.zoom {
             self.rescale_picker();
         }
-        self.sidebar_docked =
-            f32::from(window.viewport_size().width) / self.size_state.zoom - 240. - 8.
-                >= if self.split_open { 970. } else { 440. };
+        self.chrome
+            .sidebar_width
+            .set(scoria::header_chrome::sidebar_width(
+                f32::from(window.viewport_size().width) / self.size_state.zoom,
+                None,
+            ));
+        self.sidebar_docked = f32::from(window.viewport_size().width) / self.size_state.zoom
+            - self.sidebar_width()
+            - 8.
+            >= if self.split_open { 970. } else { 440. };
+        if self.sidebar_docked {
+            self.chrome.peek = false;
+        }
         self.sync_sidebar_routines();
         self.sync_sidebar_privacy(window, cx);
         self.sync_photo_media(window, cx);
@@ -4570,7 +4591,7 @@ impl Render for Scoria {
             self.view.as_str(),
             "chats" | "consumer" | "archive" | "trash"
         ) {
-            self.chat_view(cx)
+            self.chat_view(window, cx)
         } else {
             self.secondary_view(cx)
         };
@@ -4655,7 +4676,7 @@ impl Render for Scoria {
                 .size_full()
                 .object_fit(ObjectFit::Fill),
             )
-            .when(self.sidebar_shown(), |s| s.child(self.sidebar(cx)))
+            .when(self.sidebar_shown(), |s| s.child(self.sidebar(window, cx)))
             .child(
                 div()
                     .id("sidebar-split-target")
@@ -4690,9 +4711,9 @@ impl Render for Scoria {
                             })
                             .min_w_0()
                             .h_full()
-                            .py(design(8.))
+                            .pb(design(8.))
                             .pr(design(8.))
-                            .when(!self.sidebar, |s| s.pl(design(8.)))
+                            .when(!self.sidebar_shown(), |s| s.pl(design(8.)))
                             .child(
                                 div()
                                     .size_full()
@@ -4701,8 +4722,6 @@ impl Render for Scoria {
                                     .flex_col()
                                     .rounded(design(12.))
                                     .bg(rgb(self.chat_palette().surface))
-                                    .border(design(1.))
-                                    .border_color(rgb(p.border))
                                     .overflow_hidden()
                                     .when_some(self.backdrop_image(), |s, image| {
                                         s.child(
@@ -4733,6 +4752,7 @@ impl Render for Scoria {
                                         )
                                     })
                                     .child(main)
+                                    .child(self.chrome_main_contour())
                                     .when(!self.status.is_empty(), |s| {
                                         s.child(
                                             div()
@@ -4776,7 +4796,7 @@ impl Render for Scoria {
             .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, cx| {
                 if this.split_dragging && event.pressed_button == Some(MouseButton::Left) {
                     let left = if this.sidebar_shown() {
-                        240. * this.size_state.zoom
+                        this.sidebar_width() * this.size_state.zoom
                     } else {
                         0.
                     };
@@ -4792,6 +4812,9 @@ impl Render for Scoria {
                 MouseButton::Left,
                 cx.listener(|this, _, _, _| this.split_dragging = false),
             );
+        if self.chrome.peek && !self.sidebar_docked && !self.quick.is_quick && !self.is_pane {
+            root = root.child(self.sidebar_peek(window, cx));
+        }
         if self.settings.is_some() {
             root = root.child(self.settings_view(window, cx));
         }

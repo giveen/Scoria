@@ -1,0 +1,221 @@
+{
+  "checks": [
+    {
+      "stage": "approval",
+      "name": "The card leads with the model purpose",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The app exposes deletion despite a harmless purpose",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The pending deletion has no effect in its owned project",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The original command is revealed in place",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Denial preserves the owned file",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "File edits show their own purpose",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Details remain open for the next card and show removed text",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The exact replacement is visible before granting it",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Allow executes the exact file edit without persisting an exception",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Ask offers a scoped durable exception",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Always Allow saves before the effect and keeps Ask selected",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The exact saved command repeats without another card",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Changing even the exact command text asks again",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The changed request cannot borrow another command grant",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The unlocked Ask chat exposes its scoped reset action",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Reset applies to the next real agent action",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The failure case still waits on its original card",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A failed grant leaves the decision pending",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Failed persistence never allows the pending deletion",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Retry persists the grant before allowing its original action",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The write grant is restored before protection",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "The real protection dialog accepts its first password",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Protection revokes the current permission owner",
+      "passed": true
+    },
+    {
+      "stage": "approval",
+      "name": "Protected permissions use the original sealed format without command plaintext",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "Restart never unlocks the protected permission file",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "The actual password restores the protected conversation",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "A protected grant survives restart and decrypts only under its unlocked owner",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "The unlocked Ask chat exposes its scoped reset action",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "The unlocked protected chat can reset its grants",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "A settled card resumes the real provider turn",
+      "passed": true
+    },
+    {
+      "stage": "approval-protected",
+      "name": "Protected reset leaves no grant and has no extra effect",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "dc6c6ae921c31c492d0a2d03b0e7c9650a2e8b026a7181799503aa528c8285bb"
+}

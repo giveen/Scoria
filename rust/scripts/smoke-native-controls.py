@@ -51,6 +51,25 @@ def open_saved_chat(flow,chat_id,ordinal=0):
     word='Protected' if chat.get('lock') else chat['title'].split()[0]
     return click_word(flow,word,max_x=240,ordinal=ordinal)
 
+def open_chat_menu(flow,chat_id,row_word=None):
+    """Context-click the explicit fixture owner; refuse ambiguous row labels."""
+    chats=state.read(flow.profile/'store/index.json')['chats']
+    chat=next(chat for chat in chats if chat['id']==chat_id)
+    if chat.get('lock'):
+        # Unlocked protected titles exist only in the live UI. Callers supply the
+        # known fixture title, never decrypt a profile to navigate a test.
+        assert row_word,'A protected menu needs its known visible fixture title'
+        candidates=[item for item in chats if item.get('lock')]
+    else:
+        row_word=row_word or chat['title'].split()[0]
+        candidates=[item for item in chats if not item.get('lock') and item.get('title','').split() and item['title'].split()[0].casefold()==row_word.casefold()]
+    assert len(candidates)==1 and candidates[0]['id']==chat_id,('Ambiguous fixture menu owner',chat_id,row_word,[item['id']for item in candidates])
+    point=word_point(flow,row_word,max_x=240)
+    state.capture.run(['xdotool','mousemove','--window',flow.window,str(point[0]),str(point[1]),'click','3'],flow.ui.env)
+    time.sleep(.25)
+    flow.expect_text('Pin or unpin','The real sidebar menu belongs to the explicit fixture owner')
+    return point
+
 def main():
     output=ROOT/'rust/visual/native/controls-smoke';output.mkdir(parents=True,exist_ok=True)
     report={'checks':[],'error':None};server=ThreadingHTTPServer(('127.0.0.1',0),Peer)

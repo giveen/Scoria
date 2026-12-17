@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Physical edit/regenerate against an owned free local Responses peer."""
-import importlib.util,json,threading,time
+import importlib.util,json,os,threading,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
@@ -38,7 +38,7 @@ def protected_edit(ui,report,server):
         def decrypt():return json.loads(state.capture.run(['node',str(script),str(original),'open',str(fixture_file),str(path)],ui.env).stdout)
         state.wait(lambda:decrypt()['messages'][0].get('text')=='PROTECTED_EDITED_QUESTION' and any(m.get('content')=='MESSAGE_ACTION_RESPONSE_COMPLETED' for m in decrypt()['messages']),'Original WebCrypto could not read protected edited reply')
         f.check('Edited protected chat stays sealed and original WebCrypto decrypts its new answer','sealed' in state.read(path) and 'messages' not in state.read(path) and all(b'PROTECTED_EDITED_QUESTION' not in file.read_bytes() for file in (profile/'store').rglob('*.json')))
-        controls.click_word(f,'Edit',min_x=300);f.text('DISCARDED_PRIVATE_EDITOR');f.click(1204,32);controls.click_word(f,'Lock',last=True,min_x=300)
+        controls.click_word(f,'Edit',min_x=300);f.text('DISCARDED_PRIVATE_EDITOR');controls.open_chat_menu(f,chat,row_word='Private');controls.click_word(f,'Lock',last=True,min_x=300)
         controls.open_saved_chat(f,chat);f.expect_text('Unlock chat','Relocking clears the protected message editor and key');f.shot('relocked-editor-cleared')
     finally:f.close()
 
@@ -114,7 +114,7 @@ def occlusion_controls(ui,report,server):
         for cover in ['Settings','Chat menu']:
             passed=True
             for name,point in points.items():
-                f.click(84,808) if cover=='Settings' else f.click(1204,32)
+                f.click(84,808) if cover=='Settings' else controls.open_chat_menu(f,chat)
                 if cover=='Settings':f.expect_text('General','Settings is visible over the message controls')
                 f.shot(f'{cover.lower().replace(" ","-")}-covers-{name.lower()}')
                 f.click(*point);time.sleep(.3)
@@ -135,10 +135,10 @@ def occlusion_controls(ui,report,server):
     finally:f.close()
 
 def main():
-    output=ROOT/'rust/visual/native/message-edit-smoke';output.mkdir(parents=True,exist_ok=True)
+    output=Path(os.environ.get('SCORIA_MENU_OUTPUT',ROOT/'rust/visual/native/message-edit-smoke'));output.mkdir(parents=True,exist_ok=True)
     report={'checks':[],'error':None};Peer.gate.set();server=ThreadingHTTPServer(('127.0.0.1',0),Peer);threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
-        with state.capture.NativeCapture(ROOT/'rust/app/target/debug/scoria',output,software=True) as ui:
+        with state.capture.NativeCapture(Path(os.environ.get('SCORIA_MENU_BINARY',ROOT/'rust/app/target/debug/scoria')),output,software=True) as ui:
             report['binary_sha256']=ui.binary_sha256
             profile=ui.temporary/'edit-profile';(profile/'store/providers').mkdir(parents=True);(profile/'store/chats').mkdir()
             chat='message-edit-fixture';path=profile/f'store/chats/{chat}.json'

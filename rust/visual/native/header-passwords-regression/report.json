@@ -1,0 +1,239 @@
+{
+  "checks": [
+    {
+      "stage": "passwords",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "First entry advances to the original confirmation stage",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Mismatched passwords are visibly rejected",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Mismatched confirmation leaves the original chat unprotected",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Setting a password locks the chat immediately, matching Electron",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Original Electron WebCrypto decrypts the native-created conversation",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Native protection encrypts all six chat-side stores",
+      "passed": true,
+      "evidence": {
+        "mini": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_mini_VALUE",
+            "unknown": 17
+          }
+        },
+        "notes": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_notes_VALUE",
+            "unknown": 17,
+            "items": [
+              {
+                "id": "n1",
+                "text": "Private original note",
+                "done": false
+              }
+            ],
+            "next": 2
+          }
+        },
+        "drafts": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_drafts_VALUE",
+            "unknown": 17,
+            "text": ""
+          }
+        },
+        "record": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_record_VALUE",
+            "unknown": 17
+          }
+        },
+        "permissions": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_permissions_VALUE",
+            "unknown": 17
+          }
+        },
+        "helpers": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_helpers_VALUE",
+            "unknown": 17
+          }
+        }
+      }
+    },
+    {
+      "stage": "passwords",
+      "name": "Native protection seals the real JPEG and hides the clear title",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Newly protected chat opens with its new password",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Leaving a protected chat drops its unlock key, matching Electron",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Leaving a protected chat keeps its conversation encrypted",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Protected chat reopens after returning from another chat",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Restart drops the newly-created password key",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Native-created password unlocks after restart",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing a password presents the original second-click confirmation",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "First removal click keeps the chat protected",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing protection restores conversation and all side-file payloads",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing protection restores the exact original JPEG",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Removing protection keeps the active conversation visible",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Follow-up save stays plaintext after the key is discarded",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "Password text is absent from every profile JSON file",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "dc6c6ae921c31c492d0a2d03b0e7c9650a2e8b026a7181799503aa528c8285bb",
+  "side_results": {
+    "mini": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_mini_VALUE",
+        "unknown": 17
+      }
+    },
+    "notes": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_notes_VALUE",
+        "unknown": 17,
+        "items": [
+          {
+            "id": "n1",
+            "text": "Private original note",
+            "done": false
+          }
+        ],
+        "next": 2
+      }
+    },
+    "drafts": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_drafts_VALUE",
+        "unknown": 17,
+        "text": ""
+      }
+    },
+    "record": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_record_VALUE",
+        "unknown": 17
+      }
+    },
+    "permissions": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_permissions_VALUE",
+        "unknown": 17
+      }
+    },
+    "helpers": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_helpers_VALUE",
+        "unknown": 17
+      }
+    }
+  }
+}
