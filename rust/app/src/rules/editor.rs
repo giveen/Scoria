@@ -252,7 +252,7 @@ pub fn update_text(rule: &mut Value, part: &str, index: usize, value: &str) -> R
             ensure!(condition.is_object(), "Rule condition must be an object");
             condition["value"] = json!(value)
         }
-        "reason" | "text" | "command" | "url" | "prompt" => {
+        "reason" | "text" | "command" | "url" | "prompt" | "mcpTool" => {
             let action = array(rule, "then")?
                 .get_mut(index)
                 .context("Rule action no longer exists")?;

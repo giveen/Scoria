@@ -19,6 +19,7 @@ if(process.argv.includes('--record')){
   if(test.op==='fields')return api.fields.call(self,rule);
   if(test.op==='when'||test.op==='steps'||test.op==='field'||test.op==='op'||test.op==='shell')api.pickToken.call(self,{dataset:{part:test.op,index:String(test.index||0)}});
   else if(test.op==='add'){context.window.openghost={platform:test.platform};api.addStep.call(self,test.value,null);}
+   else if(test.op==='text')api.onInput.call(self,{target:{value:test.value,dataset:{part:test.part,index:'0'},classList:{contains:name=>test.part==='name'?name==='rules-name':name==='rules-tok'}}});
   else throw Error('Unknown editor fixture');
   return rule;
  });

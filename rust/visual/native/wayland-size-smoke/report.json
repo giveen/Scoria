@@ -1,0 +1,84 @@
+{
+  "checks": [
+    {
+      "name": "actual-output-scale",
+      "passed": true
+    },
+    {
+      "name": "logical-minimum-1.0",
+      "passed": true,
+      "minimum": [
+        500,
+        540
+      ]
+    },
+    {
+      "name": "interactive-minimum-1.0",
+      "passed": true,
+      "geometry": [
+        500,
+        540
+      ]
+    },
+    {
+      "name": "logical-minimum-0.8",
+      "passed": true,
+      "minimum": [
+        400,
+        432
+      ]
+    },
+    {
+      "name": "interactive-minimum-0.8",
+      "passed": true,
+      "geometry": [
+        400,
+        432
+      ]
+    },
+    {
+      "name": "logical-minimum-1.25",
+      "passed": true,
+      "minimum": [
+        625,
+        675
+      ]
+    },
+    {
+      "name": "interactive-minimum-1.25",
+      "passed": true,
+      "geometry": [
+        625,
+        675
+      ]
+    },
+    {
+      "name": "logical-minimum-2.0",
+      "passed": true,
+      "minimum": [
+        1000,
+        1080
+      ]
+    },
+    {
+      "name": "interactive-minimum-2.0",
+      "passed": true,
+      "geometry": [
+        1000,
+        1080
+      ]
+    },
+    {
+      "name": "one-owned-toplevel",
+      "passed": true
+    },
+    {
+      "name": "graceful-exit",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "scale": 1,
+  "binary_sha256": "2e2795e5443d5890bb75147c15ab8a8341d3b119c84fc30a47f89ac98d5362b2",
+  "scope": "Real Scoria public Wayland size integration on private Weston16/Xvfb with Lavapipe-only driver environment, private HOME/profile/cache/D-Bus and strict owned-CLI admission. No tray, Quick placement or full visual-parity claim."
+}

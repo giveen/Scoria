@@ -1,5 +1,5 @@
 'use strict';
-module.exports=async({js,wait,shot,schema,report,fixture})=>{
+module.exports=async({js,wait,shot,schema,report,fixture,win})=>{
  const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),root=path.resolve(__dirname,'../..');
  report.rulesSourceHashes=Object.fromEntries(['src/settings/rules.js','src/settings/settings-rules.js','src/styles/settings-rules.css','src/i18n/i18n.js','rust/visual/fixtures/rules-editor.json'].map(file=>[file,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')]));
  const capture=async name=>{await shot('basalt-rules-'+name);report.screens[name]=await schema('#settings-rules');};
@@ -9,6 +9,15 @@ module.exports=async({js,wait,shot,schema,report,fixture})=>{
  await js(`settings.scroller.scrollTop=settings.scroller.scrollHeight;void 0`);await capture('wall-bottom');
  await js(`rulesVisual.edit(${JSON.stringify(fixture.editor)});settings.scroller.scrollTop=0;void 0`);await capture('editor');
  report.rulesTypography=await js(`(()=>{const out={};for(const selector of ['.rules-name','.rules-tok.is-code','input.rules-tok.is-value','.rules-line','.rules-ask','.rules-revise-input','.rules-tile-name']){const el=document.querySelector(selector);if(!el)continue;const s=getComputedStyle(el);out[selector]={font:s.font,fontSize:s.fontSize,lineHeight:s.lineHeight,fontWeight:s.fontWeight,fontFamily:s.fontFamily,padding:s.padding,height:s.height};}return out})()`);
+ win.webContents.debugger.attach('1.3');
+ try{
+  await win.webContents.debugger.sendCommand('DOM.enable');await win.webContents.debugger.sendCommand('CSS.enable');
+  const doc=await win.webContents.debugger.sendCommand('DOM.getDocument');report.rulesFonts={};
+  for(const selector of ['.rules-name','.rules-tok.is-code','input.rules-tok.is-value','.rules-line']){
+   const node=await win.webContents.debugger.sendCommand('DOM.querySelector',{nodeId:doc.root.nodeId,selector});
+   if(node.nodeId)report.rulesFonts[selector]=await win.webContents.debugger.sendCommand('CSS.getPlatformFontsForNode',{nodeId:node.nodeId});
+  }
+ }finally{win.webContents.debugger.detach();}
  for(const part of ['when','steps','field','op']){
   await js(`(()=>{const button=rulesVisual.root.querySelector('button[data-part="${part}"]');if(!button)throw Error('Missing Rules ${part} token');rulesVisual.pickToken(button)})()`);await shot('basalt-rules-menu-'+part);
   if(part==='when')report.rulesMenuStyles=await js(`(()=>{const out={};for(const selector of ['.rules-menu','.rules-menu-list','.rules-menu .lang-option','.rules-menu .rules-seg','.rules-menu .lang-name']){const el=document.querySelector(selector);if(!el)continue;const s=getComputedStyle(el),r=el.getBoundingClientRect();out[selector]={backgroundColor:s.backgroundColor,boxShadow:s.boxShadow,backdropFilter:s.backdropFilter,border:s.border,borderRadius:s.borderRadius,padding:s.padding,font:s.font,fontWeight:s.fontWeight,lineHeight:s.lineHeight,rect:{x:r.x,y:r.y,width:r.width,height:r.height},offsetTop:el.offsetTop};}return out})()`);

@@ -64,3 +64,7 @@ strip = true
 
 [dev-dependencies]
 gpui = { version = "=0.3.0", features = ["test-support"] }
+
+[patch.crates-io]
+gpui = { path = "../vendor/gpui" }
+gpui_platform_linux = { path = "../vendor/gpui_platform_linux" }

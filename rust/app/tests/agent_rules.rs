@@ -1063,3 +1063,208 @@ fn session_start_counts_canonical_users_instead_of_a_compacted_wire_prefix() {
             .contains("Current prompt")
     );
 }
+
+#[test]
+fn app_prepared_prompt_is_not_fired_twice_and_keeps_canonical_notes() {
+    let mut fixture = Fixture::new(vec![
+        rule(
+            "Start",
+            "SessionStart",
+            vec![json!({"type":"context","text":"One startup note"})],
+        ),
+        rule(
+            "Prompt",
+            "UserPromptSubmit",
+            vec![json!({"type":"context","text":"One prompt note"})],
+        ),
+    ]);
+    let mut messages = user();
+    let mut events = vec![];
+    agent::prepare_rule_prompt(&mut messages, "fixture", &fixture.scope, |event| {
+        if let AgentEvent::Rule { event, .. } = event {
+            events.push(event)
+        }
+    })
+    .unwrap();
+    fixture.scope.rules.as_mut().unwrap().prompt_prepared = true;
+    let (config, peer) = server(vec![done()]);
+    let (result, later, _) = fixture.run(&config, &messages);
+    let result = result.unwrap();
+    let requests = peer.join().unwrap();
+    assert_eq!(events, ["SessionStart", "UserPromptSubmit"]);
+    assert!(later.is_empty());
+    for text in ["One startup note", "One prompt note"] {
+        assert_eq!(requests[0]["messages"].to_string().matches(text).count(), 1);
+        assert_eq!(
+            result["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .matches(text)
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn blocked_app_gate_does_not_ask_for_credentials_or_reach_compaction() {
+    let mut fixture = Fixture::new(vec![
+        rule(
+            "Block",
+            "UserPromptSubmit",
+            vec![json!({"type":"deny","reason":"No model work"})],
+        ),
+        rule("Compact", "PreCompact", vec![json!({"type":"log"})]),
+    ]);
+    fixture.scope.rules.as_mut().unwrap().prompt = Some(Arc::new(|_| {
+        panic!("A blocking gate must not resolve model credentials")
+    }));
+    let mut messages = user();
+    let mut events = vec![];
+    let result = agent::prepare_rule_prompt(&mut messages, "fixture", &fixture.scope, |event| {
+        if let AgentEvent::Rule { event, .. } = event {
+            events.push(event)
+        }
+    });
+    assert!(result.is_err());
+    assert_eq!(events, ["UserPromptSubmit"]);
+    assert!(
+        fixture
+            .runtime()
+            .service()
+            .store()
+            .journal(0.)
+            .iter()
+            .all(|line| line["event"] != "PreCompact")
+    );
+}
+
+#[test]
+fn session_start_metadata_uses_canonical_model_identity_instead_of_transport_alias() {
+    let mut fixture = Fixture::new(vec![rule(
+        "Model",
+        "SessionStart",
+        vec![json!({"type":"context","text":"Hook model: {model}"})],
+    )]);
+    fixture.scope.rules.as_mut().unwrap().model = Some("custom:canonical-name".into());
+    let (mut config, peer) = server(vec![done()]);
+    config.model = "transport-api-alias".into();
+    let (result, events, _) = fixture.run(&config, &user());
+    let result = result.unwrap();
+    let requests = peer.join().unwrap();
+    assert_eq!(requests[0]["model"], "transport-api-alias");
+    assert!(
+        result["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("Hook model: custom:canonical-name")
+    );
+    let source = oracle(
+        json!([{"op":"prompt","messages":user(),"cwd":fixture.scope.cwd,"model":"custom:canonical-name","gotByEvent":{"SessionStart":outcome(&events,"SessionStart")}}]),
+    );
+    assert_eq!(
+        source[0]["seen"][0]["facts"]["extra"]["model"],
+        "custom:canonical-name"
+    );
+    assert_eq!(events[1]["note"], source[0]["result"]);
+}
+
+#[test]
+fn pending_model_notes_follow_session_start_and_precede_the_current_prompt_context() {
+    let mut fixture = Fixture::new(vec![
+        rule(
+            "Start",
+            "SessionStart",
+            vec![json!({"type":"context","text":"Start sentinel"})],
+        ),
+        rule(
+            "Prompt",
+            "UserPromptSubmit",
+            vec![json!({"type":"context","text":"Prompt sentinel"})],
+        ),
+    ]);
+    let model_note =
+        "This note comes from the app, from the user's rule “Switched”:\nModel sentinel";
+    fixture.scope.rules.as_mut().unwrap().pending_notes =
+        Arc::new(std::sync::Mutex::new(vec![model_note.into()]));
+    let (config, peer) = server(vec![done()]);
+    let (result, events, _) = fixture.run(&config, &user());
+    let result = result.unwrap();
+    peer.join().unwrap();
+    let content = result["messages"][0]["content"].as_str().unwrap();
+    assert!(content.find("Start sentinel").unwrap() < content.find("Model sentinel").unwrap());
+    assert!(content.find("Model sentinel").unwrap() < content.find("Prompt sentinel").unwrap());
+    let source = oracle(
+        json!([{"op":"prompt","messages":user(),"cwd":fixture.scope.cwd,"notes":[model_note],"gotByEvent":{"SessionStart":outcome(&events,"SessionStart"),"UserPromptSubmit":outcome(&events,"UserPromptSubmit")}}]),
+    );
+    assert_eq!(events[2]["note"], source[0]["result"]);
+}
+
+#[test]
+fn model_notes_arriving_during_session_join_current_prompt_but_after_drain_wait_for_next() {
+    for moment in ["SessionStart", "UserPromptSubmit"] {
+        let mut fixture = Fixture::new(vec![rule(
+            "Wait",
+            moment,
+            vec![json!({"type":"prompt","prompt":"Owned synchronization"})],
+        )]);
+        let entered = Arc::new(AtomicBool::new(false));
+        let release = Arc::new(AtomicBool::new(false));
+        let seen = entered.clone();
+        let ready = release.clone();
+        fixture.scope.rules.as_mut().unwrap().prompt = Some(Arc::new(move |_| {
+            let entered = seen.clone();
+            let release = ready.clone();
+            Box::pin(async move {
+                entered.store(true, Ordering::Release);
+                while !release.load(Ordering::Acquire) {
+                    tokio::time::sleep(Duration::from_millis(2)).await;
+                }
+                Ok(json!("{\"ok\":true}"))
+            })
+        }));
+        let queue = fixture.scope.rules.as_ref().unwrap().pending_notes.clone();
+        let arrival =
+            "This note comes from the app, from the user's rule “Model”:\nLate model note";
+        let (messages, note) = thread::scope(|scope| {
+            let context = &fixture.scope;
+            let worker = scope.spawn(move || {
+                let mut messages = user();
+                let mut note = String::new();
+                agent::prepare_rule_prompt(&mut messages, "fixture", context, |event| {
+                    if let AgentEvent::RulePrompt { note: got, .. } = event {
+                        note = got;
+                    }
+                })
+                .unwrap();
+                (messages, note)
+            });
+            let until = Instant::now() + Duration::from_secs(3);
+            while !entered.load(Ordering::Acquire) && Instant::now() < until {
+                thread::sleep(Duration::from_millis(2));
+            }
+            assert!(entered.load(Ordering::Acquire));
+            queue.lock().unwrap().push(arrival.into());
+            release.store(true, Ordering::Release);
+            worker.join().unwrap()
+        });
+        let source = oracle(
+            json!([{"op":"prompt","messages":user(),"cwd":fixture.scope.cwd,"arriveAt":moment,"arrivalNote":arrival}]),
+        );
+        assert_eq!(note, source[0]["result"]);
+        assert_eq!(json!(*queue.lock().unwrap()), source[0]["pending"]);
+        if moment == "UserPromptSubmit" {
+            let mut next = messages;
+            next.push(json!({"role":"assistant","content":"First response"}));
+            next.extend(user());
+            agent::prepare_rule_prompt(&mut next, "fixture", &fixture.scope, |_| {}).unwrap();
+            assert!(
+                next.last().unwrap()["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Late model note")
+            );
+            assert!(queue.lock().unwrap().is_empty());
+        }
+    }
+}

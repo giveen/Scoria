@@ -529,6 +529,17 @@ impl RulesRuntime {
     /// Source's non-awaited events (PostCompact) remain app-owned. This copies
     /// borrowed context before returning; it never borrows a turn/UI stack.
     pub fn start_event(&self, event: &str, facts: &Value, context: EventContext<'_>) -> Result<()> {
+        self.start_event_with(event, facts, context, |_| {})
+    }
+    /// Observe an app-owned event. The observer must be nonblocking (channel
+    /// send/try_send only), start no untracked work and never join this runtime.
+    pub fn start_event_with(
+        &self,
+        event: &str,
+        facts: &Value,
+        context: EventContext<'_>,
+        observed: impl FnOnce(Result<Option<Fired>>) + Send + 'static,
+    ) -> Result<()> {
         self.inner.admission()?;
         if !context.eligible {
             return Ok(());
@@ -566,9 +577,11 @@ impl RulesRuntime {
         let cancel = owned.cancel.clone();
         let handle = commands::runtime().spawn(async move {
             let context = owned.borrowed();
-            if let Err(error) = runtime.fire_inner(&event, &facts, context, false).await {
+            let result = runtime.fire_inner(&event, &facts, context, false).await;
+            if let Err(error) = &result {
                 runtime.inner.diagnostic(error);
             }
+            observed(result);
         });
         state.events.insert(id, Job { cancel, handle });
         Ok(())

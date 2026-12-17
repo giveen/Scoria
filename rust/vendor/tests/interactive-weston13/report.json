@@ -1,0 +1,225 @@
+{
+  "checks": [
+    {
+      "stage": 0,
+      "minimum": [
+        400,
+        432
+      ],
+      "fixed": false,
+      "before": [
+        743,
+        886,
+        1343,
+        1468
+      ],
+      "after": [
+        743,
+        886,
+        1143,
+        1318
+      ],
+      "client_size": [
+        400,
+        432
+      ],
+      "passed": true
+    },
+    {
+      "stage": 1,
+      "minimum": [
+        500,
+        540
+      ],
+      "fixed": false,
+      "before": [
+        743,
+        886,
+        1443,
+        1576
+      ],
+      "after": [
+        743,
+        886,
+        1243,
+        1426
+      ],
+      "client_size": [
+        500,
+        540
+      ],
+      "passed": true
+    },
+    {
+      "stage": 2,
+      "minimum": [
+        625,
+        675
+      ],
+      "fixed": false,
+      "before": [
+        743,
+        886,
+        1568,
+        1711
+      ],
+      "after": [
+        743,
+        886,
+        1368,
+        1561
+      ],
+      "client_size": [
+        625,
+        675
+      ],
+      "passed": true
+    },
+    {
+      "stage": 3,
+      "minimum": [
+        1000,
+        1080
+      ],
+      "fixed": false,
+      "before": [
+        743,
+        886,
+        1943,
+        2116
+      ],
+      "after": [
+        743,
+        886,
+        1743,
+        1966
+      ],
+      "client_size": [
+        1000,
+        1080
+      ],
+      "passed": true
+    },
+    {
+      "stage": 4,
+      "minimum": [
+        380,
+        540
+      ],
+      "fixed": true,
+      "before": [
+        743,
+        886,
+        1123,
+        1426
+      ],
+      "after": [
+        743,
+        886,
+        1123,
+        1426
+      ],
+      "client_size": [
+        380,
+        540
+      ],
+      "passed": true
+    },
+    {
+      "stage": 5,
+      "minimum": [
+        480,
+        620
+      ],
+      "fixed": true,
+      "before": [
+        743,
+        886,
+        1223,
+        1506
+      ],
+      "after": [
+        743,
+        886,
+        1223,
+        1506
+      ],
+      "client_size": [
+        480,
+        620
+      ],
+      "passed": true
+    },
+    {
+      "stage": 6,
+      "minimum": [
+        380,
+        540
+      ],
+      "fixed": true,
+      "before": [
+        743,
+        886,
+        1123,
+        1426
+      ],
+      "after": [
+        743,
+        886,
+        1123,
+        1426
+      ],
+      "client_size": [
+        380,
+        540
+      ],
+      "passed": true
+    },
+    {
+      "mode": "maximize",
+      "viewport": [
+        3840,
+        3200
+      ],
+      "passed": true
+    },
+    {
+      "mode": "maximize-restore",
+      "client_size": [
+        380,
+        540
+      ],
+      "passed": true
+    },
+    {
+      "mode": "fullscreen",
+      "viewport": [
+        3840,
+        3200
+      ],
+      "passed": true
+    },
+    {
+      "mode": "fullscreen-restore",
+      "client_size": [
+        380,
+        540
+      ],
+      "passed": true
+    },
+    {
+      "name": "owned-client-graceful-exit",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "version": "13",
+  "scale": 1,
+  "client_inset": 0,
+  "binary_sha256": "ab530b3be3c2c566221d888ff3383cdedc96d47da2fdc5bb11b1e54113faf974",
+  "resize_requests": 7,
+  "toplevel_ids": [
+    "17"
+  ],
+  "scope": "Actual public GPUI start_window_resize with owned Xvfb mouse input through Weston13 desktop-shell, pixman compositor and an asserted GPUI software adapter; one surviving owned Wayland client across80/100/125/200% minima and fixed-card grow/shrink/reset, device scale1, CSD inset0."
+}

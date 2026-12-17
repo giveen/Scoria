@@ -73,3 +73,6 @@ __pycache__/
 !visual/native/copilot-card-smoke/
 !visual/native/caption-renderer/
 !visual/native/copilot-auth-smoke/
+!visual/native/wayland-size-smoke/
+!visual/native/wayland-size-smoke-hidpi/
+!visual/native/vendor-package/

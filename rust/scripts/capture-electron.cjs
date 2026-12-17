@@ -125,7 +125,7 @@ app.whenReady().then(async () => {
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
   if(process.argv.includes('--rules-screens')){
    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/rules-editor.json'),'utf8'));
-   await require('./capture-rules.cjs')({js,wait,shot,schema,report,fixture});assert.deepEqual(report.errors,[]);finish();return;
+   await require('./capture-rules.cjs')({js,wait,shot,schema,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;
   }
   if (process.argv.includes('--approval-screens')) {
    const project=path.join(sandbox,'owned-project');fs.mkdirSync(project);

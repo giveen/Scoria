@@ -644,6 +644,66 @@ async fn owned_events_copy_context_and_completed_events_are_reaped_by_later_fire
     fixture.runtime.shutdown().await;
 }
 
+#[test]
+fn owned_event_observer_delivers_once_without_a_new_effect_owner() {
+    let fixture = Fixture::new(None);
+    fixture.rules(vec![json!({"type":"context","text":"Observed"})]);
+    let cwd = fixture.cwd();
+    let (tx, rx) = std::sync::mpsc::channel();
+    fixture
+        .runtime
+        .start_event_with(
+            "PreToolUse",
+            &json!({}),
+            fixture.context(&cwd, Arc::new(AtomicBool::new(false))),
+            move |result| {
+                let _ = tx.send(result);
+            },
+        )
+        .unwrap();
+    let got = rx
+        .recv_timeout(Duration::from_secs(3))
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    assert_eq!(got.outcome.context, ["Observed"]);
+    assert!(rx.try_recv().is_err());
+    fixture.runtime.shutdown_blocking().unwrap();
+    assert_eq!(fixture.runtime.task_count(), 0);
+}
+
+#[tokio::test]
+async fn observed_event_shutdown_cancels_transport_and_delivers_error_before_joining() {
+    let fixture = Fixture::new(None);
+    let (url, accepted, peer) = stalled_peer();
+    fixture.rules(vec![json!({"type":"http","url":url,"timeout":5})]);
+    let cwd = fixture.cwd();
+    let (tx, rx) = std::sync::mpsc::channel();
+    fixture
+        .runtime
+        .start_event_with(
+            "PreToolUse",
+            &json!({}),
+            fixture.context(&cwd, Arc::new(AtomicBool::new(false))),
+            move |result| {
+                let _ = tx.send(result);
+            },
+        )
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(3);
+    while !accepted.load(Ordering::Acquire) && Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    assert!(accepted.load(Ordering::Acquire));
+    tokio::time::timeout(Duration::from_secs(3), fixture.runtime.shutdown())
+        .await
+        .unwrap();
+    peer.join().unwrap();
+    assert!(rx.try_recv().unwrap().is_err());
+    assert!(!fixture.runtime.diagnostics().is_empty());
+    assert_eq!(fixture.runtime.task_count(), 0);
+}
+
 #[tokio::test]
 async fn authoring_work_is_retained_cancelled_and_joined_without_entity_drop() {
     for shutdown in [false, true] {

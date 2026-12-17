@@ -1087,6 +1087,17 @@ pub(crate) fn size_window(
             }) {
                 return linux::size_window(window, minimum, bounds);
             }
+            if HasWindowHandle::window_handle(window)
+                .is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_)))
+            {
+                window.set_resize_constraints(
+                    Some(gpui::size(
+                        gpui::px(minimum.width as f32),
+                        gpui::px(minimum.height as f32),
+                    )),
+                    None,
+                )?;
+            }
         }
         #[cfg(not(target_os = "linux"))]
         let _ = minimum;

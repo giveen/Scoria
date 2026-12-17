@@ -79,6 +79,13 @@ fn source_editor_spec_and_block_mutations_match() {
     for shell in ["powershell", "bash"] {
         cases.push(json!({"op":"shell","rule":{"event":"PreToolUse","then":[{"type":"command","command":"test"}]},"value":shell}));
     }
+    for part in [
+        "name", "ccIf", "matcher", "value", "reason", "text", "command", "url", "prompt", "mcpTool",
+    ] {
+        for value in ["", "owned", "line\n😀"] {
+            cases.push(json!({"op":"text","part":part,"value":value,"rule":{"event":"PreToolUse","name":"before","matcher":"Bash","ccIf":"before","if":[{"field":"path","op":"contains","value":"before"}],"then":[{"type":"mcp_tool","server":"server","tool":"tool","unknown":"retained"}]}}));
+        }
+    }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut child = Command::new("node")
         .arg(root.join("rust/app/tests/support/rules-editor.cjs"))
@@ -110,6 +117,10 @@ fn source_editor_spec_and_block_mutations_match() {
         let cancel = AtomicBool::new(false);
         let result = match test["op"].as_str().unwrap() {
             "fields" => json!(editor::fields(&rule)),
+            "text" => {
+                editor::update_text(&mut rule, test["part"].as_str().unwrap(), 0, value).unwrap();
+                rule
+            }
             "kind" => json!(editor::kind(&rule, &mut Matcher::new(&cancel)).unwrap()),
             "when" => {
                 editor::choose_when(&mut rule, value).unwrap();
@@ -142,5 +153,5 @@ fn source_editor_spec_and_block_mutations_match() {
         assert_eq!(&result, expected, "{test}");
     }
     eprintln!("{} actual Source editor cases", cases.len());
-    assert_eq!(cases.len(), 974);
+    assert_eq!(cases.len(), 1004);
 }

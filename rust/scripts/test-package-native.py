@@ -24,7 +24,8 @@ spec.loader.exec_module(package_native)
 
 class Archives(unittest.TestCase):
     def reviewed_fixture(self, root):
-        review = copy.deepcopy(next(iter(package_native.distribution_reviews().values())))
+        review = copy.deepcopy(next(review for review in package_native.distribution_reviews().values()
+                                    if review.get("kind") != "reviewed-vendored"))
         source = root / "reviewed-checkout"
         source.mkdir()
         (source / "Cargo.toml").write_text("fixture metadata", encoding="utf-8")
@@ -42,10 +43,165 @@ class Archives(unittest.TestCase):
         reviews.write_text(json.dumps({"format": 1, "dependencies": [review]}), encoding="utf-8")
         return source, review, metadata, reviews
 
+    def vendored_fixture(self, root):
+        """Private synthetic published tree; the real review is tested separately."""
+        root = root.resolve()
+        source = root / "rust/vendor/gpui"
+        source.mkdir(parents=True)
+        original = {"Cargo.toml": b'fixture package metadata',
+                    ".cargo_vcs_info.json": json.dumps({"git": {"sha1": "1" * 40}}).encode(),
+                    "src/public.rs": b"original public source\n",
+                    "LICENSE-APACHE": b"Verbatim supplied Apache notice\n",
+                    "examples/image/color.svg.LICENSE": b"Verbatim supplied nested ISC notice\n"}
+        for name, content in original.items():
+            file = source / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(content)
+        before = {name: hashlib.sha256(content).hexdigest() for name, content in original.items()}
+        (source / "src/public.rs").write_bytes(b"reviewed patched public source\n")
+        (source / "src/added.rs").write_bytes(b"reviewed new public API\n")
+        notice_names = ["LICENSE-APACHE", "examples/image/color.svg.LICENSE"]
+        notices = {name: before[name] for name in notice_names}
+        patch_file = root / "rust/vendor/patches/public.patch"
+        patch_file.parent.mkdir()
+        patch_file.write_bytes(b"exact synthetic reviewed patch\n")
+        provenance_file = root / "rust/vendor/gpui-provenance.json"
+        provenance_file.write_text(json.dumps([{
+            "name": "gpui", "version": "0.3.0",
+            "source": "https://crates.io/api/v1/crates/gpui/0.3.0/download",
+            "archive_sha256": "2" * 64, "registry": package_native.REGISTRY.removeprefix("registry+"),
+            "notices_sha256": notices, "prototype_changed_files": ["src/public.rs", "src/added.rs"]
+        }]), encoding="utf-8")
+        review = {"kind": "reviewed-vendored", "name": "gpui", "version": "0.3.0", "source": None,
+                  "path": "rust/vendor/gpui", "license": "Apache-2.0", "authors": [], "repository": "https://github.com/zed-industries/gpui", "license_file": None, "notices": notices,
+                  "provenance": {"archive_url": "https://crates.io/api/v1/crates/gpui/0.3.0/download", "archive_sha256": "2" * 64,
+                                 "published_tree_sha256": package_native.inventory_digest(before), "revision": "1" * 40,
+                                 "manifest": "rust/vendor/gpui-provenance.json", "manifest_sha256": hashlib.sha256(provenance_file.read_bytes()).hexdigest(),
+                                 "patch": "rust/vendor/patches/public.patch", "patch_sha256": hashlib.sha256(patch_file.read_bytes()).hexdigest(),
+                                 "patched_files": {name: {"before": before.get(name), "after": hashlib.sha256((source / name).read_bytes()).hexdigest()} for name in ["src/public.rs", "src/added.rs"]}}}
+        reviews = root / "reviews.json"
+        reviews.write_text(json.dumps({"format": 1, "dependencies": [review]}), encoding="utf-8")
+        dependency = {key: copy.deepcopy(review[key]) for key in ("name", "version", "source", "license", "authors", "repository", "license_file")}
+        dependency.update(id="vendor", manifest_path=str(source / "Cargo.toml"))
+        metadata = {"resolve": {"root": "app", "nodes": [{"id": "app", "deps": [{"pkg": "vendor"}]}, {"id": "vendor", "deps": []}]}, "packages": [{"id": "app"}, dependency]}
+        (root / "rust/app").mkdir()
+        (root / "rust/app/Cargo.toml").write_text('[package]\nversion="0.0.0-fixture"\n', encoding="utf-8")
+        (root / "desktop").mkdir()
+        (root / "desktop/icon.png").write_bytes((package_native.ROOT / "desktop/icon.png").read_bytes())
+        (root / "LICENSE").write_bytes((package_native.ROOT / "LICENSE").read_bytes())
+        return source, review, metadata, reviews
+
+    def test_checked_in_vendored_reviews_bind_public_tree_notices_and_four_file_patch(self):
+        reviews = [review for review in package_native.distribution_reviews().values() if review.get("kind") == "reviewed-vendored"]
+        self.assertEqual({(review["name"], review["version"]) for review in reviews}, {("gpui", "0.3.0"), ("gpui_platform_linux", "0.3.0")})
+        self.assertEqual(sum(len(review["provenance"]["patched_files"]) for review in reviews), 4)
+        for review in reviews:
+            source = package_native.ROOT / review["path"]
+            package = tomllib.loads((source / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+            dependency = {"name": package["name"], "version": package["version"], "source": None, "license": package["license"], "repository": package["repository"], "authors": package.get("authors", []), "license_file": package.get("license-file"), "manifest_path": str(source / "Cargo.toml")}
+            approved = package_native.vendored_notices(dependency, source, review)
+            self.assertEqual({name: hashlib.sha256(content).hexdigest() for name, content in approved.items()}, review["notices"])
+            self.assertEqual(review["notices"]["LICENSE-APACHE"], "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a")
+            if review["name"] == "gpui":
+                self.assertEqual(review["notices"]["examples/image/color.svg.LICENSE"], "15baa9f3b16f68361ba3c9779e8051b079844d2013ee7a0a177662e86caa38b3")
+
+    def test_reviewed_vendored_archive_copies_only_exact_root_and_nested_notices(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, review, metadata, reviews = self.vendored_fixture(root)
+            with patch.object(package_native, "ROOT", root.resolve()), patch.object(package_native, "REVIEWS", reviews), patch.object(package_native, "command_text", side_effect=lambda args, **opts: "a" * 40 if "rev-parse" in args else ""):
+                result = package_native.package(self.binary(root, "linux"), root / "out", "linux", "x86_64", metadata)
+            with tarfile.open(result) as archive:
+                files = {member.name.split("/", 1)[1]: archive.extractfile(member).read() for member in archive if member.isfile() and "/" in member.name}
+            prefix = "third-party/gpui-0.3.0/"
+            self.assertEqual({name.removeprefix(prefix) for name in files if name.startswith(prefix)}, set(review["notices"]))
+            for name in review["notices"]:
+                self.assertEqual(files[prefix + name], (source / name).read_bytes())
+            record = json.loads(files["third-party/index.json"])[0]
+            self.assertEqual(record["distribution_review"], {"manifest": "rust/distribution-reviews.json", **review})
+            self.assertIsNone(record["source"])
+            self.assertNotIn("source_included", record)
+            self.assertFalse(any("crate-source.zip" in name or "public.rs" in name or str(root) in name for name in files))
+
+    def test_vendored_gate_rejects_private_paths_changed_identity_and_metadata(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, metadata, reviews = self.vendored_fixture(root)
+            changes = {"name": "other", "version": "0.3.1", "source": "path+file:///private", "manifest_path": str(root / "private/Cargo.toml"), "license": "MIT", "repository": "https://example.org/private", "authors": ["unreviewed"], "license_file": "../private"}
+            with patch.object(package_native, "ROOT", root.resolve()), patch.object(package_native, "REVIEWS", reviews):
+                for index, (field, value) in enumerate(changes.items()):
+                    with self.subTest(field=field):
+                        changed = copy.deepcopy(metadata)
+                        changed["packages"][1][field] = value
+                        with self.assertRaises(ValueError):
+                            package_native.dependency_notices(changed, root / f"out-{index}")
+
+    def test_vendored_rejects_mutated_private_missing_symlink_and_provenance_bytes(self):
+        for case in ["private", "published", "patched", "missing", "notice", "no-notices", "nested-notice", "symlink-file", "symlink-crate", "revision", "review-revision", "archive-review", "manifest", "patch"]:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source, review, metadata, reviews = self.vendored_fixture(root)
+                if case == "private":
+                    (source / "private-token.txt").write_bytes(b"must never leave fixture")
+                elif case == "published":
+                    (source / "Cargo.toml").write_bytes(b"unreviewed published source mutation")
+                elif case == "patched":
+                    (source / "src/public.rs").write_bytes(b"unreviewed patch mutation")
+                elif case == "missing":
+                    (source / "Cargo.toml").unlink()
+                elif case == "notice":
+                    (source / "LICENSE-APACHE").write_bytes(b"different license text")
+                elif case == "no-notices":
+                    for name in review["notices"]:
+                        (source / name).unlink()
+                elif case == "nested-notice":
+                    (source / "src/private.LICENSE").write_bytes(b"unreviewed notice")
+                elif case.startswith("symlink"):
+                    file = source / "Cargo.toml" if case == "symlink-file" else source
+                    target = root / "outside"
+                    if file.is_file():
+                        target.write_bytes(file.read_bytes())
+                        file.unlink()
+                    else:
+                        file.rename(target)
+                    try:
+                        file.symlink_to(target, target_is_directory=case == "symlink-crate")
+                    except (OSError, NotImplementedError):
+                        continue
+                elif case == "revision":
+                    (source / ".cargo_vcs_info.json").write_text(json.dumps({"git": {"sha1": "0" * 40}}), encoding="utf-8")
+                elif case in ("review-revision", "archive-review"):
+                    field = "revision" if case == "review-revision" else "archive_sha256"
+                    review["provenance"][field] = "0" * (40 if field == "revision" else 64)
+                    reviews.write_text(json.dumps({"format": 1, "dependencies": [review]}), encoding="utf-8")
+                else:
+                    (root / review["provenance"][case]).write_bytes(b"changed provenance")
+                with patch.object(package_native, "ROOT", root.resolve()), patch.object(package_native, "REVIEWS", reviews):
+                    output = root / "out"
+                    with self.assertRaises(ValueError):
+                        package_native.package(self.binary(root, "linux"), output, "linux", "x86_64", metadata)
+                    self.assertFalse(list(output.glob("*.tar.gz")))
+                    self.assertFalse(list(output.glob("*.sha256")))
+                    self.assertFalse(list(root.rglob("crate-source.zip")))
+
+    def test_vendored_manifest_rejects_unreviewed_kinds_paths_notices_and_provenance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, review, _, reviews = self.vendored_fixture(root)
+            changes = [{"kind": "path"}, {"path": "private"}, {"path": "rust/vendor/../private"}, {"source": "path+file:///private"}, {"notices": {"../LICENSE": "0" * 64}}, {"license_file": "../private"}]
+            for field, value in {"archive_url": "file:///private.crate", "archive_sha256": "short", "published_tree_sha256": "short", "revision": "short", "manifest": "../private", "patch": "/private", "patched_files": {"../private": {"before": None, "after": "0" * 64}}}.items():
+                changes.append({"provenance": {**review["provenance"], field: value}})
+            for change in changes:
+                with self.subTest(change=change):
+                    reviews.write_text(json.dumps({"format": 1, "dependencies": [{**review, **change}]}), encoding="utf-8")
+                    with patch.object(package_native, "REVIEWS", reviews), self.assertRaises(ValueError):
+                        package_native.distribution_reviews()
+
     def test_checked_in_review_matches_exact_locked_public_commit(self):
         reviews = package_native.distribution_reviews()
-        self.assertEqual(len(reviews), 1)
-        review = next(iter(reviews.values()))
+        git = [review for review in reviews.values() if review.get("kind") != "reviewed-vendored"]
+        self.assertEqual(len(git), 1)
+        review = git[0]
         locked = tomllib.loads((package_native.ROOT / "rust/app/Cargo.lock").read_text(encoding="utf-8"))
         locked = next(item for item in locked["package"] if item["name"] == "regress")
         for key in ("name", "version", "source"):

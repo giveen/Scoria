@@ -16,6 +16,7 @@ use std::{
 #[derive(Clone)]
 pub struct RuleApp {
     pub runtime: RulesRuntime,
+    pub home: PathBuf,
     notices: Arc<Mutex<mpsc::Receiver<Notice>>>,
 }
 impl Global for RuleApp {}
@@ -27,7 +28,8 @@ impl RuleApp {
                 .map_err(|_| anyhow::anyhow!("Rules notification receiver has closed"))
         });
         Ok(Self {
-            runtime: RulesRuntime::new(home, profile, Some(notify))?,
+            runtime: RulesRuntime::new(home.clone(), profile, Some(notify))?,
+            home,
             notices: Arc::new(Mutex::new(rx)),
         })
     }
@@ -186,39 +188,56 @@ pub fn complete(
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return Box::pin(async { Err(anyhow::anyhow!("Rules completion cancelled or timed out")) });
     }
+    owned(cancel, move |worker_cancel| {
+        anyhow::ensure!(
+            !worker_cancel.load(Ordering::Acquire) && Instant::now() < deadline,
+            "Rules completion cancelled or timed out"
+        );
+        if config.id == "chatgpt" && options.account.is_none() {
+            options.account = Some(
+                auth.context("ChatGPT sign-in is unavailable")?
+                    .credentials(&worker_cancel)?
+                    .responses_credentials(),
+            );
+        }
+        let result = scoria::providers::complete_with_options(
+            &config,
+            &messages,
+            "",
+            &options,
+            |_| {},
+            &worker_cancel,
+        )?;
+        anyhow::ensure!(
+            !worker_cancel.load(Ordering::Acquire),
+            "Rules completion cancelled"
+        );
+        Ok(result
+            .get("content")
+            .cloned()
+            .unwrap_or(serde_json::json!("")))
+    })
+}
+/// Own one blocking application operation. Drop signals cancellation and joins
+/// its worker. Retain this future in RulesRuntime::work; poll/drop off the UI.
+pub fn owned(
+    cancel: Arc<AtomicBool>,
+    work: impl FnOnce(Arc<AtomicBool>) -> Result<serde_json::Value> + Send + 'static,
+) -> scoria::rules::EffectFuture {
+    if cancel.load(Ordering::Acquire) {
+        return Box::pin(async { Err(anyhow::anyhow!("Rules work cancelled")) });
+    }
     let (tx, receiver) = tokio::sync::oneshot::channel();
     let worker_cancel = cancel.clone();
     match std::thread::Builder::new()
-        .name("scoria-rule-model".into())
+        .name("scoria-rule-work".into())
         .spawn(move || {
             let result = (|| -> Result<serde_json::Value> {
                 anyhow::ensure!(
-                    !worker_cancel.load(Ordering::Acquire) && Instant::now() < deadline,
-                    "Rules completion cancelled or timed out"
-                );
-                if config.id == "chatgpt" && options.account.is_none() {
-                    options.account = Some(
-                        auth.context("ChatGPT sign-in is unavailable")?
-                            .credentials(&worker_cancel)?
-                            .responses_credentials(),
-                    );
-                }
-                let result = scoria::providers::complete_with_options(
-                    &config,
-                    &messages,
-                    "",
-                    &options,
-                    |_| {},
-                    &worker_cancel,
-                )?;
-                anyhow::ensure!(
                     !worker_cancel.load(Ordering::Acquire),
-                    "Rules completion cancelled"
+                    "Rules work cancelled"
                 );
-                Ok(result
-                    .get("content")
-                    .cloned()
-                    .unwrap_or(serde_json::json!("")))
+                work(worker_cancel)
             })();
             let _ = tx.send(result);
         }) {
@@ -230,9 +249,11 @@ pub fn complete(
         Err(error) => Box::pin(async move { Err(error.into()) }),
     }
 }
-pub fn prompt(
+/// Resolve OAuth only if a rule actually asks the model, not for a blocked turn.
+pub fn prompt_with_auth(
     config: scoria::providers::ProviderConfig,
     mut options: scoria::providers::CompletionOptions,
+    auth: Option<Arc<scoria::chatgpt::ChatGptAuth>>,
 ) -> scoria::rules::Prompt {
     options.tools.clear();
     options.copilot_session = None;
@@ -248,7 +269,7 @@ pub fn prompt(
             request.messages,
             request.cancel,
             request.deadline,
-            None,
+            auth.clone(),
         )
     })
 }
@@ -313,7 +334,7 @@ mod tests {
             output_limit: Some(9000),
             ..Default::default()
         };
-        let callback = prompt(config, options);
+        let callback = prompt_with_auth(config, options, None);
         let cancel = Arc::new(AtomicBool::new(false));
         let request = scoria::rules::PromptRequest {
             messages: vec![json!({"role":"user","content":"owned question"})],

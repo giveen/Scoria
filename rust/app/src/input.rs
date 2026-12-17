@@ -7,14 +7,16 @@ use crate::size_ui::design;
 use gpui::Role;
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, ElementId, ElementInputHandler, Entity,
-    EntityInputHandler, EventEmitter, FocusHandle, Focusable, GlobalElementId, KeyBinding,
-    LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels, Point,
-    ScrollHandle, ShapedLine, SharedString, Style, TextRun, UTF16Selection, Window, actions, div,
-    fill, point, prelude::*, px, relative, rgb, rgba, size,
+    EntityInputHandler, EventEmitter, FocusHandle, Focusable, FontWeight, GlobalElementId,
+    KeyBinding, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad,
+    Pixels, Point, ScrollHandle, ShapedLine, SharedString, Style, TextRun, UTF16Selection, Window,
+    actions, div, fill, point, prelude::*, px, relative, rgb, rgba, size,
 };
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
 mod rich;
+#[cfg(test)]
+mod rules_tests;
 
 actions!(
     scoria_input,
@@ -142,6 +144,12 @@ pub struct TextInput {
     rich: Option<scoria::note_edit::EditDocument>,
     rich_soft_break: bool,
     content_height: Pixels,
+    typography: Option<(f32, f32, bool)>,
+    auto_height: bool,
+    maximum_height: Option<f32>,
+    weight: Option<FontWeight>,
+    centered: bool,
+    family: Option<SharedString>,
 }
 
 impl EventEmitter<InputEvent> for TextInput {}
@@ -177,11 +185,61 @@ impl TextInput {
             rich: None,
             rich_soft_break: false,
             content_height: px(24.),
+            typography: None,
+            auto_height: false,
+            maximum_height: None,
+            weight: None,
+            centered: false,
+            family: None,
         }
     }
 
     pub fn text(&self) -> &str {
         &self.content
+    }
+    pub fn is_multiline(&self) -> bool {
+        self.multiline
+    }
+    pub fn set_font_weight(&mut self, weight: FontWeight, cx: &mut Context<Self>) {
+        if self.weight != Some(weight) {
+            self.weight = Some(weight);
+            cx.notify();
+        }
+    }
+    pub fn set_centered(&mut self, cx: &mut Context<Self>) {
+        if !self.centered {
+            self.centered = true;
+            cx.notify();
+        }
+    }
+    pub fn set_font_family(&mut self, family: SharedString, cx: &mut Context<Self>) {
+        if self.family.as_ref() != Some(&family) {
+            self.family = Some(family);
+            cx.notify();
+        }
+    }
+    /// Design-space typography; input layout and IME geometry use the same metrics.
+    pub fn set_typography(&mut self, size: f32, line: f32, mono: bool, cx: &mut Context<Self>) {
+        if size.is_finite()
+            && line.is_finite()
+            && size > 0.
+            && line >= size
+            && self.typography != Some((size, line, mono))
+        {
+            self.typography = Some((size, line, mono));
+            cx.notify();
+        }
+    }
+    /// Let the shaped rows determine the field's height, optionally capping its viewport.
+    pub fn set_auto_height(&mut self, maximum: Option<f32>, cx: &mut Context<Self>) {
+        if maximum.is_some_and(|height| !height.is_finite() || height <= 0.) {
+            return;
+        }
+        if !self.auto_height || self.maximum_height != maximum {
+            self.auto_height = true;
+            self.maximum_height = maximum;
+            cx.notify();
+        }
     }
     pub fn set_placeholder(&mut self, placeholder: String, cx: &mut Context<Self>) {
         if self.placeholder.as_ref() != placeholder {
@@ -784,6 +842,96 @@ struct PaintState {
     cursor: Option<PaintQuad>,
 }
 
+fn shape_input_rows(input: &TextInput, width: Pixels, window: &mut Window) -> Vec<Row> {
+    let style = window.text_style();
+    let font_size = input
+        .typography
+        .map(|(size, _, _)| crate::size_ui::pixels(size, window))
+        .unwrap_or_else(|| style.font_size.to_pixels(window.rem_size()));
+    let mut font = style.font();
+    if let Some(family) = &input.family {
+        font.family = family.clone();
+    }
+    if let Some(weight) = input.weight {
+        font.weight = weight;
+    }
+    let empty = input.content.is_empty();
+    let display = if empty {
+        input.placeholder.to_string()
+    } else if input.masked {
+        "•".repeat(input.content.chars().count())
+    } else {
+        input.content.to_string()
+    };
+    let mut rows = Vec::new();
+    let mut offset = 0;
+    let mut top = px(0.);
+    for hard_line in display.split('\n') {
+        let paint = input.line_style(offset, hard_line, font.clone(), font_size, empty);
+        let mut remaining = window.text_system().shape_line(
+            SharedString::from(hard_line.to_owned()),
+            paint.font_size,
+            &paint.runs,
+            None,
+        );
+        let mut start = offset;
+        let width = (width - paint.inset).max(crate::size_ui::pixels(1., window));
+        let mut marker = paint.marker;
+        while input.multiline && remaining.width() > width && remaining.len() > 0 {
+            let approximate = remaining.closest_index_for_x(width);
+            let safe = remaining
+                .text
+                .grapheme_indices(true)
+                .map(|(n, _)| n)
+                .rfind(|n| *n > 0 && *n <= approximate && remaining.x_for_index(*n) <= width)
+                .unwrap_or_else(|| {
+                    remaining
+                        .text
+                        .graphemes(true)
+                        .next()
+                        .map_or(remaining.len(), str::len)
+                });
+            let cut = remaining.text[..safe]
+                .char_indices()
+                .rfind(|(_, c)| c.is_whitespace())
+                .map(|(n, c)| n + c.len_utf8())
+                .filter(|n| *n > 0)
+                .unwrap_or(safe);
+            let (line, suffix) = remaining.split_at(cut);
+            rows.push(Row {
+                start,
+                end: start + cut,
+                line,
+                top,
+                height: paint.height,
+                inset: paint.inset,
+                marker: marker.take(),
+            });
+            top += paint.height;
+            start += cut;
+            remaining = suffix;
+        }
+        let len = remaining.len();
+        let inset = if input.centered {
+            ((width - remaining.width()) / 2.).max(px(0.))
+        } else {
+            paint.inset
+        };
+        rows.push(Row {
+            start,
+            end: start + len,
+            line: remaining,
+            top,
+            height: paint.height,
+            inset,
+            marker,
+        });
+        top += paint.height + paint.margin;
+        offset += hard_line.len() + 1;
+    }
+    rows
+}
+
 impl Element for TextElement {
     type RequestLayoutState = ();
     type PrepaintState = PaintState;
@@ -818,6 +966,27 @@ impl Element for TextElement {
                 })
                 .into();
         }
+        if input.auto_height && input.rich.is_none() {
+            style.size.height = gpui::Length::Auto;
+            let entity = self.input.clone();
+            return (
+                window.request_measured_layout(style, move |known, available, window, cx| {
+                    let width = known.width.unwrap_or(match available.width {
+                        gpui::AvailableSpace::Definite(width) => width,
+                        gpui::AvailableSpace::MinContent => crate::size_ui::pixels(1., window),
+                        gpui::AvailableSpace::MaxContent => window.viewport_size().width,
+                    });
+                    let input = entity.read(cx);
+                    let rows = shape_input_rows(input, width, window);
+                    let height = rows
+                        .last()
+                        .map(|row| row.top + row.height)
+                        .unwrap_or(input.line_height);
+                    size(width, known.height.unwrap_or(height))
+                }),
+                (),
+            );
+        }
         (window.request_layout(style, [], cx), ())
     }
     fn prepaint(
@@ -830,77 +999,8 @@ impl Element for TextElement {
         cx: &mut App,
     ) -> PaintState {
         let input = self.input.read(cx);
-        let style = window.text_style();
-        let font_size = style.font_size.to_pixels(window.rem_size());
         let empty = input.content.is_empty();
-        let display = if empty {
-            input.placeholder.to_string()
-        } else if input.masked {
-            "•".repeat(input.content.chars().count())
-        } else {
-            input.content.to_string()
-        };
-        let mut rows = Vec::new();
-        let mut offset = 0;
-        let mut top = px(0.);
-        for hard_line in display.split('\n') {
-            let paint = input.line_style(offset, hard_line, style.font(), font_size, empty);
-            let mut remaining = window.text_system().shape_line(
-                SharedString::from(hard_line.to_owned()),
-                paint.font_size,
-                &paint.runs,
-                None,
-            );
-            let mut start = offset;
-            let width = (bounds.size.width - paint.inset).max(crate::size_ui::pixels(1., window));
-            let mut marker = paint.marker;
-            while input.multiline && remaining.width() > width && remaining.len() > 0 {
-                let approximate = remaining.closest_index_for_x(width);
-                let safe = remaining
-                    .text
-                    .grapheme_indices(true)
-                    .map(|(n, _)| n)
-                    .rfind(|n| *n > 0 && *n <= approximate && remaining.x_for_index(*n) <= width)
-                    .unwrap_or_else(|| {
-                        remaining
-                            .text
-                            .graphemes(true)
-                            .next()
-                            .map_or(remaining.len(), str::len)
-                    });
-                let cut = remaining.text[..safe]
-                    .char_indices()
-                    .rfind(|(_, c)| c.is_whitespace())
-                    .map(|(n, c)| n + c.len_utf8())
-                    .filter(|n| *n > 0)
-                    .unwrap_or(safe);
-                let (line, suffix) = remaining.split_at(cut);
-                rows.push(Row {
-                    start,
-                    end: start + cut,
-                    line,
-                    top,
-                    height: paint.height,
-                    inset: paint.inset,
-                    marker: marker.take(),
-                });
-                top += paint.height;
-                start += cut;
-                remaining = suffix;
-            }
-            let len = remaining.len();
-            rows.push(Row {
-                start,
-                end: start + len,
-                line: remaining,
-                top,
-                height: paint.height,
-                inset: paint.inset,
-                marker,
-            });
-            top += paint.height + paint.margin;
-            offset += hard_line.len() + 1;
-        }
+        let mut rows = shape_input_rows(input, bounds.size.width, window);
         if input.masked && !empty {
             // Masks are single-line credentials; map the displayed bytes back to the actual field.
             if let Some(row) = rows.first_mut() {
@@ -1109,7 +1209,8 @@ impl Element for TextElement {
 
 impl Render for TextInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let next = crate::size_ui::pixels(24., window);
+        let (font_size, line_height, mono) = self.typography.unwrap_or((15., 24., false));
+        let next = crate::size_ui::pixels(line_height, window);
         if self.line_height != next {
             let ratio = f32::from(next) / f32::from(self.line_height);
             self.scroll.set_offset(self.scroll.offset() * ratio);
@@ -1120,6 +1221,7 @@ impl Render for TextInput {
             .id("input")
             .w_full()
             .h_full()
+            .when(self.auto_height, |s| s.h_auto().min_h(design(line_height)))
             .min_w_0()
             .key_context("ScoriaInput")
             .track_focus(&self.focus_handle)
@@ -1127,7 +1229,12 @@ impl Render for TextInput {
             .role(Role::TextInput)
             .aria_label(self.placeholder.clone())
             .cursor(CursorStyle::IBeam)
-            .text_size(design(15.))
+            .text_size(design(font_size))
+            .when_some(self.weight, |s, weight| s.font_weight(weight))
+            .when(mono && self.family.is_none(), |s| {
+                s.font_family("monospace")
+            })
+            .when_some(self.family.clone(), |s, family| s.font_family(family))
             .line_height(self.line_height)
             .on_action(cx.listener(Self::backspace))
             .on_action(cx.listener(Self::delete))
@@ -1166,13 +1273,16 @@ impl Render for TextInput {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
-            .max_h(design(if self.rich.is_some() {
-                520.
-            } else if self.multiline {
-                240.
-            } else {
-                30.
-            }))
+            .when(!self.auto_height, |s| {
+                s.max_h(design(if self.rich.is_some() {
+                    520.
+                } else if self.multiline {
+                    240.
+                } else {
+                    30.
+                }))
+            })
+            .when_some(self.maximum_height, |s, height| s.max_h(design(height)))
             .overflow_y_scroll()
             .overflow_x_scroll()
             .track_scroll(&self.scroll)

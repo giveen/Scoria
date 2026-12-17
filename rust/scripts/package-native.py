@@ -5,7 +5,7 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import plistlib
 import re
@@ -25,19 +25,165 @@ REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 NOTICE_PREFIXES = ("license", "licence", "copying", "notice", "unlicense")
 
 
+def review_relative(name):
+    return (isinstance(name, str) and name and "\\" not in name
+            and not PurePosixPath(name).is_absolute()
+            and all(re.fullmatch(r"[A-Za-z0-9_.+-]+", part) and part not in (".", "..")
+                    for part in name.split("/")))
+
+
+def sha256_text(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+
+
+def reviewed_vendored_schema(review):
+    fields = {"kind", "name", "version", "source", "path", "license", "repository", "license_file", "authors", "notices", "provenance"}
+    if set(review) != fields or review["source"] is not None:
+        raise ValueError("Invalid reviewed-vendored fields")
+    if (not all(isinstance(review[key], str) and review[key] for key in ("name", "version", "license", "repository"))
+            or not re.fullmatch(r"[A-Za-z0-9_+-]+", review["name"])
+            or review["path"] != f'rust/vendor/{review["name"]}'
+            or not isinstance(review["authors"], list) or not all(isinstance(author, str) for author in review["authors"])):
+        raise ValueError("Invalid reviewed-vendored identity")
+    repository = urlsplit(review["repository"])
+    if repository.scheme != "https" or not repository.hostname or repository.username or repository.password or repository.query or repository.fragment:
+        raise ValueError("Reviewed-vendored repository must be public HTTPS")
+    notices = review["notices"]
+    if not isinstance(notices, dict) or not notices or any(
+        not review_relative(name) or not (PurePosixPath(name).name.lower().startswith(NOTICE_PREFIXES)
+                                          or PurePosixPath(name).name.lower().endswith(".license"))
+        or not sha256_text(digest) for name, digest in notices.items()
+    ):
+        raise ValueError("Invalid reviewed-vendored notices")
+    if review["license_file"] is not None and (not isinstance(review["license_file"], str) or review["license_file"] not in notices):
+        raise ValueError("Reviewed-vendored license file must be an explicit notice")
+    provenance = review["provenance"]
+    expected = {"archive_url", "archive_sha256", "published_tree_sha256", "revision", "manifest", "manifest_sha256", "patch", "patch_sha256", "patched_files"}
+    if not isinstance(provenance, dict) or set(provenance) != expected:
+        raise ValueError("Invalid reviewed-vendored provenance")
+    if (provenance["archive_url"] != f'https://crates.io/api/v1/crates/{review["name"]}/{review["version"]}/download'
+            or not isinstance(provenance["revision"], str) or not re.fullmatch(r"[0-9a-f]{40}", provenance["revision"])
+            or any(not sha256_text(provenance[key]) for key in ("archive_sha256", "published_tree_sha256", "manifest_sha256", "patch_sha256"))
+            or any(not review_relative(provenance[key]) or not provenance[key].startswith("rust/vendor/") for key in ("manifest", "patch"))):
+        raise ValueError("Reviewed-vendored provenance must identify exact public bytes")
+    files = provenance["patched_files"]
+    if not isinstance(files, dict) or not files or any(
+        not review_relative(name) or not isinstance(change, dict) or set(change) != {"before", "after"}
+        or change["before"] is not None and not sha256_text(change["before"])
+        or not sha256_text(change["after"]) for name, change in files.items()
+    ):
+        raise ValueError("Invalid reviewed-vendored patched file hashes")
+
+
+def regular_bytes(file, maximum=32 * 1024 * 1024):
+    if file.is_symlink() or not file.is_file():
+        raise ValueError("Reviewed source must contain regular files")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(file, flags), "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("Reviewed source must contain regular files")
+        content = stream.read(maximum + 1)
+    if len(content) > maximum:
+        raise ValueError("Reviewed source file exceeds the bounded review size")
+    return content
+
+
+def inventory_digest(files):
+    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")).hexdigest()
+
+
+def owned_review_path(relative):
+    path = ROOT / relative
+    current = ROOT
+    for component in PurePosixPath(relative).parts:
+        current = current / component
+        if current.is_symlink():
+            raise ValueError("Symlink in reviewed vendored path")
+    if path.resolve(strict=True) != path or not path.is_relative_to(ROOT / "rust/vendor"):
+        raise ValueError("Reviewed vendored path is outside the canonical repository vendor root")
+    return path
+
+
+def vendored_notices(dependency, source, review):
+    label = dependency["name"] + "-" + dependency["version"]
+    expected = owned_review_path(review["path"])
+    if Path(dependency["manifest_path"]) != expected / "Cargo.toml" or source != expected:
+        raise ValueError(f"Reviewed vendored dependency path changed: {label}")
+    for field in ("license", "repository", "license_file", "authors"):
+        if dependency.get(field) != review[field]:
+            raise ValueError(f"Reviewed vendored metadata changed ({field}): {label}")
+    provenance = review["provenance"]
+    for key in ("manifest", "patch"):
+        content = regular_bytes(owned_review_path(provenance[key]))
+        if hashlib.sha256(content).hexdigest() != provenance[key + "_sha256"]:
+            raise ValueError(f"Reviewed vendored {key} provenance changed: {label}")
+        if key == "manifest":
+            entries = json.loads(content)
+            if not isinstance(entries, list) or not all(isinstance(item, dict) for item in entries):
+                raise ValueError(f"Invalid reviewed vendored archive provenance: {label}")
+            entry = next((item for item in entries if item.get("name") == review["name"] and item.get("version") == review["version"]), None)
+            if (entry is None or entry.get("source") != provenance["archive_url"]
+                    or entry.get("archive_sha256") != provenance["archive_sha256"]
+                    or entry.get("registry") != REGISTRY.removeprefix("registry+")
+                    or entry.get("notices_sha256") != review["notices"]
+                    or set(entry.get("prototype_changed_files", [])) != set(provenance["patched_files"])):
+                raise ValueError(f"Reviewed vendored archive provenance changed: {label}")
+    files, observed = {}, set()
+    for file in sorted(source.rglob("*")):
+        if file.is_symlink():
+            raise ValueError(f"Symlink in reviewed vendored source: {label}")
+        if file.is_dir():
+            continue
+        name = file.relative_to(source).as_posix()
+        if not review_relative(name):
+            raise ValueError(f"Invalid reviewed vendored source path: {label}")
+        files[name] = hashlib.sha256(regular_bytes(file)).hexdigest()
+        if file.name.lower().startswith(NOTICE_PREFIXES) or file.name.lower().endswith(".license"):
+            observed.add(name)
+    if observed != set(review["notices"]):
+        raise ValueError(f"Unreviewed or missing vendored notices: {label}")
+    original = files.copy()
+    for name, change in provenance["patched_files"].items():
+        if files.get(name) != change["after"]:
+            raise ValueError(f"Reviewed vendored patched source changed: {label}")
+        if change["before"] is None:
+            original.pop(name)
+        else:
+            original[name] = change["before"]
+    if inventory_digest(original) != provenance["published_tree_sha256"]:
+        raise ValueError(f"Reviewed vendored published source changed: {label}")
+    vcs = json.loads(regular_bytes(source / ".cargo_vcs_info.json"))
+    if vcs.get("git", {}).get("sha1") != provenance["revision"]:
+        raise ValueError(f"Reviewed vendored revision changed: {label}")
+    approved = {}
+    for name, digest in review["notices"].items():
+        content = regular_bytes(source / name, 1024 * 1024)
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError(f"Reviewed vendored notice content changed: {label}")
+        approved[name] = content
+    return approved
+
+
 def command_text(arguments, **options):
     # Cargo's JSON is UTF-8 on Windows too; the process locale may still be cp1252.
     return subprocess.check_output(arguments, encoding="utf-8", **options)
 
 
 def distribution_reviews():
-    """Only checked-in, exact public Git commits can cross the nonregistry gate."""
+    """Only exact reviewed Git commits or inventoried public vendors pass this gate."""
     data = json.loads(REVIEWS.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or type(data.get("format")) is not int
             or data["format"] != 1 or not isinstance(data.get("dependencies"), list)):
         raise ValueError("Invalid distribution review manifest")
     reviews = {}
     for review in data["dependencies"]:
+        if isinstance(review, dict) and review.get("kind") == "reviewed-vendored":
+            reviewed_vendored_schema(review)
+            key = (review["name"], review["version"], None)
+            if key in reviews:
+                raise ValueError("Duplicate reviewed-vendored dependency identity")
+            reviews[key] = review
+            continue
         fields = {"name", "version", "source", "revision", "license", "repository", "license_file", "authors", "notices"}
         if not isinstance(review, dict) or set(review) != fields:
             raise ValueError("Invalid distribution review fields")
@@ -129,9 +275,11 @@ def dependency_notices(metadata, destination):
         target = destination / label
         record = {key: dependency.get(key) for key in ("name", "version", "source", "license", "authors", "repository")}
         if reviewed is not None:
-            approved = reviewed_notices(dependency, source, reviewed)
+            approved = (vendored_notices(dependency, source, reviewed)
+                        if reviewed.get("kind") == "reviewed-vendored" else reviewed_notices(dependency, source, reviewed))
             target.mkdir()
             for name, content in approved.items():
+                (target / name).parent.mkdir(parents=True, exist_ok=True)
                 (target / name).write_bytes(content)
             record["distribution_review"] = {"manifest": "rust/distribution-reviews.json", **reviewed}
             records.append(record)

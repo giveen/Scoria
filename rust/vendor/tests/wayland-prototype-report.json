@@ -1,0 +1,83 @@
+{
+  "returncode": 0,
+  "binary_sha256": "a939a18dacc8e2b7bd33f3771caf24dbe8ecd1c0deb5b2bbdda23c1ae48a6703",
+  "stages": [
+    [
+      "0",
+      "400",
+      "432"
+    ],
+    [
+      "1",
+      "500",
+      "540"
+    ],
+    [
+      "2",
+      "625",
+      "675"
+    ],
+    [
+      "3",
+      "1000",
+      "1080"
+    ],
+    [
+      "4",
+      "2000",
+      "1080"
+    ]
+  ],
+  "minimum_requests": [
+    [
+      "400",
+      "432"
+    ],
+    [
+      "500",
+      "540"
+    ],
+    [
+      "625",
+      "675"
+    ],
+    [
+      "1000",
+      "1080"
+    ],
+    [
+      "2000",
+      "1080"
+    ]
+  ],
+  "maximum_requests": [
+    [
+      "16384",
+      "16384"
+    ],
+    [
+      "400",
+      "432"
+    ],
+    [
+      "500",
+      "540"
+    ],
+    [
+      "625",
+      "675"
+    ],
+    [
+      "1000",
+      "1080"
+    ],
+    [
+      "16384",
+      "16384"
+    ]
+  ],
+  "software_gpu": "GpuSpecs { is_software_emulated: true, device_name: \"llvmpipe (LLVM 22.1.8, 256 bits)\", driver_name: \"llvmpipe\", driver_info: \"Mesa 26.2.4-1ubuntu1 (LLVM 22.1.8)\" }",
+  "invalid_constraints_rejected": true,
+  "done": true,
+  "scope": "Actual owned typed Wayland protocol requests under Weston13 nested inside private Xvfb, pixman compositor and an asserted GPUI software adapter. Kiosk shell controls placement; interactive undersize prevention is not established. Application-maximum removal retains the renderer-capacity guard."
+}

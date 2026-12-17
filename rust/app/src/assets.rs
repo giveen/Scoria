@@ -5,6 +5,27 @@ pub struct Assets;
 
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
+        if let Some(name) = path
+            .strip_prefix("rules/")
+            .and_then(|name| name.strip_suffix(".svg"))
+        {
+            let source = match name {
+                "arrows" => Some(
+                    "<svg viewBox=\"0 0 10 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.2 5.2L5 2.4l2.8 2.8M2.2 8.8L5 11.6l2.8-2.8\"/></svg>",
+                ),
+                "menu-check" => Some(
+                    "<svg viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.6 6.3l2.3 2.3 4.6-4.9\"/></svg>",
+                ),
+                _ => scoria::rules::editor::glyph(name),
+            };
+            // Source embeds these fragments in HTML. A standalone XML SVG needs its namespace.
+            return Ok(source.map(|svg| {
+                Cow::Owned(
+                    svg.replacen("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" ", 1)
+                        .into_bytes(),
+                )
+            }));
+        }
         Ok(match path {
             "message-rule.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/message-rule.svg"
@@ -132,5 +153,35 @@ impl AssetSource for Assets {
     }
     fn list(&self, _path: &str) -> anyhow::Result<Vec<SharedString>> {
         Ok(vec!["scoria.png".into()])
+    }
+}
+
+#[cfg(test)]
+mod rules_tests {
+    use super::*;
+    #[test]
+    fn source_rules_glyphs_have_visible_standalone_ink() {
+        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(Assets));
+        for name in scoria::rules::editor::editor_spec()["glyphs"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .chain(["arrows", "menu-check"])
+        {
+            let bytes = Assets.load(&format!("rules/{name}.svg")).unwrap().unwrap();
+            let image = renderer.render_single_frame(&bytes, 1.).unwrap();
+            assert!(
+                image
+                    .as_bytes(0)
+                    .unwrap()
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|pixel| pixel[3] > 0),
+                "Source Rules glyph {name} must have visible ink"
+            );
+        }
+        assert!(Assets.load("rules/../../private.svg").unwrap().is_none());
     }
 }

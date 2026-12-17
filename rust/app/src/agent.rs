@@ -20,7 +20,7 @@ pub mod mcp_catalog;
 mod routine_tools;
 mod rules;
 pub use routine_tools::RoutineContext;
-pub use rules::{RuleContext, apply_rule_prompt};
+pub use rules::{RuleContext, apply_rule_prompt, started_rule_note};
 
 pub struct CompactionPolicy {
     pub originals: Arc<Vec<Value>>,
@@ -143,6 +143,18 @@ pub fn run(
     )
 }
 
+/// Application pre-turn gate. Call before automatic compaction or resolving
+/// model credentials. The caller applies RulePrompt to its canonical originals,
+/// then marks RuleContext.prompt_prepared to prevent duplicate prompt effects.
+pub fn prepare_rule_prompt(
+    initial: &mut Vec<Value>,
+    model: &str,
+    scope: &AgentContext,
+    mut event: impl FnMut(AgentEvent),
+) -> Result<Option<String>> {
+    rules::LoopRules::new(scope).prompt(initial, model, &mut event)
+}
+
 pub fn run_with_options(
     config: &ProviderConfig,
     initial: &[Value],
@@ -177,7 +189,23 @@ fn run_loop(
     hooks: &mut rules::LoopRules<'_>,
 ) -> Result<Value> {
     let mut initial = initial.to_vec();
-    let prompt_note = hooks.prompt(&mut initial, &config.model, event)?;
+    let prompt_note = if scope
+        .rules
+        .as_ref()
+        .is_some_and(|rules| rules.prompt_prepared)
+    {
+        None
+    } else {
+        hooks.prompt(
+            &mut initial,
+            scope
+                .rules
+                .as_ref()
+                .and_then(|rules| rules.model.as_deref())
+                .unwrap_or(&config.model),
+            event,
+        )?
+    };
     let mut canonical_prefix = scope
         .compaction
         .as_ref()

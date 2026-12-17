@@ -12,8 +12,8 @@ load('src/chat/chat.js');
 context.Rules.untrusted=async()=>null;
 (async()=>{const results=[];for(const test of cases){
  const chat=Object.create(context.window.Chat.prototype),seen=[];
- chat.cwd=()=>test.cwd;chat.rules=async(_conv,_turn,event,facts)=>{seen.push({event,facts});return test.gotByEvent?.[event]??test.got;};
- const conv={messages:test.messages||[],record:test.fork?{forkOf:'parent'}:{}},turn={config:{id:test.model||'fixture'},controller:{signal:{aborted:false}},stopKept:test.kept||0,stopTotal:test.total||0};
+ chat.cwd=()=>test.cwd;chat.rules=async(_conv,_turn,event,facts)=>{seen.push({event,facts});if(test.arriveAt===event)(_conv.ruleNotes||=[]).push(test.arrivalNote);return test.gotByEvent?.[event]??test.got;};
+ const conv={messages:test.messages||[],record:test.fork?{forkOf:'parent'}:{},ruleNotes:test.notes||[]},turn={config:{id:test.model||'fixture'},controller:{signal:{aborted:false}},stopKept:test.kept||0,stopTotal:test.total||0};
  let result;
  if(test.op==='before')result=await chat.ruleBefore(conv,turn,{name:test.name,args:test.args,cwd:test.cwd,id:test.id});
  else if(test.op==='permission')result=await chat.rulePermission(conv,turn,{name:test.name,args:test.args,cwd:test.cwd});
@@ -27,5 +27,5 @@ context.Rules.untrusted=async()=>null;
   if(entry){if(test.blocked)context.window._ChatHelpers.drop(result,entry);else entry.content=context.window._ChatHelpers.withNote(entry.content,test.note);}
  }
  else throw Error('Unknown owned operation');
- results.push({result,seen,stopped:turn.ruleStop||null,kept:turn.stopKept,total:turn.stopTotal});
+ results.push({result,seen,stopped:turn.ruleStop||null,kept:turn.stopKept,total:turn.stopTotal,pending:conv.ruleNotes||[]});
  }process.stdout.write(JSON.stringify(results));})().catch(error=>{console.error(error);process.exitCode=1;});

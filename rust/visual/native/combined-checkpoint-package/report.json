@@ -1,0 +1,17 @@
+{
+  "archive_sha256": "c2166b1c4f919fdbc63e332be38932f737041c6342dc867aad55edfe61b7b34d",
+  "archive_bytes": 48251107,
+  "binary_sha256": "bb1a456fe43f2599ca8c410cf6d6bcc60d67914a0151a685946ffccc937f864b",
+  "input_binary_match": true,
+  "manifest": {
+    "version": "1.6.2",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "source_revision_at_packaging": "8a477fa8fbad2180514dbdfa351d0bb226354966",
+    "source_dirty_at_packaging": true,
+    "binary": "bin/scoria-gpui",
+    "binary_sha256": "bb1a456fe43f2599ca8c410cf6d6bcc60d67914a0151a685946ffccc937f864b",
+    "dependency_notice_entries": 655
+  },
+  "scope": "Isolated staged-source checkpoint package; packaging revision/dirty flag are packaging-time provenance, not a clean-build commit claim."
+}

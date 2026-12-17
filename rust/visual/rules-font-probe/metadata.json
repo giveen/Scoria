@@ -1,0 +1,117 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "rulesSourceHashes": {
+    "src/settings/rules.js": "3d9356939303b38549dee77d1265df18d6a5d211eb4812f6975844c492260c15",
+    "src/settings/settings-rules.js": "cd022637e4f49f00c319cc94ee430e1ec8125a80103280b3791eb7bd14f027bd",
+    "src/styles/settings-rules.css": "24aa7bb6438fe72a6e7f48e3d1447782d0d6bdd28445beeaaa6c89da5618acf0",
+    "src/i18n/i18n.js": "baa3495d96e6821daf4efba5a20e97908e7deefeb5cbb3bbb67ce4f19c6dca01",
+    "rust/visual/fixtures/rules-editor.json": "38241a95c893c9a4d9ab54ec9bbf4a4b06761565350c97312c66f910f748752c"
+  },
+  "rulesTypography": {
+    ".rules-name": {
+      "font": "650 15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "lineHeight": "22.5px",
+      "fontWeight": "650",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "0px 8px",
+      "height": "30px"
+    },
+    ".rules-tok.is-code": {
+      "font": "500 13px / 19.5px ui-monospace, \"Cascadia Code\", Consolas, monospace",
+      "fontSize": "13px",
+      "lineHeight": "19.5px",
+      "fontWeight": "500",
+      "fontFamily": "ui-monospace, \"Cascadia Code\", Consolas, monospace",
+      "padding": "0px 10px",
+      "height": "28px"
+    },
+    "input.rules-tok.is-value": {
+      "font": "500 14px / 21px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "14px",
+      "lineHeight": "21px",
+      "fontWeight": "500",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "0px 10px",
+      "height": "28px"
+    },
+    ".rules-line": {
+      "font": "600 14.5px / 21.75px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "14.5px",
+      "lineHeight": "21.75px",
+      "fontWeight": "600",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "0px",
+      "height": "28px"
+    },
+    ".rules-ask": {
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "lineHeight": "22.5px",
+      "fontWeight": "400",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "6px 7px 6px 16px",
+      "height": "46px"
+    },
+    ".rules-revise-input": {
+      "font": "14px / 18px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "14px",
+      "lineHeight": "18px",
+      "fontWeight": "400",
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "padding": "8px 0px",
+      "height": "34px"
+    }
+  },
+  "rulesFonts": {
+    ".rules-name": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 21,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Bold"
+        }
+      ]
+    },
+    ".rules-tok.is-code": {
+      "fonts": [
+        {
+          "familyName": "DejaVu Sans Mono",
+          "glyphCount": 11,
+          "isCustomFont": false,
+          "postScriptName": "DejaVuSansMono"
+        }
+      ]
+    },
+    "input.rules-tok.is-value": {
+      "fonts": [
+        {
+          "familyName": "Noto Sans",
+          "glyphCount": 3,
+          "isCustomFont": false,
+          "postScriptName": "NotoSans-Regular"
+        }
+      ]
+    },
+    ".rules-line": {
+      "fonts": []
+    }
+  },
+  "report_sha256": "5aa7e8a7916944e2e6168408420b17a3da0116ef68e9b55b355c9441bb224dd6",
+  "scope": "Actual Electron CDP font inspection in disposable profile; native font parity not attested"
+}

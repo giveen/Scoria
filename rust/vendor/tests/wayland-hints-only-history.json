@@ -1,0 +1,10 @@
+{
+  "scope": "Historical failures observed before the cached client-geometry enforcement extension. These are retained observations, not passing fixtures. Weston13 raw report/PNG remains in the owned temporary proof directory; Weston16's later passing rerun replaced its PNG, so no original failing16 image is claimed.",
+  "binary_sha256": "4d149a8a9fa63335f23e173d530e102968c1af18ca513bc7ab2ee64a395fa00b",
+  "requested_minimum": [400, 432],
+  "observations": [
+    {"compositor": "Weston13.0.0 desktop-shell", "before_blue_bounds": [743, 946, 1343, 1528], "after_blue_bounds": [743, 946, 853, 1056], "viewport": [110, 110], "passed": false},
+    {"compositor": "Weston16.0.0 desktop-shell", "before_blue_bounds": [743, 946, 1343, 1528], "after_blue_bounds": [743, 946, 853, 1056], "viewport": [110, 110], "passed": false}
+  ],
+  "conclusion": "Typed set_min_size/max_size requests alone did not establish minimum enforcement, including when delayed until after mapping. The extension must constrain normal/resizing configure and programmatic sizes in client coordinates. No compositor was patched to pass the test."
+}

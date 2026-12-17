@@ -1,0 +1,70 @@
+{
+  "checks": [
+    {
+      "label": "Round switch persists only the selected rule and stays on the wall",
+      "passed": true
+    },
+    {
+      "label": "Done saves the real centered name input without losing block data",
+      "passed": true
+    },
+    {
+      "label": "Actual JSON paste opens an imported draft without writing the rule",
+      "passed": true
+    },
+    {
+      "label": "Trust persists only the reviewed owned project digest",
+      "passed": true
+    },
+    {
+      "label": "Trust never rewrites the reviewed project rules",
+      "passed": true
+    },
+    {
+      "label": "Selecting/editing an inline value does not drag its block",
+      "passed": true
+    },
+    {
+      "label": "Dragging an owned condition body persists its actual new order",
+      "passed": true
+    },
+    {
+      "label": "Dragging an owned action body persists its actual new order",
+      "passed": true
+    },
+    {
+      "label": "Rules model picker accepts keyboard selection and persists its separate choice",
+      "passed": true
+    },
+    {
+      "label": "Remove changes only its actual condition",
+      "passed": true
+    },
+    {
+      "label": "When keyboard choice applies Source-compatible action filtering",
+      "passed": true
+    }
+  ],
+  "matched_screens": {
+    "wall": "gpui-rules-wall.png",
+    "menu-model": "gpui-rules-menu-model.png",
+    "wall-bottom": "gpui-rules-wall-bottom.png",
+    "editor": "gpui-rules-editor.png",
+    "menu-when": "gpui-rules-menu-when.png",
+    "menu-steps": "gpui-rules-menu-steps.png",
+    "menu-field": "gpui-rules-menu-field.png",
+    "menu-op": "gpui-rules-menu-op.png",
+    "editor-bottom": "gpui-rules-editor-bottom.png",
+    "library": "gpui-rules-library.png",
+    "library-conditions": "gpui-rules-library-conditions.png",
+    "handlers": "gpui-rules-handlers.png",
+    "menu-shell": "gpui-rules-menu-shell.png",
+    "handlers-bottom": "gpui-rules-handlers-bottom.png",
+    "invalid-import": "gpui-rules-invalid-import.png",
+    "project-held": "gpui-rules-project-held.png"
+  },
+  "error": null,
+  "source_fixture": "rust/visual/fixtures/rules-editor.json",
+  "binary_sha256": "bb1a456fe43f2599ca8c410cf6d6bcc60d67914a0151a685946ffccc937f864b",
+  "limits": "Private X11/software GPU. Raw frames and persisted effects are distinct evidence. Source spring/deck animation and backdrop blur remain explicit presentation gaps."
+}

@@ -134,6 +134,15 @@ impl Scoria {
         let auth = self.auth.service.clone();
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
+        let rules = match self.compaction_rules(cancel.clone(), cx) {
+            Ok(rules) => rules,
+            Err(error) => {
+                self.status = error.to_string();
+                return;
+            }
+        };
+        let active = self.active.clone();
+        let owner = cancel.clone();
         self.busy = true;
         self.status = "Compacting conversation…".into();
         self.overlay = None;
@@ -141,55 +150,53 @@ impl Scoria {
         let usage_name = model
             .and_then(|model| model["name"].as_str())
             .map(str::to_owned);
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            let result = (|| -> anyhow::Result<Value> {
-                let mut options = providers::CompletionOptions {
-                    usage: Some(usage),
-                    usage_name,
-                    ..Default::default()
-                };
-                if config.id == "chatgpt" {
-                    config.base_url = "https://chatgpt.com/backend-api/codex".into();
-                    options.account = Some(
-                        auth.as_ref()
-                            .ok_or_else(|| anyhow::anyhow!("ChatGPT sign-in is unavailable"))?
-                            .credentials(&cancel)?
-                            .responses_credentials(),
-                    );
-                } else if config.api_key.is_empty()
-                    && !matches!(config.id.as_str(), "custom" | "local" | "basalt")
-                {
-                    config.api_key = providers::credential_get(&config.id)?.unwrap_or_default();
+        let options = providers::CompletionOptions {
+            usage: Some(usage),
+            usage_name,
+            effort: Some(self.pane_effort.clone()),
+            ..Default::default()
+        };
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    rules.summarize(
+                        config, messages, window, output, ghost, options, auth, "manual",
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if !this.compaction_owner(&active, &owner) {
+                    owner.store(true, Ordering::Release);
+                    if Arc::ptr_eq(&this.cancel, &owner) {
+                        this.busy = false;
+                    }
+                    return;
                 }
-                scoria::compaction::summarize(
-                    &config, &messages, window, output, ghost, &options, &cancel,
-                )
-            })()
-            .map_err(|error| error.to_string());
-            let _ = tx.send(result);
-        });
-        cx.spawn(async move|this,cx|{
-            loop {
-                cx.background_executor().timer(Duration::from_millis(30)).await;
-                match rx.try_recv(){
-                    Ok(result)=>{let _=this.update(cx,|this,cx|{
-                        this.busy=false;
-                        match result {
-                            Ok(marker)=>{
-                                this.conversation.messages.push(marker);
-                                this.conversation.tokens=scoria::compaction::estimate(&scoria::compaction::history(&this.conversation.messages));
-                                this.status.clear();this.persist();
-                            }
-                            Err(error)=>this.status=error,
+                this.busy = false;
+                this.status.clear();
+                match result {
+                    Ok(prepared) => {
+                        this.compaction_activity(prepared.activity.as_ref());
+                        let before = this.conversation.clone();
+                        let current = before.messages.clone();
+                        if let Err(error) = prepared.commit(&current, |messages| {
+                            this.conversation.messages = messages;
+                            this.conversation.tokens = scoria::compaction::estimate(
+                                &scoria::compaction::history(&this.conversation.messages),
+                            );
+                            this.persist_checked()
+                        }) {
+                            this.conversation = before;
+                            this.status = error.to_string();
                         }
-                        cx.notify();
-                    });break;}
-                    Err(mpsc::TryRecvError::Disconnected)=>{let _=this.update(cx,|this,cx|{this.busy=false;this.status="Summary worker ended without a result. The conversation was preserved.".into();cx.notify();});break;}
-                    Err(mpsc::TryRecvError::Empty)=>{}
+                    }
+                    Err(error) => this.status = error.to_string(),
                 }
-            }
-        }).detach();
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     pub(super) fn economy_view(&self, cx: &Context<Self>) -> AnyElement {

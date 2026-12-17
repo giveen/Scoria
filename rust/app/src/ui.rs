@@ -52,6 +52,9 @@ mod protection_panel;
 mod provider_cards;
 pub(crate) mod quick_panel;
 mod routine_panel;
+mod rule_compaction;
+mod rules_panel;
+mod rules_view;
 mod size_panel;
 mod skills_panel;
 mod split_panel;
@@ -108,6 +111,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
 
 #[derive(Clone)]
 pub enum Command {
+    Rules(rules_panel::RulesCommand),
     About(about_panel::AboutCommand),
     Workspace(scoria::workspace_mode::Mode),
     UsageStep(i32),
@@ -143,7 +147,6 @@ pub enum Command {
     Remember,
     AddRule,
     RemoveMemory(usize),
-    RemoveRule(usize),
     SaveProvider,
     DiscoverModels,
     Copy(String),
@@ -197,6 +200,10 @@ enum StreamEvent {
     Harness(Value),
     Finished(std::result::Result<Value, String>),
     Checkpoint(Vec<Value>),
+    Compact(
+        Box<rule_compaction::Compacted>,
+        mpsc::Sender<Result<Vec<Value>, String>>,
+    ),
     Approval(
         String,
         Value,
@@ -208,6 +215,8 @@ enum StreamEvent {
 }
 
 pub struct Scoria {
+    rules_ui: rules_panel::RulesUi,
+    pending_rule_notes: BTreeMap<String, Arc<Mutex<Vec<String>>>>,
     rule_notes: BTreeMap<(String, usize), Vec<String>>,
     size_state: size_ui::WindowSize,
     size_controls: size_panel::Controls,
@@ -525,6 +534,8 @@ impl Scoria {
             .collect(),
             subscriptions: Vec::new(),
             rule_notes: BTreeMap::new(),
+            rules_ui: rules_panel::RulesUi::default(),
+            pending_rule_notes: BTreeMap::new(),
             settings: screen
                 .as_ref()
                 .and_then(|s| s.strip_prefix("settings-"))
@@ -621,6 +632,9 @@ impl Scoria {
             pending_fork: None,
         };
         this.restore_manual_models();
+        if this.settings.as_deref() == Some("rules") {
+            this.open_rules(window, cx);
+        }
         this.subscriptions
             .push(cx.subscribe(&composer, |this, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -839,9 +853,19 @@ impl Scoria {
         }
         if matches!(
             key,
-            "memory" | "rule" | "password" | "confirm-password" | "browser-url"
+            "memory"
+                | "rule"
+                | "password"
+                | "confirm-password"
+                | "browser-url"
+                | "rules-ask"
+                | "rules-revise"
         ) {
-            let command = if key == "memory" {
+            let command = if key == "rules-ask" {
+                Command::Rules(rules_panel::RulesCommand::Ask)
+            } else if key == "rules-revise" {
+                Command::Rules(rules_panel::RulesCommand::Revise)
+            } else if key == "memory" {
                 Command::Remember
             } else if key == "confirm-password" {
                 Command::SetPassword
@@ -877,7 +901,9 @@ impl Scoria {
             cx.subscribe(&entity, move |this, input, event, cx| match event {
                 InputEvent::Change => {
                     let value = input.read(cx).text().to_owned();
-                    if this.copilot_key_changed(&name, cx) || this.provider_card_changed(&name, cx)
+                    if this.rule_input_changed(&name, &value, cx)
+                        || this.copilot_key_changed(&name, cx)
+                        || this.provider_card_changed(&name, cx)
                     {
                     } else if name == "instructions" {
                         this.change_instructions(value, cx);
@@ -1124,6 +1150,7 @@ impl Scoria {
             }
         }
         match command {
+            Command::Rules(command) => self.rules_command(command, window, cx),
             Command::Workspace(mode) => self.switch_workspace(mode, window, cx),
             Command::UsageStep(delta) => self.usage_step(delta),
             Command::UsageRefresh => self.refresh_usage(cx),
@@ -1279,6 +1306,9 @@ impl Scoria {
                     return;
                 }
                 let opening = self.settings.is_none();
+                if page == "rules" {
+                    self.open_rules(window, cx);
+                }
                 if page == "notifications" {
                     self.begin_notification_preview();
                 }
@@ -1294,6 +1324,9 @@ impl Scoria {
                 window.focus(&self.focus, cx);
             }
             Command::Page(page) => {
+                if page == "rules" {
+                    self.open_rules(window, cx);
+                }
                 if page == "notifications" {
                     self.begin_notification_preview();
                 }
@@ -1305,6 +1338,14 @@ impl Scoria {
                 window.focus(&self.focus, cx);
             }
             Command::Close => {
+                if self.settings.as_deref() == Some("rules")
+                    && (self.rules_ui.editing.is_some()
+                        || self.rules_ui.menu.is_some()
+                        || self.rules_ui.library.is_some())
+                {
+                    self.rules_command(rules_panel::RulesCommand::Back, window, cx);
+                    return;
+                }
                 if self.message_edit.is_some() && self.overlay.is_none() && self.settings.is_none()
                 {
                     self.cancel_message_edit(window, cx);
@@ -1525,12 +1566,6 @@ impl Scoria {
             Command::RemoveMemory(at) => {
                 if at < self.prefs.memories.len() {
                     self.prefs.memories.remove(at);
-                    self.save_preferences();
-                }
-            }
-            Command::RemoveRule(at) => {
-                if at < self.prefs.rules.len() {
-                    self.prefs.rules.remove(at);
                     self.save_preferences();
                 }
             }
@@ -2098,6 +2133,17 @@ impl Scoria {
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
         let ui_turn = cancel.clone();
+        let canonical_model = resolved_model["id"]
+            .as_str()
+            .unwrap_or(&config.model)
+            .to_owned();
+        let compaction_rules = match self.compaction_rules(cancel.clone(), cx) {
+            Ok(rules) => rules,
+            Err(error) => {
+                self.status = error.to_string();
+                return;
+            }
+        };
         if agent_mode
             && !self.read_only
             && let (Some(app), Some(chat)) = (
@@ -2112,6 +2158,12 @@ impl Scoria {
                 cancel.clone(),
             );
             context.eligible = true;
+            context.model = Some(canonical_model.clone());
+            context.pending_notes = self
+                .pending_rule_notes
+                .entry(chat.clone())
+                .or_default()
+                .clone();
             if self
                 .library
                 .chats
@@ -2265,17 +2317,53 @@ impl Scoria {
                     if !own.is_empty() {
                         system = format!("{own}\n\n{system}");
                     }
-                    if config.id == "chatgpt" {
-                        let auth = auth
-                            .as_ref()
-                            .ok_or_else(|| anyhow::anyhow!("ChatGPT sign-in is unavailable"))?;
-                        completion.account =
-                            Some(auth.credentials(&cancel)?.responses_credentials());
-                    }
                     if let Some(rules) = &mut scope.rules {
                         rules.effort = completion.effort.clone().map(Value::String);
-                        rules.prompt =
-                            Some(crate::rule_app::prompt(config.clone(), completion.clone()));
+                        rules.prompt = Some(crate::rule_app::prompt_with_auth(
+                            config.clone(),
+                            completion.clone(),
+                            auth.clone(),
+                        ));
+                    }
+                    let mut prompted_originals = messages.clone();
+                    let mut prompt_error = None;
+                    scoria::agent::prepare_rule_prompt(
+                        &mut messages,
+                        &canonical_model,
+                        &scope,
+                        |event| {
+                            let event = match event {
+                                scoria::agent::AgentEvent::Rule { event, outcome } => {
+                                    Some(StreamEvent::Rule(event, outcome))
+                                }
+                                scoria::agent::AgentEvent::RulePrompt { note, blocked } => {
+                                    match scoria::agent::apply_rule_prompt(
+                                        &mut prompted_originals,
+                                        &note,
+                                        blocked,
+                                    ) {
+                                        Ok(_) => Some(StreamEvent::Checkpoint(
+                                            prompted_originals.clone(),
+                                        )),
+                                        Err(error) => {
+                                            prompt_error = Some(error);
+                                            cancel.store(true, Ordering::Release);
+                                            None
+                                        }
+                                    }
+                                }
+                                _ => None,
+                            };
+                            if let Some(event) = event {
+                                let _ = tx.send(event);
+                            }
+                        },
+                    )?;
+                    if let Some(error) = prompt_error {
+                        return Err(error);
+                    }
+                    if let Some(rules) = &mut scope.rules {
+                        rules.prompt_prepared = true;
                     }
                     let plan = economy
                         .as_ref()
@@ -2285,23 +2373,45 @@ impl Scoria {
                             &context.with_pictures(&scoria::compaction::history(&messages)),
                         ) + (system.encode_utf16().count() as f64 / 3.2).ceil()
                             as u64;
-                        let mut at = messages.len();
-                        while at > 0 && messages[at - 1]["role"] == "user" {
-                            at -= 1;
-                        }
+                        let at = rule_compaction::insertion(&messages);
                         if estimate >= plan.0.limit && at > 0 {
-                            let marker = scoria::compaction::summarize(
-                                &config,
-                                &messages[..at],
+                            let prepared = compaction_rules.summarize(
+                                config.clone(),
+                                messages.clone(),
                                 window_size,
                                 output_size,
                                 plan.1,
-                                &completion,
-                                &cancel,
+                                completion.clone(),
+                                auth.clone(),
+                                "auto",
                             )?;
-                            messages.insert(at, marker);
-                            let _ = tx.send(StreamEvent::Checkpoint(messages.clone()));
+                            let (accepted, answer) = mpsc::channel();
+                            tx.send(StreamEvent::Compact(Box::new(prepared), accepted))
+                                .map_err(|_| anyhow::anyhow!("Compaction owner closed"))?;
+                            loop {
+                                anyhow::ensure!(
+                                    !cancel.load(Ordering::Acquire),
+                                    "Compaction cancelled"
+                                );
+                                match answer.recv_timeout(Duration::from_millis(20)) {
+                                    Ok(result) => {
+                                        messages = result.map_err(anyhow::Error::msg)?;
+                                        break;
+                                    }
+                                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                                    Err(mpsc::RecvTimeoutError::Disconnected) => anyhow::bail!(
+                                        "Compaction owner closed before saving the summary"
+                                    ),
+                                }
+                            }
                         }
+                    }
+                    if config.id == "chatgpt" {
+                        let auth = auth
+                            .as_ref()
+                            .ok_or_else(|| anyhow::anyhow!("ChatGPT sign-in is unavailable"))?;
+                        completion.account =
+                            Some(auth.credentials(&cancel)?.responses_credentials());
                     }
                     if changed {
                         let _ = tx.send(StreamEvent::Checkpoint(messages.clone()));
@@ -2434,6 +2544,23 @@ impl Scoria {
                                 this.pending_approval=Some(permission_panel::PendingApproval{id:uuid::Uuid::new_v4(),name,arguments:args,cwd,annotations,about,grants:ui_grants.clone(),saving:false,save_cancel:Arc::new(AtomicBool::new(false)),always_rule,reply,owner:ui_turn.clone(),mode:ui_mode.clone()});
                                 this.resolve_mode_approval();
                                 if this.pending_approval.is_some(){this.notify_reply(&text,window,cx);}
+                            },
+                            StreamEvent::Compact(prepared,reply)=>{
+                                let prepared=*prepared;
+                                let unchanged=prepared.originals().to_vec();
+                                this.compaction_activity(prepared.activity.as_ref());
+                                let before=this.conversation.clone();let current=before.messages.clone();
+                                let result=prepared.commit(&current,|messages|{
+                                    this.conversation.messages=messages;
+                                    this.conversation.tokens=scoria::compaction::estimate(&scoria::compaction::history(&this.conversation.messages));
+                                    this.persist_checked()
+                                });
+                                let result=match result{
+                                    Ok(true)=>Ok(this.conversation.messages.clone()),
+                                    Ok(false)=>Ok(unchanged),
+                                    Err(error)=>{this.conversation=before;Err(error.to_string())},
+                                };
+                                let _=reply.send(result);
                             },
                             StreamEvent::Checkpoint(messages)=>{this.conversation.messages=messages;this.persist();},
                             StreamEvent::Harness(event)=>{
@@ -3484,27 +3611,7 @@ impl Scoria {
                 out.push(self.button("add-memory", "Add", Command::Remember, cx));
             }
             "rules" => {
-                out.push(self.hint("Rules for every chat. Changes save on this computer."));
-                for (i, rule) in self.prefs.rules.iter().enumerate() {
-                    out.push(
-                        div()
-                            .flex()
-                            .justify_between()
-                            .py(design(10.))
-                            .child(rule.clone())
-                            .child(self.button(
-                                format!("remove-rule-{i}"),
-                                "×",
-                                Command::RemoveRule(i),
-                                cx,
-                            ))
-                            .into_any_element(),
-                    );
-                }
-                out.push(self.block(vec![
-                    self.field("rule", 70.),
-                    self.button("add-rule", "Add rule", Command::AddRule, cx),
-                ]));
+                out.extend(self.rules_settings(window, cx));
             }
             "providers" => {
                 if self.provider_page.as_deref() == Some("copilot") {
@@ -4312,6 +4419,11 @@ impl Render for Scoria {
             );
         if self.settings.is_some() {
             root = root.child(self.settings_view(window, cx));
+            if self.settings.as_deref() == Some("rules")
+                && let Some(popover) = self.rules_popover(window, cx)
+            {
+                root = root.child(popover);
+            }
         }
         if let Some(overlay) = &self.overlay {
             root = root.child(if overlay == "notes" {

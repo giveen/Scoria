@@ -1,0 +1,30 @@
+{
+  "checks": [
+    {
+      "stage": 0,
+      "minimum": [
+        400,
+        432
+      ],
+      "before": [
+        743,
+        946,
+        1343,
+        1528
+      ],
+      "after": [
+        743,
+        946,
+        853,
+        1056
+      ],
+      "viewport": [
+        110,
+        110
+      ],
+      "passed": false
+    }
+  ],
+  "error": "{'stage': 0, 'minimum': [400, 432], 'before': (743, 946, 1343, 1528), 'after': (743, 946, 853, 1056), 'viewport': (110, 110), 'passed': False}",
+  "binary_sha256": "4d149a8a9fa63335f23e173d530e102968c1af18ca513bc7ab2ee64a395fa00b"
+}

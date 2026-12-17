@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
-use std::sync::{Arc, atomic::AtomicBool};
+use std::sync::{Arc, Mutex, atomic::AtomicBool};
 
 #[derive(Clone)]
 pub struct RuleContext {
@@ -19,6 +19,12 @@ pub struct RuleContext {
     pub prompt: Option<Prompt>,
     pub source: String,
     pub eligible: bool,
+    /// Set only by an application caller after prepare_rule_prompt succeeds.
+    pub prompt_prepared: bool,
+    /// Canonical model identity; transport API aliases are not hook metadata.
+    pub model: Option<String>,
+    /// Source PostModelSwitch context, drained by the application per turn.
+    pub pending_notes: Arc<Mutex<Vec<String>>>,
 }
 
 #[derive(Debug)]
@@ -202,6 +208,18 @@ impl<'a> LoopRules<'a> {
                 ));
             }
         }
+        let pending = {
+            let mut pending = self
+                .scope
+                .rules
+                .as_ref()
+                .unwrap()
+                .pending_notes
+                .lock()
+                .map_err(|_| RuleError("Pending model-note queue is unavailable".into()))?;
+            std::mem::take(&mut *pending)
+        };
+        notes.extend(pending);
         let entry = &initial[index];
         let prompt = entry
             .get("text")
@@ -538,6 +556,16 @@ fn names(got: &Fired, filter: Option<&str>) -> Vec<String> {
         .map(|item| item.get("name").map(string).unwrap_or("undefined".into()))
         .collect()
 }
+/// Source's pending app note, used for PostModelSwitch context only.
+pub fn started_rule_note(got: &Fired) -> Option<String> {
+    (!got.outcome.context.is_empty()).then(|| {
+        note(
+            "started",
+            &names(got, None),
+            &got.outcome.context.join("\n\n"),
+        )
+    })
+}
 fn note(kind: &str, names: &[String], text: &str) -> String {
     let names = if names.is_empty() {
         vec!["(unnamed)".into()]
@@ -621,6 +649,9 @@ impl RuleContext {
             prompt: None,
             source: "startup".into(),
             eligible: false,
+            prompt_prepared: false,
+            model: None,
+            pending_notes: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }

@@ -1,0 +1,2007 @@
+//! Native presentation of Source RulesSettings. Business changes stay in rules_panel.
+use super::rules_panel::{Pick, RulesCommand as RC};
+use super::*;
+use scoria::rules::editor as ed;
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+
+#[derive(Default)]
+pub(super) struct RulesViewState {
+    focus: RefCell<BTreeMap<String, FocusHandle>>,
+    anchors: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
+    group: RefCell<String>,
+    menu_key: RefCell<String>,
+    pointed: RefCell<usize>,
+    drop_at: Rc<RefCell<Option<(String, usize)>>>,
+}
+#[derive(Clone)]
+struct RuleBlockDrag {
+    owner: EntityId,
+    epoch: u64,
+    part: String,
+    index: usize,
+    snapshot: String,
+    label: String,
+}
+struct RuleBlockDragView(String);
+impl Render for RuleBlockDragView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px(design(14.))
+            .py(design(12.))
+            .rounded(design(16.))
+            .bg(rgb(0x34343a))
+            .text_color(white())
+            .text_size(design(14.5))
+            .child(self.0.clone())
+    }
+}
+impl RulesViewState {
+    fn focus(&self, key: &str, cx: &App) -> FocusHandle {
+        self.focus
+            .borrow_mut()
+            .entry(key.to_owned())
+            .or_insert_with(|| cx.focus_handle())
+            .clone()
+    }
+}
+
+/// Called by the controller when it creates/synchronizes a real input, never in paint.
+pub(super) fn configure_rule_input(key: &str, input: &mut TextInput, cx: &mut Context<TextInput>) {
+    let code = key.ends_with("-command")
+        || key.ends_with("-url")
+        || key.ends_with("-mcpTool")
+        || matches!(key, "rules-matcher" | "rules-ccIf");
+    let (size, line) = if key == "rules-name" {
+        (15., 22.5)
+    } else if key == "rules-ask" {
+        (14.5, 18.)
+    } else if key == "rules-revise" {
+        (14., 18.)
+    } else if code {
+        if input.is_multiline() {
+            (12.5, 20.)
+        } else {
+            (13., 19.5)
+        }
+    } else if key.ends_with("-prompt") {
+        (13.5, 20.25)
+    } else {
+        (14., 21.)
+    };
+    input.set_typography(size, line, code, cx);
+    let candidates: &[&str] = if code {
+        if cfg!(target_os = "linux") {
+            &["DejaVu Sans Mono", "Liberation Mono"]
+        } else if cfg!(target_os = "windows") {
+            &["Consolas", "Cascadia Mono", "Cascadia Code"]
+        } else {
+            &["Menlo", "SF Mono", "Monaco"]
+        }
+    } else if cfg!(target_os = "linux") {
+        &["Noto Sans"]
+    } else if cfg!(target_os = "windows") {
+        &["Segoe UI"]
+    } else {
+        &[".SystemUIFont"]
+    };
+    let names = cx.text_system().all_font_names();
+    if !code {
+        input.set_font_family(SharedString::from(candidates[0].to_owned()), cx);
+    }
+    if let Some(family) = candidates
+        .iter()
+        .find(|family| names.iter().any(|name| name.eq_ignore_ascii_case(family)))
+    {
+        input.set_font_family(SharedString::from((*family).to_owned()), cx);
+    }
+    input.set_font_weight(
+        FontWeight(if key == "rules-name" {
+            650.
+        } else if key == "rules-ask" || key == "rules-revise" {
+            400.
+        } else {
+            500.
+        }),
+        cx,
+    );
+    if key == "rules-name" {
+        input.set_centered(cx);
+    }
+    if key == "rules-ask" || key == "rules-revise" {
+        input.set_auto_height(Some(if key == "rules-ask" { 144. } else { 124. }), cx);
+    } else if key.ends_with("-prompt") || key.ends_with("-command") {
+        input.set_auto_height(None, cx);
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Ink {
+    fg: u32,
+    primary: f32,
+    light: bool,
+    accent: u32,
+    on: u32,
+}
+impl Ink {
+    fn fg(self, a: f32) -> Hsla {
+        rgb(self.fg).opacity(a).into()
+    }
+}
+fn rules_theme(choice: &str, dark: bool) -> &'static str {
+    match choice {
+        "light" => "light",
+        "dark" => "dark",
+        "system" => {
+            if dark {
+                "dark"
+            } else {
+                "light"
+            }
+        }
+        _ => "basalt",
+    }
+}
+fn glyph(name: &str, size: f32) -> Svg {
+    svg()
+        .path(format!("rules/{name}.svg"))
+        .size(design(size))
+        .text_color(white())
+        .flex_shrink_0()
+}
+fn color(kind: &str) -> u32 {
+    match kind {
+        "when" | "allow" | "context" => 0x0a84ff,
+        "if" | "log" => 0x8e8e96,
+        "ask" => 0xf78f2e,
+        "deny" | "stop" => 0xee485c,
+        "check" | "keepGoing" => 0x28b260,
+        "notify" => 0x1aaae6,
+        _ => 0x6254e8,
+    }
+}
+fn icon_box(name: &str, kind: &str, size: f32) -> Div {
+    let name = if ed::glyph(name).is_some() {
+        name
+    } else {
+        "bolt"
+    };
+    div()
+        .size(design(size))
+        .flex_shrink_0()
+        .rounded(design(7.))
+        .bg(rgb(color(kind)))
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_color(rgb(0xffffff))
+        .child(glyph(name, size * 2. / 3.))
+}
+fn list(value: &Value) -> impl Iterator<Item = &Value> {
+    value.as_array().into_iter().flatten()
+}
+fn s(value: &Value) -> &str {
+    value.as_str().unwrap_or_default()
+}
+fn capital(text: String) -> String {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
+        None => text,
+    }
+}
+fn short_model(text: &str) -> String {
+    if text.encode_utf16().count() > 20 {
+        let mut units = 0;
+        let head: String = text
+            .chars()
+            .take_while(|c| {
+                units += c.len_utf16();
+                units <= 19
+            })
+            .collect();
+        format!("{}…", head.trim_end())
+    } else {
+        text.to_owned()
+    }
+}
+
+impl Scoria {
+    fn rules_ink(&self) -> Ink {
+        let theme = rules_theme(&self.prefs.theme, self.system_dark);
+        let colors = scoria::theme_preview::colors(theme).expect("resolved application theme");
+        Ink {
+            fg: colors.foreground,
+            primary: if theme == "basalt" { 0.92 } else { 0.85 },
+            light: theme == "light",
+            accent: colors.accent,
+            on: match theme {
+                "basalt" => 0x0e1114,
+                "light" => 0xffffff,
+                _ => 0x0f0f0f,
+            },
+        }
+    }
+    fn rule_control(
+        &self,
+        id: String,
+        label: String,
+        command: RC,
+        enabled: bool,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let ink = self.rules_ink();
+        let primary = matches!(&command, RC::Trust | RC::Adapt);
+        self.rule_control_base(id, label, command, enabled, cx)
+            .when(enabled, |s| {
+                s.hover(move |s| {
+                    s.bg(if primary {
+                        rgb(ink.accent).opacity(0.9).into()
+                    } else {
+                        ink.fg(0.12)
+                    })
+                })
+            })
+    }
+    fn rule_control_base(
+        &self,
+        id: String,
+        label: String,
+        command: RC,
+        enabled: bool,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let ink = self.rules_ink();
+        let keyboard = command.clone();
+        let primary = matches!(&command, RC::Trust | RC::Adapt);
+        let focus = self.rules_ui.view.focus(&id, cx);
+        div()
+            .id(SharedString::from(id))
+            .track_focus(&focus)
+            .tab_stop(enabled)
+            .role(Role::Button)
+            .aria_label(label.clone())
+            .cursor(if enabled {
+                CursorStyle::PointingHand
+            } else {
+                CursorStyle::Arrow
+            })
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(design(7.))
+            .min_h(design(32.))
+            .px(design(12.))
+            .rounded(design(16.))
+            .text_size(design(13.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(ink.fg(ink.primary))
+            .bg(ink.fg(0.07))
+            .when(primary, |s| s.bg(rgb(ink.accent)).text_color(rgb(ink.on)))
+            .when(!enabled, |s| s.opacity(0.4))
+            .focus_visible(move |s| s.border_2().border_color(ink.fg(0.35)).opacity(1.))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(move |this, _, window, cx| {
+                cx.stop_propagation();
+                if enabled {
+                    this.rules_command(command.clone(), window, cx)
+                }
+            }))
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                if enabled && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    this.rules_command(keyboard.clone(), window, cx);
+                    window.prevent_default();
+                    cx.stop_propagation();
+                }
+            }))
+    }
+    fn rule_button(
+        &self,
+        id: &str,
+        label: &str,
+        command: RC,
+        enabled: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let import = matches!(&command, RC::Import);
+        let footer = matches!(&command, RC::Import | RC::Folder);
+        let ink = self.rules_ink();
+        self.rule_control(id.to_owned(), label.to_owned(), command, enabled, cx)
+            .when(footer, |s| {
+                s.text_size(design(12.5)).text_color(ink.fg(0.65))
+            })
+            .when(import, |s| {
+                s.text_size(design(12.5))
+                    .child(glyph("reply", 12.).text_color(ink.fg(0.6)))
+            })
+            .child(label.to_owned())
+            .into_any_element()
+    }
+    fn rule_words(&self, text: String) -> AnyElement {
+        div().child(text).into_any_element()
+    }
+    fn rule_token(&self, pick: Pick, text: String, cx: &Context<Self>) -> AnyElement {
+        let ink = self.rules_ink();
+        let key = format!("{pick:?}");
+        let anchors = self.rules_ui.view.anchors.clone();
+        let anchor_key = key.clone();
+        let focus = self.rules_ui.view.focus("menu", cx);
+        self.rule_control(
+            format!("rules-token-{key}"),
+            text.clone(),
+            RC::Menu(pick.clone()),
+            true,
+            cx,
+        )
+        .h(design(28.))
+        .min_h(design(28.))
+        .px(design(if pick == Pick::Model { 11. } else { 10. }))
+        .rounded(design(if pick == Pick::Model { 14. } else { 8. }))
+        .text_size(design(if pick == Pick::Model { 12.5 } else { 14. }))
+        .font_weight(if pick == Pick::Model {
+            FontWeight::SEMIBOLD
+        } else {
+            FontWeight::MEDIUM
+        })
+        .text_color(ink.fg(0.66))
+        .bg(ink.fg(0.08))
+        .when(pick == Pick::Model, |s| s.mb(design(3.)))
+        .when(self.rules_ui.menu.as_ref() == Some(&pick), |s| {
+            s.opacity(0.)
+        })
+        .on_click(cx.listener(move |_, _, window, cx| focus.focus(window, cx)))
+        .child(text)
+        .child(glyph("arrows", 8.).h(design(12.)).text_color(ink.fg(0.45)))
+        .child(
+            canvas(
+                move |bounds, _, _| {
+                    anchors.borrow_mut().insert(anchor_key.clone(), bounds);
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .inset_0(),
+        )
+        .into_any_element()
+    }
+    fn rule_input_view(&self, key: &str, text: &str, code: bool, wide: bool) -> AnyElement {
+        let ink = self.rules_ink();
+        let width =
+            ((text.encode_utf16().count() + 1).max(4) as f32 * if code { 7.6 } else { 7.7 } + 14.)
+                .min(340.);
+        div()
+            .when(!wide, |s| {
+                s.w(design(width))
+                    .h(design(28.))
+                    .rounded(design(8.))
+                    .px(design(10.))
+                    .py(design(if code { 4.25 } else { 3.5 }))
+                    .bg(ink.fg(0.08))
+            })
+            .when(wide, |s| {
+                s.w_full()
+                    .min_h(design(if code { 42. } else { 64. }))
+                    .mt(design(10.))
+                    .mb(design(2.))
+                    .px(design(13.))
+                    .py(design(11.))
+                    .rounded(design(10.))
+                    .bg(if ink.light {
+                        rgba(0x141e3c0d).into()
+                    } else {
+                        black().opacity(0.28)
+                    })
+            })
+            .when(wide, |s| s.h_auto())
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .when_some(self.inputs.get(key).cloned(), |s, input| s.child(input))
+            .into_any_element()
+    }
+    fn rule_model_title(&self) -> String {
+        let models = self.offered_models();
+        models
+            .iter()
+            .find(|model| model["id"] == self.rules_ui.model)
+            .cloned()
+            .or_else(|| self.resolved_model())
+            .or_else(|| models.first().cloned())
+            .and_then(|model| model["name"].as_str().map(str::to_owned))
+            .unwrap_or_else(|| self.rule_t("noModelShort"))
+    }
+    fn rule_ask(&self, revise: bool, cx: &Context<Self>) -> AnyElement {
+        let ink = self.rules_ink();
+        let key = if revise { "rules-revise" } else { "rules-ask" };
+        let busy = self.rules_ui.authoring.is_some();
+        let ghost = if busy && !cx.reduce_motion() {
+            glyph("ghost", 20.)
+                .mb(design(7.))
+                .text_color(ink.fg(0.42))
+                .with_animation(
+                    SharedString::from(format!("rules-{key}-ghost")),
+                    Animation::new(Duration::from_millis(1800)).repeat(),
+                    |el, t| el.mt(design(-3. * (t * std::f32::consts::TAU).sin())),
+                )
+                .into_any_element()
+        } else {
+            glyph("ghost", 20.)
+                .mb(design(7.))
+                .text_color(ink.fg(0.42))
+                .into_any_element()
+        };
+        let mut row = div()
+            .relative()
+            .flex()
+            .items_end()
+            .gap(design(10.))
+            .pl(design(15.))
+            .pr(design(6.))
+            .py(design(5.))
+            .min_h(design(46.))
+            .rounded(design(23.))
+            .border_1()
+            .border_color(ink.fg(if busy { 0.25 } else { 0.07 }))
+            .bg(ink.fg(0.06));
+        row = row
+            .child(ghost)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .min_h(design(34.))
+                    .py(design(8.))
+                    .when_some(self.inputs.get(key).cloned(), |s, input| s.child(input)),
+            )
+            .child(self.rule_token(Pick::Model, short_model(&self.rule_model_title()), cx))
+            .child(
+                self.rule_control(
+                    format!("{key}-send"),
+                    self.rule_t(if revise { "reviseGo" } else { "make" }),
+                    if revise { RC::Revise } else { RC::Ask },
+                    !busy,
+                    cx,
+                )
+                .size(design(34.))
+                .min_h(design(34.))
+                .p_0()
+                .rounded_full()
+                .bg(ink.fg(0.12))
+                .text_color(ink.fg(ink.primary))
+                .child(glyph("up", 18.).text_color(ink.fg(ink.primary))),
+            );
+        row.into_any_element()
+    }
+    pub(super) fn rules_settings(&self, _window: &Window, cx: &Context<Self>) -> Vec<AnyElement> {
+        let ink = self.rules_ink();
+        let mut out = Vec::new();
+        if self.rules_ui.editing.is_some() {
+            out.push(self.rules_editor(cx));
+        } else {
+            out.push(
+                div()
+                    .text_size(design(14.))
+                    .line_height(relative(1.45))
+                    .text_color(ink.fg(0.6))
+                    .mb(design(16.))
+                    .child(self.rule_t("lead"))
+                    .into_any_element(),
+            );
+            if let Some(project) = &self.rules_ui.project {
+                let title = self.rule_t("project").replace(
+                    "{name}",
+                    project
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .as_ref(),
+                );
+                out.push(
+                    div()
+                        .flex()
+                        .mb(design(14.))
+                        .child(
+                            div()
+                                .flex()
+                                .gap(design(3.))
+                                .p(design(3.))
+                                .rounded(design(12.))
+                                .bg(ink.fg(0.07))
+                                .child(
+                                    self.rule_control(
+                                        "rules-mine".into(),
+                                        self.rule_t("mine"),
+                                        RC::Scope(false),
+                                        true,
+                                        cx,
+                                    )
+                                    .flex_none()
+                                    .h(design(28.))
+                                    .min_h(design(28.))
+                                    .bg(ink.fg(if !self.rules_ui.project_scope {
+                                        0.14
+                                    } else {
+                                        0.
+                                    }))
+                                    .child(self.rule_t("mine")),
+                                )
+                                .child(
+                                    self.rule_control(
+                                        "rules-project".into(),
+                                        title.clone(),
+                                        RC::Scope(true),
+                                        true,
+                                        cx,
+                                    )
+                                    .flex_none()
+                                    .h(design(28.))
+                                    .min_h(design(28.))
+                                    .bg(ink.fg(if self.rules_ui.project_scope {
+                                        0.14
+                                    } else {
+                                        0.
+                                    }))
+                                    .child(title),
+                                ),
+                        )
+                        .into_any_element(),
+                );
+            }
+            if self.rules_ui.project_scope
+                && !self.rules_ui.trusted
+                && !self.rules_ui.rules.is_empty()
+            {
+                let samples: Vec<String> = self
+                    .rules_ui
+                    .rules
+                    .iter()
+                    .flat_map(|r| list(&r["then"]))
+                    .filter_map(|a| a["command"].as_str().or_else(|| a["url"].as_str()))
+                    .map(|v| {
+                        v.split_whitespace()
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                            .chars()
+                            .take(90)
+                            .collect()
+                    })
+                    .take(4)
+                    .collect();
+                out.push(
+                    div()
+                        .flex()
+                        .items_start()
+                        .gap(design(10.))
+                        .p(design(12.))
+                        .mb(design(14.))
+                        .rounded(design(12.))
+                        .bg(rgb(ink.accent).opacity(0.12))
+                        .text_size(design(13.))
+                        .text_color(ink.fg(0.75))
+                        .child(glyph("warn", 16.).text_color(rgb(ink.accent)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(
+                                    div()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(self.rule_t("heldTitle")),
+                                )
+                                .child(div().mt(design(5.)).child(self.rule_t("heldText")))
+                                .children(samples.into_iter().map(|v| {
+                                    div()
+                                        .font_family("DejaVu Sans Mono")
+                                        .text_size(design(12.))
+                                        .mt(design(4.))
+                                        .child(format!("•  {v}"))
+                                })),
+                        )
+                        .child(self.rule_button(
+                            "rules-trust",
+                            &self.rule_t("trust"),
+                            RC::Trust,
+                            !self.read_only,
+                            cx,
+                        ))
+                        .into_any_element(),
+                );
+            }
+            out.push(self.rule_ask(false, cx));
+            out.push(
+                div()
+                    .min_h(design(13.))
+                    .mt(design(6.))
+                    .text_size(design(12.5))
+                    .text_color(ink.fg(0.55))
+                    .child(self.rules_ui.status.clone())
+                    .into_any_element(),
+            );
+            out.push(
+                div()
+                    .mt(design(14.))
+                    .mb(design(12.))
+                    .text_size(design(22.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(ink.fg(ink.primary))
+                    .child(self.rule_t("all"))
+                    .into_any_element(),
+            );
+            let mut grid = div().grid().grid_cols(3).gap(design(10.));
+            for (index, rule) in self.rules_ui.rules.iter().enumerate() {
+                grid = grid.child(self.rule_card(index, rule, cx));
+            }
+            grid = grid.child(
+                self.rule_control(
+                    "rules-new".into(),
+                    self.rule_t("new"),
+                    RC::New,
+                    !self.rules_ui.loading,
+                    cx,
+                )
+                .h(design(108.))
+                .flex_col()
+                .border_1()
+                .border_color(ink.fg(0.10))
+                .bg(transparent_black())
+                .text_color(ink.fg(0.5))
+                .rounded(design(18.))
+                .child(glyph("plus", 24.).text_color(ink.fg(0.5)))
+                .child(self.rule_t("new")),
+            );
+            out.push(grid.into_any_element());
+            out.push(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(design(8.))
+                    .mt(design(18.))
+                    .child(self.rule_button(
+                        "rules-import",
+                        &self.rule_t("fromClaude"),
+                        RC::Import,
+                        !self.rules_ui.loading,
+                        cx,
+                    ))
+                    .child(self.rule_button(
+                        "rules-folder",
+                        &self.rule_t("file"),
+                        RC::Folder,
+                        self.rules_ui.file.is_some(),
+                        cx,
+                    ))
+                    .into_any_element(),
+            );
+        }
+        out
+    }
+    fn rule_card(&self, index: usize, rule: &Value, cx: &Context<Self>) -> AnyElement {
+        // Validated wall kinds are populated off the UI thread by the controller.
+        let kind = self
+            .rules_ui
+            .wall_kinds
+            .get(index)
+            .map(String::as_str)
+            .unwrap_or("off");
+        let (a, b) = match kind {
+            "ask" => (0xffb04a, 0xf78f2e),
+            "block" => (0xff6670, 0xee485c),
+            "check" => (0x4acd78, 0x28b260),
+            "script" => (0x8070ff, 0x6254e8),
+            "notify" => (0x40c8f5, 0x1aaae6),
+            "tell" => (0x468cff, 0x2c70f0),
+            "log" => (0x787c88, 0x606470),
+            _ => (0x96969e, 0x7a7a82),
+        };
+        let name = if scoria::localization::js_truthy(&rule["name"]) {
+            ed::display(&rule["name"])
+        } else {
+            self.rule_t("untitled")
+        };
+        let when = list(&ed::editor_spec()["when"]).find(|w| w["event"] == rule["event"]);
+        let icon = if kind == "wrong" {
+            "warn"
+        } else if kind == "off" {
+            when.and_then(|w| w["icon"].as_str()).unwrap_or("bolt")
+        } else {
+            ed::editor_spec()["icons"][kind].as_str().unwrap_or("bolt")
+        };
+        let enabled = rule["on"] != false;
+        self.rule_control_base(
+            format!("rules-card-{index}"),
+            name.clone(),
+            RC::Edit(index),
+            !self.rules_ui.loading,
+            cx,
+        )
+        .relative()
+        .h(design(108.))
+        .pl(design(15.))
+        .pr(design(13.))
+        .pt(design(13.))
+        .pb(design(15.))
+        .rounded(design(18.))
+        .flex_col()
+        .items_start()
+        .justify_between()
+        .text_color(white())
+        .bg(linear_gradient(
+            160.,
+            linear_color_stop(rgb(a), 0.),
+            linear_color_stop(rgb(b), 1.),
+        ))
+        .hover(move |s| {
+            s.bg(linear_gradient(
+                160.,
+                linear_color_stop(rgb(a), 0.),
+                linear_color_stop(rgb(b), 1.),
+            ))
+        })
+        .child(glyph(icon, 22.))
+        .child(
+            div()
+                .w_full()
+                .text_size(design(15.5))
+                .line_height(relative(1.2))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(name),
+        )
+        .when(kind != "wrong", |s| {
+            s.child(
+                self.rule_control(
+                    format!("rules-switch-{index}"),
+                    self.rule_t("on"),
+                    RC::Toggle(index),
+                    !self.read_only,
+                    cx,
+                )
+                .absolute()
+                .top(design(10.))
+                .right(design(10.))
+                .size(design(28.))
+                .min_h(design(28.))
+                .p_0()
+                .rounded_full()
+                .bg(white().opacity(if enabled { 0.24 } else { 0.12 }))
+                .text_color(white())
+                .when(enabled, |s| s.child(glyph("tick", 13.))),
+            )
+        })
+        .when(kind == "wrong", |s| {
+            s.child(
+                div()
+                    .absolute()
+                    .top(design(13.))
+                    .right(design(13.))
+                    .h(design(22.))
+                    .px(design(9.))
+                    .flex()
+                    .items_center()
+                    .rounded(design(11.))
+                    .bg(white().opacity(0.24))
+                    .text_size(design(12.))
+                    .child(self.rule_t("needsAdapt")),
+            )
+        })
+        .into_any_element()
+    }
+    fn rules_editor(&self, cx: &Context<Self>) -> AnyElement {
+        let edit = self.rules_ui.editing.as_ref().expect("editor");
+        let rule = &edit.rule;
+        let ink = self.rules_ink();
+        let valid = !self.rules_ui.validating
+            && self.rules_ui.checked_rule == ed::serialize(rule)
+            && self.rules_ui.validation_error.is_none()
+            && self.rules_ui.issues.is_empty();
+        let mut body = div()
+            .text_color(ink.fg(ink.primary))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(design(10.))
+                    .mb(design(16.))
+                    .child(
+                        div().flex_1().min_w_0().flex().items_center().child(
+                            self.rule_control(
+                                "rules-back".into(),
+                                self.rule_t("all"),
+                                RC::Back,
+                                true,
+                                cx,
+                            )
+                            .h(design(30.))
+                            .min_h(design(30.))
+                            .pl(design(8.))
+                            .pr(design(12.))
+                            .rounded(design(15.))
+                            .child(glyph("back", 12.).text_color(ink.fg(ink.primary)))
+                            .child(self.rule_t("all")),
+                        ),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex_grow(2.)
+                            .min_w_0()
+                            .h(design(30.))
+                            .px(design(8.))
+                            .py(design(3.75))
+                            .when_some(self.inputs.get("rules-name").cloned(), |s, input| {
+                                s.child(input)
+                            }),
+                    )
+                    .child(div().flex_1().flex().justify_end().child(if edit.draft {
+                        div().w(design(32.)).into_any_element()
+                    } else {
+                        self.rule_control(
+                            "rules-done".into(),
+                            self.rule_t("done"),
+                            RC::Save,
+                            !self.read_only,
+                            cx,
+                        )
+                        .size(design(32.))
+                        .min_h(design(32.))
+                        .p_0()
+                        .rounded_full()
+                        .bg(rgb(0x0a84ff))
+                        .text_color(white())
+                        .child(glyph("tick", 17.))
+                        .into_any_element()
+                    })),
+            )
+            .child(self.rule_ask(true, cx));
+        if !self.rules_ui.status.is_empty() {
+            body = body.child(
+                div()
+                    .mt(design(8.))
+                    .text_size(design(12.5))
+                    .text_color(ink.fg(0.6))
+                    .child(self.rules_ui.status.clone()),
+            );
+        }
+        if !self.rules_ui.issues.is_empty() || self.rules_ui.validation_error.is_some() {
+            body =
+                body.child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .gap(design(10.))
+                        .p(design(12.))
+                        .mt(design(14.))
+                        .rounded(design(12.))
+                        .bg(rgb(ink.accent).opacity(0.12))
+                        .text_size(design(13.))
+                        .child(glyph("warn", 20.).text_color(rgb(0xffb340)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(
+                                    div()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(self.rule_t("cannotRun")),
+                                )
+                                .children(self.rules_ui.issues.iter().map(|issue| {
+                                    div().mt(design(4.)).child(self.rule_issue(issue))
+                                }))
+                                .when_some(self.rules_ui.validation_error.clone(), |s, error| {
+                                    s.child(div().mt(design(4.)).child(error))
+                                }),
+                        )
+                        .child(self.rule_button(
+                            "rules-adapt",
+                            &self.rule_t(if self.rules_ui.authoring.is_some() {
+                                "adapting"
+                            } else {
+                                "adapt"
+                            }),
+                            RC::Adapt,
+                            self.rules_ui.authoring.is_none(),
+                            cx,
+                        )),
+                );
+        } else if !edit.words.is_empty() || !edit.pasted.is_empty() {
+            let text = if !edit.words.is_empty() {
+                self.rule_t("fromWords").replace("{words}", &edit.words)
+            } else {
+                self.rule_t(if edit.pasted == "claude" {
+                    "fromClaudeCode"
+                } else {
+                    "fromPaste"
+                })
+            };
+            body = body.child(
+                div()
+                    .flex()
+                    .gap(design(10.))
+                    .items_center()
+                    .mt(design(14.))
+                    .p(design(12.))
+                    .rounded(design(12.))
+                    .bg(ink.fg(0.04))
+                    .text_size(design(13.))
+                    .text_color(ink.fg(0.6))
+                    .child(glyph(
+                        if !edit.words.is_empty() {
+                            "ghost"
+                        } else {
+                            "reply"
+                        },
+                        22.,
+                    ))
+                    .child(text),
+            );
+        }
+        let mut chain = div().mt(design(14.));
+        let event = s(&rule["event"]);
+        let moment = list(&ed::editor_spec()["when"]).find(|w| {
+            w["event"] == rule["event"]
+                && (w.get("matcher").is_none() || w["matcher"] == rule["matcher"])
+        });
+        let tool = list(&ed::editor_spec()["toolEvents"]).any(|v| v == event);
+        let step = list(&ed::editor_spec()["steps"]).find(|v| {
+            v["matcher"] == rule["matcher"] || v["matcher"] == "" && rule.get("matcher").is_none()
+        });
+        let mut words = Vec::new();
+        let icon;
+        if tool {
+            icon = step.and_then(|v| v["icon"].as_str()).unwrap_or("bolt");
+            words.push(self.rule_token(Pick::When, self.rule_t(&format!("moment.{event}")), cx));
+            words.push(if let Some(step) = step {
+                self.rule_token(
+                    Pick::Step,
+                    self.rule_t(&format!(
+                        "{}.{}",
+                        if event == "PostToolUse" {
+                            "did"
+                        } else {
+                            "does"
+                        },
+                        s(&step["key"])
+                    )),
+                    cx,
+                )
+            } else {
+                self.rule_input_view("rules-matcher", s(&rule["matcher"]), true, false)
+            });
+        } else if let Some(moment) = moment {
+            icon = s(&moment["icon"]);
+            words.push(self.rule_words(self.rule_t("whenAgent")));
+            words.push(self.rule_token(
+                Pick::When,
+                self.rule_t(&format!("when.{}", s(&moment["key"]))),
+                cx,
+            ));
+        } else {
+            icon = "bolt";
+            words.push(self.rule_words(self.rule_t("whenRaw")));
+            words.push(self.rule_token(Pick::When, event.to_owned(), cx));
+            if !s(&rule["matcher"]).is_empty() {
+                words.push(self.rule_words(self.rule_t("matching")));
+                words.push(self.rule_input_view("rules-matcher", s(&rule["matcher"]), true, false));
+            }
+        }
+        chain = chain.child(self.rule_block("when", 0, icon, (words, None, Vec::new()), false, cx));
+        if !s(&rule["ccIf"]).is_empty() {
+            chain = chain.child(self.rule_block(
+                "ccif",
+                0,
+                "if",
+                (
+                    vec![
+                        self.rule_words("If it matches".into()),
+                        self.rule_input_view("rules-ccIf", s(&rule["ccIf"]), true, false),
+                    ],
+                    None,
+                    Vec::new(),
+                ),
+                false,
+                cx,
+            ));
+        }
+        for (index, condition) in list(&rule["if"]).enumerate() {
+            let field = s(&condition["field"]);
+            let mut words = vec![
+                self.rule_words(self.rule_t("if")),
+                self.rule_token(
+                    Pick::Field(index),
+                    self.rule_t(&format!("field.{field}")),
+                    cx,
+                ),
+            ];
+            if field != "risky" {
+                words.push(self.rule_token(
+                    Pick::Op(index),
+                    self.rule_t(&format!("op.{}", s(&condition["op"]))),
+                    cx,
+                ));
+                words.push(self.rule_input_view(
+                    &format!("rules-if-{index}-value"),
+                    s(&condition["value"]),
+                    false,
+                    false,
+                ));
+            }
+            chain = chain.child(self.rule_block(
+                "if",
+                index,
+                "if",
+                (words, None, Vec::new()),
+                false,
+                cx,
+            ));
+        }
+        let inside = list(&rule["if"]).next().is_some() || !s(&rule["ccIf"]).is_empty();
+        for (index, action) in list(&rule["then"]).enumerate() {
+            chain = chain.child(self.rule_action(index, action, event, inside, cx));
+        }
+        if inside {
+            chain = chain.child(
+                div()
+                    .mt(design(10.))
+                    .ml(design(14.))
+                    .text_size(design(13.))
+                    .text_color(ink.fg(0.4))
+                    .child(self.rule_t("endIf")),
+            );
+        }
+        body = body.child(chain);
+        if let Some(conditions) = self.rules_ui.library {
+            body = body.child(self.rule_library(rule, conditions, cx));
+        } else {
+            body = body.child(
+                self.rule_control(
+                    "rules-add".into(),
+                    self.rule_t("addStep"),
+                    RC::Library(false),
+                    true,
+                    cx,
+                )
+                .w_full()
+                .h(design(40.))
+                .mt(design(18.))
+                .rounded(design(12.))
+                .child(glyph("plus", 18.).text_color(ink.fg(ink.primary)))
+                .child(self.rule_t("addStep")),
+            );
+        }
+        body = body.child(
+            div()
+                .flex()
+                .items_start()
+                .mt(design(18.))
+                .child(self.rule_button(
+                    "rules-try",
+                    &self.rule_t("try"),
+                    RC::Try,
+                    !self.rules_ui.loading,
+                    cx,
+                )),
+        );
+        if let Some(status) = &self.rules_ui.past_status {
+            body = body.child(
+                div()
+                    .mt(design(10.))
+                    .text_size(design(14.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(status.clone()),
+            );
+        }
+        for item in self.rules_ui.past.iter().take(6) {
+            let at = item["at"]
+                .as_i64()
+                .filter(|at| *at != 0)
+                .and_then(chrono::DateTime::from_timestamp_millis)
+                .map(|at| {
+                    at.with_timezone(&chrono::Local)
+                        .format("%a %H:%M")
+                        .to_string()
+                })
+                .unwrap_or_default();
+            body = body.child(
+                div()
+                    .flex()
+                    .gap(design(12.))
+                    .py(design(4.))
+                    .text_size(design(13.))
+                    .child(
+                        div()
+                            .w(design(88.))
+                            .flex_shrink_0()
+                            .text_color(ink.fg(0.4))
+                            .child(at),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .font_family("monospace")
+                                    .text_size(design(12.))
+                                    .child(s(&item["what"]).chars().take(90).collect::<String>()),
+                            )
+                            .child(format!(" · {}", s(&item["chat"]))),
+                    ),
+            );
+        }
+        let mut actions = div().flex().gap(design(8.)).mt(design(24.));
+        if edit.draft {
+            actions = actions
+                .child(
+                    self.rule_control(
+                        "rules-save".into(),
+                        self.rule_t("turnOn"),
+                        RC::Save,
+                        valid && !self.read_only,
+                        cx,
+                    )
+                    .bg(rgb(ink.accent))
+                    .text_color(rgb(ink.on))
+                    .child(self.rule_t("turnOn")),
+                )
+                .child(self.rule_button(
+                    "rules-discard",
+                    &self.rule_t("discard"),
+                    RC::Discard,
+                    true,
+                    cx,
+                ));
+        } else {
+            let sure = self
+                .rules_ui
+                .delete_until
+                .is_some_and(|deadline| deadline > std::time::Instant::now());
+            actions = actions.child(
+                self.rule_control(
+                    "rules-delete".into(),
+                    self.rule_t(if sure { "deleteSure" } else { "delete" }),
+                    RC::Delete,
+                    !self.read_only,
+                    cx,
+                )
+                .text_color(rgb(0xee485c))
+                .bg(rgb(0xee485c).opacity(if sure { 0.2 } else { 0.08 }))
+                .child(self.rule_t(if sure { "deleteSure" } else { "delete" })),
+            );
+        }
+        body.child(actions).into_any_element()
+    }
+    fn rule_issue(&self, issue: &Value) -> String {
+        let key = format!("problem.{}", s(&issue["code"]));
+        let mut text = self.rule_t(&key);
+        if text == format!("rules.{key}") {
+            return s(&issue["text"]).to_owned();
+        }
+        if let Some(object) = issue.as_object() {
+            for (key, value) in object {
+                text = text.replace(&format!("{{{key}}}"), &ed::display(value));
+            }
+        }
+        text
+    }
+    fn rule_block(
+        &self,
+        part: &str,
+        index: usize,
+        icon: &str,
+        content: (Vec<AnyElement>, Option<String>, Vec<AnyElement>),
+        inside: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let (words, sub, extra) = content;
+        let ink = self.rules_ink();
+        let removable = matches!(part, "if" | "then");
+        let group = SharedString::from(format!("rules-block-{part}-{index}"));
+        let mut block = div()
+            .id(group.clone())
+            .group(group.clone())
+            .relative()
+            .mt(design(if part == "when" { 0. } else { 14. }))
+            .when(inside, |s| s.ml(design(28.)))
+            .px(design(13.))
+            .py(design(11.))
+            .rounded(design(16.))
+            .bg(if ink.light { white() } else { ink.fg(0.055) })
+            .border_1()
+            .border_color(if ink.light {
+                rgba(0x141e3c14).into()
+            } else {
+                ink.fg(0.06)
+            })
+            .when(part != "when", |s| {
+                s.child(
+                    div()
+                        .absolute()
+                        .top(design(-15.))
+                        .left(relative(0.5))
+                        .ml(design(-1.))
+                        .w(design(2.))
+                        .h(design(14.))
+                        .bg(ink.fg(0.14)),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(design(6.))
+                    .min_h(design(28.))
+                    .when(removable, |s| s.pr(design(19.)))
+                    .text_size(design(14.5))
+                    .line_height(relative(1.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(icon_box(
+                        icon,
+                        if part == "then" {
+                            icon
+                        } else if part == "when" {
+                            "when"
+                        } else {
+                            "if"
+                        },
+                        24.,
+                    ))
+                    .children(words),
+            )
+            .when_some(sub, |s, text| {
+                s.child(
+                    div()
+                        .mt(design(6.))
+                        .min_h(design(28.))
+                        .text_size(design(13.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(ink.fg(0.55))
+                        .child(text),
+                )
+            })
+            .children(extra);
+        if removable {
+            let part = part.to_owned();
+            let drag = RuleBlockDrag {
+                owner: cx.entity_id(),
+                epoch: self.rules_ui.edit_epoch,
+                part: part.clone(),
+                index,
+                snapshot: self
+                    .rules_ui
+                    .editing
+                    .as_ref()
+                    .map(|edit| ed::serialize(&edit.rule[&part]))
+                    .unwrap_or_default(),
+                label: self.rule_t(if part == "if" {
+                    "conditions"
+                } else {
+                    "actions"
+                }),
+            };
+            let target_part = part.clone();
+            let move_part = part.clone();
+            let drop_at = self.rules_ui.view.drop_at.clone();
+            block = block
+                .on_drag(drag, move |drag, _, _, cx| {
+                    drop_at.borrow_mut().take();
+                    cx.new(|_| RuleBlockDragView(drag.label.clone()))
+                })
+                .on_drag_move(cx.listener(
+                    move |this, event: &DragMoveEvent<RuleBlockDrag>, _, cx| {
+                        if !event.bounds.contains(&event.event.position) {
+                            return;
+                        }
+                        let next = Some((
+                            target_part.clone(),
+                            index + usize::from(event.event.position.y > event.bounds.center().y),
+                        ));
+                        if *this.rules_ui.view.drop_at.borrow() != next {
+                            *this.rules_ui.view.drop_at.borrow_mut() = next;
+                            cx.notify();
+                        }
+                    },
+                ))
+                .on_drop(cx.listener(move |this, drag: &RuleBlockDrag, window, cx| {
+                    let Some(edit) = &this.rules_ui.editing else {
+                        return;
+                    };
+                    if drag.owner != cx.entity_id()
+                        || drag.epoch != this.rules_ui.edit_epoch
+                        || drag.part != move_part
+                        || drag.snapshot != ed::serialize(&edit.rule[&move_part])
+                    {
+                        return;
+                    }
+                    let at = this
+                        .rules_ui
+                        .view
+                        .drop_at
+                        .borrow_mut()
+                        .take()
+                        .filter(|(part, _)| part == &move_part)
+                        .map(|(_, at)| at)
+                        .unwrap_or(index);
+                    let to = at.saturating_sub(usize::from(drag.index < at));
+                    if drag.index != to {
+                        this.rules_command(RC::Move(move_part.clone(), drag.index, to), window, cx)
+                    }
+                    cx.stop_propagation();
+                }))
+                .drag_over::<RuleBlockDrag>(|style, _, _, _| style.border_color(rgb(0x0a84ff)))
+                .child(
+                    self.rule_control(
+                        format!("rules-remove-{part}-{index}"),
+                        self.rule_t("remove"),
+                        RC::Remove(part, index),
+                        true,
+                        cx,
+                    )
+                    .absolute()
+                    .top(design(14.))
+                    .right(design(10.))
+                    .size(design(24.))
+                    .min_h(design(24.))
+                    .p_0()
+                    .bg(transparent_black())
+                    .text_color(ink.fg(0.4))
+                    .opacity(0.)
+                    .group_hover(group, |s| s.opacity(1.))
+                    .child(glyph("cross", 12.).text_color(ink.fg(0.4))),
+                );
+        }
+        block.into_any_element()
+    }
+    fn rule_action(
+        &self,
+        index: usize,
+        action: &Value,
+        event: &str,
+        inside: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let kind = s(&action["type"]);
+        let mut words = Vec::new();
+        let mut extra = Vec::new();
+        let mut sub = None;
+        let label = if kind == "deny" && event == "UserPromptSubmit" {
+            "denyMessage"
+        } else if kind == "mcp_tool" {
+            "mcp"
+        } else {
+            kind
+        };
+        words.push(self.rule_words(self.rule_t(&format!("act.{label}"))));
+        let part = match kind {
+            "deny" | "stop" | "keepGoing" => Some("reason"),
+            "context" | "notify" => Some("text"),
+            "check" => Some("command"),
+            "http" => Some("url"),
+            "mcp_tool" => Some("mcpTool"),
+            _ => None,
+        };
+        if matches!(kind, "deny" | "stop") {
+            words.push(self.rule_words(self.rule_t("saying")));
+        }
+        if let Some(part) = part {
+            words.push(self.rule_input_view(
+                &format!("rules-then-{index}-{part}"),
+                s(&action[part]),
+                matches!(part, "command" | "url" | "mcpTool"),
+                false,
+            ));
+        }
+        if kind == "ask" {
+            sub = Some(self.rule_t("act.askSub"));
+        }
+        if kind == "check" {
+            sub = Some(self.rule_t(if matches!(event, "Stop" | "SubagentStop") {
+                "act.checkStop"
+            } else if event == "PreToolUse" {
+                "act.checkBefore"
+            } else {
+                "act.checkAfter"
+            }));
+        }
+        if kind == "command" {
+            let shell = if action["shell"] == "powershell" {
+                "PowerShell"
+            } else if action["shell"] == "bash" {
+                "Bash"
+            } else if cfg!(windows) {
+                "PowerShell"
+            } else {
+                "Bash"
+            };
+            words.push(self.rule_token(Pick::Shell(index), shell.to_owned(), cx));
+            extra.push(self.rule_input_view(
+                &format!("rules-then-{index}-command"),
+                s(&action["command"]),
+                true,
+                true,
+            ));
+            let ink = self.rules_ink();
+            extra.push(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(design(5.))
+                    .mt(design(8.))
+                    .children(["gets", "zero", "two"].into_iter().map(|key| {
+                        div()
+                            .px(design(7.))
+                            .py(design(3.))
+                            .rounded(design(5.))
+                            .bg(ink.fg(0.05))
+                            .text_color(ink.fg(0.45))
+                            .text_size(design(12.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(self.rule_t(&format!("io.{key}")))
+                    }))
+                    .into_any_element(),
+            );
+        } else if kind == "prompt" || kind == "agent" && !s(&action["prompt"]).is_empty() {
+            extra.push(self.rule_input_view(
+                &format!("rules-then-{index}-prompt"),
+                s(&action["prompt"]),
+                false,
+                true,
+            ));
+        }
+        self.rule_block("then", index, kind, (words, sub, extra), inside, cx)
+    }
+    fn rule_library(&self, rule: &Value, conditions: bool, cx: &Context<Self>) -> AnyElement {
+        let ink = self.rules_ink();
+        let fields = ed::fields(rule);
+        let conditions = conditions && !fields.is_empty();
+        let mut head = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .mb(design(10.));
+        if fields.is_empty() {
+            head = head.child(
+                div()
+                    .text_size(design(13.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.rule_t("actions")),
+            );
+        } else {
+            head = head.child(
+                div()
+                    .flex()
+                    .gap(design(3.))
+                    .p(design(3.))
+                    .rounded(design(12.))
+                    .bg(ink.fg(0.07))
+                    .children([(false, "actions"), (true, "conditions")].into_iter().map(
+                        |(part, label)| {
+                            let focus = self
+                                .rules_ui
+                                .view
+                                .focus(&format!("rules-library-{label}"), cx);
+                            div()
+                                .id(SharedString::from(format!("rules-library-{label}")))
+                                .track_focus(&focus)
+                                .tab_stop(true)
+                                .role(Role::Tab)
+                                .cursor_pointer()
+                                .px(design(12.))
+                                .h(design(28.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(design(9.))
+                                .text_size(design(13.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .bg(ink.fg(if conditions == part { 0.14 } else { 0. }))
+                                .child(self.rule_t(label))
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    if this.rules_ui.library != Some(part) {
+                                        this.rules_command(RC::Library(part), window, cx)
+                                    }
+                                }))
+                                .on_key_down(cx.listener(
+                                    move |this, event: &KeyDownEvent, window, cx| {
+                                        if matches!(event.keystroke.key.as_str(), "enter" | "space")
+                                        {
+                                            if this.rules_ui.library != Some(part) {
+                                                this.rules_command(RC::Library(part), window, cx)
+                                            }
+                                            window.prevent_default();
+                                            cx.stop_propagation();
+                                        }
+                                    },
+                                ))
+                        },
+                    )),
+            );
+        }
+        head = head.child(
+            self.rule_control(
+                "rules-library-close".into(),
+                self.rule_t("remove"),
+                RC::Library(conditions),
+                true,
+                cx,
+            )
+            .size(design(28.))
+            .min_h(design(28.))
+            .p_0()
+            .child(glyph("cross", 13.).text_color(ink.fg(0.5))),
+        );
+        let choices: Vec<String> = if conditions {
+            fields.into_iter().map(str::to_owned).collect()
+        } else {
+            list(&scoria::rules::schema()["can"][s(&rule["event"])])
+                .chain(list(&ed::editor_spec()["handlers"]))
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        };
+        div()
+            .mt(design(18.))
+            .p(design(10.))
+            .pb(design(12.))
+            .rounded(design(16.))
+            .border_1()
+            .border_color(ink.fg(0.07))
+            .bg(ink.fg(0.05))
+            .child(head)
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(design(6.))
+                    .children(choices.into_iter().map(|key| {
+                        let part = if conditions { "if" } else { "then" };
+                        let label = self.rule_t(&format!(
+                            "{}.{key}",
+                            if conditions { "field" } else { "add" }
+                        ));
+                        self.rule_control(
+                            format!("rules-add-{part}-{key}"),
+                            label.clone(),
+                            RC::Add(part.to_owned(), key.clone()),
+                            true,
+                            cx,
+                        )
+                        .h(design(34.))
+                        .min_h(design(34.))
+                        .pl(design(5.))
+                        .pr(design(12.))
+                        .rounded(design(17.))
+                        .child(
+                            icon_box(
+                                if conditions { "if" } else { &key },
+                                if conditions { "if" } else { &key },
+                                24.,
+                            )
+                            .rounded_full(),
+                        )
+                        .child(label)
+                    })),
+            )
+            .into_any_element()
+    }
+    pub(super) fn rules_popover(&self, window: &Window, cx: &Context<Self>) -> Option<AnyElement> {
+        let Some(pick) = self.rules_ui.menu.clone() else {
+            self.rules_ui.view.menu_key.borrow_mut().clear();
+            return None;
+        };
+        let ink = self.rules_ink();
+        let key = format!("{pick:?}");
+        let spec = ed::editor_spec();
+        let rule = self
+            .rules_ui
+            .editing
+            .as_ref()
+            .map(|edit| &edit.rule)
+            .unwrap_or(&Value::Null);
+        let current = match &pick {
+            Pick::When => list(&spec["when"])
+                .find(|item| {
+                    item["event"] == rule["event"]
+                        && (item.get("matcher").is_none() || item["matcher"] == rule["matcher"])
+                })
+                .map(|item| s(&item["key"]).to_owned())
+                .unwrap_or_default(),
+            Pick::Step => list(&spec["steps"])
+                .find(|item| item["matcher"] == rule["matcher"])
+                .map(|item| s(&item["key"]).to_owned())
+                .unwrap_or_default(),
+            Pick::Field(index) => s(&rule["if"][index]["field"]).to_owned(),
+            Pick::Op(index) => s(&rule["if"][index]["op"]).to_owned(),
+            Pick::Shell(index) => rule["then"][index]["shell"]
+                .as_str()
+                .unwrap_or("powershell")
+                .to_owned(),
+            Pick::Model => {
+                let models = self.offered_models();
+                models
+                    .iter()
+                    .find(|model| model["id"] == self.rules_ui.model)
+                    .cloned()
+                    .or_else(|| self.resolved_model())
+                    .or_else(|| models.first().cloned())
+                    .map(|model| s(&model["id"]).to_owned())
+                    .unwrap_or_default()
+            }
+        };
+        let opened = *self.rules_ui.view.menu_key.borrow() != key;
+        if opened {
+            *self.rules_ui.view.menu_key.borrow_mut() = key.clone();
+            *self.rules_ui.view.group.borrow_mut() = list(&spec["when"])
+                .find(|item| item["key"] == current)
+                .map(|item| s(&item["group"]).to_owned())
+                .unwrap_or_else(|| "step".into());
+            *self.rules_ui.view.pointed.borrow_mut() = 0;
+        }
+        let group = self.rules_ui.view.group.borrow().clone();
+        // (value, localized label, optional glyph). Source tables are shared with the controller.
+        let rows: Vec<(String, String, String)> = match &pick {
+            Pick::When => list(&spec["when"])
+                .filter(|item| item["group"] == group)
+                .map(|item| {
+                    (
+                        s(&item["key"]).to_owned(),
+                        self.rule_t(&format!("when.{}", s(&item["key"]))),
+                        s(&item["icon"]).to_owned(),
+                    )
+                })
+                .collect(),
+            Pick::Step => list(&spec["steps"])
+                .map(|item| {
+                    (
+                        s(&item["key"]).to_owned(),
+                        self.rule_t(&format!("does.{}", s(&item["key"]))),
+                        s(&item["icon"]).to_owned(),
+                    )
+                })
+                .chain(std::iter::once((
+                    "custom".into(),
+                    self.rule_t("customTools"),
+                    String::new(),
+                )))
+                .collect(),
+            Pick::Field(_) => ed::fields(rule)
+                .into_iter()
+                .map(|key| {
+                    (
+                        key.to_owned(),
+                        self.rule_t(&format!("field.{key}")),
+                        String::new(),
+                    )
+                })
+                .collect(),
+            Pick::Op(index) => std::iter::once("inFolder")
+                .filter(|_| rule["if"][index]["field"] == "path")
+                .chain(list(&spec["ops"]).filter_map(Value::as_str))
+                .map(|key| {
+                    (
+                        key.to_owned(),
+                        self.rule_t(&format!("op.{key}")),
+                        String::new(),
+                    )
+                })
+                .collect(),
+            Pick::Shell(_) => vec![
+                ("powershell".into(), "PowerShell".into(), String::new()),
+                ("bash".into(), "Bash".into(), String::new()),
+            ],
+            Pick::Model => self
+                .offered_models()
+                .iter()
+                .map(|model| {
+                    (
+                        s(&model["id"]).to_owned(),
+                        if scoria::localization::js_truthy(&model["name"]) {
+                            ed::display(&model["name"])
+                        } else {
+                            s(&model["id"]).to_owned()
+                        },
+                        String::new(),
+                    )
+                })
+                .collect(),
+        };
+        let viewport = window.viewport_size();
+        let z = |v| crate::size_ui::pixels(v, window);
+        let dialog_w = z(780.).min(viewport.width * 0.96);
+        let dialog_h = z(640.).min(viewport.height * 0.94);
+        let left = (viewport.width - dialog_w) / 2. + z(180.);
+        let right = (viewport.width + dialog_w) / 2.;
+        let top = (viewport.height - dialog_h) / 2.;
+        let mut font = window.text_style().font();
+        font.family = if cfg!(target_os = "linux") {
+            "Noto Sans"
+        } else if cfg!(target_os = "windows") {
+            "Segoe UI"
+        } else {
+            ".SystemUIFont"
+        }
+        .into();
+        font.weight = FontWeight(550.);
+        let intrinsic = rows
+            .iter()
+            .map(|(value, label, icon)| {
+                window
+                    .text_system()
+                    .shape_line(
+                        SharedString::from(capital(label.clone())),
+                        z(14.),
+                        &[TextRun {
+                            len: capital(label.clone()).len(),
+                            font: font.clone(),
+                            color: ink.fg(ink.primary),
+                            background_color: None,
+                            underline: None,
+                            strikethrough: None,
+                        }],
+                        None,
+                    )
+                    .width()
+                    + z(24.
+                        + if icon.is_empty() { 0. } else { 32. }
+                        + if value == &current { 22. } else { 0. })
+            })
+            .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+            .unwrap_or(z(218.));
+        let width = (if pick == Pick::When {
+            z(300.)
+        } else {
+            z(218.).max(intrinsic)
+        })
+        .min((right - left - z(16.)).max(z(80.)));
+        let step_menu = pick == Pick::Step;
+        let row_height = |row: &(String, String, String)| {
+            if step_menu && row.0 == "custom" {
+                45.
+            } else if row.2.is_empty() {
+                36.
+            } else {
+                38.
+            }
+        };
+        let header = if pick == Pick::When { z(42.) } else { px(0.) };
+        let height =
+            (z(rows.iter().map(row_height).sum::<f32>() + 12.) + header).min(dialog_h - z(16.));
+        let anchor = self
+            .rules_ui
+            .view
+            .anchors
+            .borrow()
+            .get(&key)
+            .copied()
+            .unwrap_or(Bounds::new(
+                point(left + z(24.), top + z(90.)),
+                size(z(80.), z(28.)),
+            ));
+        let selected = rows.iter().position(|(value, _, _)| value == &current);
+        if opened {
+            *self.rules_ui.view.pointed.borrow_mut() = selected.unwrap_or(0);
+        }
+        let wanted = if let Some(selected) = selected {
+            // Source offsetTop is relative to its positioned list; the tab header is excluded.
+            let preceding = rows.iter().take(selected).map(row_height).sum::<f32>();
+            anchor.origin.y
+                + anchor.size.height / 2.
+                + if pick == Pick::When { z(5.) } else { px(0.) }
+                - z(preceding + row_height(&rows[selected]) / 2. + 5.)
+        } else if anchor.bottom() + z(6.) + height > top + dialog_h - z(8.) {
+            anchor.origin.y - z(6.) - height
+        } else {
+            anchor.bottom() + z(6.)
+        };
+        let x = (anchor.origin.x - z(8.))
+            .max(left + z(8.))
+            .min(right - z(8.) - width);
+        let y = wanted.max(top + z(8.)).min(top + dialog_h - z(8.) - height);
+        let focus = self.rules_ui.view.focus("menu", cx);
+        let key_rows = rows.clone();
+        let key_pick = pick.clone();
+        let mut menu = div()
+            .id("rules-popup")
+            .track_focus(&focus)
+            .key_context("RulesMenu")
+            .absolute()
+            .left(x)
+            .top(y)
+            .w(width)
+            .max_h(height)
+            .p(design(5.))
+            .rounded(design(20.))
+            .border_1()
+            .border_color(if ink.light {
+                rgba(0x141e3c17).into()
+            } else {
+                white().opacity(0.1)
+            })
+            // GPUI has no backdrop-filter surface. An opaque, readable fallback
+            // is explicit until a real compositor-backed blur implementation exists.
+            .bg(rgb(
+                match rules_theme(&self.prefs.theme, self.system_dark) {
+                    "basalt" => 0x4d555b,
+                    "light" => 0xf3f3f3,
+                    _ => 0x494949,
+                },
+            ))
+            .occlude()
+            .text_color(ink.fg(ink.primary))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                if key_rows.is_empty() {
+                    return;
+                }
+                let mut at = *this.rules_ui.view.pointed.borrow();
+                match event.keystroke.key.as_str() {
+                    "down" => at = (at + 1) % key_rows.len(),
+                    "up" => at = (at + key_rows.len() - 1) % key_rows.len(),
+                    "enter" => {
+                        this.rules_command(
+                            RC::Choose(
+                                key_pick.clone(),
+                                key_rows[at.min(key_rows.len() - 1)].0.clone(),
+                            ),
+                            window,
+                            cx,
+                        );
+                    }
+                    _ => return,
+                }
+                *this.rules_ui.view.pointed.borrow_mut() = at;
+                window.prevent_default();
+                cx.stop_propagation();
+                cx.notify();
+            }));
+        if pick == Pick::When {
+            menu = menu.child(
+                div()
+                    .flex()
+                    .p(design(3.))
+                    .mb(design(7.))
+                    .rounded(design(12.))
+                    .bg(ink.fg(0.07))
+                    .children(["step", "talk", "more"].into_iter().map(|tab| {
+                        let label = self.rule_t(&format!("tab.{tab}"));
+                        let focus = self.rules_ui.view.focus(&format!("rules-group-{tab}"), cx);
+                        div()
+                            .id(SharedString::from(format!("rules-menu-tab-{tab}")))
+                            .track_focus(&focus)
+                            .tab_stop(true)
+                            .role(Role::Tab)
+                            .flex_1()
+                            .h(design(28.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(design(9.))
+                            .text_size(design(13.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .cursor_pointer()
+                            .bg(ink.fg(if group == tab { 0.14 } else { 0. }))
+                            .child(label)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                *this.rules_ui.view.group.borrow_mut() = tab.to_owned();
+                                *this.rules_ui.view.pointed.borrow_mut() = 0;
+                                cx.notify();
+                            }))
+                    })),
+            );
+        }
+        let pointed = *self.rules_ui.view.pointed.borrow();
+        menu = menu.child(
+            div()
+                .id("rules-menu-list")
+                .max_h(height - header - z(10.))
+                .overflow_y_scroll()
+                .children(
+                    rows.into_iter()
+                        .enumerate()
+                        .map(|(index, (value, label, icon))| {
+                            let selected = value == current;
+                            let choice = pick.clone();
+                            let keyboard = choice.clone();
+                            let keyboard_value = value.clone();
+                            let focus = self
+                                .rules_ui
+                                .view
+                                .focus(&format!("rules-row-{key}-{value}"), cx);
+                            div()
+                                .id(SharedString::from(format!("rules-choice-{index}")))
+                                .track_focus(&focus)
+                                .tab_stop(true)
+                                .role(Role::Button)
+                                .aria_label(label.clone())
+                                .cursor_pointer()
+                                .flex()
+                                .items_center()
+                                .gap(design(10.))
+                                .min_h(design(36.))
+                                .pl(design(12.))
+                                .pr(design(10.))
+                                .py(design(8.))
+                                .rounded(design(14.))
+                                .text_size(design(14.))
+                                .font_weight(FontWeight(550.))
+                                .line_height(relative(1.25))
+                                .bg(ink.fg(if pointed == index { 0.09 } else { 0. }))
+                                .hover(move |s| s.bg(ink.fg(0.09)))
+                                .when(!icon.is_empty(), |s| s.child(icon_box(&icon, "when", 22.)))
+                                .when(step_menu && value == "custom", |s| {
+                                    s.mt(design(8.)).border_t_1().border_color(ink.fg(0.12))
+                                })
+                                .child(div().min_w_0().child(capital(label)))
+                                .when(selected, |s| {
+                                    s.child(
+                                        glyph("menu-check", 12.).text_color(ink.fg(ink.primary)),
+                                    )
+                                })
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.rules_command(
+                                        RC::Choose(choice.clone(), value.clone()),
+                                        window,
+                                        cx,
+                                    )
+                                }))
+                                .on_key_down(cx.listener(
+                                    move |this, event: &KeyDownEvent, window, cx| {
+                                        if matches!(event.keystroke.key.as_str(), "enter" | "space")
+                                        {
+                                            this.rules_command(
+                                                RC::Choose(
+                                                    keyboard.clone(),
+                                                    keyboard_value.clone(),
+                                                ),
+                                                window,
+                                                cx,
+                                            );
+                                            window.prevent_default();
+                                            cx.stop_propagation();
+                                        }
+                                    },
+                                ))
+                        }),
+                ),
+        );
+        let close = pick;
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, _, window, cx| {
+                        this.rules_command(RC::Menu(close.clone()), window, cx);
+                        cx.stop_propagation();
+                    }),
+                )
+                .child(menu)
+                .into_any_element(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{capital, short_model};
+    #[core::prelude::v1::test]
+    fn basalt_rules_palette_is_not_the_look_swatch_dark_alias() {
+        assert_eq!(super::rules_theme("basalt", true), "basalt");
+        assert_eq!(
+            scoria::theme_preview::colors(super::rules_theme("basalt", false))
+                .unwrap()
+                .accent,
+            0xff7a3d
+        );
+        assert_eq!(super::rules_theme("system", false), "light");
+        assert_eq!(super::rules_theme("system", true), "dark");
+    }
+    #[core::prelude::v1::test]
+    fn model_pill_uses_source_utf16_limit_without_splitting_surrogates() {
+        assert_eq!(short_model("12345678901234567890"), "12345678901234567890");
+        assert_eq!(short_model("123456789012345678901"), "1234567890123456789…");
+        assert_eq!(short_model("123456789012345678😀x"), "123456789012345678…");
+    }
+    #[core::prelude::v1::test]
+    fn menu_capitalization_keeps_the_rest() {
+        assert_eq!(capital("ßeta choice".into()), "SSeta choice");
+        assert_eq!(capital(String::new()), "");
+    }
+}

@@ -1,0 +1,1016 @@
+diff --git a/rust/vendor/gpui/src/platform.rs b/rust/vendor/gpui/src/platform.rs
+--- a/rust/vendor/gpui/src/platform.rs
++++ b/rust/vendor/gpui/src/platform.rs
+@@ -1,7 +1,10 @@
++// Scoria modification: checked dynamic window resize constraints (see rust/vendor/README.md).
+ mod app_menu;
+ mod keyboard;
+ mod keystroke;
+ mod platform_info;
++mod resize_constraints;
++pub use resize_constraints::WindowResizeConstraints;
+ 
+ #[cfg(all(target_os = "linux", feature = "wayland"))]
+ #[expect(missing_docs)]
+@@ -1313,6 +1316,16 @@
+         false
+     }
+     fn resize(&mut self, size: Size<Pixels>);
++    /// Changes logical client-size constraints on an existing native window.
++    ///
++    /// Backends without dynamic constraints return an explicit error. They must
++    /// not report success while ignoring the requested limits.
++    fn set_resize_constraints(
++        &mut self,
++        _constraints: WindowResizeConstraints,
++    ) -> anyhow::Result<()> {
++        anyhow::bail!("dynamic window resize constraints are unsupported by this backend")
++    }
+     fn scale_factor(&self) -> f32;
+     fn appearance(&self) -> WindowAppearance;
+     fn display(&self) -> Option<Rc<dyn PlatformDisplay>>;
+@@ -1491,6 +1504,10 @@
+     fn window_controls(&self) -> WindowControls {
+         WindowControls::default()
+     }
++    /// Validates an inset before frontend layout state changes.
++    fn validate_client_inset(&self, _inset: Pixels) -> anyhow::Result<()> {
++        Ok(())
++    }
+     fn set_client_inset(&self, _inset: Pixels) {}
+     fn set_client_corner_radii(&self, _radii: Corners<Pixels>) {}
+     fn gpu_specs(&self) -> Option<GpuSpecs>;
+diff --git a/rust/vendor/gpui/src/platform/resize_constraints.rs b/rust/vendor/gpui/src/platform/resize_constraints.rs
+new file mode 100644
+--- /dev/null
++++ b/rust/vendor/gpui/src/platform/resize_constraints.rs
+@@ -0,0 +1,118 @@
++//! Scoria extension: validated logical client-size constraints. See rust/vendor/README.md.
++use crate::{Pixels, Size};
++
++/// Validated, integral logical client-size constraints for a native window.
++///
++/// Minimum components round up and maximum components round down. Zero means
++/// no application constraint on either axis, as does an absent size. Backends
++/// can retain required limits such as the renderer's maximum texture size.
++/// All components must be
++/// finite, nonnegative and representable by the platform's signed 32-bit size.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct WindowResizeConstraints {
++    minimum: Size<i32>,
++    maximum: Size<i32>,
++}
++
++impl WindowResizeConstraints {
++    /// Validates a pair of minimum/maximum logical client sizes.
++    pub fn new(
++        minimum: Option<Size<Pixels>>,
++        maximum: Option<Size<Pixels>>,
++    ) -> anyhow::Result<Self> {
++        fn dimension(value: Pixels, minimum: bool) -> anyhow::Result<i32> {
++            let value = f64::from(f32::from(value));
++            anyhow::ensure!(
++                value.is_finite() && value >= 0.,
++                "window size constraint must be finite and nonnegative"
++            );
++            let rounded = if minimum { value.ceil() } else { value.floor() };
++            anyhow::ensure!(
++                rounded <= f64::from(i32::MAX),
++                "window size constraint exceeds the native size range"
++            );
++            // A positive maximum smaller than one cannot be represented as a
++            // bounded positive native dimension. Zero would silently unbound it.
++            anyhow::ensure!(
++                minimum || value == 0. || rounded > 0.,
++                "maximum window size constraint is smaller than one logical pixel"
++            );
++            Ok(rounded as i32)
++        }
++        fn dimensions(value: Option<Size<Pixels>>, minimum: bool) -> anyhow::Result<Size<i32>> {
++            match value {
++                Some(value) => Ok(Size {
++                    width: dimension(value.width, minimum)?,
++                    height: dimension(value.height, minimum)?,
++                }),
++                None => Ok(Size {
++                    width: 0,
++                    height: 0,
++                }),
++            }
++        }
++        let minimum = dimensions(minimum, true)?;
++        let maximum = dimensions(maximum, false)?;
++        anyhow::ensure!(
++            maximum.width == 0 || minimum.width <= maximum.width,
++            "minimum window width exceeds maximum width"
++        );
++        anyhow::ensure!(
++            maximum.height == 0 || minimum.height <= maximum.height,
++            "minimum window height exceeds maximum height"
++        );
++        Ok(Self { minimum, maximum })
++    }
++
++    /// Minimum width/height in logical pixels, with zero meaning unconstrained.
++    pub fn minimum(&self) -> Size<i32> {
++        self.minimum
++    }
++
++    /// Maximum width/height in logical pixels, with zero meaning unconstrained.
++    pub fn maximum(&self) -> Size<i32> {
++        self.maximum
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::{px, size};
++
++    #[test]
++    fn native_constraints_round_inward_and_preserve_unbounded_axes() {
++        let limits = WindowResizeConstraints::new(
++            Some(size(px(400.2), px(432.))),
++            Some(size(px(999.8), px(0.))),
++        )
++        .unwrap();
++        assert_eq!(limits.minimum(), size(401, 432));
++        assert_eq!(limits.maximum(), size(999, 0));
++        let free = WindowResizeConstraints::new(None, None).unwrap();
++        assert_eq!(free.minimum(), size(0, 0));
++        assert_eq!(free.maximum(), size(0, 0));
++    }
++
++    #[test]
++    fn invalid_constraints_are_rejected_before_backend_dispatch() {
++        for value in [
++            f32::NAN,
++            f32::INFINITY,
++            f32::NEG_INFINITY,
++            -1.,
++            i32::MAX as f32,
++        ] {
++            assert!(WindowResizeConstraints::new(Some(size(px(value), px(1.))), None).is_err());
++            assert!(WindowResizeConstraints::new(None, Some(size(px(1.), px(value)))).is_err());
++        }
++        assert!(
++            WindowResizeConstraints::new(
++                Some(size(px(10.1), px(10.))),
++                Some(size(px(10.9), px(20.)))
++            )
++            .is_err()
++        );
++        assert!(WindowResizeConstraints::new(None, Some(size(px(0.5), px(20.)))).is_err());
++    }
++}
+diff --git a/rust/vendor/gpui/src/window.rs b/rust/vendor/gpui/src/window.rs
+--- a/rust/vendor/gpui/src/window.rs
++++ b/rust/vendor/gpui/src/window.rs
+@@ -1,3 +1,4 @@
++// Scoria modification: expose checked dynamic window resize constraints (see rust/vendor/README.md).
+ #[cfg(feature = "profiler")]
+ use crate::DebugFrameOverlayMode;
+ #[cfg(any(feature = "inspector", debug_assertions))]
+@@ -3583,6 +3584,21 @@
+         self.platform_window.resize(size);
+     }
+ 
++    /// Changes native minimum/maximum client sizes in logical pixels.
++    ///
++    /// An absent size or a zero component removes that application constraint;
++    /// required platform limits such as renderer capacity can remain. Minimum
++    /// dimensions round up and maximum dimensions round down. Invalid values
++    /// and unsupported backends return an error without installing limits.
++    pub fn set_resize_constraints(
++        &mut self,
++        minimum: Option<Size<Pixels>>,
++        maximum: Option<Size<Pixels>>,
++    ) -> anyhow::Result<()> {
++        let constraints = crate::WindowResizeConstraints::new(minimum, maximum)?;
++        self.platform_window.set_resize_constraints(constraints)
++    }
++
+     /// Returns whether or not the window is currently fullscreen
+     pub fn is_fullscreen(&self) -> bool {
+         self.platform_window.is_fullscreen()
+@@ -3699,8 +3715,27 @@
+ 
+     /// When using client side decorations, set this to the width of the invisible decorations (Wayland and X11)
+     pub fn set_client_inset(&mut self, inset: Pixels) {
+-        self.client_inset = Some(inset);
+-        self.platform_window.set_client_inset(inset);
++        let platform = &self.platform_window;
++        if let Err(error) = Self::validated_client_inset(
++            &mut self.client_inset,
++            inset,
++            |value| platform.validate_client_inset(value),
++            |value| platform.set_client_inset(value),
++        ) {
++            log::error!("Rejected client decoration inset: {error:#}");
++        }
++    }
++
++    fn validated_client_inset(
++        current: &mut Option<Pixels>,
++        inset: Pixels,
++        validate: impl FnOnce(Pixels) -> Result<()>,
++        apply: impl FnOnce(Pixels),
++    ) -> Result<()> {
++        validate(inset)?;
++        *current = Some(inset);
++        apply(inset);
++        Ok(())
+     }
+ 
+     /// Sets the client-drawn corner radii so platform effects can match the window's shape.
+@@ -8906,6 +8941,31 @@
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn rejected_client_inset_preserves_frontend_and_skips_backend() {
++        let mut current = Some(crate::px(16.));
++        let applied = std::cell::Cell::new(false);
++        assert!(
++            super::Window::validated_client_inset(
++                &mut current,
++                crate::px(32.),
++                |_| Err(anyhow::anyhow!("rejected context")),
++                |_| applied.set(true)
++            )
++            .is_err()
++        );
++        assert_eq!(current, Some(crate::px(16.)));
++        assert!(!applied.get());
++        super::Window::validated_client_inset(
++            &mut current,
++            crate::px(32.),
++            |_| Ok(()),
++            |_| applied.set(true),
++        )
++        .unwrap();
++        assert_eq!(current, Some(crate::px(32.)));
++        assert!(applied.get());
++    }
+     use std::{
+         borrow::Cow,
+         cell::{Cell, RefCell},
+diff --git a/rust/vendor/gpui_platform_linux/src/linux/wayland/window.rs b/rust/vendor/gpui_platform_linux/src/linux/wayland/window.rs
+--- a/rust/vendor/gpui_platform_linux/src/linux/wayland/window.rs
++++ b/rust/vendor/gpui_platform_linux/src/linux/wayland/window.rs
+@@ -1,3 +1,4 @@
++// Scoria modification: owned logical-client resize constraints (see rust/vendor/README.md).
+ use std::{
+     cell::{Cell, Ref, RefCell, RefMut},
+     ffi::c_void,
+@@ -146,6 +147,9 @@
+     in_progress_window_controls: Option<WindowControls>,
+     window_controls: WindowControls,
+     client_inset: Option<Pixels>,
++    // None leaves the published backend's behavior unchanged. These limits
++    // describe logical xdg window geometry, excluding CSD/shadow extents.
++    resize_constraints: Option<ClientResizeConstraints>,
+     client_corner_radii: Corners<Pixels>,
+     accesskit_adapter: Option<accesskit_unix::Adapter>,
+ }
+@@ -651,6 +655,7 @@
+             in_progress_window_controls: None,
+             window_controls: WindowControls::default(),
+             client_inset: None,
++            resize_constraints: None,
+             client_corner_radii: Corners::default(),
+             accesskit_adapter: None,
+         })
+@@ -700,6 +705,100 @@
+             WindowDecorations::Server => px(0.0),
+             WindowDecorations::Client => self.client_inset.unwrap_or(px(0.0)),
+         }
++    }
++
++    fn refreshed_resize_constraints(
++        &self,
++        scale: f32,
++        inset: Pixels,
++        tiling: Tiling,
++    ) -> anyhow::Result<Option<ClientResizeConstraints>> {
++        let Some(current) = self.resize_constraints else {
++            return Ok(None);
++        };
++        let renderer = self
++            .renderer
++            .as_ref()
++            .ok_or_else(|| anyhow::anyhow!("resize constraints require a live renderer"))?;
++        let toplevel = self.surface_state.toplevel().ok_or_else(|| {
++            anyhow::anyhow!("resize constraints require a Wayland toplevel window")
++        })?;
++        anyhow::ensure!(
++            toplevel.is_alive() && self.surface.is_alive(),
++            "resize constraints require a live Wayland surface"
++        );
++        current
++            .refreshed(renderer.max_texture_size(), scale, inset, tiling)
++            .map(Some)
++    }
++
++    fn install_resize_constraints(&mut self, next: Option<ClientResizeConstraints>) {
++        if self.resize_constraints == next {
++            return;
++        }
++        self.resize_constraints = next;
++        if let Some(limits) = next {
++            let toplevel = self.surface_state.toplevel().expect("validated toplevel");
++            toplevel.set_min_size(limits.minimum.width, limits.minimum.height);
++            toplevel.set_max_size(limits.maximum.width, limits.maximum.height);
++            // Commit with the next valid frame. A scale event may already have
++            // queued a new buffer_scale while the old buffer is still attached.
++        }
++    }
++
++    fn valid_buffer_scale(&self, scale: f32) -> bool {
++        match self.refreshed_resize_constraints(scale, self.inset(), self.tiling) {
++            Ok(_) => true,
++            Err(error) => {
++                log::error!("Rejected Wayland preferred buffer scale: {error:#}");
++                false
++            }
++        }
++    }
++
++    fn update_resize_geometry(&self, outer: Size<Pixels>) {
++        if self.resize_constraints.is_none() {
++            return;
++        }
++        let geometry = inset_by_tiling(
++            Bounds {
++                origin: Point::default(),
++                size: outer,
++            },
++            self.inset(),
++            self.tiling,
++        )
++        .map(|value| value.to_i32())
++        .map_size(|value| value.max(1));
++        self.surface_state.set_geometry(
++            geometry.origin.x,
++            geometry.origin.y,
++            geometry.size.width,
++            geometry.size.height,
++        );
++    }
++
++    fn apply_decoration_context(
++        &mut self,
++        decorations: WindowDecorations,
++        client_inset: Option<Pixels>,
++    ) -> anyhow::Result<Option<Size<Pixels>>> {
++        let inset = validated_client_inset(
++            client_inset.unwrap_or(px(0.)),
++            decorations,
++            self.resize_constraints,
++        )?;
++        let limits = self.refreshed_resize_constraints(self.scale, inset, self.tiling)?;
++        let next_size = if !self.fullscreen && !self.maximized {
++            constrain_outer_size(self.bounds.size, inset, self.tiling, limits)
++        } else {
++            self.bounds.size
++        };
++        self.decorations = decorations;
++        self.client_inset = client_inset;
++        self.install_resize_constraints(limits);
++        self.update_resize_geometry(next_size);
++        Ok((next_size != self.bounds.size).then_some(next_size))
+     }
+ }
+ 
+@@ -1122,12 +1221,26 @@
+                 let mut state = self.state.borrow_mut();
+ 
+                 if let Some(mut configure) = state.in_progress_configure.take() {
++                    let limits = match state.refreshed_resize_constraints(
++                        state.scale,
++                        state.inset(),
++                        configure.tiling,
++                    ) {
++                        Ok(limits) => limits,
++                        Err(error) => {
++                            log::error!("Rejected Wayland resize context: {error:#}");
++                            state.surface_state.ack_configure(serial);
++                            return;
++                        }
++                    };
+                     let got_unmaximized = state.maximized && !configure.maximized;
++                    let got_unfullscreen = state.fullscreen && !configure.fullscreen;
+                     let fullscreen_changed = state.fullscreen != configure.fullscreen;
+                     let mode_changed = fullscreen_changed || state.maximized != configure.maximized;
+                     state.fullscreen = configure.fullscreen;
+                     state.maximized = configure.maximized;
+                     state.tiling = configure.tiling;
++                    state.install_resize_constraints(limits);
+                     let visibility_changed = state.visibility != configure.visibility;
+                     state.visibility = configure.visibility;
+                     // Limit interactive resizes to once per vblank
+@@ -1139,7 +1252,27 @@
+                             state.resize_throttle = true;
+                         }
+                         if !configure.fullscreen && !configure.maximized {
+-                            configure.size = if got_unmaximized {
++                            configure.size = if state.resize_constraints.is_some() {
++                                let client_size = if got_unmaximized || got_unfullscreen {
++                                    Some(
++                                        inset_by_tiling(
++                                            state.window_bounds,
++                                            state.inset(),
++                                            state.tiling,
++                                        )
++                                        .size,
++                                    )
++                                } else {
++                                    configure.size
++                                };
++                                compute_outer_size(
++                                    state.inset(),
++                                    client_size.map(|size| {
++                                        constrain_client_size(size, state.resize_constraints)
++                                    }),
++                                    state.tiling,
++                                )
++                            } else if got_unmaximized {
+                                 Some(state.window_bounds.size)
+                             } else {
+                                 compute_outer_size(state.inset(), configure.size, state.tiling)
+@@ -1206,23 +1339,12 @@
+ 
+     pub fn handle_toplevel_decoration_event(&self, event: zxdg_toplevel_decoration_v1::Event) {
+         if let zxdg_toplevel_decoration_v1::Event::Configure { mode } = event {
+-            match mode {
++            let decorations = match mode {
+                 WEnum::Value(zxdg_toplevel_decoration_v1::Mode::ServerSide) => {
+-                    self.state.borrow_mut().decorations = WindowDecorations::Server;
+-                    let callback = self.callbacks.borrow_mut().appearance_changed.take();
+-                    if let Some(mut fun) = callback {
+-                        fun();
+-                        self.callbacks.borrow_mut().appearance_changed = Some(fun);
+-                    }
++                    WindowDecorations::Server
+                 }
+                 WEnum::Value(zxdg_toplevel_decoration_v1::Mode::ClientSide) => {
+-                    self.state.borrow_mut().decorations = WindowDecorations::Client;
+-                    // Update background to be transparent
+-                    let callback = self.callbacks.borrow_mut().appearance_changed.take();
+-                    if let Some(mut fun) = callback {
+-                        fun();
+-                        self.callbacks.borrow_mut().appearance_changed = Some(fun);
+-                    }
++                    WindowDecorations::Client
+                 }
+                 WEnum::Value(_) => {
+                     log::warn!("Unknown decoration mode");
+@@ -1232,6 +1354,25 @@
+                     log::warn!("Unknown decoration mode: {}", v);
+                     return;
+                 }
++            };
++            let resized = {
++                let mut state = self.state.borrow_mut();
++                let inset = state.client_inset;
++                match state.apply_decoration_context(decorations, inset) {
++                    Ok(resized) => resized,
++                    Err(error) => {
++                        log::error!("Rejected Wayland decoration context: {error:#}");
++                        return;
++                    }
++                }
++            };
++            let callback = self.callbacks.borrow_mut().appearance_changed.take();
++            if let Some(mut fun) = callback {
++                fun();
++                self.callbacks.borrow_mut().appearance_changed = Some(fun);
++            }
++            if let Some(size) = resized {
++                self.resize(size);
+             }
+             update_window(self.state.borrow_mut());
+             self.request_redraw();
+@@ -1449,6 +1590,11 @@
+                 let scale = state.primary_output_scale();
+                 let display_changed =
+                     state.display.as_ref().map(|(id, _)| id) != previous_display.as_ref();
++                if state.surface.version() < wl_surface::EVT_PREFERRED_BUFFER_SCALE_SINCE
++                    && !state.valid_buffer_scale(scale as f32)
++                {
++                    return;
++                }
+                 state.update_subpixel_layout();
+ 
+                 // We use `PreferredBufferScale` instead to set the scale if it's available
+@@ -1471,6 +1617,11 @@
+                 let scale = state.primary_output_scale();
+                 let display_changed =
+                     state.display.as_ref().map(|(id, _)| id) != previous_display.as_ref();
++                if state.surface.version() < wl_surface::EVT_PREFERRED_BUFFER_SCALE_SINCE
++                    && !state.valid_buffer_scale(scale as f32)
++                {
++                    return;
++                }
+                 state.update_subpixel_layout();
+ 
+                 // We use `PreferredBufferScale` instead to set the scale if it's available
+@@ -1489,6 +1640,9 @@
+             wl_surface::Event::PreferredBufferScale { factor } => {
+                 // We use `WpFractionalScale` instead to set the scale if it's available
+                 if state.globals.fractional_scale_manager.is_none() {
++                    if !state.valid_buffer_scale(factor as f32) {
++                        return;
++                    }
+                     state.surface.set_buffer_scale(factor);
+                     drop(state);
+                     self.rescale(factor as f32);
+@@ -1545,11 +1699,25 @@
+             {
+                 return;
+             }
+-            if let Some(size) = size {
+-                state.bounds.size = size;
+-            }
+-            if let Some(scale) = scale {
+-                state.scale = scale;
++            let next_scale = scale.unwrap_or(state.scale);
++            let limits =
++                match state.refreshed_resize_constraints(next_scale, state.inset(), state.tiling) {
++                    Ok(limits) => limits,
++                    Err(error) => {
++                        log::error!("Rejected Wayland size/scale context: {error:#}");
++                        return;
++                    }
++                };
++            let mut next_size = size.unwrap_or(state.bounds.size);
++            if !state.fullscreen && !state.maximized {
++                next_size = constrain_outer_size(next_size, state.inset(), state.tiling, limits);
++            }
++            state.bounds.size = next_size;
++            state.scale = next_scale;
++            state.install_resize_constraints(limits);
++            state.update_resize_geometry(next_size);
++            if limits.is_some() && !state.fullscreen && !state.maximized {
++                state.window_bounds.size = next_size;
+             }
+             let device_bounds = state.bounds.to_device_pixels(state.scale);
+             if let Some(renderer) = &mut state.renderer {
+@@ -1789,6 +1957,39 @@
+ 
+     fn content_size(&self) -> Size<Pixels> {
+         self.borrow().bounds.size
++    }
++
++    fn set_resize_constraints(
++        &mut self,
++        constraints: gpui::WindowResizeConstraints,
++    ) -> anyhow::Result<()> {
++        let mut state = self.borrow_mut();
++        let toplevel = state.surface_state.toplevel().cloned().ok_or_else(|| {
++            anyhow::anyhow!("resize constraints require a Wayland toplevel window")
++        })?;
++        let renderer = state
++            .renderer
++            .as_ref()
++            .ok_or_else(|| anyhow::anyhow!("resize constraints require a live renderer"))?;
++        let limits = ClientResizeConstraints::new(
++            constraints,
++            renderer.max_texture_size(),
++            state.scale,
++            state.inset(),
++            state.tiling,
++        )?;
++        anyhow::ensure!(
++            toplevel.is_alive() && state.surface.is_alive(),
++            "resize constraints require a live Wayland surface"
++        );
++        // Install only after every validation succeeds. Compositors may ignore
++        // these hints; cached client limits also constrain normal configure events.
++        state.install_resize_constraints(Some(limits));
++        drop(state);
++        // xdg limits and buffer scale are double-buffered. Request an owned
++        // frame rather than committing a stale buffer during a scale change.
++        self.0.request_redraw();
++        Ok(())
+     }
+ 
+     fn resize(&mut self, size: Size<Pixels>) {
+@@ -1820,6 +2021,12 @@
+             }
+             return;
+         }
++
++        let size = if !state.fullscreen && !state.maximized {
++            constrain_outer_size(size, state.inset(), state.tiling, state.resize_constraints)
++        } else {
++            size
++        };
+ 
+         // Keep window geometry consistent with configure handling. On Wayland, window geometry is
+         // surface-local: resizing should not attempt to translate the window; the compositor
+@@ -2232,11 +2439,23 @@
+ 
+     fn request_decorations(&self, decorations: WindowDecorations) {
+         let mut state = self.borrow_mut();
+-        match state.surface_state.decoration().as_ref() {
++        let decoration = state.surface_state.decoration().cloned();
++        let next = if decoration.is_some() {
++            decorations
++        } else {
++            WindowDecorations::Client
++        };
++        let inset = state.client_inset;
++        let resized = match state.apply_decoration_context(next, inset) {
++            Ok(resized) => resized,
++            Err(error) => {
++                log::error!("Rejected Wayland requested decoration context: {error:#}");
++                return;
++            }
++        };
++        match decoration.as_ref() {
+             Some(decoration) => {
+                 decoration.set_mode(decorations.to_xdg());
+-                state.decorations = decorations;
+-                update_window(state);
+             }
+             None => {
+                 if matches!(decorations, WindowDecorations::Server) {
+@@ -2244,22 +2463,42 @@
+                         "Server-side decorations requested, but the Wayland server does not support them. Falling back to client-side decorations."
+                     );
+                 }
+-                state.decorations = WindowDecorations::Client;
+-                update_window(state);
+-            }
++            }
++        }
++        update_window(state);
++        if let Some(size) = resized {
++            self.0.resize(size);
+         }
+         self.0.request_redraw();
+     }
+ 
+     fn window_controls(&self) -> WindowControls {
+         self.borrow().window_controls
++    }
++
++    fn validate_client_inset(&self, inset: Pixels) -> anyhow::Result<()> {
++        let state = self.borrow();
++        let effective = validated_client_inset(inset, state.decorations, state.resize_constraints)?;
++        state
++            .refreshed_resize_constraints(state.scale, effective, state.tiling)
++            .map(|_| ())
+     }
+ 
+     fn set_client_inset(&self, inset: Pixels) {
+         let mut state = self.borrow_mut();
+         if Some(inset) != state.client_inset {
+-            state.client_inset = Some(inset);
++            let decorations = state.decorations;
++            let resized = match state.apply_decoration_context(decorations, Some(inset)) {
++                Ok(resized) => resized,
++                Err(error) => {
++                    log::error!("Rejected Wayland client inset: {error:#}");
++                    return;
++                }
++            };
+             update_window(state);
++            if let Some(size) = resized {
++                self.0.resize(size);
++            }
+             self.0.request_redraw();
+         }
+     }
+@@ -2625,6 +2864,136 @@
+     })
+ }
+ 
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct ClientResizeConstraints {
++    requested: gpui::WindowResizeConstraints,
++    minimum: Size<i32>,
++    maximum: Size<i32>,
++}
++
++fn validated_client_inset(
++    requested: Pixels,
++    decorations: WindowDecorations,
++    constraints: Option<ClientResizeConstraints>,
++) -> anyhow::Result<Pixels> {
++    if constraints.is_some() {
++        anyhow::ensure!(
++            f32::from(requested).is_finite() && requested >= px(0.),
++            "invalid client decoration inset"
++        );
++    }
++    Ok(match decorations {
++        WindowDecorations::Server => px(0.),
++        WindowDecorations::Client => requested,
++    })
++}
++
++impl ClientResizeConstraints {
++    fn new(
++        requested: gpui::WindowResizeConstraints,
++        texture_size: u32,
++        scale: f32,
++        inset: Pixels,
++        tiling: Tiling,
++    ) -> anyhow::Result<Self> {
++        anyhow::ensure!(
++            scale.is_finite() && scale > 0.,
++            "invalid window device scale"
++        );
++        anyhow::ensure!(
++            f32::from(inset).is_finite() && inset >= px(0.),
++            "invalid client decoration inset"
++        );
++        let extents = compute_outer_size(inset, Some(size(px(0.), px(0.))), tiling).unwrap();
++        let drawable = f64::from(texture_size) / f64::from(scale);
++        let capacity = |extent: Pixels| -> anyhow::Result<i32> {
++            let value = (drawable - f64::from(f32::from(extent))).floor();
++            anyhow::ensure!(
++                value >= 1. && value <= f64::from(i32::MAX),
++                "client decorations exceed renderer capacity"
++            );
++            Ok(value as i32)
++        };
++        let capacity = size(capacity(extents.width)?, capacity(extents.height)?);
++        let minimum = requested.minimum();
++        let maximum = requested.maximum();
++        anyhow::ensure!(
++            minimum.width <= capacity.width && minimum.height <= capacity.height,
++            "minimum window size exceeds renderer capacity"
++        );
++        let maximum = size(
++            if maximum.width == 0 {
++                capacity.width
++            } else {
++                maximum.width.min(capacity.width)
++            },
++            if maximum.height == 0 {
++                capacity.height
++            } else {
++                maximum.height.min(capacity.height)
++            },
++        );
++        Ok(Self {
++            requested,
++            minimum,
++            maximum,
++        })
++    }
++
++    fn refreshed(
++        self,
++        texture_size: u32,
++        scale: f32,
++        inset: Pixels,
++        tiling: Tiling,
++    ) -> anyhow::Result<Self> {
++        Self::new(self.requested, texture_size, scale, inset, tiling)
++    }
++}
++
++fn constrain_client_size(
++    size: Size<Pixels>,
++    constraints: Option<ClientResizeConstraints>,
++) -> Size<Pixels> {
++    let Some(constraints) = constraints else {
++        return size;
++    };
++    Size {
++        width: px(f32::from(size.width)
++            .max(constraints.minimum.width.max(1) as f32)
++            .min(constraints.maximum.width as f32)),
++        height: px(f32::from(size.height)
++            .max(constraints.minimum.height.max(1) as f32)
++            .min(constraints.maximum.height as f32)),
++    }
++}
++
++fn constrain_outer_size(
++    outer: Size<Pixels>,
++    inset: Pixels,
++    tiling: Tiling,
++    constraints: Option<ClientResizeConstraints>,
++) -> Size<Pixels> {
++    if constraints.is_none() {
++        return outer;
++    }
++    let client = inset_by_tiling(
++        Bounds {
++            origin: Point::default(),
++            size: outer,
++        },
++        inset,
++        tiling,
++    )
++    .size;
++    compute_outer_size(
++        inset,
++        Some(constrain_client_size(client, constraints)),
++        tiling,
++    )
++    .unwrap()
++}
++
+ fn inset_by_tiling(mut bounds: Bounds<Pixels>, inset: Pixels, tiling: Tiling) -> Bounds<Pixels> {
+     if !tiling.top {
+         bounds.origin.y += inset;
+@@ -2643,3 +3012,193 @@
+ 
+     bounds
+ }
++
++#[cfg(test)]
++mod resize_constraints_tests {
++    use super::*;
++
++    #[core::prelude::v1::test]
++    fn server_decorations_validate_requested_inset_before_frontend_assignment() {
++        let requested =
++            gpui::WindowResizeConstraints::new(Some(size(px(500.), px(540.))), None).unwrap();
++        let limits =
++            ClientResizeConstraints::new(requested, 8192, 1., px(0.), Tiling::default()).unwrap();
++        for invalid in [-1., f32::NAN, f32::INFINITY] {
++            for decorations in [WindowDecorations::Server, WindowDecorations::Client] {
++                assert!(validated_client_inset(px(invalid), decorations, Some(limits)).is_err());
++            }
++            assert_eq!(
++                validated_client_inset(px(invalid), WindowDecorations::Server, None).unwrap(),
++                px(0.)
++            );
++            let unchanged =
++                validated_client_inset(px(invalid), WindowDecorations::Client, None).unwrap();
++            assert!(f32::from(unchanged).to_bits() == invalid.to_bits());
++        }
++        assert_eq!(
++            validated_client_inset(px(16.), WindowDecorations::Server, Some(limits)).unwrap(),
++            px(0.)
++        );
++        assert_eq!(
++            validated_client_inset(px(16.), WindowDecorations::Client, Some(limits)).unwrap(),
++            px(16.)
++        );
++    }
++
++    #[core::prelude::v1::test]
++    fn resize_constraints_keep_client_geometry_logical_before_csd_extents() {
++        let requested =
++            gpui::WindowResizeConstraints::new(Some(size(px(500.), px(540.))), None).unwrap();
++        for scale in [1., 1.25, 2.] {
++            for inset in [0., 16.] {
++                for tiling in [
++                    Tiling::default(),
++                    Tiling::tiled(),
++                    Tiling {
++                        left: true,
++                        top: true,
++                        ..Tiling::default()
++                    },
++                ] {
++                    let inset = px(inset);
++                    let limits =
++                        ClientResizeConstraints::new(requested, 8192, scale, inset, tiling)
++                            .unwrap();
++                    let client = constrain_client_size(size(px(100.), px(120.)), Some(limits));
++                    assert_eq!(client, size(px(500.), px(540.)));
++                    let extents =
++                        compute_outer_size(inset, Some(size(px(0.), px(0.))), tiling).unwrap();
++                    let outer =
++                        constrain_outer_size(size(px(100.), px(120.)), inset, tiling, Some(limits));
++                    assert_eq!(
++                        outer,
++                        size(client.width + extents.width, client.height + extents.height)
++                    );
++                    assert_eq!(
++                        limits.maximum.width,
++                        ((8192. / scale) - f32::from(extents.width)).floor() as i32
++                    );
++                    assert_eq!(
++                        limits.maximum.height,
++                        ((8192. / scale) - f32::from(extents.height)).floor() as i32
++                    );
++                    assert_eq!(
++                        constrain_outer_size(size(px(100.), px(120.)), inset, tiling, None),
++                        size(px(100.), px(120.))
++                    );
++                }
++            }
++        }
++        assert!(
++            ClientResizeConstraints::new(requested, 512, 2., px(16.), Tiling::default()).is_err()
++        );
++        for scale in [0., -1., f32::NAN, f32::INFINITY] {
++            assert!(
++                ClientResizeConstraints::new(requested, 8192, scale, px(0.), Tiling::default())
++                    .is_err()
++            );
++        }
++        for inset in [-1., f32::NAN, f32::INFINITY] {
++            assert!(
++                ClientResizeConstraints::new(requested, 8192, 1., px(inset), Tiling::default())
++                    .is_err()
++            );
++        }
++    }
++
++    #[core::prelude::v1::test]
++    fn resize_constraints_fixed_card_limits_can_grow_shrink_and_reset() {
++        for (width, height) in [(380., 540.), (480., 620.), (380., 540.)] {
++            let client = size(px(width), px(height));
++            let requested = gpui::WindowResizeConstraints::new(Some(client), Some(client)).unwrap();
++            let limits =
++                ClientResizeConstraints::new(requested, 8192, 2., px(16.), Tiling::default())
++                    .unwrap();
++            for input in [size(px(1.), px(1.)), size(px(10000.), px(10000.))] {
++                assert_eq!(constrain_client_size(input, Some(limits)), client);
++                assert_eq!(
++                    constrain_outer_size(input, px(16.), Tiling::default(), Some(limits)),
++                    size(px(width + 32.), px(height + 32.))
++                );
++            }
++        }
++    }
++
++    #[core::prelude::v1::test]
++    fn retained_constraints_refresh_across_scale_inset_tiling_and_failed_contexts() {
++        let requested =
++            gpui::WindowResizeConstraints::new(Some(size(px(500.), px(540.))), None).unwrap();
++        let initial =
++            ClientResizeConstraints::new(requested, 8192, 1., px(0.), Tiling::default()).unwrap();
++        let hidpi = initial
++            .refreshed(8192, 2., px(16.), Tiling::default())
++            .unwrap();
++        assert_eq!(hidpi.requested, requested);
++        assert_eq!(hidpi.maximum, size(4064, 4064));
++        let outer = constrain_outer_size(
++            size(px(10000.), px(10000.)),
++            px(16.),
++            Tiling::default(),
++            Some(hidpi),
++        );
++        assert_eq!(outer, size(px(4096.), px(4096.)));
++        assert_eq!(outer.map(|value| f32::from(value) * 2.), size(8192., 8192.));
++        let tiled = hidpi.refreshed(8192, 2., px(16.), Tiling::tiled()).unwrap();
++        assert_eq!(tiled.maximum, size(4096, 4096));
++        let partial = tiled
++            .refreshed(
++                8192,
++                2.,
++                px(16.),
++                Tiling {
++                    left: true,
++                    top: true,
++                    ..Tiling::default()
++                },
++            )
++            .unwrap();
++        assert_eq!(partial.maximum, size(4080, 4080));
++        assert_eq!(
++            partial
++                .refreshed(8192, 1., px(0.), Tiling::default())
++                .unwrap(),
++            initial
++        );
++        // The original maximum must survive a temporary renderer cap. Reusing
++        // the effective4064 maximum here would incorrectly prevent regrowth.
++        let requested = gpui::WindowResizeConstraints::new(
++            Some(size(px(500.), px(540.))),
++            Some(size(px(5000.), px(6000.))),
++        )
++        .unwrap();
++        let limited =
++            ClientResizeConstraints::new(requested, 8192, 1., px(0.), Tiling::default()).unwrap();
++        let reduced = limited
++            .refreshed(8192, 2., px(16.), Tiling::default())
++            .unwrap();
++        assert_eq!(reduced.maximum, size(4064, 4064));
++        assert_eq!(
++            reduced
++                .refreshed(8192, 1., px(0.), Tiling::default())
++                .unwrap(),
++            limited
++        );
++        let retained = reduced;
++        for (texture, scale, inset) in [
++            (512, 2., 16.),
++            (8192, 0., 16.),
++            (8192, f32::NAN, 16.),
++            (8192, 2., f32::INFINITY),
++        ] {
++            assert!(
++                retained
++                    .refreshed(texture, scale, px(inset), Tiling::default())
++                    .is_err()
++            );
++            assert_eq!(
++                retained, reduced,
++                "a rejected context replaced valid cached limits"
++            );
++        }
++    }
++}

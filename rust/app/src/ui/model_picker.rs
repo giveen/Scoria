@@ -269,11 +269,21 @@ impl Scoria {
             self.model_picker.pending = Some(next);
             self.overlay = Some("model-confirm".into());
         } else {
+            let from = self
+                .resolved_model()
+                .and_then(|model| model["id"].as_str().map(str::to_owned))
+                .unwrap_or_else(|| self.pane_model.clone());
             self.commit_model_choice(&next);
+            self.start_model_rules(&from, &next, cx);
         }
         cx.notify();
     }
     fn commit_model_choice(&mut self, model: &Value) {
+        if let Err(error) = self.commit_model_choice_checked(model) {
+            self.status = error.to_string();
+        }
+    }
+    fn commit_model_choice_checked(&mut self, model: &Value) -> anyhow::Result<()> {
         self.pane_model = model["id"].as_str().unwrap_or("").into();
         self.pane_provider = model["provider"].as_str().unwrap_or("").into();
         self.prefs.model = self.pane_model.clone();
@@ -283,10 +293,11 @@ impl Scoria {
         self.prefs
             .extra
             .insert("speed".into(), json!(self.pane_speed));
-        self.persist();
+        self.persist_checked()?;
         self.save_preferences();
         self.overlay = None;
         self.model_picker.pending = None;
+        Ok(())
     }
     pub(super) fn confirm_model_switch(&mut self, cx: &mut Context<Self>) {
         if self.busy || self.read_only || self.overlay.as_deref() != Some("model-confirm") {
@@ -309,6 +320,7 @@ impl Scoria {
             current["id"].as_str().unwrap_or(""),
             next["id"].as_str().unwrap_or(""),
         );
+        let previous = current["id"].as_str().unwrap_or_default().to_owned();
         let Some(model) = models.iter().find(|model| model["id"] == writer).cloned() else {
             return;
         };
@@ -351,7 +363,14 @@ impl Scoria {
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
         let owner = cancel.clone();
-        let mut options = providers::CompletionOptions {
+        let rules = match self.compaction_rules(cancel.clone(), cx) {
+            Ok(rules) => rules.with_model(writer.clone()),
+            Err(error) => {
+                self.status = error.to_string();
+                return;
+            }
+        };
+        let options = providers::CompletionOptions {
             session: self.active.clone().unwrap_or_default(),
             route: model.get("route").cloned(),
             usage: Some(scoria::usage::Usage(self.store.clone())),
@@ -367,57 +386,88 @@ impl Scoria {
         self.busy = true;
         self.overlay = None;
         self.status = "Compacting conversation…".into();
+        let requested = next.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    (|| -> anyhow::Result<Value> {
-                        if config.id == "chatgpt" {
-                            config.base_url = "https://chatgpt.com/backend-api/codex".into();
-                            options.account = Some(
-                                auth.as_ref()
-                                    .ok_or_else(|| {
-                                        anyhow::anyhow!("ChatGPT sign-in is unavailable")
-                                    })?
-                                    .credentials(&cancel)?
-                                    .responses_credentials(),
-                            );
-                        }
-                        scoria::compaction::summarize(
-                            &config, &messages, window, output, ghost, &options, &cancel,
-                        )
-                    })()
-                    .map_err(|error| error.to_string())
+                    rules.summarize(
+                        config, messages, window, output, ghost, options, auth, "manual",
+                    )
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if !Arc::ptr_eq(&this.cancel, &owner) || this.active != active {
+                if !this.compaction_owner(&active, &owner) {
+                    owner.store(true, Ordering::Release);
+                    if Arc::ptr_eq(&this.cancel, &owner) {
+                        this.busy = false;
+                    }
                     return;
                 }
                 this.busy = false;
                 match result {
-                    Ok(marker)
+                    Ok(prepared)
                         if !owner.load(Ordering::Acquire)
                             && this.conversation.messages == snapshot =>
                     {
-                        this.conversation.messages.push(marker);
-                        this.conversation.tokens = scoria::compaction::estimate(
-                            &scoria::compaction::history(&this.conversation.messages),
-                        );
-                        this.commit_model_choice(&next);
                         this.status.clear();
+                        this.compaction_activity(prepared.activity.as_ref());
+                        let before = this.conversation.clone();
+                        let current = before.messages.clone();
+                        let old = (
+                            this.pane_model.clone(),
+                            this.pane_provider.clone(),
+                            this.pane_effort.clone(),
+                            this.pane_speed.clone(),
+                            this.prefs.model.clone(),
+                            this.prefs.provider.clone(),
+                            this.prefs.effort.clone(),
+                            this.prefs.extra.get("speed").cloned(),
+                        );
+                        let mut changed = false;
+                        if let Err(error) = prepared.commit(&current, |messages| {
+                            changed = true;
+                            this.conversation.messages = messages;
+                            this.conversation.tokens = scoria::compaction::estimate(
+                                &scoria::compaction::history(&this.conversation.messages),
+                            );
+                            this.commit_model_choice_checked(&next)
+                        }) {
+                            this.conversation = before;
+                            (
+                                this.pane_model,
+                                this.pane_provider,
+                                this.pane_effort,
+                                this.pane_speed,
+                                this.prefs.model,
+                                this.prefs.provider,
+                                this.prefs.effort,
+                            ) = (old.0, old.1, old.2, old.3, old.4, old.5, old.6);
+                            if let Some(speed) = old.7 {
+                                this.prefs.extra.insert("speed".into(), speed);
+                            } else {
+                                this.prefs.extra.retain(|key, _| key != "speed");
+                            }
+                            this.status = error.to_string();
+                            if changed && let Err(rollback) = this.persist_checked() {
+                                this.status.push_str(&format!(
+                                    " Restoring the previous model also failed: {rollback}"
+                                ));
+                            }
+                        }
                     }
                     Ok(_) => {
                         this.status =
                             "Model change cancelled. The conversation was preserved.".into()
                     }
-                    Err(error) => this.status = error,
+                    Err(error) => this.status = error.to_string(),
                 }
                 this.model_picker.pending = None;
                 cx.notify();
             });
         })
         .detach();
+        self.start_model_rules(&previous, &requested, cx);
     }
     pub(super) fn model_confirm_view(&self, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();

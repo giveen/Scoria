@@ -1,0 +1,182 @@
+{
+  "full_parity_attested": false,
+  "source_manifest_sha256": "28cea27048d0bdc910a7eb8d464acb84275ed99e5a437a911092d27b4497ce68",
+  "native_report_sha256": "ccea18f4db5a7933f15a2b407cbadd27b8265d5f05d7f5b3518791cf284376ec",
+  "native_binary_sha256": "bb1a456fe43f2599ca8c410cf6d6bcc60d67914a0151a685946ffccc937f864b",
+  "pairs": [
+    {
+      "state": "wall",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-wall.png",
+        "sha256": "d7b5af2132ff78ab4405b5422b27189c4369243b1a066ff79eb62db49e51a032"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-wall.png",
+        "sha256": "9011ff3d92e7dc6dfa2d35efee372b6779515e927beb1c401570a9ff8e01341b"
+      }
+    },
+    {
+      "state": "menu-model",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-menu-model.png",
+        "sha256": "3ab9b57b745a3d72196fc7322ffe64faf4dbfae9c7a63a5abbc0eaa9d18a23f4"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-menu-model.png",
+        "sha256": "2b11cb59b0a994762625f21c681116873a2b2510922c1bb955ffda376c795a53"
+      }
+    },
+    {
+      "state": "wall-bottom",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-wall-bottom.png",
+        "sha256": "9bf4e1ca33b7f9400dc4ca0e87f0c3a8db67bdbfc255062be1fc2cec049dc096"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-wall-bottom.png",
+        "sha256": "21265846b7e0f6f50e694f25a01b060fb263f7b00fdef6a9cd38e0a5e1501cc1"
+      }
+    },
+    {
+      "state": "editor",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-editor.png",
+        "sha256": "b9473bdacb1a9f0f191fc0abe4e4151c97b12382f702172fdb1b026bc35b2479"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-editor.png",
+        "sha256": "429e337b22e2cf840de73dc034bc733c3157255aa638d0e3150719d8ea728045"
+      }
+    },
+    {
+      "state": "menu-when",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-menu-when.png",
+        "sha256": "c7dd22c7a40bead446e4a75fc47a1639526a09e6bb7fe42422aeab4e467b6de8"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-menu-when.png",
+        "sha256": "7ca72a898f1439c3db2057bf7477bdbdd48c9e2bb31a7774ae426826103694c9"
+      }
+    },
+    {
+      "state": "menu-steps",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-menu-steps.png",
+        "sha256": "95316cf3df74aabf1be648d8af2c07bcb90d92971baf808b9822818a546a7b83"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-menu-steps.png",
+        "sha256": "fd9f7bb8650967bf3f4d8de092b2593108b3d5cb038c61698e1452ddc0550391"
+      }
+    },
+    {
+      "state": "menu-field",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-menu-field.png",
+        "sha256": "c2307aaa3f636d6fa5754fd1aa1e64f6f80881abd6f4493df4c59c5055262b00"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-menu-field.png",
+        "sha256": "94e6aefc3d8facab4e785288fb1c197e6cfcea47dac936c9e6276e9552a45be2"
+      }
+    },
+    {
+      "state": "menu-op",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-menu-op.png",
+        "sha256": "18c7bf84d84800825614db612e59a6932c47712704786cd46436e5b4a13f145c"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-menu-op.png",
+        "sha256": "e8b812188d62d2c1ed9f22e5941813d74bb5ff30a0e4747ec4ec080acf4bb313"
+      }
+    },
+    {
+      "state": "library",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-library.png",
+        "sha256": "f91469ad0f73154d9fb9e710f81a9499cad9776f40747d0d0365c6794a1583d7"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-library.png",
+        "sha256": "033e2e888882aca8cf22e1a3bc22f7aba295d63e17669c77c9b7c329227c689e"
+      }
+    },
+    {
+      "state": "library-conditions",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-library-conditions.png",
+        "sha256": "7b2d4b39f713cf6526dd4a6e20b47abd8902a5e4c0a3620f424252b845c3140d"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-library-conditions.png",
+        "sha256": "e1f5ff764266a8b4d5c90220a605643d1aaf7199368da83b9b35cfda5bc0190b"
+      }
+    },
+    {
+      "state": "handlers",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-handlers.png",
+        "sha256": "5329ed21f93c405e2c13c7170086ba78172b7107670e99af682711903b08126b"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-handlers.png",
+        "sha256": "518e753e531d9e8c4b2ef0dd593bdf394ad6d830c6773619586adea882b6ee3c"
+      }
+    },
+    {
+      "state": "handlers-bottom",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-handlers-bottom.png",
+        "sha256": "f3df34b552ac558ae99885cae044bc8d8d49e09d3784e50cd1a1c8f578b1e173"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-handlers-bottom.png",
+        "sha256": "6e3f77fec15c9685db062750e974f86d187e6b8bd464e9f5c9f12d12152737cb"
+      }
+    },
+    {
+      "state": "menu-shell",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-menu-shell.png",
+        "sha256": "ed5ccada18b4fe25e86410ee9b166c3fa000a3b26affe76a263e664f2f815a63"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-menu-shell.png",
+        "sha256": "4e30478439193467471fb819cb63cd2bd662369b79e7c1ef2ddaea066c285b1c"
+      }
+    },
+    {
+      "state": "invalid-import",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-invalid-import.png",
+        "sha256": "f1c55c779ed96eab5f947c2095871f818ed8ac02963e35ab196f862a75fe143c"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-invalid-import.png",
+        "sha256": "4f61ccd3b715fa2c66592c986608055ac07d8a1dbfdb4ce0964997a7738badc6"
+      }
+    },
+    {
+      "state": "project-held",
+      "source": {
+        "path": "rust/visual/rules-original/electron-basalt-rules-project-held.png",
+        "sha256": "302e7cf8c36b07cec90fe2ae1010fd90e70ddeae978419e1f5caa31be8d00ab8"
+      },
+      "native": {
+        "path": "rust/visual/native/rules-editor-checkpoint-smoke/gpui-rules-project-held.png",
+        "sha256": "ec3180ff7e213f20853606262ac3f5c52feb8863c33d1c1c41abd44dd756a580"
+      }
+    }
+  ],
+  "missing_source_states": [],
+  "residuals": [
+    "Menus use an opaque theme-neutral readable fallback; Source backdrop blur/saturate/brightness and exact shadows remain open.",
+    "Source spring menu glider, deck open/close, block lift/reorder transitions and busy outline animation are not fully reproduced. GPUI starts a drag after 2 logical window points; Source waits for 5 CSS points.",
+    "Try history date formatting currently uses English weekday/24-hour time rather than all Intl locales.",
+    "General settings chrome, fade mask and scrollbar presentation still differ; these paired images attest observed states, not complete app parity.",
+    "Windows/macOS physical Rules rendering is not covered by this private Linux/X11 run.",
+    "Inline token widths still use a character estimate; exact Source field-sizing and a small observed monospace clipping difference remain open."
+  ]
+}

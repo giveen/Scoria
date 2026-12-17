@@ -1,0 +1,33 @@
+[
+  {
+    "name": "gpui",
+    "version": "0.3.0",
+    "source": "https://crates.io/api/v1/crates/gpui/0.3.0/download",
+    "archive_sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
+    "registry": "https://github.com/rust-lang/crates.io-index",
+    "origin": "Exact locally cached public crates.io archive, SHA256 matches rust/app/Cargo.lock; not copied from a checkout or mutable extracted registry source.",
+    "notices_sha256": {
+      "LICENSE-APACHE": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
+      "examples/image/color.svg.LICENSE": "15baa9f3b16f68361ba3c9779e8051b079844d2013ee7a0a177662e86caa38b3"
+    },
+    "prototype_changed_files": [
+      "src/platform/resize_constraints.rs",
+      "src/platform.rs",
+      "src/window.rs"
+    ]
+  },
+  {
+    "name": "gpui_platform_linux",
+    "version": "0.3.0",
+    "source": "https://crates.io/api/v1/crates/gpui_platform_linux/0.3.0/download",
+    "archive_sha256": "661f1ddbc3dd778f083f4bdffc931dfc13ad02c6d4c1b6b434c4b85dbcf12f51",
+    "registry": "https://github.com/rust-lang/crates.io-index",
+    "origin": "Exact locally cached public crates.io archive, SHA256 matches rust/app/Cargo.lock; not copied from a checkout or mutable extracted registry source.",
+    "notices_sha256": {
+      "LICENSE-APACHE": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
+    },
+    "prototype_changed_files": [
+      "src/linux/wayland/window.rs"
+    ]
+  }
+]
