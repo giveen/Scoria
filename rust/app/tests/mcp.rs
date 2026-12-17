@@ -184,6 +184,78 @@ fn stdio_mcp_initializes_discovers_pages_calls_resources_prompts_and_notifies() 
 }
 
 #[test]
+fn agent_catalogue_rejects_unknown_servers_and_cancels_resource_reads() {
+    let fixture = Fixture::new();
+    let client = Arc::new(McpClient::connect(fixture.config(), vec![]).unwrap());
+    let clients = [("fixture".into(), client.clone())].into_iter().collect();
+    let catalog =
+        scoria::agent::mcp_catalog::Catalog::discover(&clients, &AtomicBool::new(false)).unwrap();
+    assert_eq!(catalog.schemas().len(), 4);
+    assert!(
+        catalog
+            .execute(
+                "mcp_read_resource",
+                &json!({"server":"unknown","uri":"fixture://notes"}),
+                &clients,
+                &AtomicBool::new(false)
+            )
+            .unwrap_err()
+            .to_string()
+            .contains("not connected")
+    );
+    assert!(
+        !fixture
+            .events()
+            .iter()
+            .any(|event| event.get("resource").is_some())
+    );
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let worker_cancel = cancelled.clone();
+    let worker_clients = clients.clone();
+    let worker = thread::spawn(move || {
+        let result = catalog.execute(
+            "mcp_read_resource",
+            &json!({"server":"Fixture","uri":"fixture://hang"}),
+            &worker_clients,
+            &worker_cancel,
+        );
+        (catalog, result)
+    });
+    let started = Instant::now();
+    while !fixture
+        .events()
+        .iter()
+        .any(|event| event["resource"] == "fixture://hang")
+    {
+        assert!(started.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(10));
+    }
+    cancelled.store(true, Ordering::Release);
+    let (catalog, result) = worker.join().unwrap();
+    assert!(result.unwrap_err().to_string().contains("cancelled"));
+    assert!(started.elapsed() < Duration::from_secs(5));
+    let prompt = catalog
+        .execute(
+            "mcp_get_prompt",
+            &json!({"server":"fixture","name":"greet","arguments":{"name":"after cancellation"}}),
+            &clients,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(prompt.as_str().unwrap()).unwrap()[0]["content"]["text"],
+        "Hello after cancellation"
+    );
+    assert!(
+        fixture
+            .events()
+            .iter()
+            .any(|event| event["method"] == "notifications/cancelled")
+    );
+    client.disconnect().unwrap();
+}
+
+#[test]
 fn mcp_cancellation_sends_real_notification_and_keeps_session_usable() {
     let fixture = Fixture::new();
     let client = McpClient::connect(fixture.config(), vec![]).unwrap();

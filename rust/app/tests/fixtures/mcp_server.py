@@ -23,7 +23,7 @@ def respond(message, send):
         result = {
             "protocolVersion": "2025-06-18",
             "serverInfo": {"name": "scoria-fixture", "version": "1.0"},
-            "capabilities": {
+            "capabilities": json.loads(os.environ["SCORIA_MCP_TEST_CAPABILITIES"]) if "SCORIA_MCP_TEST_CAPABILITIES" in os.environ else {
                 "tools": {"listChanged": True},
                 "resources": {"listChanged": True},
                 "prompts": {"listChanged": True},
@@ -35,6 +35,8 @@ def respond(message, send):
             send({"jsonrpc": "2.0", "id": "roots-probe", "method": "roots/list", "params": {}})
         tool = "blocked" if params.get("cursor") else "echo"
         result = {"tools": [{"name": tool, "description": "Fixture tool", "inputSchema": {"type": "object"}}]}
+        if os.environ.get("SCORIA_MCP_TEST_READONLY"):
+            result["tools"][0]["annotations"] = {"readOnlyHint": True, "destructiveHint": False}
         if not params.get("cursor"):
             result["nextCursor"] = "page-two"
     elif method == "tools/call":
@@ -46,10 +48,14 @@ def respond(message, send):
     elif method == "resources/templates/list":
         result = {"resourceTemplates": [{"uriTemplate": "fixture://notes/{id}", "name": "Note"}]}
     elif method == "resources/read":
+        record({"resource": params.get("uri")})
+        if params.get("uri") == "fixture://hang":
+            return None
         result = {"contents": [{"uri": params["uri"], "mimeType": "text/plain", "text": "Fixture text 火山"}]}
     elif method == "prompts/list":
         result = {"prompts": [{"name": "greet", "description": "Greet somebody"}]}
     elif method == "prompts/get":
+        record({"prompt": params.get("name"), "arguments": params.get("arguments")})
         name = params.get("arguments", {}).get("name", "world")
         result = {"messages": [{"role": "user", "content": {"type": "text", "text": "Hello " + name}}]}
     elif method == "ping":

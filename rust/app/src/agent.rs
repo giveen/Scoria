@@ -16,6 +16,7 @@ use std::{
     },
     time::Duration,
 };
+pub mod mcp_catalog;
 mod routine_tools;
 pub use routine_tools::RoutineContext;
 
@@ -133,23 +134,19 @@ pub fn run_with_options(
         }
     }
     let mut mcp_tools = BTreeMap::new();
+    let mcp_catalog = mcp_catalog::Catalog::discover(&scope.mcp, cancel)?;
+    registry.extend(mcp_catalog.schemas());
     for (id, client) in &scope.mcp {
+        if !mcp_catalog::supports(client, "tools")? {
+            continue;
+        }
         for tool in client.tools(cancel)? {
             let Some(name) = tool["name"].as_str() else {
                 continue;
             };
             let key = tool_name(id, name);
             registry.push(json!({"type":"function","function":{"name":key,"description":tool["description"],"parameters":tool["inputSchema"]}}));
-            mcp_tools.insert(
-                key,
-                (
-                    id.clone(),
-                    name.to_owned(),
-                    tool.pointer("/annotations/readOnlyHint")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false),
-                ),
-            );
+            mcp_tools.insert(key, (id.clone(), name.to_owned()));
         }
     }
     let options = CompletionOptions {
@@ -263,13 +260,15 @@ pub fn run_with_options(
             let read_only = matches!(
                 name,
                 "read_file" | "list_files" | "read_skill" | "read_skill_file"
-            ) || external.is_some_and(|(_, _, readonly)| *readonly);
+            );
             let allowed =
                 scope.full_access || read_only || approved(name, &args, cancel, &mut event)?;
             let output = if !allowed {
                 json!({"error":"The user declined this action. Do not try the same action using another tool."})
             } else {
-                let result = if name == "routine" {
+                let result = if mcp_catalog::is_helper(name) {
+                    mcp_catalog.execute(name, &args, &scope.mcp, cancel)
+                } else if name == "routine" {
                     scope
                         .routines
                         .as_ref()
@@ -292,7 +291,7 @@ pub fn run_with_options(
                             )
                         }
                     })()
-                } else if let Some((id, tool, _)) = external {
+                } else if let Some((id, tool)) = external {
                     scope
                         .mcp
                         .get(id)
@@ -303,7 +302,16 @@ pub fn run_with_options(
                 };
                 result.unwrap_or_else(|error| json!({"error":error.to_string()}))
             };
-            let message = json!({"role":"tool","tool_call_id":call["id"],"name":name,"content":serde_json::to_string(&output)?});
+            let content = if mcp_catalog::is_helper(name) {
+                output
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or(serde_json::to_string(&output)?)
+            } else {
+                serde_json::to_string(&output)?
+            };
+            let message =
+                json!({"role":"tool","tool_call_id":call["id"],"name":name,"content":content});
             history.push(message.clone());
             steps.push(message);
             event(AgentEvent::Checkpoint(crate::compaction::append_steps(

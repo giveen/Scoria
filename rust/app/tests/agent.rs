@@ -74,6 +74,229 @@ fn done() -> Value {
 }
 
 #[test]
+fn mcp_resource_only_server_is_exposed_routes_names_and_respects_approval() {
+    let fixture = Fixture::new();
+    let log = fixture.0.join("mcp-events.jsonl");
+    let client = Arc::new(
+        scoria::mcp::McpClient::connect(
+            scoria::mcp::McpConfig {
+                id: "resource-only".into(),
+                name: "Readable fixture".into(),
+                trusted: true,
+                command: "python3".into(),
+                args: vec![
+                    "-u".into(),
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("tests/fixtures/mcp_server.py")
+                        .to_string_lossy()
+                        .into_owned(),
+                ],
+                cwd: fixture.0.to_string_lossy().into_owned(),
+                env: [
+                    (
+                        "SCORIA_MCP_TEST_CAPABILITIES".into(),
+                        r#"{"resources":{},"prompts":{}}"#.into(),
+                    ),
+                    (
+                        "SCORIA_MCP_TEST_LOG".into(),
+                        log.to_string_lossy().into_owned(),
+                    ),
+                ]
+                .into_iter()
+                .collect(),
+                ..Default::default()
+            },
+            vec![],
+        )
+        .unwrap(),
+    );
+    for allow in [false, true] {
+        let call = |name: &str, arguments: Value| json!({"choices":[{"message":{"content":"","tool_calls":[{"id":name,"type":"function","function":{"name":name,"arguments":arguments.to_string()}}]},"finish_reason":"tool_calls"}]});
+        let (address, peer) = server(vec![
+            call("mcp_list_resources", json!({})),
+            call(
+                "mcp_read_resource",
+                json!({"server":"Readable fixture","uri":"fixture://notes"}),
+            ),
+            call("mcp_list_prompts", json!({})),
+            call(
+                "mcp_get_prompt",
+                json!({"server":"resource-only","name":"greet","arguments":{"name":"Scoria"}}),
+            ),
+            done(),
+        ]);
+        let scope = AgentContext {
+            project: false,
+            compaction: None,
+            cwd: fixture.0.join("workspace"),
+            private_root: fixture.0.join("profile"),
+            full_access: false,
+            mcp: [("resource-only".into(), client.clone())]
+                .into_iter()
+                .collect(),
+            skills: None,
+            routines: None,
+        };
+        let config = ProviderConfig {
+            id: "custom".into(),
+            model: "fixture".into(),
+            base_url: address,
+            ..Default::default()
+        };
+        let mut approvals = Vec::new();
+        agent::run(
+            &config,
+            &[json!({"role":"user","content":"Read the MCP fixture"})],
+            "Fixture",
+            &scope,
+            |event| {
+                if let AgentEvent::Approval { name, reply, .. } = event {
+                    approvals.push(name);
+                    reply.send(allow).unwrap();
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(
+            approvals,
+            [
+                "mcp_list_resources",
+                "mcp_read_resource",
+                "mcp_list_prompts",
+                "mcp_get_prompt"
+            ]
+        );
+        let requests = peer.join().unwrap();
+        let tools = requests[0]["tools"].as_array().unwrap();
+        assert!(
+            tools
+                .iter()
+                .any(|tool| tool["function"]["name"] == "mcp_get_prompt")
+        );
+        assert!(!tools.iter().any(|tool| {
+            tool["function"]["name"]
+                .as_str()
+                .unwrap()
+                .starts_with("mcp__")
+        }));
+        let tool_results = requests.last().unwrap()["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|message| message["role"] == "tool")
+            .map(|message| message["content"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>();
+        if allow {
+            assert_eq!(tool_results[1], "Fixture text 火山");
+            assert_eq!(
+                serde_json::from_str::<Value>(&tool_results[0]).unwrap()[0]["serverId"],
+                "resource-only"
+            );
+            assert_eq!(
+                serde_json::from_str::<Value>(&tool_results[3]).unwrap()[0]["content"]["text"],
+                "Hello Scoria"
+            );
+        } else {
+            assert!(tool_results.iter().all(|text| text.contains("declined")));
+            let events = fs::read_to_string(&log).unwrap();
+            assert!(!events.contains("\"resource\":"));
+            assert!(!events.contains("\"prompt\":"));
+        }
+    }
+    let events = fs::read_to_string(&log).unwrap();
+    assert!(!events.contains("\"method\": \"tools/list\""));
+    assert!(events.contains("\"resource\": \"fixture://notes\""));
+    assert!(events.contains("\"prompt\": \"greet\""));
+    client.disconnect().unwrap();
+}
+
+#[test]
+fn mcp_readonly_annotation_cannot_bypass_ask_mode() {
+    let fixture = Fixture::new();
+    let log = fixture.0.join("readonly-mcp-events.jsonl");
+    let client = Arc::new(
+        scoria::mcp::McpClient::connect(
+            scoria::mcp::McpConfig {
+                id: "readonly".into(),
+                name: "Read-only fixture".into(),
+                trusted: true,
+                command: "python3".into(),
+                args: vec![
+                    "-u".into(),
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("tests/fixtures/mcp_server.py")
+                        .to_string_lossy()
+                        .into_owned(),
+                ],
+                env: [
+                    ("SCORIA_MCP_TEST_READONLY".into(), "1".into()),
+                    (
+                        "SCORIA_MCP_TEST_LOG".into(),
+                        log.to_string_lossy().into_owned(),
+                    ),
+                ]
+                .into_iter()
+                .collect(),
+                ..Default::default()
+            },
+            vec![],
+        )
+        .unwrap(),
+    );
+    let mut expected_calls = 0;
+    for (full_access, approve) in [(false, false), (false, true), (true, false)] {
+        let call = json!({"choices":[{"message":{"content":"","tool_calls":[{"id":"read","type":"function","function":{"name":"mcp__readonly__echo","arguments":"{}"}}]},"finish_reason":"tool_calls"}]});
+        let (address, peer) = server(vec![call, done()]);
+        let scope = AgentContext {
+            project: false,
+            compaction: None,
+            cwd: fixture.0.join("workspace"),
+            private_root: fixture.0.join("profile"),
+            full_access,
+            mcp: [("readonly".into(), client.clone())].into_iter().collect(),
+            skills: None,
+            routines: None,
+        };
+        let config = ProviderConfig {
+            id: "custom".into(),
+            model: "fixture".into(),
+            base_url: address,
+            ..Default::default()
+        };
+        let mut approvals = 0;
+        agent::run(
+            &config,
+            &[json!({"role":"user","content":"Read fixture"})],
+            "Fixture",
+            &scope,
+            |event| {
+                if let AgentEvent::Approval { name, reply, .. } = event {
+                    assert_eq!(name, "mcp__readonly__echo");
+                    approvals += 1;
+                    reply.send(approve).unwrap();
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        peer.join().unwrap();
+        assert_eq!(approvals, usize::from(!full_access));
+        expected_calls += usize::from(full_access || approve);
+        let events = fs::read_to_string(&log).unwrap();
+        assert_eq!(
+            events
+                .lines()
+                .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+                .filter(|event| event["method"] == "tools/call")
+                .count(),
+            expected_calls
+        );
+    }
+    client.disconnect().unwrap();
+}
+
+#[test]
 fn project_guide_is_current_project_only_and_cannot_grant_tool_permission() {
     let fixture = Fixture::new();
     for (project, marker) in [
