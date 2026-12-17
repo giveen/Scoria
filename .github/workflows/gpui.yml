@@ -19,7 +19,7 @@ jobs:
         with:
           toolchain: '1.100.1'
           components: rustfmt, clippy
-      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev libx11-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev glslc pkg-config unzip poppler-utils ffmpeg dbus
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev libx11-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev glslc pkg-config unzip poppler-utils ffmpeg dbus xvfb xdotool
       - run: cargo fmt --manifest-path rust/app/Cargo.toml -- --check
       - run: cargo clippy --locked --manifest-path rust/app/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path rust/app/Cargo.toml
