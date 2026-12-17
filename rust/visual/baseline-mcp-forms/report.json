@@ -1,0 +1,28 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-mcp-add-stdio.png",
+    "electron-basalt-mcp-add-http.png",
+    "electron-basalt-mcp-import.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "mcpScreens": "Actual original MCP add/import controls; disposable profile, no server saved or connected, external requests blocked."
+}

@@ -139,6 +139,20 @@ app.whenReady().then(async () => {
    assert.equal(report.workspacePlain.agent,false);assert.equal(report.workspacePlain.kind,'chat');assert.equal(report.workspaceAgent.agent,true);
    report.workspaceScreens='Actual original workspace switching, record classification, filtered lists and draft restoration; private profile and external requests blocked.';finish();return;
   }
+   if (process.argv.includes('--mcp-form-screens')) {
+    await js("settings.open();settings.page('mcp',true);void 0");
+    await wait("!!document.querySelector('.mcp-btn-add')");
+    await js("document.querySelector('.mcp-btn-add').click();void 0");
+    await wait("document.querySelector('.mcp-editor').hidden===false");
+    await shot('basalt-mcp-add-stdio');
+    await js("document.querySelector('.mcp-in-name').value='Owned MCP form';document.querySelector('.mcp-seg-btn[data-transport=\"auto\"]').click();void 0");
+    await shot('basalt-mcp-add-http');
+    await js("document.querySelector('.mcp-cancel').click();document.querySelector('.mcp-btn-import').click();void 0");
+    await wait("document.querySelector('.mcp-import').hidden===false");
+    await shot('basalt-mcp-import');
+    report.mcpScreens='Actual original MCP add/import controls; disposable profile, no server saved or connected, external requests blocked.';
+    finish();return;
+   }
    if (process.argv.includes('--main-photo-screens')) {
     const item=(name,width,height)=>{const bytes=fs.readFileSync(path.join(root,'rust/visual/photo-fixtures',name));const url=`data:image/png;base64,${bytes.toString('base64')}`;return {name,image:true,size:bytes.length,width,height,url,payload:{type:'image',url,width,height}}};
     const items=[item('photo-one.png',96,64),item('photo-two.png',640,360)];

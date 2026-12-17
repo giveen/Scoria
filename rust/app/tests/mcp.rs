@@ -113,6 +113,58 @@ fn imported_and_disabled_mcp_commands_are_inert() {
 }
 
 #[test]
+fn cancelled_connection_never_starts_or_retains_its_owned_server() {
+    let fixture = Fixture::new();
+    let result = McpClient::connect_cancellable(fixture.config(), vec![], &AtomicBool::new(true));
+    assert!(result.err().unwrap().to_string().contains("cancelled"));
+    assert!(!fixture.log().exists());
+    let mut config = fixture.config();
+    config
+        .env
+        .insert("SCORIA_MCP_TEST_INITIALIZE_DELAY".into(), "4".into());
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let worker_cancel = cancelled.clone();
+    let worker =
+        thread::spawn(move || McpClient::connect_cancellable(config, vec![], &worker_cancel));
+    let start = Instant::now();
+    while !fixture
+        .events()
+        .iter()
+        .any(|event| event["method"] == "initialize")
+    {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(10));
+    }
+    cancelled.store(true, Ordering::Release);
+    assert!(
+        worker
+            .join()
+            .unwrap()
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("cancelled")
+    );
+    assert!(start.elapsed() < Duration::from_secs(2));
+    #[cfg(target_os = "linux")]
+    {
+        let pid = fixture
+            .events()
+            .iter()
+            .find_map(|event| event["started"].as_u64())
+            .unwrap();
+        let process = PathBuf::from(format!("/proc/{pid}"));
+        for _ in 0..100 {
+            if !process.exists() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!process.exists(), "Cancelled MCP process must be reaped");
+    }
+}
+
+#[test]
 fn stdio_mcp_initializes_discovers_pages_calls_resources_prompts_and_notifies() {
     let fixture = Fixture::new();
     let mut config = fixture.config();

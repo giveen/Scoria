@@ -145,6 +145,16 @@ pub struct McpClient {
 
 impl McpClient {
     pub fn connect(config: McpConfig, roots: Vec<PathBuf>) -> Result<Self> {
+        Self::connect_cancellable(config, roots, &AtomicBool::new(false))
+    }
+    pub fn connect_cancellable(
+        config: McpConfig,
+        roots: Vec<PathBuf>,
+        cancel: &AtomicBool,
+    ) -> Result<Self> {
+        if cancel.load(Ordering::Acquire) {
+            bail!("MCP connection cancelled");
+        }
         if !config.enabled {
             bail!("MCP server is disabled");
         }
@@ -207,7 +217,18 @@ impl McpClient {
                     other=>bail!("Unsupported MCP transport {other}"),
                 }
             };
-            tokio::time::timeout(Duration::from_secs(20),connection).await.context("MCP connection timed out")?
+            tokio::pin!(connection);
+            let deadline=tokio::time::sleep(Duration::from_secs(20));
+            tokio::pin!(deadline);
+            let mut tick=tokio::time::interval(Duration::from_millis(25));
+            loop {
+                tokio::select! {
+                    biased;
+                    _=tick.tick()=>if cancel.load(Ordering::Acquire){bail!("MCP connection cancelled");},
+                    result=&mut connection=>return result,
+                    _=&mut deadline=>bail!("MCP connection timed out"),
+                }
+            }
         })?;
         let peer = service.peer().clone();
         Ok(Self {

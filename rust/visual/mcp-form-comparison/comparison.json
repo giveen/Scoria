@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-mcp-add-http",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-mcp-forms/electron-basalt-mcp-add-http.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/mcp-settings-smoke/gpui-state-mcp-settings-http-form.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.093,
+      "pixels_changed_more_than_16_levels_pct": 6.767,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/mcp-form-comparison/difference-basalt-mcp-add-http.png"
+    },
+    {
+      "screen": "basalt-mcp-add-stdio",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-mcp-forms/electron-basalt-mcp-add-stdio.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/mcp-settings-smoke/gpui-state-mcp-settings-stdio-form.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.521,
+      "pixels_changed_more_than_16_levels_pct": 8.094,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/mcp-form-comparison/difference-basalt-mcp-add-stdio.png"
+    },
+    {
+      "screen": "basalt-mcp-import",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-mcp-forms/electron-basalt-mcp-import.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/mcp-settings-smoke/gpui-state-mcp-settings-import-form.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 6.944,
+      "pixels_changed_more_than_16_levels_pct": 6.184,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/mcp-form-comparison/difference-basalt-mcp-import.png"
+    }
+  ]
+}

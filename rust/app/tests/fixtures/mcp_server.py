@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -20,6 +21,7 @@ def respond(message, send):
     request_id = message["id"]
     params = message.get("params", {})
     if method == "initialize":
+        time.sleep(float(os.environ.get("SCORIA_MCP_TEST_INITIALIZE_DELAY", "0")))
         result = {
             "protocolVersion": "2025-06-18",
             "serverInfo": {"name": "scoria-fixture", "version": "1.0"},

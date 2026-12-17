@@ -19,6 +19,7 @@ pub mod economy;
 pub mod instance;
 pub mod localization;
 pub mod mcp;
+pub mod mcp_config;
 pub mod message_edit;
 pub mod model;
 pub mod note_document;
