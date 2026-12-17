@@ -194,10 +194,19 @@ window. Wayland retains ordinary close behavior until native per-window hide/sho
 available. X11 Quick now has its own working composer and global shortcut, shares service
 handles and transfers idle chats after checked persistence; busy New retains the old turn.
 Quick geometry/freshness and shortcut recording have isolated physical checks. Its photo
-popup now supports navigation, protected pictures and owner-scoped cleanup; main-window
-in-page presentation, calendar background ownership and Wayland/Windows/macOS integration
+popup now supports navigation, protected pictures and owner-scoped cleanup. The main
+window uses a live in-page viewer with source sizing and explicit consent before loading
+untrusted Markdown image origins. Blur/transitions/card styling, calendar background
+ownership and Wayland/Windows/macOS integration
 remain open. This service retains the existing GPUI owner; Electron
 reconstructs its main renderer instead.
+
+[Main photo checks and comparisons](research/main-photo.md) cover the in-page viewer
+and protected/Quick ownership. [Imported attachment checks](research/imported-attachment-content.md)
+cover cached Electron content without reopening old paths. Native agent requests also
+load [bounded project instructions](research/project-guide.md) and expose
+[MCP resources and prompts](research/mcp-agent-catalog.md); their remaining policy and
+harness gaps are recorded separately.
 
 Native skills support discovery, reviewed installation and agent resource tools. Routines
 support persisted schedules and native agent dispatch; their UI and system integration
