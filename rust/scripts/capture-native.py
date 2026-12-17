@@ -35,6 +35,9 @@ class NativeCapture:
         self.env["XDG_CACHE_HOME"] = str(self.temporary / "cache")
         self.env["SCORIA_SKILLS_HOME"] = str(self.temporary / "skills-home")
         self.env["SCORIA_CHATS_HOME"] = str(self.temporary / "chats")
+        # A malformed CLI-provider fixture must never discover or spawn the
+        # user's installed CLI, including absolute fallback install locations.
+        self.env["SCORIA_OWNED_CLI_ROOT"] = str(self.temporary)
         # Native power/system integrations must never affect the host during captures.
         self.env["DBUS_SYSTEM_BUS_ADDRESS"] = f"unix:path={self.temporary / 'no-system-bus'}"
         self.env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={self.temporary / 'no-session-bus'}"

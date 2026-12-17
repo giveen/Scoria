@@ -13,7 +13,9 @@ def main():
         with state.capture.NativeCapture(ROOT/'rust/app/target/debug/scoria',output,software=True) as ui:
             report['binary_sha256']=ui.binary_sha256
             cli=ui.temporary/'agy';cli.write_bytes((ROOT/'rust/app/tests/support/antigravity_fixture.py').read_bytes());cli.chmod(0o700)
-            options=cli.with_suffix('.config.json');options.write_text(json.dumps({'permission':True}))
+            options=cli.with_suffix('.config.json')
+            def configure(value):options.write_text(json.dumps({'context':128000,**value}))
+            configure({'permission':True})
             profile=ui.temporary/'agy-profile';(profile/'store/providers').mkdir(parents=True)
             workspace=ui.temporary/'workspace';workspace.mkdir()
             (profile/'store/native-preferences.json').write_text(json.dumps({'provider':'antigravity','model':'antigravity:fixture-model','workspace':str(workspace),'mode':'ask'}))
@@ -26,7 +28,7 @@ def main():
                 controls.click_word(f,'models')
                 state.wait(lambda:bool(state.read(profile/'store/native-models.json',[])),'AGY native models did not persist')
                 models=state.read(profile/'store/native-models.json')
-                f.check('Native model discovery preserves source effort, vision and context metadata',models[0]['id']=='antigravity:fixture-model' and models[0]['context']==12345 and models[0]['efforts']==['none','low','medium','high','xhigh','max'])
+                f.check('Native model discovery preserves source effort, vision and context metadata',models[0]['id']=='antigravity:fixture-model' and models[0]['context']==128000 and models[0]['efforts']==['none','low','medium','high','xhigh','max'])
                 f.shot('models-loaded')
                 records=lambda:[json.loads(line) for line in cli.with_suffix('.log.jsonl').read_text().splitlines()]
                 f.keys('Escape');f.click(650,500);f.text('First fixture prompt');f.keys('Return')
@@ -46,12 +48,12 @@ def main():
                 f.click(650,750);f.text('/')
                 f.expect_text('Fixture command','ACP available commands appear as native slash suggestions')
                 f.shot('slash-suggestions');f.keys('ctrl+a','BackSpace')
-                options.write_text(json.dumps({'images':True}))
+                configure({'images':True})
                 f.text('Return a fixture picture');f.keys('Return')
                 state.wait(lambda:any(m.get('nativeGeneratedImages') for m in state.read(chat)['messages']),'The harness picture was not retained as a source image step')
                 f.check('Inline harness images become a native image step for display and later model context',any(m.get('nativeGeneratedImages',[{}])[0].get('url','').startswith('data:image/png;base64,') for m in state.read(chat)['messages'] if m.get('nativeGeneratedImages')))
                 f.scroll('down',20);f.shot('generated-image')
-                options.write_text(json.dumps({'stalled':True}))
+                configure({'stalled':True})
                 f.click(650,750);f.text('Cancel this stalled harness');f.keys('Return')
                 state.wait(lambda:sum(r.get('method')=='session/prompt' for r in records())==4,'Cancellation fixture did not start')
                 cancelled=next(r for r in reversed(records()) if r.get('method')=='session/prompt')['params']['sessionId']

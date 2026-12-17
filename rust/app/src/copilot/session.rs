@@ -16,7 +16,8 @@ pub struct Turn(Arc<Owner>);
 #[derive(Debug)]
 struct Owner {
     id: String,
-    generation: u64,
+    generation: AtomicU64,
+    signature: Mutex<Option<String>>,
 }
 impl Default for Turn {
     fn default() -> Self {
@@ -28,13 +29,40 @@ impl Turn {
         let generation = account_generation();
         Self(Arc::new(Owner {
             id: format!("{generation}:{}", uuid::Uuid::new_v4()),
-            generation,
+            generation: AtomicU64::new(generation),
+            signature: Mutex::new(None),
         }))
     }
     pub fn with_cancel(cancel: Arc<AtomicBool>) -> Self {
         let turn = Self::new();
-        register_turn(turn.0.generation, &cancel);
+        register_turn(turn.generation(), turn.identity(), &cancel);
         turn
+    }
+    pub(super) fn generation(&self) -> u64 {
+        self.0.generation.load(Ordering::Acquire)
+    }
+    pub(super) fn identity(&self) -> &str {
+        &self.0.id
+    }
+    pub(super) fn bound(&self) -> bool {
+        self.signature().is_some()
+    }
+    pub(super) fn signature(&self) -> Option<String> {
+        self.0
+            .signature
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+    pub(super) fn bind(&self, signature: &str) {
+        *self
+            .0
+            .signature
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(signature.into());
+    }
+    pub(super) fn adopt_generation(&self, generation: u64) {
+        self.0.generation.store(generation, Ordering::Release);
     }
 }
 impl Drop for Owner {
@@ -43,6 +71,9 @@ impl Drop for Owner {
     }
 }
 pub(super) fn release_through(through: u64) {
+    release_through_except(through, None);
+}
+pub(super) fn release_through_except(through: u64, except: Option<&str>) {
     let slots = {
         let mut turns = TURNS
             .lock()
@@ -50,10 +81,12 @@ pub(super) fn release_through(through: u64) {
         let keys = turns
             .keys()
             .filter(|key| {
-                key.split(':')
-                    .next()
-                    .and_then(|value| value.parse::<u64>().ok())
-                    .is_some_and(|generation| generation <= through)
+                except != Some(key.as_str())
+                    && key
+                        .split(':')
+                        .next()
+                        .and_then(|value| value.parse::<u64>().ok())
+                        .is_some_and(|generation| generation <= through)
             })
             .cloned()
             .collect::<Vec<_>>();
@@ -131,15 +164,8 @@ impl Live {
     ) -> Result<Self> {
         let key = configured_key(config)?;
         let path = find_cli(&config.base_url).context("GitHub Copilot CLI was not found.")?;
-        let mut runtime = Runtime::start_generation(
-            &path,
-            key,
-            cancel,
-            options
-                .copilot_session
-                .as_ref()
-                .map(|turn| turn.0.generation),
-        )?;
+        let mut runtime =
+            Runtime::start_generation(&path, key, cancel, options.copilot_session.as_ref())?;
         let requested = config.model.trim_start_matches("copilot:");
         let mut model = requested.to_owned();
         let mut effort = options.effort.clone();
@@ -421,7 +447,7 @@ pub fn complete(
     if options
         .copilot_session
         .as_ref()
-        .is_some_and(|turn| turn.0.generation != account_generation())
+        .is_some_and(|turn| turn.generation() != account_generation())
     {
         bail!("Copilot account was disconnected; start a new turn");
     }

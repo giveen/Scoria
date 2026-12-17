@@ -23,7 +23,7 @@ if sys.argv[1:] != ['acp']:
     print('fixture-model Fixture' if sys.argv[1:] == ['models'] else 'Fixture\tDaily\t75%\t2027-01-01T00:00:00Z');sys.exit()
 def delayed_probe(sid):
     time.sleep(.08)
-    update(sid,'usage_update',size=12345)
+    update(sid,'usage_update',size=config.get('context',12345))
     update(sid,'available_commands_update',availableCommands=[{'name':'fixture','description':'Fixture command'}])
 for line in sys.stdin:
     try: request=json.loads(line)
@@ -53,7 +53,7 @@ for line in sys.stdin:
         for image in config.get('imageUpdates',[]):
             update(sid,'agent_message_chunk',content={'type':'image','mimeType':'image/png','data':image})
         update(sid,'agent_thought_chunk',content={'type':'text','text':'Thinking'})
-        update(sid,'usage_update',used=321,size=12345)
+        update(sid,'usage_update',used=321,size=config.get('context',12345))
         if config.get('permission'):
             emit({'jsonrpc':'2.0','id':'permission-'+str(rid),'method':'session/request_permission','params':{'sessionId':sid,'options':[{'optionId':'deny','kind':'reject_once'},{'optionId':'once','kind':'allow_once'}]}})
             emit({'jsonrpc':'2.0','id':'orphan-'+str(rid),'method':'session/request_permission','params':{'sessionId':'no-live-session','options':[{'optionId':'once','kind':'allow_once'}]}})

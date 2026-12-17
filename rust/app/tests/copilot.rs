@@ -1,4 +1,6 @@
 #![cfg(unix)]
+#[path = "support/copilot_isolation.rs"]
+mod copilot_isolation;
 use scoria::{copilot, providers::ProviderConfig};
 use serde_json::{Value, json};
 use std::os::unix::fs::PermissionsExt;
@@ -68,6 +70,11 @@ fn reaped(path: &Path) {
 
 #[test]
 fn official_cli_status_models_framing_secret_transport_and_owned_lifetime() {
+    if copilot_isolation::isolated(
+        "official_cli_status_models_framing_secret_transport_and_owned_lifetime",
+    ) {
+        return;
+    }
     let (dir, config) = fixture(json!({"server_request":true}));
     let cancel = AtomicBool::new(false);
     let view = copilot::status(&config, &cancel).unwrap();
@@ -100,6 +107,11 @@ fn official_cli_status_models_framing_secret_transport_and_owned_lifetime() {
 
 #[test]
 fn unsupported_connect_uses_legacy_ping_without_faking_authentication() {
+    if copilot_isolation::isolated(
+        "unsupported_connect_uses_legacy_ping_without_faking_authentication",
+    ) {
+        return;
+    }
     let (dir, config) = fixture(json!({"fallback":true,"authenticated":false}));
     let cancel = AtomicBool::new(false);
     let view = copilot::status(&config, &cancel).unwrap();
@@ -120,6 +132,11 @@ fn unsupported_connect_uses_legacy_ping_without_faking_authentication() {
 
 #[test]
 fn cancellation_bounds_stalled_handshake_and_reaps_only_owned_child() {
+    if copilot_isolation::isolated(
+        "cancellation_bounds_stalled_handshake_and_reaps_only_owned_child",
+    ) {
+        return;
+    }
     for method in ["connect", "auth.getStatus"] {
         let (dir, config) = fixture(json!({"stall":method}));
         let cancel = Arc::new(AtomicBool::new(false));
@@ -142,6 +159,11 @@ fn cancellation_bounds_stalled_handshake_and_reaps_only_owned_child() {
 
 #[test]
 fn stalled_rpc_timeout_malformed_frame_and_error_redaction_do_not_leak_children() {
+    if copilot_isolation::isolated(
+        "stalled_rpc_timeout_malformed_frame_and_error_redaction_do_not_leak_children",
+    ) {
+        return;
+    }
     let (dir, config) = fixture(json!({"stall":"never"}));
     let cancel = AtomicBool::new(false);
     let mut runtime =

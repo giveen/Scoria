@@ -14,22 +14,35 @@ use std::{
 };
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
 const LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+mod auth;
 mod session;
 pub use session::{Turn, complete, format_messages};
 static ACCOUNT_GENERATION: AtomicU64 = AtomicU64::new(0);
-type CancelOwner = (u64, Weak<AtomicBool>);
+struct CancelOwner {
+    generation: u64,
+    id: String,
+    cancel: Weak<AtomicBool>,
+}
 static ACCOUNT_TURNS: LazyLock<Mutex<Vec<CancelOwner>>> = LazyLock::new(Mutex::default);
-static ACCOUNT_RUNTIMES: LazyLock<Mutex<Vec<(u64, crate::cli_rpc::StopHandle)>>> =
-    LazyLock::new(Mutex::default);
+#[derive(Default)]
+struct RuntimeRegistry {
+    signature: Option<String>,
+    children: Vec<(u64, crate::cli_rpc::StopHandle)>,
+}
+static ACCOUNT_RUNTIMES: LazyLock<Mutex<RuntimeRegistry>> = LazyLock::new(Mutex::default);
 fn account_generation() -> u64 {
     ACCOUNT_GENERATION.load(Ordering::Acquire)
 }
-fn register_turn(generation: u64, cancel: &Arc<AtomicBool>) {
+fn register_turn(generation: u64, id: &str, cancel: &Arc<AtomicBool>) {
     let mut owners = ACCOUNT_TURNS
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    owners.retain(|(_, owner)| owner.strong_count() > 0);
-    owners.push((generation, Arc::downgrade(cancel)));
+    owners.retain(|owner| owner.cancel.strong_count() > 0);
+    owners.push(CancelOwner {
+        generation,
+        id: id.into(),
+        cancel: Arc::downgrade(cancel),
+    });
     if generation != account_generation() {
         cancel.store(true, Ordering::Release);
     }
@@ -45,6 +58,10 @@ pub struct Disconnect {
 /// Invalidate owned turns promptly; process stop/reap runs in `finish` on a worker.
 pub fn prepare_disconnect() -> Disconnect {
     let through = ACCOUNT_GENERATION.fetch_add(1, Ordering::AcqRel);
+    cancel_through(through, None);
+    Disconnect { through }
+}
+fn cancel_through(through: u64, except: Option<&str>) {
     let owners = {
         let mut owners = ACCOUNT_TURNS
             .lock()
@@ -52,16 +69,21 @@ pub fn prepare_disconnect() -> Disconnect {
         let all = std::mem::take(&mut *owners);
         let (old, new): (Vec<_>, Vec<_>) = all
             .into_iter()
-            .partition(|(generation, _)| *generation <= through);
+            .map(|mut owner| {
+                if except == Some(owner.id.as_str()) {
+                    owner.generation = through.wrapping_add(1);
+                }
+                owner
+            })
+            .partition(|owner| owner.generation <= through);
         *owners = new;
         old
     };
-    for (_, owner) in owners {
-        if let Some(cancel) = owner.upgrade() {
+    for owner in owners {
+        if let Some(cancel) = owner.cancel.upgrade() {
             cancel.store(true, Ordering::Release);
         }
     }
-    Disconnect { through }
 }
 impl Disconnect {
     pub fn finish(self) {
@@ -70,11 +92,14 @@ impl Disconnect {
             let mut runtimes = ACCOUNT_RUNTIMES
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let all = std::mem::take(&mut *runtimes);
+            let all = std::mem::take(&mut runtimes.children);
             let (old, new): (Vec<_>, Vec<_>) = all
                 .into_iter()
                 .partition(|(generation, _)| *generation <= through);
-            *runtimes = new;
+            runtimes.children = new;
+            if runtimes.children.is_empty() {
+                runtimes.signature = None;
+            }
             old
         };
         for (_, handle) in handles {
@@ -106,9 +131,9 @@ impl Runtime {
         path: &Path,
         key: &str,
         cancel: &AtomicBool,
-        expected: Option<u64>,
+        expected: Option<&Turn>,
     ) -> Result<Self> {
-        let generation = expected.unwrap_or_else(account_generation);
+        let mut generation = expected.map_or_else(account_generation, Turn::generation);
         let mut args = vec!["--headless", "--no-auto-update", "--stdio"];
         let mut env = Vec::new();
         if !key.is_empty() {
@@ -125,6 +150,48 @@ impl Runtime {
         if generation != account_generation() {
             bail!("Copilot account was disconnected");
         }
+        runtimes.children.retain(|(_, handle)| handle.live());
+        if runtimes.children.is_empty() {
+            runtimes.signature = None;
+        }
+        let signature = auth::signature(path, key);
+        let bound_changed = expected
+            .and_then(Turn::signature)
+            .is_some_and(|old| old != signature);
+        if bound_changed
+            || runtimes
+                .signature
+                .as_ref()
+                .is_some_and(|old| old != &signature)
+        {
+            // Original acquire stops its warm SDK when CLI path or token digest
+            // changes. This admission lock also excludes a racing new spawn.
+            let through = generation;
+            generation = through.wrapping_add(1);
+            ACCOUNT_GENERATION
+                .compare_exchange(through, generation, Ordering::AcqRel, Ordering::Acquire)
+                .map_err(|_| anyhow::anyhow!("Copilot account was disconnected"))?;
+            let fresh = expected.filter(|turn| !turn.bound());
+            if let Some(turn) = fresh {
+                turn.adopt_generation(generation);
+            }
+            let except = fresh.map(Turn::identity);
+            cancel_through(through, except);
+            for (_, handle) in std::mem::take(&mut runtimes.children) {
+                handle.stop();
+            }
+            session::release_through_except(through, except);
+            runtimes.signature = None;
+            if expected.is_some() && fresh.is_none() {
+                bail!("Copilot account credentials changed; start a new turn");
+            }
+        }
+        if let Some(turn) = expected {
+            turn.bind(&signature);
+        }
+        if generation != account_generation() || cancel.load(Ordering::Acquire) {
+            bail!("Copilot account was disconnected or request cancelled");
+        }
         let mut runtime = Self(Connection::spawn(
             path,
             &args,
@@ -133,8 +200,8 @@ impl Runtime {
             Framing::ContentLength,
             cancel,
         )?);
-        runtimes.retain(|(_, handle)| handle.live());
-        runtimes.push((generation, runtime.stop_handle()));
+        runtimes.signature = Some(signature);
+        runtimes.children.push((generation, runtime.stop_handle()));
         drop(runtimes);
         if let Err(error)=runtime.request("connect",json!({"clientInfo":{"applicationName":"Scoria","applicationVersion":env!("CARGO_PKG_VERSION")},"supportedTaskKinds":["agent","client","shell"]}),cancel){
             if error.downcast_ref::<RpcError>().is_some_and(|error|error.code == -32601)||error.to_string().to_lowercase().contains("method not found")||error.to_string().to_lowercase().contains("unhandled method connect"){runtime.request("ping",json!({"message":"openghost"}),cancel)?;}else{return Err(error);}
@@ -213,6 +280,9 @@ pub fn candidates(
 }
 
 pub fn find_cli(custom: &str) -> Option<PathBuf> {
+    if crate::cli_rpc::fixture_cli_only() {
+        return crate::cli_rpc::fixture_cli_path(Path::new(custom.trim())).ok();
+    }
     let env: BTreeMap<_, _> = std::env::vars().collect();
     let home = env
         .get(if cfg!(windows) { "USERPROFILE" } else { "HOME" })

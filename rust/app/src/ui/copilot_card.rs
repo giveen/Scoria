@@ -199,6 +199,9 @@ impl Scoria {
         self.sync_copilot(cx);
     }
     pub(super) fn sync_copilot(&mut self, cx: &mut Context<Self>) {
+        if !self.model_credentials_ready() {
+            return;
+        }
         let Some(config) = self.copilot_config() else {
             return;
         };
@@ -309,7 +312,7 @@ impl Scoria {
         let empty = !self
             .models
             .iter()
-            .any(|model| model["provider"] == "copilot");
+            .any(|model| model["provider"] == "copilot" && model["nativeLegacyManual"] != true);
         let (tx, rx) = mpsc::channel();
         let worker_cancel = cancel.clone();
         std::thread::spawn(move || {

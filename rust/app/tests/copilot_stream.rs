@@ -1,4 +1,6 @@
 #![cfg(unix)]
+#[path = "support/copilot_isolation.rs"]
+mod copilot_isolation;
 use scoria::{
     copilot,
     providers::{self, CompletionOptions, ProviderConfig},
@@ -90,6 +92,11 @@ fn follow(messages: &mut Vec<Value>, reply: &Value) {
 
 #[test]
 fn one_prompt_resumes_v2_and_v3_tool_results_and_preserves_stream_usage() {
+    if copilot_isolation::isolated(
+        "one_prompt_resumes_v2_and_v3_tool_results_and_preserves_stream_usage",
+    ) {
+        return;
+    }
     for v2 in [false, true] {
         let fixture = Fixture::new(json!({"v2":v2,"permissions":true,"rounds":2}));
         let options = options();
@@ -169,6 +176,11 @@ fn one_prompt_resumes_v2_and_v3_tool_results_and_preserves_stream_usage() {
 
 #[test]
 fn scope_clones_keep_waiting_reply_then_last_drop_reaps_without_another_call() {
+    if copilot_isolation::isolated(
+        "scope_clones_keep_waiting_reply_then_last_drop_reaps_without_another_call",
+    ) {
+        return;
+    }
     let fixture = Fixture::new(json!({"v2":true}));
     let options = options();
     let cancel = AtomicBool::new(false);
@@ -188,6 +200,11 @@ fn scope_clones_keep_waiting_reply_then_last_drop_reaps_without_another_call() {
 
 #[test]
 fn no_tools_summary_is_disposable_uses_included_model_and_never_enters_waiting_reply() {
+    if copilot_isolation::isolated(
+        "no_tools_summary_is_disposable_uses_included_model_and_never_enters_waiting_reply",
+    ) {
+        return;
+    }
     let fixture = Fixture::new(
         json!({"summary":true,"models":{"models":[{"id":"gpt-fixture","billing":{"multiplier":1}},{"id":"included-model","billing":{"multiplier":0}}]}}),
     );
@@ -251,6 +268,11 @@ fn no_tools_summary_is_disposable_uses_included_model_and_never_enters_waiting_r
 
 #[test]
 fn changed_system_or_model_restarts_from_saved_history_instead_of_delivering_wrong_results() {
+    if copilot_isolation::isolated(
+        "changed_system_or_model_restarts_from_saved_history_instead_of_delivering_wrong_results",
+    ) {
+        return;
+    }
     for change_model in [false, true] {
         let mut fixture = Fixture::new(json!({}));
         let options = options();
@@ -304,6 +326,11 @@ fn changed_system_or_model_restarts_from_saved_history_instead_of_delivering_wro
 
 #[test]
 fn concurrent_reply_scopes_are_independent_and_cancelling_one_does_not_kill_the_other() {
+    if copilot_isolation::isolated(
+        "concurrent_reply_scopes_are_independent_and_cancelling_one_does_not_kill_the_other",
+    ) {
+        return;
+    }
     let fixture = Fixture::new(json!({}));
     let first = options();
     let second = options();
@@ -333,6 +360,11 @@ fn concurrent_reply_scopes_are_independent_and_cancelling_one_does_not_kill_the_
 
 #[test]
 fn cancellation_during_stream_or_blocked_stdin_and_early_tool_completion_stop_and_reap() {
+    if copilot_isolation::isolated(
+        "cancellation_during_stream_or_blocked_stdin_and_early_tool_completion_stop_and_reap",
+    ) {
+        return;
+    }
     for mode in [
         json!({"stream_stall":true}),
         json!({"stop_read_after_create":true}),
@@ -445,6 +477,11 @@ fn agent_scope(fixture: &Fixture) -> scoria::agent::AgentContext {
 }
 #[test]
 fn native_agent_approval_and_denial_are_real_scoped_tool_results_in_one_cli_prompt() {
+    if copilot_isolation::isolated(
+        "native_agent_approval_and_denial_are_real_scoped_tool_results_in_one_cli_prompt",
+    ) {
+        return;
+    }
     for allow in [false, true] {
         let fixture = Fixture::new(
             json!({"v2":true,"tool_name":"write_file","tool_arguments":{"path":"approved.txt","content":"native approved bytes"}}),
@@ -510,6 +547,11 @@ fn native_agent_approval_and_denial_are_real_scoped_tool_results_in_one_cli_prom
 }
 #[test]
 fn cancelled_agent_approval_never_writes_and_scope_end_releases_waiting_cli() {
+    if copilot_isolation::isolated(
+        "cancelled_agent_approval_never_writes_and_scope_end_releases_waiting_cli",
+    ) {
+        return;
+    }
     let fixture = Fixture::new(
         json!({"tool_name":"write_file","tool_arguments":{"path":"cancelled.txt","content":"must not write"}}),
     );
@@ -539,6 +581,11 @@ fn cancelled_agent_approval_never_writes_and_scope_end_releases_waiting_cli() {
 }
 #[test]
 fn in_loop_compaction_keeps_completed_tool_ledger_and_starts_fresh_after_disposable_summary() {
+    if copilot_isolation::isolated(
+        "in_loop_compaction_keeps_completed_tool_ledger_and_starts_fresh_after_disposable_summary",
+    ) {
+        return;
+    }
     let fixture = Fixture::new(
         json!({"summary":true,"finish_after_summary":true,"models":{"models":[{"id":"gpt-fixture","billing":{"multiplier":1}},{"id":"included-model","billing":{"multiplier":0}}]}}),
     );
@@ -607,6 +654,11 @@ fn in_loop_compaction_keeps_completed_tool_ledger_and_starts_fresh_after_disposa
 
 #[test]
 fn failed_disposable_summary_keeps_approved_effect_and_checkpoint_without_another_chat_prompt() {
+    if copilot_isolation::isolated(
+        "failed_disposable_summary_keeps_approved_effect_and_checkpoint_without_another_chat_prompt",
+    ) {
+        return;
+    }
     let fixture = Fixture::new(
         json!({"empty_summary":true,"tool_name":"write_file","tool_arguments":{"path":"kept.txt","content":"approved before compaction"}}),
     );
@@ -835,4 +887,293 @@ fn account_disconnect_cancels_owned_approval_reconnects_and_preserves_other_clis
     assert!(Path::new("/proc").join(&other_pid).exists());
     drop(other);
     unrelated.dead(&other_pid);
+}
+
+#[test]
+fn matching_auth_refresh_preserves_pending_reply_but_changed_key_or_path_revokes_it() {
+    if copilot_isolation::isolated(
+        "matching_auth_refresh_preserves_pending_reply_but_changed_key_or_path_revokes_it",
+    ) {
+        return;
+    }
+    let fixture = Fixture::new(json!({}));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let options = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(cancelled.clone())),
+        ..options()
+    };
+    let reply =
+        providers::complete_with_options(&fixture.1, &initial(), "", &options, |_| {}, &cancelled)
+            .unwrap();
+    assert_eq!(reply["finishReason"], "tool_calls");
+    let first_pid = fixture.pid();
+    copilot::status(&fixture.1, &AtomicBool::new(false)).unwrap();
+    copilot::models(&fixture.1, &AtomicBool::new(false)).unwrap();
+    assert!(
+        !cancelled.load(Ordering::Acquire),
+        "Same-fingerprint metadata revoked a live approval"
+    );
+    assert!(Path::new("/proc").join(&first_pid).exists());
+    let mut changed = fixture.1.clone();
+    changed.api_key = "fixture-auth-b".into();
+    copilot::status(&changed, &AtomicBool::new(false)).unwrap();
+    assert!(cancelled.load(Ordering::Acquire));
+    fixture.dead(&first_pid);
+    let before = fixture.records().len();
+    assert!(
+        providers::complete_with_options(
+            &changed,
+            &initial(),
+            "",
+            &options,
+            |_| {},
+            &AtomicBool::new(false)
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("disconnected")
+    );
+    assert_eq!(
+        fixture.records().len(),
+        before,
+        "An old owner replayed a request"
+    );
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let next = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(cancelled.clone())),
+        ..self::options()
+    };
+    providers::complete_with_options(&changed, &initial(), "", &next, |_| {}, &cancelled).unwrap();
+    let second_pid = fixture.pid();
+    let mut other = Fixture::new(json!({}));
+    other.1.api_key = changed.api_key;
+    copilot::status(&other.1, &AtomicBool::new(false)).unwrap();
+    assert!(cancelled.load(Ordering::Acquire));
+    fixture.dead(&second_pid);
+}
+
+#[test]
+fn fresh_auth_turn_adopts_its_own_transition_and_bound_turn_never_replays_effects() {
+    if copilot_isolation::isolated(
+        "fresh_auth_turn_adopts_its_own_transition_and_bound_turn_never_replays_effects",
+    ) {
+        return;
+    }
+    let fixture = Fixture::new(json!({}));
+    let first_cancel = Arc::new(AtomicBool::new(false));
+    let first = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(first_cancel.clone())),
+        ..options()
+    };
+    providers::complete_with_options(&fixture.1, &initial(), "", &first, |_| {}, &first_cancel)
+        .unwrap();
+    let first_pid = fixture.pid();
+    let mut changed = fixture.1.clone();
+    changed.api_key = "fixture-auth-new".into();
+    let fresh_cancel = Arc::new(AtomicBool::new(false));
+    let fresh = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(fresh_cancel.clone())),
+        ..options()
+    };
+    // The first send can precede the card's400ms model probe. It must adopt its
+    // own transition once, without returning an error requiring a paid retry.
+    let reply =
+        providers::complete_with_options(&changed, &initial(), "", &fresh, |_| {}, &fresh_cancel)
+            .unwrap();
+    assert_eq!(reply["finishReason"], "tool_calls");
+    assert!(first_cancel.load(Ordering::Acquire));
+    fixture.dead(&first_pid);
+    assert!(!fresh_cancel.load(Ordering::Acquire));
+    let next_pid = fixture.pid();
+    let before = fixture
+        .records()
+        .iter()
+        .filter(|event| event["args"].is_array())
+        .count();
+    changed.api_key = "fixture-auth-later".into();
+    let error =
+        providers::complete_with_options(&changed, &initial(), "", &fresh, |_| {}, &fresh_cancel)
+            .unwrap_err();
+    assert!(error.to_string().contains("credentials changed"));
+    assert!(fresh_cancel.load(Ordering::Acquire));
+    fixture.dead(&next_pid);
+    assert_eq!(
+        fixture
+            .records()
+            .iter()
+            .filter(|event| event["args"].is_array())
+            .count(),
+        before,
+        "A bound reply spawned a replacement or replayed a prompt"
+    );
+    assert_eq!(
+        fixture
+            .records()
+            .iter()
+            .filter(|event| event["method"] == "session.send")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn changed_token_during_agent_approval_cannot_execute_after_allow() {
+    if copilot_isolation::isolated("changed_token_during_agent_approval_cannot_execute_after_allow")
+    {
+        return;
+    }
+    let fixture = Fixture::new(
+        json!({"v2":true,"tool_name":"write_file","tool_arguments":{"path":"changed-auth.txt","content":"must not write"}}),
+    );
+    let scope = agent_scope(&fixture);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let options = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(cancelled.clone())),
+        ..options()
+    };
+    let mut changed = fixture.1.clone();
+    changed.api_key = "fixture-changed-during-approval".into();
+    let mut approvals = 0;
+    let error = scoria::agent::run_with_options(
+        &fixture.1,
+        &initial(),
+        "",
+        &scope,
+        &options,
+        |event| {
+            if let scoria::agent::AgentEvent::Approval { reply, .. } = event {
+                approvals += 1;
+                copilot::models(&changed, &AtomicBool::new(false)).unwrap();
+                let _ = reply.send(true);
+            }
+        },
+        &cancelled,
+    )
+    .unwrap_err();
+    assert!(error.to_string().to_lowercase().contains("cancel"));
+    assert_eq!(approvals, 1);
+    assert!(!scope.cwd.join("changed-auth.txt").exists());
+    assert_eq!(
+        fixture
+            .records()
+            .iter()
+            .filter(|event| event["method"] == "session.send")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn delayed_disconnect_reap_cannot_kill_a_new_auth_generation() {
+    if copilot_isolation::isolated("delayed_disconnect_reap_cannot_kill_a_new_auth_generation") {
+        return;
+    }
+    let fixture = Fixture::new(json!({}));
+    let old_cancel = Arc::new(AtomicBool::new(false));
+    let old = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(old_cancel.clone())),
+        ..options()
+    };
+    providers::complete_with_options(&fixture.1, &initial(), "", &old, |_| {}, &old_cancel)
+        .unwrap();
+    let stopped = copilot::prepare_disconnect();
+    assert!(old_cancel.load(Ordering::Acquire));
+    let mut changed = fixture.1.clone();
+    changed.api_key = "fixture-reconnect-before-reap".into();
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let fresh = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(cancelled.clone())),
+        ..options()
+    };
+    let mut history = initial();
+    let reply =
+        providers::complete_with_options(&changed, &history, "", &fresh, |_| {}, &cancelled)
+            .unwrap();
+    let pid = fixture.pid();
+    stopped.finish();
+    assert!(!cancelled.load(Ordering::Acquire));
+    assert!(Path::new("/proc").join(&pid).exists());
+    follow(&mut history, &reply);
+    let result =
+        providers::complete_with_options(&changed, &history, "", &fresh, |_| {}, &cancelled)
+            .unwrap();
+    assert_eq!(result["content"], "Completed fixture tool turn");
+    fixture.dead(&pid);
+    assert_eq!(
+        fixture
+            .records()
+            .iter()
+            .filter(|event| event["method"] == "session.send")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn auth_change_after_approved_effect_keeps_completed_ledger_without_prompt_retry() {
+    if copilot_isolation::isolated(
+        "auth_change_after_approved_effect_keeps_completed_ledger_without_prompt_retry",
+    ) {
+        return;
+    }
+    let fixture = Fixture::new(
+        json!({"v2":true,"tool_name":"write_file","tool_arguments":{"path":"completed-before-change.txt","content":"completed once"}}),
+    );
+    let scope = agent_scope(&fixture);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let options = CompletionOptions {
+        copilot_session: Some(copilot::Turn::with_cancel(cancelled.clone())),
+        ..options()
+    };
+    let mut changed = fixture.1.clone();
+    changed.api_key = "fixture-after-completed-effect".into();
+    let mut completed = Vec::new();
+    let result = scoria::agent::run_with_options(
+        &fixture.1,
+        &initial(),
+        "",
+        &scope,
+        &options,
+        |event| match event {
+            scoria::agent::AgentEvent::Approval { reply, .. } => {
+                let _ = reply.send(true);
+            }
+            scoria::agent::AgentEvent::Checkpoint(history)
+                if history.iter().any(|message| message["role"] == "tool") =>
+            {
+                if completed.is_empty() {
+                    copilot::models(&changed, &AtomicBool::new(false)).unwrap();
+                }
+                completed = history;
+            }
+            _ => {}
+        },
+        &cancelled,
+    );
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .to_lowercase()
+            .contains("cancel")
+    );
+    assert_eq!(
+        fs::read_to_string(scope.cwd.join("completed-before-change.txt")).unwrap(),
+        "completed once"
+    );
+    assert_eq!(
+        completed
+            .iter()
+            .filter(|message| message["role"] == "tool")
+            .count(),
+        1
+    );
+    assert_eq!(
+        fixture
+            .records()
+            .iter()
+            .filter(|event| event["method"] == "session.send")
+            .count(),
+        1
+    );
 }

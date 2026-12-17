@@ -72,3 +72,4 @@ __pycache__/
 !visual/native/size-quick-smoke-hidpi/
 !visual/native/copilot-card-smoke/
 !visual/native/caption-renderer/
+!visual/native/copilot-auth-smoke/

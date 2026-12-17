@@ -15,6 +15,43 @@ use std::{
 };
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_FRAME: usize = 32 * 1024 * 1024;
+/// Physical capture fixtures opt into strict admission. Never fall back to a
+/// user's installed provider CLI when fixture configuration is malformed.
+pub(crate) fn fixture_cli_only() -> bool {
+    std::env::var_os("SCORIA_OWNED_CLI_ROOT").is_some()
+}
+pub(crate) fn fixture_cli_path(path: &Path) -> Result<PathBuf> {
+    let Some(root) = std::env::var_os("SCORIA_OWNED_CLI_ROOT") else {
+        return Ok(path.into());
+    };
+    let root = PathBuf::from(root);
+    if !root.is_absolute()
+        || !path.is_absolute()
+        || !path.starts_with(&root)
+        || path
+            .components()
+            .any(|part| matches!(part, std::path::Component::ParentDir))
+    {
+        bail!("Fixture CLI must be an explicit executable inside the owned root");
+    }
+    let root = root
+        .canonicalize()
+        .context("Owned CLI fixture root is unavailable")?;
+    let path = path
+        .canonicalize()
+        .context("Owned CLI fixture is unavailable")?;
+    if !root.is_dir() || !path.starts_with(&root) || !path.is_file() {
+        bail!("Fixture CLI is outside the owned root");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if path.metadata()?.permissions().mode() & 0o111 == 0 {
+            bail!("Owned CLI fixture is not executable");
+        }
+    }
+    Ok(path)
+}
 #[derive(Clone, Copy, Debug)]
 pub enum Framing {
     ContentLength,
@@ -114,6 +151,7 @@ impl Connection {
         framing: Framing,
         cancel: &AtomicBool,
     ) -> Result<Self> {
+        let path = fixture_cli_path(path)?;
         if cancel.load(Ordering::Acquire) || SHUTTING_DOWN.load(Ordering::Acquire) {
             bail!("Request cancelled");
         }
@@ -125,7 +163,7 @@ impl Connection {
         if SHUTTING_DOWN.load(Ordering::Acquire) {
             bail!("Request cancelled");
         }
-        let mut command = Command::new(path);
+        let mut command = Command::new(&path);
         command
             .args(args)
             .env_remove("NODE_DEBUG")
@@ -196,7 +234,7 @@ impl Connection {
             input: outbound,
             replies,
             next: 1,
-            cli_path: path.into(),
+            cli_path: path,
             secret: key.into(),
             framing,
         };

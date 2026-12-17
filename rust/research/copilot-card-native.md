@@ -76,8 +76,7 @@ The paired screenshots show native font metrics, wrapping, small row-spacing and
 link/back/close-icon differences. These are visual follow-ups, not a pixel-parity
 claim. The CLI protocol adapter still uses reply-owned processes rather than the
 original singleton SDK client: exact cache/billing/performance equivalence has
-not been established with real accounts. Additionally Source acquire changes
-its authentication fingerprint after a debounced token change and stops its old
-SDK; native token edits currently cancel metadata probes, while a live reply
-authenticated with a prior token is only revoked by explicit Disconnect or Stop.
-That key-change lifecycle requires a subsequent source-backed unit.
+not been established with real accounts. The subsequent source-backed
+authentication-fingerprint unit now revokes prior owned replies on a changed
+token or CLI path; see `copilot-auth-native.md` for lifecycle/guard tests and the
+honest record of a failed malformed-fixture startup incident.

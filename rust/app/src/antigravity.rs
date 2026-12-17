@@ -119,6 +119,9 @@ pub fn candidates(
     paths
 }
 pub fn find_cli(custom: &str) -> Option<PathBuf> {
+    if crate::cli_rpc::fixture_cli_only() {
+        return crate::cli_rpc::fixture_cli_path(Path::new(custom.trim())).ok();
+    }
     let env = std::env::vars().collect::<BTreeMap<_, _>>();
     let home = env
         .get(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
