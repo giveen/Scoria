@@ -14,8 +14,8 @@
         840
       ],
       "status": "captured; requires visual and functional review",
-      "mean_absolute_rgb_error": 8.124,
-      "pixels_changed_more_than_16_levels_pct": 21.604,
+      "mean_absolute_rgb_error": 6.622,
+      "pixels_changed_more_than_16_levels_pct": 14.558,
       "difference": "/mnt/storage/Projects/Scoria/rust/visual/notes-comparison/difference-basalt-notes-empty.png"
     },
     {

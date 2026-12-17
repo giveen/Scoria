@@ -14,6 +14,7 @@ pub(super) struct NotesUi {
     data: Value,
     current: Option<String>,
     confirm: Option<String>,
+    confirm_until: Option<std::time::Instant>,
 }
 impl Default for NotesUi {
     fn default() -> Self {
@@ -21,6 +22,7 @@ impl Default for NotesUi {
             data: json!({"items":[],"next":1}),
             current: None,
             confirm: None,
+            confirm_until: None,
         }
     }
 }
@@ -103,6 +105,22 @@ impl Scoria {
             self.save_notes();
         }
     }
+    pub(super) fn leave_note(&mut self) {
+        self.notes.confirm = None;
+        self.notes.confirm_until = None;
+        let Some(id) = self.notes.current.take() else {
+            return;
+        };
+        if let Some(items) = self.notes.data["items"].as_array_mut() {
+            let before = items.len();
+            items.retain(|note| {
+                note["id"] != id || !note["text"].as_str().unwrap_or("").trim().is_empty()
+            });
+            if items.len() != before {
+                self.save_notes();
+            }
+        }
+    }
     pub(super) fn note_command(
         &mut self,
         command: NoteCommand,
@@ -119,8 +137,8 @@ impl Scoria {
                 self.save_preferences();
             }
             NoteCommand::Back => {
-                self.notes.current = None;
-                self.notes.confirm = None;
+                self.leave_note();
+                window.focus(&self.focus, cx);
             }
             NoteCommand::Add => {
                 if self.active.is_none() {
@@ -142,6 +160,7 @@ impl Scoria {
                 }
                 self.notes.current = Some(id);
                 self.inputs["notes"].update(cx, |i, cx| i.clear(window, cx));
+                window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
                 self.save_notes();
             }
             NoteCommand::Edit(id) => {
@@ -154,6 +173,7 @@ impl Scoria {
                 self.notes.current = Some(id);
                 self.notes.confirm = None;
                 self.inputs["notes"].update(cx, |i, cx| i.set_text(text, window, cx));
+                window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
             }
             NoteCommand::Done(id) | NoteCommand::Pin(id) => {
                 if let Some(note) = self.notes.data["items"]
@@ -166,8 +186,27 @@ impl Scoria {
                 }
             }
             NoteCommand::Delete(id) => {
-                if self.notes.confirm.as_ref() != Some(&id) {
+                if self.notes.confirm.as_ref() != Some(&id)
+                    || !self
+                        .notes
+                        .confirm_until
+                        .is_some_and(|until| until > std::time::Instant::now())
+                {
                     self.notes.confirm = Some(id);
+                    let until = std::time::Instant::now() + Duration::from_secs(3);
+                    self.notes.confirm_until = Some(until);
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor().timer(Duration::from_secs(3)).await;
+                        let _ = this.update(cx, |this, cx| {
+                            if this.notes.confirm_until == Some(until) {
+                                this.notes.confirm = None;
+                                this.notes.confirm_until = None;
+                                cx.notify();
+                            }
+                        });
+                    })
+                    .detach();
+                    cx.notify();
                     return;
                 }
                 if let Some(items) = self.notes.data["items"].as_array_mut() {
@@ -175,7 +214,9 @@ impl Scoria {
                 }
                 self.notes.current = None;
                 self.notes.confirm = None;
+                self.notes.confirm_until = None;
                 self.save_notes();
+                window.focus(&self.focus, cx);
             }
         }
         cx.notify();
@@ -517,9 +558,8 @@ impl Scoria {
             .inset_0()
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    this.overlay = None;
-                    cx.notify();
+                cx.listener(|this, _, window, cx| {
+                    this.command(Command::Close, window, cx);
                 }),
             )
             .child(

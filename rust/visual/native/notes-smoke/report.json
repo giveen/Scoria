@@ -12,12 +12,67 @@
     },
     {
       "stage": "notes",
+      "name": "A blank note exists before leaving by back",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Leaving by back removes the blank note from its original store",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Escape remains available after leaving a note for the shelf",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "A blank note exists before leaving by escape",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Leaving by escape removes the blank note from its original store",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "A blank note exists before leaving by outside",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Leaving by outside removes the blank note from its original store",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Compose focuses the note editor before any field click",
+      "passed": true
+    },
+    {
+      "stage": "notes",
       "name": "Gallery renders stored per-chat notes",
       "passed": true
     },
     {
       "stage": "notes",
       "name": "Selecting a gallery card opens that note",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "The first delete click arms confirmation",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "Delete confirmation visibly expires after three seconds",
+      "passed": true
+    },
+    {
+      "stage": "notes",
+      "name": "A click after expiry rearms instead of deleting the note",
       "passed": true
     },
     {
@@ -52,5 +107,5 @@
     }
   ],
   "error": null,
-  "binary_sha256": "a0485b3b8c68f2c205ea0c996ef9db24733ad7b6854f27503f48b81bf4b454f6"
+  "binary_sha256": "91c9843faa9234dcc99148885630d56d67c7fae145ca8b487ce81d10e403f744"
 }

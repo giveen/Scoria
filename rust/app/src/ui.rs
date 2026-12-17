@@ -947,6 +947,9 @@ impl Scoria {
                 self.provider_page = None;
             }
             Command::Close => {
+                if self.overlay.as_deref() == Some("notes") {
+                    self.leave_note();
+                }
                 if matches!(
                     self.overlay.as_deref(),
                     Some("protect" | "protection" | "unlock")

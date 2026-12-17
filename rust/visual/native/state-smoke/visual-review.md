@@ -85,3 +85,7 @@ Native page previews are plain text; rich formatting, date labels, badges, glass
 focus restoration, transitions and the editor's format/checklist controls still differ.
 The note CRUD and original-WebCrypto protected-note workflows were rerun against the new
 panel in an isolated profile; the report is `../notes-smoke/state-regression.json`.
+Additional physical checks verify automatic editor focus, working Escape after returning
+to the shelf, blank-note cleanup on Back/Escape/outside click, and expiration/rearming of
+the source's three-second deletion confirmation. Returning to the shelf focuses the root;
+the source's exact compose-button focus restoration remains open.

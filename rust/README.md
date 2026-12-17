@@ -77,7 +77,8 @@ binary hash; evidence from different hashes is not interchangeable.
   notes and password-protected conversation workflows, plus a compatibility regression for
   recurrence details, exclusions and custom zones on title edits.
 - [Notes shelf checks](visual/native/notes-smoke/report.json): original empty explanation,
-  gallery/card navigation, pinned/newest list ordering, view persistence and narrow windows.
+  gallery/card navigation, pinned/newest list ordering, view persistence, narrow windows,
+  automatic editor focus, removal of blank notes on leaving and three-second delete guards.
   The native layout choice uses `notesLayout` in native preferences; Electron's localStorage
   preference is not automatically migrated. Rich text, dates, glass and animations remain open.
 - [Split checks](visual/native/split-smoke/report.json): concurrent turns, separate histories,
