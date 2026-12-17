@@ -51,6 +51,7 @@ cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example inhibit-fixtu
 python3 rust/scripts/smoke-native-awake.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example notification-fixture
 python3 rust/scripts/smoke-native-notifications.py
+python3 rust/scripts/smoke-native-notification-preview.py
 python3 rust/scripts/capture-native.py --software --baseline-matrix --interactions --instruction-point 650,540 --output rust/visual/current
 python3 rust/visual/compare.py --native rust/visual/current --output rust/visual/comparison
 python3 rust/visual/compare.py --baseline rust/visual/context-baseline --native rust/visual/native/context-smoke --pairs rust/visual/context-pairs.json --output rust/visual/context-comparison
@@ -105,6 +106,11 @@ binary hash; evidence from different hashes is not interchangeable.
 - [Notification checks](visual/native/notifications-smoke/report.json): focused/background
   turns, native desktop action routing, launcher badge protocol, sound process/Listen,
   approval requests with denial, persisted preferences and restart on an isolated desktop bus.
+- [Notification preview checks](visual/native/notification-preview-smoke/report.json):
+  physical frames show unread badges 1, 2 and 3; disabling notifications rests the preview
+  and makes Sound/Listen inert. Original desktop-colored artwork, toast timing and motion
+  curve are rendered natively; exact glass, gradient geometry, speaker animation and
+  desktop reduced-motion preference integration remain open.
 
 General settings use the original context store for standing instructions and cached text/image
 files with thumbnails. These files are injected into requests without modifying saved conversation messages.
@@ -126,7 +132,7 @@ Linux notifications use the desktop notification server, with separate sound pla
 `ffplay` and the original bundled MP3. The profile-level `notify.json` matches Electron's format.
 Focused chat replies stay quiet; background completions and approval requests can notify and
 open the originating chat. Unread counts use the launcher badge protocol. Real desktop/dock
-and audio hardware, Windows/macOS delivery, mini/quick chats and animated preview parity remain
+and audio hardware, Windows/macOS delivery, mini/quick chats and complete preview parity remain
 open. Capture harnesses isolate both D-Bus addresses and use dummy audio or a sound-process fixture.
 
 Native skills support discovery, reviewed installation and agent resource tools. Routines

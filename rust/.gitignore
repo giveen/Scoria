@@ -21,7 +21,10 @@ visual/native/*
 !visual/native/backdrops-smoke/
 !visual/native/awake-smoke/
 !visual/native/notifications-smoke/
+!visual/native/notification-preview-smoke/
 !visual/native/agent-compaction-smoke/
 !visual/native/notes-smoke/
+!visual/native/notes-rich-smoke/
+!visual/native/tray-smoke/
 __pycache__/
 *.pyc

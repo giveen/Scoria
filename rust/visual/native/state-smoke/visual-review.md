@@ -89,3 +89,12 @@ Additional physical checks verify automatic editor focus, working Escape after r
 to the shelf, blank-note cleanup on Back/Escape/outside click, and expiration/rearming of
 the source's three-second deletion confirmation. Returning to the shelf focuses the root;
 the source's exact compose-button focus restoration remains open.
+
+The notification comparison has been refreshed after replacing the static preview with
+the native desktop/toast/taskbar scene. The toast follows the source's 4.2-second rounds,
+keyframe intervals and motion curve; the visible badge cycles 1 → 2 → 3 and pops in place.
+Off rests the scene and disables Sound/Listen interactions. Three physical checks record
+the badge frames and inert controls in `../notification-preview-smoke/report.json`.
+The scene begins several pixels below Electron's, and its glass blur, gradient geometry,
+off-state saturation, speaker wave animation and accessibility preference integration
+still differ. Earlier observations of a static preview apply to the older pinned binary.

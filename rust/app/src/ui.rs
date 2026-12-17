@@ -938,11 +938,17 @@ impl Scoria {
             Command::Open(id) => self.open_chat(id, window, cx),
             Command::ToggleSidebar => self.sidebar = !self.sidebar,
             Command::Settings(page) => {
+                if page == "notifications" {
+                    self.begin_notification_preview();
+                }
                 self.settings = Some(page);
                 self.provider_page = None;
                 self.overlay = None;
             }
             Command::Page(page) => {
+                if page == "notifications" {
+                    self.begin_notification_preview();
+                }
                 self.settings = Some(page);
                 self.provider_page = None;
             }

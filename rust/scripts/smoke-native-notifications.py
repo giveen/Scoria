@@ -105,7 +105,7 @@ def main():
                 a.wait(lambda:read(events)['badges'][-1]['count']==0,'Looking at the chat did not clear the badge')
                 f.check('Returning to a chat clears its unread badge',True)
                 f.shot('opened-from-desktop-notification')
-                f.click(70,808);c.click_word(f,'Notifications');f.shot('notification-settings-on')
+                f.click(70,808);c.click_word(f,'Notifications');time.sleep(.6);f.shot('notification-settings-on')
                 sound_count=len(sounds.read_text().splitlines());c.click_word(f,'Listen')
                 a.wait(lambda:len(sounds.read_text().splitlines())>sound_count,'Listen button did not play the notification sound')
                 f.check('Physical Listen button starts the native sound process',True)

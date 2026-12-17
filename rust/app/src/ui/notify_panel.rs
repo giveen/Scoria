@@ -4,12 +4,31 @@ use scoria::notifications::{
     native::{Event, Native},
 };
 
+// The source's --motion-easing (tokens.css), applied within each keyframe segment.
+fn notification_ease(progress: f32) -> f32 {
+    let (mut lo, mut hi) = (0., 1.);
+    for _ in 0..20 {
+        let u = (lo + hi) * 0.5;
+        let x = 0.96 * (1. - u) * (1. - u) * u + u * u * u;
+        if x < progress {
+            lo = u;
+        } else {
+            hi = u;
+        }
+    }
+    let u = (lo + hi) * 0.5;
+    2.16 * (1. - u) * (1. - u) * u + 3. * (1. - u) * u * u + u * u * u
+}
+
 pub(super) struct NotifyUi {
     pub service: Arc<Notifications>,
     pub native: Arc<Native>,
     pub owner: WeakEntity<Scoria>,
     count: u64,
     error: String,
+    preview_start: std::time::Instant,
+    preview_round: u64,
+    preview_visible: bool,
 }
 impl NotifyUi {
     pub fn new(profile: PathBuf, fallback: Config, owner: WeakEntity<Scoria>) -> Self {
@@ -29,10 +48,18 @@ impl NotifyUi {
             owner,
             count: u64::MAX,
             error,
+            preview_start: std::time::Instant::now(),
+            preview_round: 0,
+            preview_visible: false,
         }
     }
 }
 impl Scoria {
+    pub(super) fn begin_notification_preview(&mut self) {
+        self.notifications.preview_start = std::time::Instant::now();
+        self.notifications.preview_round = 0;
+        self.notifications.preview_visible = true;
+    }
     fn notification_keys(&self, window: &Window, cx: &mut Context<Self>) -> Vec<String> {
         if !window.is_window_active() || !window.is_visible() {
             return Vec::new();
@@ -101,6 +128,25 @@ impl Scoria {
                         this.update(cx, |this, cx| {
                             if this.is_pane || this.routine_worker {
                                 return;
+                            }
+                            let visible = this.settings.as_deref() == Some("notifications")
+                                && window.is_visible()
+                                && this.notifications.service.config().is_ok_and(|c| c.on);
+                            if visible && !this.notifications.preview_visible {
+                                this.notifications.preview_start = std::time::Instant::now();
+                                this.notifications.preview_round = 0;
+                                cx.notify();
+                            }
+                            this.notifications.preview_visible = visible;
+                            let round = this.notifications.preview_start.elapsed().as_millis()
+                                as u64
+                                / 4200;
+                            if visible
+                                && !cx.reduce_motion()
+                                && round != this.notifications.preview_round
+                            {
+                                this.notifications.preview_round = round;
+                                cx.notify();
                             }
                             let keys = this.notification_keys(window, cx);
                             if let Err(error) = this.notifications.service.looking(keys) {
@@ -193,38 +239,276 @@ impl Scoria {
                 cx,
             ),
             self.hint(self.t("settings.notifications.hint")),
-            div()
-                .bg(rgb(p.raised))
-                .rounded(px(16.))
-                .p(px(24.))
-                .my(px(16.))
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .child(self.hint(format!(
-                    "Scoria · {}",
-                    self.t("settings.notifications.demo.when")
-                )))
-                .child(self.label(self.t("settings.notifications.demo.title")))
-                .child(self.hint(self.t("settings.notifications.demo.text")))
-                .into_any_element(),
+            self.notification_preview(config.on, cx),
             self.hint(self.t("settings.notifications.count")),
-            self.switch_row(
-                &self.t("settings.notifications.sound"),
-                "sound",
-                config.on && config.sound,
-                cx,
-            ),
-            self.button(
-                "notification-listen",
-                self.t("settings.notifications.listen"),
-                Command::NotificationListen,
-                cx,
-            ),
+            div()
+                .flex()
+                .items_center()
+                .gap(px(12.))
+                .when(!config.on, |s| s.opacity(0.45))
+                .child(
+                    svg()
+                        .path("notify-speaker.svg")
+                        .size(px(18.))
+                        .text_color(rgb(p.muted)),
+                )
+                .child(self.label(self.t("settings.notifications.sound")))
+                .child(div().flex_1())
+                .child(
+                    div()
+                        .id("notification-listen")
+                        .h(px(32.))
+                        .pl(px(10.))
+                        .pr(px(13.))
+                        .flex()
+                        .items_center()
+                        .gap(px(7.))
+                        .rounded_full()
+                        .bg(rgba((p.text << 8) | 18))
+                        .text_size(px(13.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .when(config.on && config.sound, |s| {
+                            s.focusable()
+                                .tab_stop(true)
+                                .role(Role::Button)
+                                .aria_label(self.t("settings.notifications.listen"))
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(rgba((p.text << 8) | 28)))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::NotificationListen, window, cx);
+                                }))
+                        })
+                        .when(!config.on || !config.sound, |s| s.opacity(0.4))
+                        .child(
+                            svg()
+                                .path("notify-speaker.svg")
+                                .size(px(15.))
+                                .text_color(rgb(p.text)),
+                        )
+                        .child(self.t("settings.notifications.listen")),
+                )
+                .child(if config.on {
+                    self.switch("sound", config.sound, cx)
+                } else {
+                    div()
+                        .w(px(36.))
+                        .h(px(22.))
+                        .px(px(3.))
+                        .flex()
+                        .items_center()
+                        .rounded_full()
+                        .bg(rgb(p.border))
+                        .child(div().size(px(16.)).rounded_full().bg(rgb(p.muted)))
+                        .into_any_element()
+                })
+                .into_any_element(),
         ];
         if !self.notifications.error.is_empty() {
             items.push(self.hint(self.notifications.error.clone()));
         }
         self.block(items)
+    }
+
+    fn notification_preview(&self, on: bool, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let light =
+            self.prefs.theme == "light" || self.prefs.theme == "system" && !self.system_dark;
+        let still = cx.reduce_motion();
+        let count = if still {
+            2
+        } else {
+            self.notifications.preview_round % 3 + 1
+        };
+        let started = self.notifications.preview_start;
+        let toast = div()
+            .absolute()
+            .right(px(12.))
+            .bottom(px(52.))
+            .w(px(268.))
+            .px(px(13.))
+            .pt(px(11.))
+            .pb(px(12.))
+            .rounded(px(12.))
+            .shadow_lg()
+            .bg(rgba(if light { 0xffffffe6 } else { 0x3a3a3ed1 }))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(7.))
+                    .text_size(px(11.5))
+                    .text_color(rgb(p.muted))
+                    .child(
+                        div()
+                            .size(px(15.))
+                            .rounded(px(4.))
+                            .bg(rgb(0x111111))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                svg()
+                                    .path("notify-ghost.svg")
+                                    .w(px(9.))
+                                    .h(px(10.))
+                                    .text_color(rgb(0xffffff)),
+                            ),
+                    )
+                    .child(format!(
+                        "Scoria · {}",
+                        self.t("settings.notifications.demo.when")
+                    )),
+            )
+            .child(
+                div()
+                    .mt(px(6.))
+                    .text_size(px(13.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.t("settings.notifications.demo.title")),
+            )
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .line_height(px(16.875))
+                    .text_color(rgb(p.muted))
+                    .child(self.t("settings.notifications.demo.text")),
+            );
+        let toast = if on && !still {
+            toast
+                .with_animation(
+                    "notification-toast",
+                    Animation::new(Duration::from_millis(4200)).repeat(),
+                    move |el, _| {
+                        let t = (started.elapsed().as_secs_f32() / 4.2).fract();
+                        let (opacity, offset) = if t < 0.1 {
+                            let enter = notification_ease(t / 0.1);
+                            (enter, 30. * (1. - enter))
+                        } else if t < 0.78 {
+                            (1., 0.)
+                        } else if t < 0.9 {
+                            let fade = notification_ease((t - 0.78) / 0.12);
+                            (1. - fade, 16. * fade)
+                        } else {
+                            (0., 16.)
+                        };
+                        el.opacity(opacity).right(px(12. - offset))
+                    },
+                )
+                .into_any_element()
+        } else {
+            toast.opacity(if on { 1. } else { 0. }).into_any_element()
+        };
+        let badge = div()
+            .absolute()
+            .right(px(-6.))
+            .bottom(px(-5.))
+            .size(px(16.))
+            .rounded_full()
+            .bg(rgb(0xe5484d))
+            .text_color(rgb(0xffffff))
+            .text_size(px(10.5))
+            .font_weight(FontWeight::BOLD)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(count.to_string());
+        let badge = if on && !still {
+            badge
+                .with_animation(
+                    "notification-count",
+                    Animation::new(Duration::from_millis(4200)).repeat(),
+                    move |el, _| {
+                        let t = (started.elapsed().as_secs_f32() / 4.2).fract();
+                        let scale = if t < 0.08 || t >= 0.22 {
+                            1.
+                        } else if t < 0.14 {
+                            1. + 0.35 * notification_ease((t - 0.08) / 0.06)
+                        } else {
+                            1.35 - 0.35 * notification_ease((t - 0.14) / 0.08)
+                        };
+                        el.size(px(16. * scale))
+                            .text_size(px(10.5 * scale))
+                            .right(px(-6. - 8. * (scale - 1.)))
+                            .bottom(px(-5. - 8. * (scale - 1.)))
+                    },
+                )
+                .into_any_element()
+        } else {
+            badge.opacity(if on { 1. } else { 0. }).into_any_element()
+        };
+        let mut badge = Some(badge);
+        div()
+            .relative()
+            .w_full()
+            .h(px(172.))
+            .mt(px(16.))
+            .mb(px(10.))
+            .rounded(px(16.))
+            .overflow_hidden()
+            .when(!on, |s| s.opacity(0.45))
+            .child(
+                img(if light {
+                    "notify-stage-light.svg"
+                } else {
+                    "notify-stage-dark.svg"
+                })
+                .absolute()
+                .inset_0()
+                .size_full()
+                .object_fit(ObjectFit::Fill),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .right_0()
+                    .bottom_0()
+                    .h(px(40.))
+                    .rounded_b(px(16.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(12.))
+                    .bg(rgba(if light { 0xf5f5f7d9 } else { 0x1e1e22d1 }))
+                    .children((0..4).map(|at| {
+                        if at == 2 {
+                            div()
+                                .relative()
+                                .size(px(28.))
+                                .rounded(px(7.))
+                                .bg(rgb(0x111111))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(
+                                    svg()
+                                        .path("notify-ghost.svg")
+                                        .w(px(16.))
+                                        .h(px(17.))
+                                        .text_color(rgb(0xffffff)),
+                                )
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .bottom(px(-6.))
+                                        .left(px(9.))
+                                        .right(px(9.))
+                                        .h(px(3.))
+                                        .rounded(px(2.))
+                                        .bg(rgba((p.text << 8) | 115)),
+                                )
+                                .children(badge.take())
+                                .into_any_element()
+                        } else {
+                            div()
+                                .size(px(28.))
+                                .rounded(px(7.))
+                                .bg(rgba((p.text << 8) | 23))
+                                .into_any_element()
+                        }
+                    })),
+            )
+            .child(toast)
+            .into_any_element()
     }
 }

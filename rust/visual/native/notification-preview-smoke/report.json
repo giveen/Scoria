@@ -1,0 +1,26 @@
+{
+  "checks": [
+    {
+      "stage": "notification-preview",
+      "name": "The live preview cycles its rendered unread badge through 1, 2 and 3",
+      "passed": true
+    },
+    {
+      "stage": "notification-preview",
+      "name": "Disabled sound and Listen clicks leave the stored preferences unchanged",
+      "passed": true
+    },
+    {
+      "stage": "notification-preview",
+      "name": "Switching notifications Off rests the preview without an unread badge",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "observed_counts": [
+    "1",
+    "2",
+    "3"
+  ],
+  "binary_sha256": "562c102f7ac9c77f907e822377a06e71020791622b2f7bfe93810733e79bfd02"
+}
