@@ -2,8 +2,15 @@
 use crate::store::Store;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::{path::PathBuf, sync::Mutex};
+use std::{
+    path::PathBuf,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+};
 
+pub mod macos;
 pub mod windows;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +57,10 @@ pub trait InhibitorLease: Send {
 }
 pub trait InhibitorBackend: Send {
     fn acquire(&mut self, lid: bool) -> Result<Box<dyn InhibitorLease>>;
+    fn select_lid(&mut self, _: bool) {}
+    fn effective_lid(&self, requested: bool) -> bool {
+        requested
+    }
 }
 struct Driver {
     backend: Box<dyn InhibitorBackend>,
@@ -57,11 +68,13 @@ struct Driver {
     lid: Option<bool>,
     broken: bool,
     error: String,
+    selection: u64,
 }
 pub struct Awake {
     store: Store,
     driver: Mutex<Driver>,
     state: Mutex<State>,
+    selection: AtomicU64,
 }
 impl Awake {
     pub fn new(profile: PathBuf) -> Result<Self> {
@@ -69,7 +82,9 @@ impl Awake {
         let backend = Box::new(linux::Logind::default());
         #[cfg(target_os = "windows")]
         let backend = Box::new(windows::Windows::new(profile.clone())?);
-        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        #[cfg(target_os = "macos")]
+        let backend = Box::new(macos::MacOS::new(profile.clone()));
+        #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
         let backend = Box::new(Unsupported);
         Self::with_backend(Store::new(profile), backend)
     }
@@ -83,11 +98,13 @@ impl Awake {
                 lid: None,
                 broken: false,
                 error: String::new(),
+                selection: 0,
             }),
             state: Mutex::new(State {
                 config,
                 ..State::default()
             }),
+            selection: AtomicU64::new(0),
         })
     }
     pub fn state(&self) -> Result<State> {
@@ -115,21 +132,27 @@ impl Awake {
             .state
             .lock()
             .map_err(|_| anyhow::anyhow!("Sleep inhibitor state unavailable"))?;
+        if lid.is_some_and(|lid| lid != state.config.lid) {
+            self.selection.fetch_add(1, Ordering::Release);
+        }
         state.config = config;
         Ok(state.clone())
     }
     /// Run on the background executor: platform authorization can take time.
     pub fn reconcile(&self, held: bool) -> Result<State> {
         let config = load(&self.store)?;
+        let selection = self.selection.load(Ordering::Acquire);
         let mut driver = self
             .driver
             .lock()
             .map_err(|_| anyhow::anyhow!("Sleep inhibitor unavailable"))?;
-        if driver.lid != Some(config.lid) {
+        if driver.lid != Some(config.lid) || driver.selection != selection {
             driver.lease = None;
+            driver.backend.select_lid(config.lid);
             driver.broken = false;
             driver.error.clear();
             driver.lid = Some(config.lid);
+            driver.selection = selection;
         }
         if !held {
             driver.broken = false;
@@ -164,10 +187,11 @@ impl Awake {
                 }
             }
         }
-        let latest = load(&self.store)?;
-        if latest != config {
+        let mut latest = load(&self.store)?;
+        if latest != config || self.selection.load(Ordering::Acquire) != selection {
             driver.lease = None;
         }
+        latest.lid = driver.backend.effective_lid(latest.lid);
         let next = State {
             config: latest,
             held,
@@ -195,9 +219,9 @@ fn load(store: &Store) -> Result<Config> {
         .map(|config| config.unwrap_or_default())
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 struct Unsupported;
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 impl InhibitorBackend for Unsupported {
     fn acquire(&mut self, _: bool) -> Result<Box<dyn InhibitorLease>> {
         anyhow::bail!("Native sleep inhibition is not implemented on this platform yet")

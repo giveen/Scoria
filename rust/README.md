@@ -160,10 +160,11 @@ settings. Orientation/animation, tile layout and complete keyboard parity remain
 On Linux, enabled future routines acquire a logind sleep/idle inhibitor, optionally including
 the lid switch. Pausing the last live routine, disabling the setting or quitting closes the
 descriptor. Configuration uses Electron's profile-level `awake.json`. Authorization errors are
-visible in General settings. Real suspend/lid behavior and Windows/macOS inhibition remain
-unverified or unimplemented. The Windows watchdog is implemented with original script/argv
-differential and owned-process tests, plus cross compilation; actual Windows power/lid
-behavior remains unverified. [Windows details and recovery difference](research/windows-awake.md).
+visible in General settings. Windows uses a detached restoration watchdog; macOS uses
+caffeinate and the original administrator-authorized lid watchdog. Both have original
+script differential and owned-process tests. Actual platform power/lid behavior remains
+unverified. [Windows details and recovery difference](research/windows-awake.md) and
+[macOS evidence](research/macos-awake.md).
 Capture harnesses isolate the system bus to avoid host power effects.
 
 Linux notifications use the desktop notification server, with separate sound playback through

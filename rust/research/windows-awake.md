@@ -28,7 +28,7 @@ Verification:
 
 Actual Windows PowerShell/powercfg execution, Modern Standby, battery/lid hardware,
 crash recovery under real Windows job policies and packaged-app launch remain
-unverified. macOS inhibition remains a separate implementation gap. CI now builds
+unverified. macOS inhibition has a separate [backend and fixture evidence](macos-awake.md). CI now builds
 native Windows/macOS release binaries; those artifacts are build evidence and do
 not constitute complete packaging or platform runtime validation.
 

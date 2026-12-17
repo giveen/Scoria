@@ -35,24 +35,24 @@
   ],
   "error": null,
   "system_effects": "Private D-Bus daemon and fake logind; no host power service is contacted",
-  "binary_sha256": "6691bd0485ffad685060162c807146236fc834ba3227bcf7e2a4e645b0c9a64d",
+  "binary_sha256": "59233171a605c53762fafbf3db17c46a7f0341ab88ce718f457974f439503812",
   "portal_isolation": {
     "private_bus": true,
-    "private_x11": ":2",
+    "private_x11": ":3",
     "xdg_config_data_runtime_cache_isolated": true,
     "gtk_backend": "/usr/libexec/xdg-desktop-portal-gtk"
   },
   "window_lifetimes": [
     {
-      "pid": 2563685,
+      "pid": 3582787,
       "window": "4194305",
-      "window_pid": "2563685",
+      "window_pid": "3582787",
       "exit_after_open": null
     },
     {
-      "pid": 2564333,
-      "window": "4194305",
-      "window_pid": "2564333",
+      "pid": 3584522,
+      "window": "8388609",
+      "window_pid": "3584522",
       "exit_after_open": null
     }
   ],

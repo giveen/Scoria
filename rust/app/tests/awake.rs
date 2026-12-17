@@ -126,6 +126,17 @@ fn refused_or_revoked_leases_do_not_busy_retry_and_recover_when_routines_toggle(
 }
 
 #[test]
+fn a_lid_reselection_cycle_is_not_lost_when_background_reconciliation_is_coalesced() {
+    let f = Fixture::new();
+    f.service.reconcile(true).unwrap();
+    f.service.set(None, Some(false)).unwrap();
+    f.service.set(None, Some(true)).unwrap();
+    assert!(f.service.reconcile(true).unwrap().active);
+    assert_eq!(*f.probe.calls.lock().unwrap(), vec![true, true]);
+    assert_eq!(*f.probe.drops.lock().unwrap(), 1);
+}
+
+#[test]
 fn owner_drop_releases_lease_and_corrupt_settings_do_not_get_overwritten() {
     let f = Fixture::new();
     let second = Awake::with_backend(f.store.clone(), Box::new(Backend(f.probe.clone()))).unwrap();

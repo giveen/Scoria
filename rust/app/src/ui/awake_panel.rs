@@ -89,7 +89,11 @@ impl Scoria {
         }
         match service.set(
             if lid { None } else { Some(!state.config.on) },
-            if lid { Some(!state.config.lid) } else { None },
+            Some(if lid {
+                !state.config.lid
+            } else {
+                state.config.lid
+            }),
         ) {
             Ok(state) => {
                 self.awake.state = state;
