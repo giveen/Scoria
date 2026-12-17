@@ -33,6 +33,117 @@ mod linux {
         id: u32,
         root: u32,
     }
+    fn logical(area: quick_config::Area, scale: f64) -> Bounds<Pixels> {
+        Bounds::new(
+            point(px((area.x / scale) as f32), px((area.y / scale) as f32)),
+            size(
+                px((area.width / scale) as f32),
+                px((area.height / scale) as f32),
+            ),
+        )
+    }
+    pub(super) fn work_area(window: &Window) -> Result<Bounds<Pixels>> {
+        let native = Native::new(window)?;
+        let bounds = native.bounds()?;
+        let monitors = native
+            .connection
+            .randr_get_monitors(native.root, true)
+            .ok()
+            .and_then(|cookie| cookie.reply().ok());
+        let selected = monitors
+            .into_iter()
+            .flat_map(|reply| reply.monitors)
+            .max_by_key(|monitor| {
+                let width = (bounds.x + bounds.width)
+                    .min(f64::from(monitor.x) + f64::from(monitor.width))
+                    - bounds.x.max(f64::from(monitor.x));
+                let height = (bounds.y + bounds.height)
+                    .min(f64::from(monitor.y) + f64::from(monitor.height))
+                    - bounds.y.max(f64::from(monitor.y));
+                (width.max(0.) * height.max(0.)) as u64
+            })
+            .filter(|m| {
+                bounds.x < f64::from(m.x) + f64::from(m.width)
+                    && bounds.x + bounds.width > f64::from(m.x)
+                    && bounds.y < f64::from(m.y) + f64::from(m.height)
+                    && bounds.y + bounds.height > f64::from(m.y)
+            });
+        let (x, y) = selected
+            .map(|m| {
+                (
+                    f64::from(m.x) + f64::from(m.width) / 2.,
+                    f64::from(m.y) + f64::from(m.height) / 2.,
+                )
+            })
+            .unwrap_or((bounds.x + bounds.width / 2., bounds.y + bounds.height / 2.));
+        Ok(logical(
+            native.area(x, y)?,
+            f64::from(window.scale_factor()),
+        ))
+    }
+    pub(super) fn initial_area(display: Bounds<Pixels>) -> Result<Bounds<Pixels>> {
+        let (connection, index) = RustConnection::connect(None)?;
+        let root = connection.setup().roots[index].root;
+        let physical = connection.get_geometry(root)?.reply()?;
+        let scale = (f64::from(physical.width) / f64::from(display.size.width)).max(0.01);
+        let monitors = connection
+            .randr_get_monitors(root, true)
+            .ok()
+            .and_then(|cookie| cookie.reply().ok());
+        let primary = monitors.as_ref().and_then(|reply| {
+            reply
+                .monitors
+                .iter()
+                .find(|m| m.primary)
+                .or_else(|| reply.monitors.first())
+        });
+        let (x, y) = primary
+            .map(|m| {
+                (
+                    f64::from(m.x) + f64::from(m.width) / 2.,
+                    f64::from(m.y) + f64::from(m.height) / 2.,
+                )
+            })
+            .unwrap_or((
+                f64::from(physical.width) / 2.,
+                f64::from(physical.height) / 2.,
+            ));
+        let native = Native {
+            connection,
+            id: root,
+            root,
+        };
+        Ok(logical(native.area(x, y)?, scale))
+    }
+    pub(super) fn size_window(
+        window: &Window,
+        minimum: scoria::app_size::Room,
+        bounds: Option<scoria::app_size::Rect>,
+    ) -> Result<()> {
+        let native = Native::new(window)?;
+        let scale = f64::from(window.scale_factor());
+        let mut hints =
+            x11rb::properties::WmSizeHints::get_normal_hints(&native.connection, native.id)?
+                .reply()?
+                .unwrap_or_default();
+        hints.min_size = Some((
+            (minimum.width * scale).round() as i32,
+            (minimum.height * scale).round() as i32,
+        ));
+        hints
+            .set_normal_hints(&native.connection, native.id)?
+            .check()?;
+        if let Some(bounds) = bounds {
+            native.configure(scoria::quick_config::Area {
+                x: bounds.x * scale,
+                y: bounds.y * scale,
+                width: bounds.width * scale,
+                height: bounds.height * scale,
+            })?;
+        }
+        native.connection.flush()?;
+        Ok(())
+    }
     pub(super) fn photo_placement(window: &Window) -> Result<super::PhotoPlacement> {
         let native = Native::new(window)?;
         let owner = native.bounds()?;
@@ -40,6 +151,7 @@ mod linux {
             area: native.area(owner.x + owner.width / 2., owner.y + owner.height / 2.)?,
             owner,
             scale: f64::from(window.scale_factor()),
+            zoom: 1.,
             parent: Some(native.id),
         })
     }
@@ -63,7 +175,7 @@ mod linux {
                 )?
                 .check()?;
         }
-        native.configure(bounds)?;
+        native.configure_fixed(bounds)?;
         if show { native.show() } else { native.hide() }
     }
     pub(super) fn photo_privacy(window: &Window) -> Result<super::PhotoPrivacy> {
@@ -94,9 +206,13 @@ mod linux {
         }
         fn bounds(&self) -> Result<quick_config::Area> {
             let b = self.connection.get_geometry(self.id)?.reply()?;
+            let at = self
+                .connection
+                .translate_coordinates(self.id, self.root, 0, 0)?
+                .reply()?;
             Ok(quick_config::Area {
-                x: b.x.into(),
-                y: b.y.into(),
+                x: at.dst_x.into(),
+                y: at.dst_y.into(),
                 width: b.width.into(),
                 height: b.height.into(),
             })
@@ -114,6 +230,19 @@ mod linux {
                 .check()?;
             self.connection.flush()?;
             Ok(())
+        }
+        fn configure_fixed(&self, bounds: quick_config::Area) -> Result<()> {
+            // Quick/photo own their resize UI; update native fixed-size hints
+            // before each programmatic request so a WM does not retain old maxima.
+            let mut hints =
+                x11rb::properties::WmSizeHints::get_normal_hints(&self.connection, self.id)?
+                    .reply()?
+                    .unwrap_or_default();
+            let size = (bounds.width.round() as i32, bounds.height.round() as i32);
+            hints.min_size = Some(size);
+            hints.max_size = Some(size);
+            hints.set_normal_hints(&self.connection, self.id)?.check()?;
+            self.configure(bounds)
         }
         fn pointer(&self) -> Result<(f64, f64, bool)> {
             let pointer = self.connection.query_pointer(self.root)?.reply()?;
@@ -221,6 +350,7 @@ mod linux {
         away: SystemTime,
         held: Option<Held>,
         scale: f64,
+        device_scale: f64,
     }
     #[derive(Clone, Copy)]
     struct Held {
@@ -253,13 +383,13 @@ mod linux {
                     next.fy = 0.46;
                 }
                 self.native
-                    .configure(quick_config::box_at(area, &next, self.scale))?;
+                    .configure_fixed(quick_config::box_at(area, &next, self.scale))?;
                 return Ok(Some(next));
             }
             self.held = Some(Held {
                 bounds,
-                x: bounds.x + at.0 * self.scale,
-                y: bounds.y + at.1 * self.scale,
+                x: bounds.x + at.0 * self.device_scale,
+                y: bounds.y + at.1 * self.device_scale,
                 resize,
             });
             Ok(None)
@@ -293,7 +423,7 @@ mod linux {
                     + 0.5)
                     .floor();
             }
-            self.native.configure(bounds)?;
+            self.native.configure_fixed(bounds)?;
             if !down {
                 self.held = None;
                 let mut next = config.clone();
@@ -304,13 +434,47 @@ mod linux {
             }
             Ok(None)
         }
-        fn show(&mut self, config: &Config, cx: &mut AsyncApp) -> Result<()> {
-            if self.hidden {
-                let (x, y, _) = self.native.pointer()?;
-                let area = self.native.area(x, y)?;
-                self.native
-                    .configure(quick_config::box_at(area, config, self.scale))?;
+        fn refit(&mut self, config: &Config, cx: &mut AsyncApp, position: bool) -> Result<()> {
+            if self.held.is_some() {
+                return Ok(());
             }
+            let (device, choice) = self.handle.update(cx, |_, window, cx| {
+                (f64::from(window.scale_factor()), crate::size_ui::choice(cx))
+            })?;
+            let bounds = self.native.bounds()?;
+            let (x, y) = if position {
+                let (x, y, _) = self.native.pointer()?;
+                (x, y)
+            } else {
+                (bounds.x + bounds.width / 2., bounds.y + bounds.height / 2.)
+            };
+            let area = self.native.area(x, y)?;
+            let zoom = choice.zoom(scoria::app_size::Room {
+                width: area.width / device,
+                height: area.height / device,
+            });
+            let scale = device * zoom;
+            if position || (scale - self.scale).abs() > 0.001 {
+                self.handle.update(cx, |_, window, _| {
+                    size_window(
+                        window,
+                        scoria::app_size::Room {
+                            width: 340. * zoom,
+                            height: 380. * zoom,
+                        },
+                        None,
+                    )
+                })??;
+                self.native
+                    .configure_fixed(quick_config::box_at(area, config, scale))?;
+                self.handle.update(cx, |_, window, _| window.refresh())?;
+            }
+            self.device_scale = device;
+            self.scale = scale;
+            Ok(())
+        }
+        fn show(&mut self, config: &Config, cx: &mut AsyncApp) -> Result<()> {
+            self.refit(config, cx, self.hidden)?;
             let away_ms = if self.hidden {
                 self.away.elapsed().unwrap_or_default().as_millis()
             } else {
@@ -359,7 +523,13 @@ mod linux {
                 width: 1280.,
                 height: 840.,
             });
-        let bounds = quick_config::box_at(area, &config, 1.);
+        let zoom = cx.update(|cx| {
+            crate::size_ui::choice(cx).zoom(scoria::app_size::Room {
+                width: area.width,
+                height: area.height,
+            })
+        });
+        let bounds = quick_config::box_at(area, &config, zoom);
         let registry = Rc::downgrade(desktop);
         let created = Rc::new(RefCell::new(None));
         let created_window = created.clone();
@@ -378,10 +548,12 @@ mod linux {
                     show: false,
                     focus: false,
                     kind: WindowKind::PopUp,
-                    window_min_size: Some(size(px(340.), px(380.))),
+                    is_resizable: false,
+                    window_min_size: Some(size(px(1.), px(1.))),
                     ..Default::default()
                 },
                 move |window, cx| {
+                    crate::size_ui::attach(window);
                     // GPUI maps X11 windows before building their root, even with show:false.
                     // Keep the new window inaccessible until its chat and controller exist.
                     *created_window.borrow_mut() = Some(
@@ -424,7 +596,8 @@ mod linux {
             hidden: true,
             away: SystemTime::now(),
             held: None,
-            scale,
+            device_scale: scale,
+            scale: scale * zoom,
         })
     }
     async fn save_geometry(
@@ -583,6 +756,8 @@ mod linux {
                     });
                 }
                 if ticks == 1 || ticks.is_multiple_of(25) {
+                    let _ =
+                        handle.update(cx, |_, window, cx| crate::size_ui::refresh_area(window, cx));
                     match handle.read_with(cx, |root, _| root.desktop_tray_policy()) {
                         Ok(next) => policy = next,
                         Err(_) => break,
@@ -662,6 +837,9 @@ mod linux {
                 let requests: Vec<_> = desktop.borrow_mut().requests.drain(..).collect();
                 if let Some(q) = &mut quick {
                     let config = desktop.borrow().config.clone();
+                    if ticks.is_multiple_of(25) {
+                        let _ = q.refit(&config, cx, false);
+                    }
                     match q.geometry_tick(&config) {
                         Ok(Some(next)) => {
                             if let Err(error) = save_geometry(&desktop, next, cx).await {
@@ -844,6 +1022,7 @@ pub(crate) struct PhotoPlacement {
     pub area: scoria::quick_config::Area,
     pub owner: scoria::quick_config::Area,
     pub scale: f64,
+    pub zoom: f64,
     #[cfg(target_os = "linux")]
     parent: Option<u32>,
 }
@@ -869,16 +1048,65 @@ pub(crate) fn activate_photo_owner(window: &mut gpui::Window) {
     }
     window.activate_window();
 }
+pub(crate) fn work_area(window: &gpui::Window) -> Option<gpui::Bounds<gpui::Pixels>> {
+    #[cfg(target_os = "linux")]
+    return linux::work_area(window).ok();
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = window;
+        None
+    }
+}
+pub(crate) fn initial_area(fallback: gpui::Bounds<gpui::Pixels>) -> gpui::Bounds<gpui::Pixels> {
+    #[cfg(target_os = "linux")]
+    return if std::env::var_os("WAYLAND_DISPLAY").is_none() {
+        linux::initial_area(fallback).unwrap_or(fallback)
+    } else {
+        fallback
+    };
+    #[cfg(not(target_os = "linux"))]
+    fallback
+}
+pub(crate) fn size_window(
+    window: &mut gpui::Window,
+    minimum: scoria::app_size::Room,
+    bounds: Option<scoria::app_size::Rect>,
+) -> anyhow::Result<()> {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    return crate::size_native::apply(window, minimum, bounds);
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        #[cfg(target_os = "linux")]
+        {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if HasWindowHandle::window_handle(window).is_ok_and(|handle| {
+                matches!(
+                    handle.as_raw(),
+                    RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_)
+                )
+            }) {
+                return linux::size_window(window, minimum, bounds);
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = minimum;
+        if let Some(bounds) = bounds {
+            window.resize(gpui::size(
+                gpui::px(bounds.width as f32),
+                gpui::px(bounds.height as f32),
+            ));
+        }
+        Ok(())
+    }
+}
 pub(crate) fn photo_placement(window: &gpui::Window, cx: &gpui::App) -> PhotoPlacement {
     #[cfg(target_os = "linux")]
-    if let Ok(placement) = linux::photo_placement(window) {
+    if let Ok(mut placement) = linux::photo_placement(window) {
+        placement.zoom = f64::from(crate::size_ui::resolved(window, cx));
         return placement;
     }
     let b = window.bounds();
-    let area = window
-        .display(cx)
-        .map(|display| display.bounds())
-        .unwrap_or(b);
+    let area = crate::size_ui::area(window, cx);
     let convert = |b: gpui::Bounds<gpui::Pixels>| scoria::quick_config::Area {
         x: f64::from(f32::from(b.origin.x)),
         y: f64::from(f32::from(b.origin.y)),
@@ -889,6 +1117,7 @@ pub(crate) fn photo_placement(window: &gpui::Window, cx: &gpui::App) -> PhotoPla
         area: convert(area),
         owner: convert(b),
         scale: 1.,
+        zoom: f64::from(crate::size_ui::resolved(window, cx)),
         #[cfg(target_os = "linux")]
         parent: None,
     }
@@ -933,12 +1162,17 @@ fn install_activation_fallback(
         .downcast::<crate::ui::Scoria>()
         .unwrap();
     cx.spawn(async move |cx| {
+        let mut ticks = 0_u64;
         loop {
             cx.background_executor()
                 .timer(std::time::Duration::from_millis(100))
                 .await;
             if handle.read_with(cx, |_, _| ()).is_err() {
                 break;
+            }
+            ticks = ticks.wrapping_add(1);
+            if ticks.is_multiple_of(10) {
+                let _ = handle.update(cx, |_, window, cx| crate::size_ui::refresh_area(window, cx));
             }
             if activation.swap(false, std::sync::atomic::Ordering::AcqRel) {
                 let _ = handle.update(cx, |_, window, cx| {

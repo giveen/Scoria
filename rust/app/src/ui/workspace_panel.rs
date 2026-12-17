@@ -62,7 +62,7 @@ impl Scoria {
     }
     pub(super) fn workspace_tab(&self, label: &str, mode: Mode, cx: &Context<Self>) -> AnyElement {
         div()
-            .border_b_2()
+            .border_b(design(2.))
             .border_color(if mode == self.workspace_mode.state.mode {
                 rgb(self.palette().text)
             } else {

@@ -1,0 +1,106 @@
+{
+  "checks": [
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.1",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.25",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.1",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.25",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists auto",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 0.9",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 0.8",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Minimum size shortcut cannot go below80%",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Saved80% size restores native400x432 hints after restart",
+      "passed": true,
+      "evidence": [
+        400,
+        432
+      ]
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists auto",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.1",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.25",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.5",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 1.75",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists 2.0",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "200% uses actual display-capped1000x900 minimum",
+      "passed": true,
+      "evidence": {
+        "X": 0,
+        "Y": 0,
+        "WIDTH": 1280,
+        "HEIGHT": 900
+      }
+    },
+    {
+      "stage": "size",
+      "name": "External resize cannot leave the200% app below its minimum",
+      "passed": true
+    },
+    {
+      "stage": "size",
+      "name": "Real size action persists auto",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "6264eba77d86ad603182a0a084ae5c4b85694283ea708ddb717cc26d2a374093"
+}

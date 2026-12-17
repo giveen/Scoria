@@ -144,7 +144,7 @@ impl Scoria {
         div()
             .flex()
             .flex_col()
-            .gap(px(2.))
+            .gap(design(2.))
             .children(rows)
             .into_any_element()
     }
@@ -160,8 +160,8 @@ impl Scoria {
         let mut page = div()
             .flex()
             .flex_col()
-            .text_size(px(15. * scale))
-            .line_height(px(22.5 * scale));
+            .text_size(design(15. * scale))
+            .line_height(design(22.5 * scale));
         for (at, block) in document.blocks().iter().enumerate() {
             let size = match block.tag {
                 Tag::Title => 24.,
@@ -171,8 +171,8 @@ impl Scoria {
             let mut words = div()
                 .min_w_0()
                 .when(block.tag != Tag::Heading, |s| s.flex_1())
-                .text_size(px(size))
-                .line_height(px(if block.tag == Tag::Title {
+                .text_size(design(size))
+                .line_height(design(if block.tag == Tag::Title {
                     size * 1.2
                 } else if block.tag == Tag::Heading {
                     size * 1.3
@@ -184,43 +184,43 @@ impl Scoria {
                 })
                 .when(block.tag == Tag::Pre, |s| {
                     s.font_family("DejaVu Sans Mono")
-                        .text_size(px(13. * scale))
-                        .p(px(10. * scale))
-                        .rounded(px(8. * scale))
+                        .text_size(design(13. * scale))
+                        .p(design(10. * scale))
+                        .rounded(design(8. * scale))
                         .bg(rgb(p.raised))
                 })
                 .when(block.quote, |s| {
-                    s.border_l_2()
+                    s.border_l(design(2.))
                         .border_color(rgb(p.muted))
-                        .pl(px(12. * scale))
+                        .pl(design(12. * scale))
                 })
-                .child(styled(block, p, scale));
+                .child(styled(block, p, scale * self.size_state.zoom));
             if block.tag == Tag::Heading {
                 let color = tone(TONES[block.heading % TONES.len()], p.background > 0x808080);
                 words = words
-                    .px(px(size * 0.4))
-                    .py(px(size * 0.06))
-                    .rounded(px(size * 0.34))
+                    .px(design(size * 0.4))
+                    .py(design(size * 0.06))
+                    .rounded(design(size * 0.34))
                     .bg(rgba((color << 8) | 38));
             }
             let mut row = div()
                 .flex()
-                .gap(px(8. * scale))
-                .mb(px(6. * scale))
-                .pl(px(block.indent.saturating_sub(1) as f32 * 20. * scale));
+                .gap(design(8. * scale))
+                .mb(design(6. * scale))
+                .pl(design(block.indent.saturating_sub(1) as f32 * 20. * scale));
             if let Some(node) = block.checkbox {
                 let note = note_id.to_owned();
                 row = row.child(
                     div()
                         .id(SharedString::from(format!("note-check-{note_id}-{at}")))
-                        .size(px(18. * scale))
-                        .mt(px(2. * scale))
+                        .size(design(18. * scale))
+                        .mt(design(2. * scale))
                         .rounded_full()
-                        .border_1()
+                        .border(design(1.))
                         .border_color(rgb(if block.done { 0xffcc00 } else { p.muted }))
                         .when(block.done, |s| s.bg(rgb(0xffcc00)))
                         .text_color(rgb(p.on_accent))
-                        .text_size(px(12. * scale))
+                        .text_size(design(12. * scale))
                         .flex()
                         .items_center()
                         .justify_center()

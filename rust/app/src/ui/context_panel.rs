@@ -243,24 +243,24 @@ impl Scoria {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(12.))
+                    .gap(design(12.))
                     .justify_between()
-                    .p(px(10.))
-                    .rounded(px(14.))
+                    .p(design(10.))
+                    .rounded(design(14.))
                     .bg(rgb(p.raised))
                     .child(if let Some(image) = self.user_context.thumbnails.get(id) {
                         img(image.clone())
-                            .size(px(32.))
-                            .rounded(px(8.))
+                            .size(design(32.))
+                            .rounded(design(8.))
                             .object_fit(ObjectFit::Cover)
                             .into_any_element()
                     } else {
                         div()
-                            .size(px(32.))
+                            .size(design(32.))
                             .flex()
                             .items_center()
                             .justify_center()
-                            .text_size(px(11.))
+                            .text_size(design(11.))
                             .child(
                                 scoria::attachments::describe(
                                     file["name"].as_str().unwrap_or("file"),
@@ -277,7 +277,7 @@ impl Scoria {
                             .min_w_0()
                             .flex()
                             .flex_col()
-                            .gap(px(3.))
+                            .gap(design(3.))
                             .child(self.label(file["name"].as_str().unwrap_or("file").to_owned()))
                             .child(self.hint(format!(
                                     "{} · {} · {detail}",
@@ -313,9 +313,9 @@ impl Scoria {
             .id("context-files")
             .flex()
             .flex_col()
-            .gap(px(10.))
-            .py(px(18.))
-            .border_b_1()
+            .gap(design(10.))
+            .py(design(18.))
+            .border_b(design(1.))
             .border_color(rgb(p.border))
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
                 cx.stop_propagation();

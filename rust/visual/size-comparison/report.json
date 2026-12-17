@@ -1,0 +1,21 @@
+{
+  "pairs": [
+    {
+      "state": "Auto100",
+      "original": "../size-original/electron-basalt-size-auto.png",
+      "native": "../native/size-smoke/gpui-state-size-initial-controls.png"
+    },
+    {
+      "state": "Manual125",
+      "original": "../size-original/electron-basalt-size-125.png",
+      "native": "../native/size-smoke/gpui-state-size-125-controls.png"
+    },
+    {
+      "state": "Manual80",
+      "original": "../size-original/electron-basalt-size-80.png",
+      "native": "../native/size-smoke/gpui-state-size-80-controls.png"
+    }
+  ],
+  "scope": "Size scaling/control comparison; surrounding Appearance presentation is not fully matched",
+  "native_sha256": "6264eba77d86ad603182a0a084ae5c4b85694283ea708ddb717cc26d2a374093"
+}

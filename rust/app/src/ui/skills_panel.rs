@@ -225,6 +225,7 @@ impl Scoria {
                 prepared.skill["body"].as_str().unwrap_or_default(),
                 p,
                 false,
+                self.size_state.zoom,
             ));
             body.push(
                 div()
@@ -251,7 +252,12 @@ impl Scoria {
         } else if let Some(document) = &self.skills.document {
             body.push(self.label(document.skill.name.clone()));
             body.push(self.hint(document.skill.description.clone()));
-            body.push(crate::markdown::render(&document.body, p, false));
+            body.push(crate::markdown::render(
+                &document.body,
+                p,
+                false,
+                self.size_state.zoom,
+            ));
             if !document.files.is_empty() {
                 body.push(self.hint(format!("Resources: {}", document.files.join(", "))));
             }
@@ -288,7 +294,7 @@ impl Scoria {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(4.))
+                        .gap(design(4.))
                         .child(self.button(
                             format!("skill-{index}"),
                             skill.name.clone(),
@@ -326,10 +332,10 @@ impl Scoria {
         div()
             .absolute()
             .inset_0()
-            .pl(px(if self.sidebar { 256. } else { 16. }))
-            .pt(px(166.))
-            .pb(px(20.))
-            .pr(px(16.))
+            .pl(design(if self.sidebar_shown() { 256. } else { 16. }))
+            .pt(design(166.))
+            .pb(design(20.))
+            .pr(design(16.))
             .flex()
             .justify_center()
             .items_start()
@@ -344,15 +350,15 @@ impl Scoria {
                 div()
                     .id("skills-panel")
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .w(px(540.))
-                    .max_h(px(620.))
+                    .w(design(540.))
+                    .max_h(design(620.))
                     .overflow_y_scroll()
-                    .p(px(20.))
+                    .p(design(20.))
                     .flex()
                     .flex_col()
-                    .gap(px(12.))
-                    .rounded(px(24.))
-                    .border_1()
+                    .gap(design(12.))
+                    .rounded(design(24.))
+                    .border(design(1.))
                     .border_color(rgb(p.border))
                     .bg(rgb(p.surface))
                     .shadow_lg()

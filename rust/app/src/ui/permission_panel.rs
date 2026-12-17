@@ -213,13 +213,13 @@ impl Scoria {
             .tab_stop(!disabled)
             .role(Role::Button)
             .aria_label(label.clone())
-            .h(px(30.))
-            .px(px(16.))
+            .h(design(30.))
+            .px(design(16.))
             .rounded_full()
             .flex()
             .items_center()
             .justify_center()
-            .text_size(px(13.5))
+            .text_size(design(13.5))
             .font_weight(FontWeight::SEMIBOLD)
             .bg(if reveal {
                 rgba(0)
@@ -294,17 +294,17 @@ impl Scoria {
         if about["badge"] == true {
             chips.push(
                 div()
-                    .h(px(24.))
-                    .px(px(10.))
+                    .h(design(24.))
+                    .px(design(10.))
                     .rounded_full()
                     .bg(rgba((tone << 8) | 24))
                     .text_color(rgb(tone))
-                    .text_size(px(12.))
+                    .text_size(design(12.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .flex()
                     .items_center()
-                    .gap(px(6.))
-                    .child(div().size(px(5.)).rounded_full().bg(rgb(tone)))
+                    .gap(design(6.))
+                    .child(div().size(design(5.)).rounded_full().bg(rgb(tone)))
                     .child(self.t(&format!("approve.effect.{effect}")))
                     .into_any_element(),
             );
@@ -322,20 +322,20 @@ impl Scoria {
                 div()
                     .id(SharedString::from(format!("approval-place-{at}")))
                     .aria_label(place["title"].as_str().unwrap_or("").to_owned())
-                    .h(px(24.))
-                    .max_w(px(220.))
-                    .px(px(10.))
+                    .h(design(24.))
+                    .max_w(design(220.))
+                    .px(design(10.))
                     .rounded_full()
                     .bg(rgba((p.text << 8) | 12))
                     .text_color(rgb(p.muted))
-                    .text_size(px(12.))
+                    .text_size(design(12.))
                     .flex()
                     .items_center()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(
                         svg()
                             .path(SharedString::from(format!("approval-{icon}.svg")))
-                            .size(px(12.))
+                            .size(design(12.))
                             .text_color(rgb(p.muted)),
                     )
                     .child(
@@ -349,7 +349,7 @@ impl Scoria {
         if places.len() > 3 {
             chips.push(
                 div()
-                    .text_size(px(12.))
+                    .text_size(design(12.))
                     .text_color(rgb(p.muted))
                     .child(format!("+{}", places.len() - 3))
                     .into_any_element(),
@@ -368,8 +368,8 @@ impl Scoria {
             .flex_wrap()
             .items_center()
             .justify_end()
-            .gap(px(8.))
-            .mt(px(14.));
+            .gap(design(8.))
+            .mt(design(14.));
         if has_details && !reveal.is_empty() {
             footer = footer.child(div().flex_1().flex().items_center().child(
                 self.approval_button(
@@ -426,13 +426,13 @@ impl Scoria {
         let mut card = div()
             .id("approval-card")
             .w_full()
-            .p(px(16.))
-            .pb(px(12.))
-            .rounded(px(24.))
+            .p(design(16.))
+            .pb(design(12.))
+            .rounded(design(24.))
             .bg(rgb(p.raised))
-            .border_1()
+            .border(design(1.))
             .border_color(rgb(p.border))
-            .text_size(px(14.))
+            .text_size(design(14.))
             .text_color(rgb(p.text))
             .flex()
             .flex_col()
@@ -440,12 +440,12 @@ impl Scoria {
                 div()
                     .flex()
                     .items_start()
-                    .gap(px(12.))
+                    .gap(design(12.))
                     .child(
                         div()
-                            .size(px(32.))
+                            .size(design(32.))
                             .flex_shrink_0()
-                            .rounded(px(10.))
+                            .rounded(design(10.))
                             .bg(rgba((tone << 8) | 31))
                             .flex()
                             .items_center()
@@ -453,40 +453,40 @@ impl Scoria {
                             .child(
                                 svg()
                                     .path(SharedString::from(format!("approval-{icon}.svg")))
-                                    .size(px(17.))
+                                    .size(design(17.))
                                     .text_color(rgb(tone)),
                             ),
                     )
                     .child(
                         div()
                             .flex_1()
-                            .min_w(px(0.))
-                            .pt(px(5.))
+                            .min_w(design(0.))
+                            .pt(design(5.))
                             .flex()
                             .flex_col()
-                            .gap(px(8.))
+                            .gap(design(8.))
                             .child(
                                 div()
-                                    .text_size(px(15.))
+                                    .text_size(design(15.))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .line_height(px(22.))
+                                    .line_height(design(22.))
                                     .child(self.approval_title(
                                         &pending.name,
                                         &pending.arguments,
                                         about,
                                     )),
                             )
-                            .child(div().flex().flex_wrap().gap(px(6.)).children(chips)),
+                            .child(div().flex().flex_wrap().gap(design(6.)).children(chips)),
                     ),
             );
         if self.approval_details && has_details {
             let mut details = div()
                 .id("approval-technical")
-                .mt(px(12.))
-                .max_h(px(if code.is_empty() { 232. } else { 184. }))
+                .mt(design(12.))
+                .max_h(design(if code.is_empty() { 232. } else { 184. }))
                 .overflow_y_scroll()
-                .py(px(if code.is_empty() { 6. } else { 9. }))
-                .rounded(px(10.))
+                .py(design(if code.is_empty() { 6. } else { 9. }))
+                .rounded(design(10.))
                 .bg(if basalt {
                     rgba(0x080a0c5c)
                 } else if light {
@@ -502,10 +502,10 @@ impl Scoria {
                     "DejaVu Sans Mono"
                 })
                 .font_weight(FontWeight::MEDIUM)
-                .text_size(px(12.5))
-                .line_height(px(19.));
+                .text_size(design(12.5))
+                .line_height(design(19.));
             if !code.is_empty() {
-                details = details.child(div().px(px(12.)).child(code.to_owned()));
+                details = details.child(div().px(design(12.)).child(code.to_owned()));
             }
             let removed_color = if basalt {
                 0xf492a5
@@ -570,20 +570,20 @@ impl Scoria {
                         div()
                             .w_full()
                             .flex()
-                            .pl(px(if sign.is_empty() { 12. } else { 8. }))
-                            .pr(px(12.))
+                            .pl(design(if sign.is_empty() { 12. } else { 8. }))
+                            .pr(design(12.))
                             .bg(background)
                             .text_color(rgb(color))
                             .when(!sign.is_empty(), |s| {
                                 s.child(
                                     div()
-                                        .w(px(16.))
+                                        .w(design(16.))
                                         .flex_shrink_0()
                                         .text_color(rgb(sign_color))
                                         .child(sign),
                                 )
                             })
-                            .child(div().flex_1().min_w(px(0.)).child(if line.is_empty() {
+                            .child(div().flex_1().min_w(design(0.)).child(if line.is_empty() {
                                 " ".to_owned()
                             } else {
                                 (*line).to_owned()
@@ -593,11 +593,11 @@ impl Scoria {
                 if lines.len() > 14 {
                     details = details.child(
                         div()
-                            .pt(px(3.))
-                            .pl(px(24.))
-                            .pr(px(12.))
+                            .pt(design(3.))
+                            .pl(design(24.))
+                            .pr(design(12.))
                             .font_family("Inter")
-                            .text_size(px(12.))
+                            .text_size(design(12.))
                             .text_color(rgb(p.muted))
                             .child(
                                 self.t("approve.more")
@@ -616,9 +616,9 @@ impl Scoria {
         {
             card = card.child(
                 div()
-                    .mt(px(8.))
-                    .text_size(px(12.))
-                    .line_height(px(17.4))
+                    .mt(design(8.))
+                    .text_size(design(12.))
+                    .line_height(design(17.4))
                     .text_color(rgb(p.muted))
                     .child(self.t(&rule.hint)),
             );
@@ -626,16 +626,16 @@ impl Scoria {
         if let Some(error) = &self.approval_error {
             card = card.child(
                 div()
-                    .mt(px(8.))
-                    .text_size(px(12.))
-                    .line_height(px(17.4))
+                    .mt(design(8.))
+                    .text_size(design(12.))
+                    .line_height(design(17.4))
                     .text_color(rgb(0xff7369))
                     .child(error.clone()),
             );
         }
         div()
             .w_full()
-            .max_w(px(if self.prefs.width == "narrow" {
+            .max_w(design(if self.prefs.width == "narrow" {
                 680.
             } else {
                 1320.

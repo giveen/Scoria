@@ -1,4 +1,5 @@
 //! Native Markdown: model text is never interpreted as HTML or executable code.
+use crate::size_ui::design;
 use crate::theme::Palette;
 use gpui::{
     AnyElement, ClipboardItem, FontStyle, FontWeight, HighlightStyle, InteractiveText, Rgba,
@@ -343,6 +344,7 @@ fn safe_link(url: &str) -> bool {
 
 #[derive(Clone, Copy)]
 struct Paint {
+    zoom: f32,
     palette: Palette,
     tone: u32,
     heading_tones: [u32; 7],
@@ -415,12 +417,12 @@ fn inline_element(spans: &[Span], paint: Paint, id: String, completed: bool) -> 
                 font_style: span.italic.then_some(FontStyle::Italic),
                 background_color: span.code.then_some(tint(foreground, 20).into()),
                 underline: span.link.as_ref().map(|_| UnderlineStyle {
-                    thickness: px(1.),
+                    thickness: px(paint.zoom),
                     color: Some(tint(color, 100).into()),
                     wavy: false,
                 }),
                 strikethrough: (span.strike || completed).then_some(StrikethroughStyle {
-                    thickness: px(1.),
+                    thickness: px(paint.zoom),
                     color: Some(tint(foreground, 100).into()),
                 }),
                 ..Default::default()
@@ -465,8 +467,8 @@ fn render_blocks(
         let element = match block {
             Block::Paragraph(spans) => div()
                 .min_w_0()
-                .text_size(px(15.))
-                .line_height(px(25.))
+                .text_size(design(15.))
+                .line_height(design(25.))
                 .child(inline_element(spans, paint, id, completed))
                 .into_any_element(),
             Block::Heading(level, spans) => {
@@ -490,18 +492,20 @@ fn render_blocks(
                 own.palette.on_accent = tone;
                 div()
                     .flex()
-                    .when(index > 0, |s| s.mt(px(if *level <= 3 { 14. } else { 8. })))
+                    .when(index > 0, |s| {
+                        s.mt(design(if *level <= 3 { 14. } else { 8. }))
+                    })
                     .child(
                         div()
                             .max_w_full()
-                            .px(px(size * 0.42))
-                            .py(px(size * 0.09))
-                            .rounded(px(size * 0.34))
+                            .px(design(size * 0.42))
+                            .py(design(size * 0.09))
+                            .rounded(design(size * 0.34))
                             .bg(tint(tone, 38))
                             .text_color(rgb(tone))
                             .font_weight(FontWeight::EXTRA_BOLD)
-                            .text_size(px(size))
-                            .line_height(px(size * 1.32))
+                            .text_size(design(size))
+                            .line_height(design(size * 1.32))
                             .child(inline_element(spans, own, id, completed)),
                     )
                     .into_any_element()
@@ -509,8 +513,8 @@ fn render_blocks(
             Block::Code { language, body } => {
                 let clipboard = body.clone();
                 div()
-                    .rounded(px(14.))
-                    .border_1()
+                    .rounded(design(14.))
+                    .border(design(1.))
                     .border_color(rgb(paint.palette.border))
                     .bg(rgb(paint.palette.raised))
                     .overflow_hidden()
@@ -519,18 +523,20 @@ fn render_blocks(
                             .flex()
                             .items_center()
                             .justify_between()
-                            .h(px(38.))
-                            .pl(px(14.))
-                            .pr(px(6.))
-                            .text_size(px(12.5))
+                            .h(design(38.))
+                            .pl(design(14.))
+                            .pr(design(6.))
+                            .text_size(design(12.5))
                             .font_weight(FontWeight::BOLD)
                             .text_color(rgb(paint.palette.muted))
                             .child(
                                 div()
                                     .flex()
                                     .items_center()
-                                    .gap(px(8.))
-                                    .child(div().size(px(7.)).rounded_full().bg(rgb(paint.tone)))
+                                    .gap(design(8.))
+                                    .child(
+                                        div().size(design(7.)).rounded_full().bg(rgb(paint.tone)),
+                                    )
                                     .child(if language.is_empty() {
                                         "code".to_owned()
                                     } else {
@@ -540,11 +546,11 @@ fn render_blocks(
                             .child(
                                 div()
                                     .id(format!("{id}-copy"))
-                                    .px(px(8.))
-                                    .h(px(28.))
+                                    .px(design(8.))
+                                    .h(design(28.))
                                     .flex()
                                     .items_center()
-                                    .rounded(px(8.))
+                                    .rounded(design(8.))
                                     .cursor_pointer()
                                     .hover(|style| {
                                         style
@@ -563,11 +569,11 @@ fn render_blocks(
                         div()
                             .id(format!("{id}-scroll"))
                             .overflow_x_scroll()
-                            .px(px(16.))
-                            .pb(px(14.))
+                            .px(design(16.))
+                            .pb(design(14.))
                             .font_family("DejaVu Sans Mono")
-                            .text_size(px(13.5))
-                            .line_height(px(21.6))
+                            .text_size(design(13.5))
+                            .line_height(design(21.6))
                             .text_color(rgb(paint.palette.text))
                             .whitespace_nowrap()
                             .child(code_text(body, language, paint.palette)),
@@ -589,19 +595,19 @@ fn render_blocks(
                     paint.tone
                 };
                 div()
-                    .rounded(px(14.))
+                    .rounded(design(14.))
                     .bg(tint(tone, 18))
-                    .px(px(16.))
-                    .py(px(10.))
-                    .border_l(px(3.))
+                    .px(design(16.))
+                    .py(design(10.))
+                    .border_l(design(3.))
                     .border_color(rgb(tone))
                     .flex()
                     .flex_col()
-                    .gap(px(8.))
+                    .gap(design(8.))
                     .when(!title.is_empty(), |s| {
                         s.child(
                             div()
-                                .text_size(px(12.5))
+                                .text_size(design(12.5))
                                 .font_weight(FontWeight::EXTRA_BOLD)
                                 .text_color(rgb(tone))
                                 .child(title),
@@ -621,30 +627,30 @@ fn render_blocks(
                 for (n, item) in items.iter().enumerate() {
                     let marker = if let Some(checked) = item.task {
                         div()
-                            .size(px(16.))
-                            .mt(px(4.))
-                            .rounded(px(5.))
-                            .border(px(1.5))
+                            .size(design(16.))
+                            .mt(design(4.))
+                            .rounded(design(5.))
+                            .border(design(1.5))
                             .border_color(rgb(paint.tone))
                             .when(checked, |s| s.bg(rgb(paint.tone)))
                             .flex()
                             .items_center()
                             .justify_center()
-                            .text_size(px(12.))
+                            .text_size(design(12.))
                             .font_weight(FontWeight::BOLD)
                             .text_color(rgb(paint.palette.surface))
                             .child(if checked { "✓" } else { "" })
                             .into_any_element()
                     } else if let Some(start) = start {
                         div()
-                            .min_w(px(21.))
-                            .h(px(20.))
-                            .mt(px(2.5))
-                            .px(px(5.))
-                            .rounded(px(7.))
+                            .min_w(design(21.))
+                            .h(design(20.))
+                            .mt(design(2.5))
+                            .px(design(5.))
+                            .rounded(design(7.))
                             .bg(tint(paint.tone, 38))
                             .text_color(rgb(paint.tone))
-                            .text_size(px(11.5))
+                            .text_size(design(11.5))
                             .font_weight(FontWeight::EXTRA_BOLD)
                             .flex()
                             .items_center()
@@ -653,22 +659,22 @@ fn render_blocks(
                             .into_any_element()
                     } else {
                         div()
-                            .size(px(6.))
-                            .mt(px(9.5))
+                            .size(design(6.))
+                            .mt(design(9.5))
                             .rounded_full()
                             .when(depth == 0, |s| s.bg(rgb(paint.tone)))
                             .when(depth > 0, |s| {
-                                s.border(px(1.5)).border_color(rgb(paint.tone))
+                                s.border(design(1.5)).border_color(rgb(paint.tone))
                             })
                             .into_any_element()
                     };
                     rows.push(
                         div()
                             .flex()
-                            .gap(px(10.))
+                            .gap(design(10.))
                             .child(
                                 div()
-                                    .w(px(if start.is_some() { 22. } else { 16. }))
+                                    .w(design(if start.is_some() { 22. } else { 16. }))
                                     .flex_shrink_0()
                                     .child(marker),
                             )
@@ -685,13 +691,13 @@ fn render_blocks(
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .children(rows)
                     .into_any_element()
             }
             Block::Table { align, head, rows } => render_table(align, head, rows, paint, &id),
             Block::Task(_) => div().into_any_element(),
-            Block::Rule => div().h(px(12.)).into_any_element(),
+            Block::Rule => div().h(design(12.)).into_any_element(),
         };
         elements.push(element);
     }
@@ -699,7 +705,7 @@ fn render_blocks(
         .min_w_0()
         .flex()
         .flex_col()
-        .gap(px(if depth == 0 { 14. } else { 6. }))
+        .gap(design(if depth == 0 { 14. } else { 6. }))
         .children(elements)
         .into_any_element()
 }
@@ -742,14 +748,14 @@ fn render_table(
                     own.palette.text = paint.palette.muted;
                 }
                 div()
-                    .min_w(px(widths[col]))
-                    .w(px(widths[col]))
+                    .min_w(design(widths[col]))
+                    .w(design(widths[col]))
                     .flex_1()
-                    .px(px(16.))
-                    .pt(px(if header { 2. } else { 12. }))
-                    .pb(px(if header { 10. } else { 12. }))
-                    .text_size(px(if header { 12.5 } else { 14.5 }))
-                    .line_height(px(if header { 19. } else { 21.75 }))
+                    .px(design(16.))
+                    .pt(design(if header { 2. } else { 12. }))
+                    .pb(design(if header { 10. } else { 12. }))
+                    .text_size(design(if header { 12.5 } else { 14.5 }))
+                    .line_height(design(if header { 19. } else { 21.75 }))
                     .when(header || col == 0, |s| s.font_weight(FontWeight::BOLD))
                     .when(align.get(col) == Some(&Alignment::Center), |s| {
                         s.text_center()
@@ -768,10 +774,10 @@ fn render_table(
             .collect::<Vec<_>>();
         rendered.push(
             div()
-                .min_w(px(minimum))
+                .min_w(design(minimum))
                 .w_full()
                 .flex()
-                .border_b_1()
+                .border_b(design(1.))
                 .border_color(tint(paint.palette.text, if header { 31 } else { 14 }))
                 .children(children)
                 .into_any_element(),
@@ -1212,9 +1218,10 @@ fn message_blocks(source: &str, user: bool) -> Vec<Block> {
         parse(source)
     }
 }
-pub fn render(source: &str, palette: Palette, user: bool) -> AnyElement {
+pub fn render(source: &str, palette: Palette, user: bool, zoom: f32) -> AnyElement {
     let heading_tones = message_tones(source, palette);
     let paint = Paint {
+        zoom,
         palette,
         tone: heading_tones[0],
         heading_tones,
@@ -1229,9 +1236,9 @@ pub fn render(source: &str, palette: Palette, user: bool) -> AnyElement {
         }))
         .when(user, |s| {
             s.bg(rgb(palette.accent))
-                .px(px(16.))
-                .py(px(10.))
-                .rounded(px(22.))
+                .px(design(16.))
+                .py(design(10.))
+                .rounded(design(22.))
         })
         .child(render_blocks(
             &message_blocks(source, user),

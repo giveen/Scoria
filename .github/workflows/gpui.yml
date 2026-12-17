@@ -73,6 +73,10 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 8
         run: cargo test --locked --release --manifest-path rust/app/Cargo.toml --test commands_windows
+      - name: Verify owned Windows window constraints
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        run: cargo test --locked --release --manifest-path rust/app/Cargo.toml --bin scoria owned_message_only_window_gets_minimum_and_releases_its_subclass_state
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'

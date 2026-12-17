@@ -363,22 +363,22 @@ impl Scoria {
             .id("opencode-key-control")
             .role(Role::Group)
             .aria_label(self.t(&format!("settings.{id}.key")))
-            .w(px(260.))
-            .h(px(36.))
+            .w(design(260.))
+            .h(design(36.))
             .flex()
             .items_center()
-            .gap(px(9.))
-            .rounded(px(18.))
+            .gap(design(9.))
+            .rounded(design(18.))
             .bg(rgb(p.raised))
-            .border_1()
+            .border(design(1.))
             .border_color(rgb(p.border))
-            .pl(px(16.))
-            .pr(px(5.))
+            .pl(design(16.))
+            .pr(design(5.))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .h(px(24.))
+                    .h(design(24.))
                     .child(self.inputs["api_key"].clone()),
             )
             .when(keyed, |key| {
@@ -388,7 +388,7 @@ impl Scoria {
                         .track_focus(&self.opencode.reveal_focus)
                         .tab_stop(true)
                         .role(Role::Button)
-                        .size(px(28.))
+                        .size(design(28.))
                         .flex_shrink_0()
                         .rounded_full()
                         .flex()
@@ -413,7 +413,7 @@ impl Scoria {
                                 } else {
                                     "key-eye.svg"
                                 })
-                                .size(px(20.))
+                                .size(design(20.))
                                 .text_color(rgb(p.muted)),
                         ),
                 )
@@ -421,8 +421,8 @@ impl Scoria {
         vec![
             self.hint(self.t("settings.lead")),
             div()
-                .mt(px(12.))
-                .mb(px(8.))
+                .mt(design(12.))
+                .mb(design(8.))
                 .child(
                     div()
                         .id("opencode-back")
@@ -432,7 +432,7 @@ impl Scoria {
                         .aria_label(self.t("settings.back"))
                         .cursor_pointer()
                         .text_color(rgb(p.muted))
-                        .text_size(px(13.))
+                        .text_size(design(13.))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.command(Command::Page("providers".into()), window, cx)
                         }))
@@ -442,33 +442,33 @@ impl Scoria {
             div()
                 .flex()
                 .items_center()
-                .gap(px(18.))
-                .my(px(18.))
+                .gap(design(18.))
+                .my(design(18.))
                 .child(
                     div()
                         .relative()
-                        .size(px(46.))
+                        .size(design(46.))
                         .child(
                             svg()
                                 .path("brand-opencode.svg")
-                                .size(px(46.))
+                                .size(design(46.))
                                 .text_color(rgb(p.text)),
                         )
                         .when(id == "opencode-go", |mark| {
                             mark.child(
                                 div()
                                     .absolute()
-                                    .bottom(px(-8.))
-                                    .right(px(-14.))
-                                    .w(px(22.))
-                                    .h(px(15.))
+                                    .bottom(design(-8.))
+                                    .right(design(-14.))
+                                    .w(design(22.))
+                                    .h(design(15.))
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .rounded(px(5.))
+                                    .rounded(design(5.))
                                     .bg(rgb(p.text))
                                     .text_color(rgb(p.raised))
-                                    .text_size(px(11.))
+                                    .text_size(design(11.))
                                     .font_weight(FontWeight::BOLD)
                                     .child("Go"),
                             )
@@ -478,18 +478,18 @@ impl Scoria {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(4.))
+                        .gap(design(4.))
                         .child(
                             div()
-                                .text_size(px(27.))
+                                .text_size(design(27.))
                                 .font_weight(FontWeight::LIGHT)
                                 .child(name),
                         )
                         .child(
                             div()
                                 .flex()
-                                .gap(px(4.))
-                                .text_size(px(13.))
+                                .gap(design(4.))
+                                .text_size(design(13.))
                                 .text_color(rgb(p.muted))
                                 .child(format!("{} ·", self.t(&format!("settings.sub.{id}"))))
                                 .child(
@@ -501,22 +501,22 @@ impl Scoria {
                 )
                 .into_any_element(),
             div()
-                .border_t_1()
+                .border_t(design(1.))
                 .border_color(rgb(p.border))
-                .py(px(18.))
+                .py(design(18.))
                 .flex()
-                .gap(px(24.))
+                .gap(design(24.))
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .flex()
                         .flex_col()
-                        .gap(px(4.))
+                        .gap(design(4.))
                         .child(self.label(self.t(&format!("settings.{id}.key"))))
                         .child(
                             div()
-                                .text_size(px(13.))
+                                .text_size(design(13.))
                                 .text_color(rgb(p.muted))
                                 .child(self.t(&format!("settings.{id}.hint")))
                                 .child(
@@ -527,7 +527,7 @@ impl Scoria {
                                         .role(Role::Link)
                                         .aria_label("opencode.ai")
                                         .cursor_pointer()
-                                        .text_size(px(13.))
+                                        .text_size(design(13.))
                                         .underline()
                                         .on_click(|_, _, cx| {
                                             cx.open_url("https://opencode.ai/console")
@@ -538,17 +538,17 @@ impl Scoria {
                 )
                 .child(
                     div()
-                        .w(px(260.))
+                        .w(design(260.))
                         .flex_shrink_0()
                         .flex()
                         .flex_col()
-                        .gap(px(6.))
+                        .gap(design(6.))
                         .child(key)
                         .child(
                             div()
                                 .id("opencode-key-status")
                                 .role(Role::Status)
-                                .text_size(px(12.))
+                                .text_size(design(12.))
                                 .text_color(rgb(p.muted))
                                 .child(status),
                         ),

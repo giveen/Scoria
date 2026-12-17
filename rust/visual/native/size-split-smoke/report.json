@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "stage": "size-split-0.8",
+      "name": "Scaled split sends independent second history at0.8",
+      "passed": true
+    },
+    {
+      "stage": "size-split-0.8",
+      "name": "Live zoom retains both turn owners without resending at0.8",
+      "passed": true
+    },
+    {
+      "stage": "size-split-0.8",
+      "name": "Split installs source doubled minimum at0.9",
+      "passed": true,
+      "evidence": {
+        "wanted": [
+          900,
+          486
+        ],
+        "hints": "WM_NORMAL_HINTS(WM_SIZE_HINTS):\n\t\tprogram specified minimum size: 900 by 486\n\t\tprogram specified maximum size: 16384 by 16384\n"
+      }
+    },
+    {
+      "stage": "size-split-1.0",
+      "name": "Scaled split sends independent second history at1.0",
+      "passed": true
+    },
+    {
+      "stage": "size-split-1.0",
+      "name": "Live zoom retains both turn owners without resending at1.0",
+      "passed": true
+    },
+    {
+      "stage": "size-split-1.0",
+      "name": "Split installs source doubled minimum at1.1",
+      "passed": true,
+      "evidence": {
+        "wanted": [
+          1100,
+          594
+        ],
+        "hints": "WM_NORMAL_HINTS(WM_SIZE_HINTS):\n\t\tprogram specified minimum size: 1100 by 594\n\t\tprogram specified maximum size: 16384 by 16384\n"
+      }
+    },
+    {
+      "stage": "size-split-1.25",
+      "name": "Scaled split sends independent second history at1.25",
+      "passed": true
+    },
+    {
+      "stage": "size-split-1.25",
+      "name": "Live zoom retains both turn owners without resending at1.25",
+      "passed": true
+    },
+    {
+      "stage": "size-split-1.25",
+      "name": "Split installs source doubled minimum at1.5",
+      "passed": true,
+      "evidence": {
+        "wanted": [
+          1500,
+          810
+        ],
+        "hints": "WM_NORMAL_HINTS(WM_SIZE_HINTS):\n\t\tprogram specified minimum size: 1500 by 810\n\t\tprogram specified maximum size: 16384 by 16384\n"
+      }
+    },
+    {
+      "stage": "size-split-2.0",
+      "name": "Scaled split sends independent second history at2.0",
+      "passed": true
+    },
+    {
+      "stage": "size-split-2.0",
+      "name": "Live zoom retains both turn owners without resending at2.0",
+      "passed": true
+    },
+    {
+      "stage": "size-split-2.0",
+      "name": "Split installs source doubled minimum at2.5",
+      "passed": true,
+      "evidence": {
+        "wanted": [
+          2500,
+          1350
+        ],
+        "hints": "WM_NORMAL_HINTS(WM_SIZE_HINTS):\n\t\tprogram specified minimum size: 2500 by 1350\n\t\tprogram specified maximum size: 16384 by 16384\n"
+      }
+    }
+  ],
+  "error": null,
+  "binary_sha256": "6264eba77d86ad603182a0a084ae5c4b85694283ea708ddb717cc26d2a374093"
+}

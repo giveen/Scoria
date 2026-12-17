@@ -238,13 +238,13 @@ impl Scoria {
             .min_h_0()
             .flex()
             .flex_col()
-            .gap(px(6.))
-            .p(px(10.))
+            .gap(design(6.))
+            .p(design(10.))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(self.button(
                         "browser-back-chat",
                         "Back to chat",
@@ -265,7 +265,7 @@ impl Scoria {
                     .children(self.browser.tabs.iter().map(|tab| {
                         div()
                             .flex()
-                            .rounded(px(8.))
+                            .rounded(design(8.))
                             .bg(rgb(if Some(&tab.id) == self.browser.selected.as_ref() {
                                 p.raised
                             } else {
@@ -290,7 +290,7 @@ impl Scoria {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(4.))
+                    .gap(design(4.))
                     .child(self.button(
                         "browser-back",
                         "←",

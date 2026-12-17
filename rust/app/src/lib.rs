@@ -3,6 +3,7 @@ pub mod accounts;
 pub mod agent;
 pub mod anthropic;
 pub mod antigravity;
+pub mod app_size;
 pub mod attachments;
 pub mod awake;
 pub mod backdrops;

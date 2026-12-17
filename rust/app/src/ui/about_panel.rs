@@ -112,21 +112,21 @@ impl Scoria {
             div()
                 .flex()
                 .items_center()
-                .gap(px(14.))
-                .pb(px(12.))
+                .gap(design(14.))
+                .pb(design(12.))
                 .child(
                     img(SharedString::from("scoria.png"))
-                        .size(px(56.))
-                        .rounded(px(13.)),
+                        .size(design(56.))
+                        .rounded(design(13.)),
                 )
                 .child(
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(4.))
+                        .gap(design(4.))
                         .child(
                             div()
-                                .text_size(px(26.))
+                                .text_size(design(26.))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child("Scoria"),
                         )
@@ -134,16 +134,16 @@ impl Scoria {
                             div()
                                 .flex()
                                 .items_center()
-                                .gap(px(8.))
-                                .text_size(px(13.5))
+                                .gap(design(8.))
+                                .text_size(design(13.5))
                                 .text_color(rgb(p.muted))
                                 .child(version)
                                 .child(
                                     div()
-                                        .px(px(7.))
-                                        .rounded(px(9.))
+                                        .px(design(7.))
+                                        .rounded(design(9.))
                                         .bg(rgb(p.raised))
-                                        .text_size(px(11.5))
+                                        .text_size(design(11.5))
                                         .child(self.t("about.beta")),
                                 ),
                         ),
@@ -155,11 +155,11 @@ impl Scoria {
             div()
                 .flex()
                 .justify_between()
-                .gap(px(24.))
-                .py(px(9.))
-                .border_b_1()
+                .gap(design(24.))
+                .py(design(9.))
+                .border_b(design(1.))
                 .border_color(rgb(p.border))
-                .text_size(px(13.5))
+                .text_size(design(13.5))
                 .child(div().flex_shrink_0().child(label))
                 .child(
                     div()
@@ -175,37 +175,43 @@ impl Scoria {
             rows.push(fact(self.t("about.engine"), ENGINE.into()));
         }
         rows.push(fact(self.t("about.data"), self.t("about.data.text")));
-        let mut actions = div().flex().flex_wrap().gap(px(8.)).my(px(12.));
+        let mut actions = div().flex().flex_wrap().gap(design(8.)).my(design(12.));
         if self.about.info.is_some() {
-            actions = actions.child(div().rounded(px(10.)).bg(rgba((p.text << 8) | 20)).child(
-                self.button_colored(
-                    "copy-about",
-                    self.t(if self.about.copied {
-                        "about.copied"
-                    } else {
-                        "about.copy"
-                    }),
-                    Command::About(AboutCommand::Copy),
+            actions = actions.child(
+                div()
+                    .rounded(design(10.))
+                    .bg(rgba((p.text << 8) | 20))
+                    .child(self.button_colored(
+                        "copy-about",
+                        self.t(if self.about.copied {
+                            "about.copied"
+                        } else {
+                            "about.copy"
+                        }),
+                        Command::About(AboutCommand::Copy),
+                        p.text,
+                        cx,
+                    )),
+            );
+        }
+        actions = actions.child(
+            div()
+                .rounded(design(10.))
+                .bg(rgba((p.text << 8) | 20))
+                .child(self.button_colored(
+                    "about-folder",
+                    self.t("about.data.open"),
+                    Command::About(AboutCommand::Folder),
                     p.text,
                     cx,
-                ),
-            ));
-        }
-        actions = actions.child(div().rounded(px(10.)).bg(rgba((p.text << 8) | 20)).child(
-            self.button_colored(
-                "about-folder",
-                self.t("about.data.open"),
-                Command::About(AboutCommand::Folder),
-                p.text,
-                cx,
-            ),
-        ));
+                )),
+        );
         rows.push(actions.into_any_element());
         rows.push(
             div()
                 .flex()
                 .flex_wrap()
-                .gap(px(8.))
+                .gap(design(8.))
                 .children(LINKS.iter().enumerate().map(|(index, (key, _))| {
                     let title = self.t(&format!("about.{key}"));
                     let focus = self.about.link_focus[index].clone();
@@ -213,13 +219,13 @@ impl Scoria {
                         .id(SharedString::from(format!("about-link-{key}")))
                         .w(relative(0.49))
                         .min_w_0()
-                        .py(px(10.))
-                        .pl(px(14.))
-                        .pr(px(12.))
-                        .rounded(px(14.))
+                        .py(design(10.))
+                        .pl(design(14.))
+                        .pr(design(12.))
+                        .rounded(design(14.))
                         .bg(rgba((p.text << 8) | 11))
                         .hover(|style| style.bg(rgba((p.text << 8) | 20)))
-                        .border_2()
+                        .border(design(2.))
                         .border_color(rgba(0))
                         .focus_visible(|style| style.border_color(rgb(p.accent)))
                         .track_focus(&self.about.link_focus[index])
@@ -235,23 +241,23 @@ impl Scoria {
                             div()
                                 .flex()
                                 .justify_between()
-                                .gap(px(10.))
+                                .gap(design(10.))
                                 .child(
                                     div()
                                         .flex()
                                         .flex_col()
-                                        .gap(px(2.))
+                                        .gap(design(2.))
                                         .child(
                                             div()
-                                                .text_size(px(14.))
-                                                .line_height(px(19.))
+                                                .text_size(design(14.))
+                                                .line_height(design(19.))
                                                 .font_weight(FontWeight::MEDIUM)
                                                 .child(title),
                                         )
                                         .child(
                                             div()
-                                                .text_size(px(12.5))
-                                                .line_height(px(17.))
+                                                .text_size(design(12.5))
+                                                .line_height(design(17.))
                                                 .text_color(rgb(p.muted))
                                                 .child(self.t(&format!("about.{key}.hint"))),
                                         ),
@@ -263,18 +269,18 @@ impl Scoria {
         );
         rows.push(
             div()
-                .mt(px(14.))
-                .text_size(px(12.5))
-                .line_height(px(18.))
+                .mt(design(14.))
+                .text_size(design(12.5))
+                .line_height(design(18.))
                 .text_color(rgb(p.muted))
                 .child(self.t("about.licence"))
                 .into_any_element(),
         );
         rows.push(
             div()
-                .mt(px(4.))
-                .text_size(px(12.5))
-                .line_height(px(18.))
+                .mt(design(4.))
+                .text_size(design(12.5))
+                .line_height(design(18.))
                 .text_color(rgb(p.muted))
                 .child(self.t("about.rights"))
                 .into_any_element(),

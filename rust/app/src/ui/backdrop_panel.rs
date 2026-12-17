@@ -203,11 +203,11 @@ impl Scoria {
                 }))
                 .track_focus(&focus)
                 .tab_stop(checked)
-                .size(px(38.))
-                .rounded(px(9.))
+                .size(design(38.))
+                .rounded(design(9.))
                 .overflow_hidden()
                 .bg(rgb(ground))
-                .border_1()
+                .border(design(1.))
                 .border_color(rgba((p.text << 8) | 41))
                 .cursor_pointer()
                 .role(Role::RadioButton)
@@ -223,8 +223,10 @@ impl Scoria {
                 });
             if checked {
                 tile = tile.shadow(vec![
-                    BoxShadow::new(px(0.), px(0.), rgb(p.accent).into()).spread_radius(px(4.)),
-                    BoxShadow::new(px(0.), px(0.), rgb(ground).into()).spread_radius(px(2.)),
+                    BoxShadow::new(px(0.), px(0.), rgb(p.accent).into())
+                        .spread_radius(size_ui::pixels(4., window)),
+                    BoxShadow::new(px(0.), px(0.), rgb(ground).into())
+                        .spread_radius(size_ui::pixels(2., window)),
                 ]);
             }
             if id.is_empty() {
@@ -245,13 +247,13 @@ impl Scoria {
                     }
                 }
                 if let Some((_, _, image)) = self.backdrops.none.borrow().as_ref() {
-                    tile = tile.child(img(image.clone()).size_full().rounded(px(9.)));
+                    tile = tile.child(img(image.clone()).size_full().rounded(design(9.)));
                 }
             } else if let Some(image) = self.backdrops.thumbs.get(id) {
                 tile = tile.child(
                     img(image.clone())
                         .size_full()
-                        .rounded(px(9.))
+                        .rounded(design(9.))
                         .object_fit(ObjectFit::Cover),
                 );
             }
@@ -301,9 +303,9 @@ impl Scoria {
                     div()
                         .id(SharedString::from(format!("remove-backdrop-{id}")))
                         .absolute()
-                        .top(px(-6.))
-                        .right(px(-6.))
-                        .size(px(18.))
+                        .top(design(-6.))
+                        .right(design(-6.))
+                        .size(design(18.))
                         .rounded_full()
                         .track_focus(&remove_focus)
                         .tab_stop(true)
@@ -312,7 +314,7 @@ impl Scoria {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .text_size(px(14.))
+                        .text_size(design(14.))
                         .bg(rgba(0x141414db))
                         .text_color(rgb(0xffffff))
                         .opacity(if visible { 1. } else { 0. })
@@ -335,15 +337,15 @@ impl Scoria {
                     .tab_stop(true)
                     .role(Role::Button)
                     .aria_label(self.t("look.picture.add"))
-                    .size(px(38.))
-                    .rounded(px(9.))
+                    .size(design(38.))
+                    .rounded(design(9.))
                     .bg(rgba((p.text << 8) | 13))
-                    .border_1()
+                    .border(design(1.))
                     .border_color(rgba((p.text << 8) | 41))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_size(px(20.))
+                    .text_size(design(20.))
                     .text_color(rgb(p.muted))
                     .cursor_pointer()
                     .on_click(cx.listener(|this, _, window, cx| {
@@ -363,13 +365,13 @@ impl Scoria {
                 .flex()
                 .justify_between()
                 .items_baseline()
-                .gap(px(16.))
+                .gap(design(16.))
                 .child(self.label(self.t("settings.look.picture")))
                 .child(
                     div()
                         .flex()
-                        .gap(px(6.))
-                        .text_size(px(13.))
+                        .gap(design(6.))
+                        .text_size(design(13.))
                         .child(self.hint(self.t(&format!("settings.look.{theme}"))))
                         .child(self.hint("·"))
                         .child(
@@ -391,10 +393,10 @@ impl Scoria {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap_x(px(10.))
-                .gap_y(px(12.))
-                .mt(px(8.))
-                .py(px(4.))
+                .gap_x(design(10.))
+                .gap_y(design(12.))
+                .mt(design(8.))
+                .py(design(4.))
                 .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
                     cx.stop_propagation();
                     this.add_backdrops(paths.paths().to_vec(), cx);

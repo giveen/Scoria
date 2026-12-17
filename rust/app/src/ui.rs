@@ -1,6 +1,7 @@
 use crate::{
     input::{InputEvent, TextInput},
     preferences::Preferences,
+    size_ui::{self, design},
     theme::Palette,
 };
 use gpui::{prelude::*, *};
@@ -50,6 +51,7 @@ mod protection_panel;
 mod provider_cards;
 pub(crate) mod quick_panel;
 mod routine_panel;
+mod size_panel;
 mod skills_panel;
 mod split_panel;
 mod theme_panel;
@@ -65,7 +67,10 @@ actions!(
         Dismiss,
         Quit,
         FocusNext,
-        FocusPrevious
+        FocusPrevious,
+        SizeLarger,
+        SizeSmaller,
+        SizeAuto
     ]
 );
 
@@ -201,6 +206,9 @@ enum StreamEvent {
 }
 
 pub struct Scoria {
+    size_state: size_ui::WindowSize,
+    size_controls: size_panel::Controls,
+    sidebar_docked: bool,
     store: Store,
     profile: PathBuf,
     library: Library,
@@ -569,6 +577,9 @@ impl Scoria {
             approval_error: None,
             pane_speed,
             split: None,
+            size_state: Default::default(),
+            size_controls: size_panel::Controls::new(cx),
+            sidebar_docked: true,
             split_open: false,
             split_ratio: 0.5,
             split_dragging: false,
@@ -2433,11 +2444,11 @@ impl Scoria {
             .flex()
             .items_center()
             .justify_center()
-            .px(px(12.))
-            .h(px(32.))
-            .rounded(px(18.))
+            .px(design(12.))
+            .h(design(32.))
+            .rounded(design(18.))
             .cursor_pointer()
-            .text_size(px(14.))
+            .text_size(design(14.))
             .text_color(rgb(foreground))
             .hover(move |s| s.bg(rgb(p.raised)).text_color(rgb(p.text)))
             .on_click(
@@ -2448,15 +2459,15 @@ impl Scoria {
     }
     fn hint(&self, text: impl Into<SharedString>) -> AnyElement {
         div()
-            .text_size(px(13.))
-            .line_height(px(19.))
+            .text_size(design(13.))
+            .line_height(design(19.))
             .text_color(rgb(self.palette().muted))
             .child(text.into())
             .into_any_element()
     }
     fn label(&self, text: impl Into<SharedString>) -> AnyElement {
         div()
-            .text_size(px(15.))
+            .text_size(design(15.))
             .font_weight(FontWeight::MEDIUM)
             .child(text.into())
             .into_any_element()
@@ -2465,9 +2476,9 @@ impl Scoria {
         div()
             .flex()
             .flex_col()
-            .gap(px(4.))
-            .py(px(20.))
-            .border_b_1()
+            .gap(design(4.))
+            .py(design(20.))
+            .border_b(design(1.))
             .border_color(rgb(self.palette().border))
             .children(children)
             .into_any_element()
@@ -2475,14 +2486,14 @@ impl Scoria {
     fn field(&self, key: &str, height: f32) -> AnyElement {
         let p = self.palette();
         div()
-            .h(px(height))
+            .h(design(height))
             .w_full()
-            .px(px(15.))
-            .py(px(((height - 26.) * 0.5).clamp(0., 12.)))
+            .px(design(15.))
+            .py(design(((height - 26.) * 0.5).clamp(0., 12.)))
             .bg(rgb(p.raised))
-            .border_1()
+            .border(design(1.))
             .border_color(rgb(p.border))
-            .rounded(px(16.))
+            .rounded(design(16.))
             .child(self.inputs[key].clone())
             .into_any_element()
     }
@@ -2504,9 +2515,9 @@ impl Scoria {
             .aria_toggled(if on { Toggled::True } else { Toggled::False })
             .flex()
             .items_center()
-            .w(px(36.))
-            .h(px(22.))
-            .px(px(3.))
+            .w(design(36.))
+            .h(design(22.))
+            .px(design(3.))
             .rounded_full()
             .cursor_pointer()
             .bg(rgb(if on { p.accent } else { p.border }))
@@ -2515,7 +2526,7 @@ impl Scoria {
                 window.focus(&focus, cx);
                 this.command(Command::Toggle(name.clone()), window, cx)
             }))
-            .child(div().size(px(16.)).rounded_full().bg(rgb(if on {
+            .child(div().size(design(16.)).rounded_full().bg(rgb(if on {
                 p.on_accent
             } else {
                 p.muted
@@ -2539,7 +2550,7 @@ impl Scoria {
                 .flex()
                 .justify_between()
                 .items_center()
-                .mb(px(12.))
+                .mb(design(12.))
                 .child(self.button("search", "⌕", Command::Search, cx))
                 .child(self.workspace_tab("Chat", scoria::workspace_mode::Mode::Chat, cx))
                 .child(self.workspace_tab("Scoria", scoria::workspace_mode::Mode::Scoria, cx))
@@ -2570,12 +2581,12 @@ impl Scoria {
         items.extend(self.sidebar_chats(&query, cx));
         items.extend(self.sidebar_archived(&query, cx));
         div()
-            .w(px(240.))
+            .w(design(240.))
             .h_full()
             .flex_shrink_0()
-            .px(px(10.))
-            .pt(px(10.))
-            .pb(px(16.))
+            .px(design(10.))
+            .pt(design(10.))
+            .pb(design(16.))
             .flex()
             .flex_col()
             .child(
@@ -2647,7 +2658,7 @@ impl Scoria {
         let model = self.chosen_model_name();
         div()
             .w_full()
-            .max_w(px(if self.prefs.width == "narrow" {
+            .max_w(design(if self.prefs.width == "narrow" {
                 680.
             } else {
                 1320.
@@ -2655,7 +2666,7 @@ impl Scoria {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .gap(px(10.))
+            .gap(design(10.))
             .when(self.temporary, |s| {
                 s.child(self.hint("Temporary chat — nothing is saved"))
             })
@@ -2693,12 +2704,12 @@ impl Scoria {
                     .flex()
                     .flex_col()
                     .bg(rgb(p.raised))
-                    .border_1()
+                    .border(design(1.))
                     .border_color(rgb(p.border))
-                    .rounded(px(24.))
-                    .px(px(18.))
-                    .pt(px(13.))
-                    .pb(px(10.))
+                    .rounded(design(24.))
+                    .px(design(18.))
+                    .pt(design(13.))
+                    .pb(design(10.))
                     .when(self.attachments_loading, |s| {
                         s.child(self.hint("Reading files…"))
                     })
@@ -2709,8 +2720,8 @@ impl Scoria {
                     .children(commands)
                     .child(
                         div()
-                            .min_h(px(26.))
-                            .max_h(px(160.))
+                            .min_h(design(26.))
+                            .max_h(design(160.))
                             .child(self.composer.clone()),
                     )
                     .child(
@@ -2718,7 +2729,7 @@ impl Scoria {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .mt(px(6.))
+                            .mt(design(6.))
                             .child(
                                 div()
                                     .flex()
@@ -2735,7 +2746,7 @@ impl Scoria {
                                 div()
                                     .flex()
                                     .items_center()
-                                    .gap(px(5.))
+                                    .gap(design(5.))
                                     .child(self.button(
                                         "model",
                                         model.to_owned(),
@@ -2751,9 +2762,9 @@ impl Scoria {
                                     .child(
                                         div()
                                             .id("send")
-                                            .h(px(34.))
-                                            .min_w(px(34.))
-                                            .px(px(10.))
+                                            .h(design(34.))
+                                            .min_w(design(34.))
+                                            .px(design(10.))
                                             .flex()
                                             .items_center()
                                             .justify_center()
@@ -2761,7 +2772,7 @@ impl Scoria {
                                             .cursor_pointer()
                                             .bg(rgb(if self.busy { 0xff4d57 } else { p.accent }))
                                             .text_color(rgb(p.on_accent))
-                                            .text_size(px(20.))
+                                            .text_size(design(20.))
                                             .on_click(cx.listener(|this, _, window, cx| {
                                                 this.command(Command::Send, window, cx)
                                             }))
@@ -2784,8 +2795,8 @@ impl Scoria {
                     .flex()
                     .justify_between()
                     .items_center()
-                    .px(px(10.))
-                    .pt(px(8.))
+                    .px(design(10.))
+                    .pt(design(8.))
                     .flex_shrink_0()
                     .child(
                         div()
@@ -2836,33 +2847,40 @@ impl Scoria {
                     .flex_col()
                     .justify_center()
                     .items_center()
-                    .px(px(32.))
-                    .pb(px(54.))
+                    .px(design(32.))
+                    .pb(design(54.))
                     .when(!self.is_pane && !self.split_open, |s| {
                         s.child(
-                            div().flex().gap(px(8.)).mb(px(24.)).children(
-                                [
-                                    "Explain something clearly",
-                                    "Help me draft a message",
-                                    "Summarize a document I attach",
-                                ]
-                                .into_iter()
-                                .enumerate()
-                                .map(|(i, text)| {
-                                    div()
-                                        .border_1()
-                                        .border_color(rgb(p.border))
-                                        .rounded_full()
-                                        .bg(rgb(p.raised))
-                                        .child(self.button(
-                                            format!("starter-{i}"),
-                                            text,
-                                            Command::Starter(text.into()),
-                                            cx,
-                                        ))
-                                        .into_any_element()
-                                }),
-                            ),
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .justify_center()
+                                .max_w_full()
+                                .gap(design(8.))
+                                .mb(design(24.))
+                                .children(
+                                    [
+                                        "Explain something clearly",
+                                        "Help me draft a message",
+                                        "Summarize a document I attach",
+                                    ]
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(i, text)| {
+                                        div()
+                                            .border(design(1.))
+                                            .border_color(rgb(p.border))
+                                            .rounded_full()
+                                            .bg(rgb(p.raised))
+                                            .child(self.button(
+                                                format!("starter-{i}"),
+                                                text,
+                                                Command::Starter(text.into()),
+                                                cx,
+                                            ))
+                                            .into_any_element()
+                                    }),
+                                ),
                         )
                     })
                     .child(
@@ -2874,8 +2892,8 @@ impl Scoria {
                                 &self.prefs.theme
                             }
                         )))
-                        .size(px(96.))
-                        .mb(px(16.)),
+                        .size(design(96.))
+                        .mb(design(16.)),
                     )
                     .child(self.composer(cx)),
             );
@@ -2903,26 +2921,33 @@ impl Scoria {
                             .flex()
                             .flex_col()
                             .items_center()
-                            .gap(px(8.))
-                            .py(px(2.))
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .gap(design(8.))
+                            .py(design(2.))
+                            .text_size(design(13.))
+                            .line_height(design(20.))
                             .text_color(rgba((p.text << 8) | 102))
-                            .child(div().flex().flex_col().items_center().gap(px(3.)).children(
-                                [(20., 38), (30., 70), (40., 128)].map(|(width, alpha)| {
-                                    div()
-                                        .w(px(width))
-                                        .h(px(2.))
-                                        .rounded(px(2.))
-                                        .bg(rgba((p.text << 8) | alpha))
-                                }),
-                            ))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .items_center()
+                                    .gap(design(3.))
+                                    .children([(20., 38), (30., 70), (40., 128)].map(
+                                        |(width, alpha)| {
+                                            div()
+                                                .w(design(width))
+                                                .h(design(2.))
+                                                .rounded(design(2.))
+                                                .bg(rgba((p.text << 8) | alpha))
+                                        },
+                                    )),
+                            )
                             .child(if count == 0 {
                                 div().child(self.t("compact.done"))
                             } else {
                                 div()
                                     .flex()
-                                    .gap(px(3.))
+                                    .gap(design(3.))
                                     .child(
                                         div()
                                             .font_weight(FontWeight::SEMIBOLD)
@@ -2939,7 +2964,7 @@ impl Scoria {
                     if self.prefs.transparency {
                         messages.push(
                             div()
-                                .py(px(8.))
+                                .py(design(8.))
                                 .child(self.hint(format!(
                                     "Activity · {}",
                                     message["name"].as_str().unwrap_or("Tool")
@@ -2957,7 +2982,7 @@ impl Scoria {
                             messages.push(
                                 div()
                                     .w_full()
-                                    .py(px(8.))
+                                    .py(design(8.))
                                     .child(self.photo_inline(
                                         photos.clone(),
                                         index,
@@ -2981,8 +3006,8 @@ impl Scoria {
                     .w_full()
                     .flex()
                     .flex_col()
-                    .when(user, |s| s.items_end().mb(px(20.)))
-                    .when(!user, |s| s.py(px(12.)))
+                    .when(user, |s| s.items_end().mb(design(20.)))
+                    .when(!user, |s| s.py(design(12.)))
                     .when(user, |s| {
                         let names = message["attachments"]
                             .as_array()
@@ -3019,6 +3044,7 @@ impl Scoria {
                                     text,
                                     if user { self.bubble_palette() } else { p },
                                     user,
+                                    self.size_state.zoom,
                                 )
                             }),
                     )
@@ -3042,15 +3068,15 @@ impl Scoria {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .px(px(48.))
-                    .py(px(8.))
+                    .px(design(48.))
+                    .py(design(8.))
                     .flex()
                     .flex_col()
                     .items_center()
                     .child(
                         div()
                             .w_full()
-                            .max_w(px(if self.prefs.width == "narrow" {
+                            .max_w(design(if self.prefs.width == "narrow" {
                                 680.
                             } else {
                                 1320.
@@ -3061,8 +3087,8 @@ impl Scoria {
             content = content.child(
                 div()
                     .flex_shrink_0()
-                    .px(px(24.))
-                    .pb(px(16.))
+                    .px(design(24.))
+                    .pb(design(16.))
                     .flex()
                     .justify_center()
                     .child(self.composer(cx)),
@@ -3075,22 +3101,22 @@ impl Scoria {
         let p = self.palette();
         let page = self.settings.as_deref().unwrap_or("general");
         let nav = div()
-            .w(px(180.))
+            .w(design(180.))
             .flex_shrink_0()
-            .px(px(10.))
-            .pt(px(18.))
+            .px(design(10.))
+            .pt(design(18.))
             .flex()
             .flex_col()
-            .gap(px(4.))
+            .gap(design(4.))
             .child(
                 div()
-                    .h(px(32.))
-                    .px(px(12.))
-                    .mb(px(6.))
+                    .h(design(32.))
+                    .px(design(12.))
+                    .mb(design(6.))
                     .flex()
                     .items_center()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_size(px(15.))
+                    .text_size(design(15.))
                     .child("Settings"),
             )
             .children(TABS.into_iter().map(|tab| {
@@ -3098,14 +3124,14 @@ impl Scoria {
                 let name = tab.to_owned();
                 div()
                     .id(SharedString::from(format!("tab-{tab}")))
-                    .h(px(34.))
-                    .px(px(12.))
+                    .h(design(34.))
+                    .px(design(12.))
                     .flex()
                     .items_center()
-                    .gap(px(10.))
-                    .rounded(px(17.))
+                    .gap(design(10.))
+                    .rounded(design(17.))
                     .cursor_pointer()
-                    .text_size(px(14.))
+                    .text_size(design(14.))
                     .text_color(rgb(if page == tab { p.text } else { p.muted }))
                     .when(page == tab, |s| s.bg(rgb(p.raised)))
                     .hover(move |s| s.bg(rgb(p.raised)))
@@ -3115,7 +3141,7 @@ impl Scoria {
                     .child(
                         svg()
                             .path(SharedString::from(format!("{tab}.svg")))
-                            .size(px(16.))
+                            .size(design(16.))
                             .text_color(rgb(if page == tab { p.text } else { p.muted })),
                     )
                     .child(title)
@@ -3132,9 +3158,9 @@ impl Scoria {
             .occlude()
             .child(
                 div()
-                    .w(px(780.))
+                    .w(design(780.))
                     .max_w(relative(0.96))
-                    .h(px(640.))
+                    .h(design(640.))
                     .max_h(relative(0.94))
                     .flex()
                     .bg(rgb(if self.prefs.theme == "basalt" {
@@ -3142,7 +3168,7 @@ impl Scoria {
                     } else {
                         p.background
                     }))
-                    .rounded(px(20.))
+                    .rounded(design(20.))
                     .shadow_lg()
                     .overflow_hidden()
                     .child(nav)
@@ -3151,24 +3177,24 @@ impl Scoria {
                             .id(SharedString::from(format!("settings-scroll-{page}")))
                             .flex_1()
                             .min_w_0()
-                            .m(px(8.))
+                            .m(design(8.))
                             .ml_0()
-                            .px(px(24.))
-                            .pt(px(10.))
-                            .pb(px(24.))
+                            .px(design(24.))
+                            .pt(design(10.))
+                            .pb(design(24.))
                             .overflow_y_scroll()
                             .bg(rgb(p.surface))
-                            .rounded(px(12.))
+                            .rounded(design(12.))
                             .child(
                                 div()
                                     .flex()
                                     .items_center()
                                     .justify_between()
-                                    .h(px(32.))
-                                    .mb(px(8.))
+                                    .h(design(32.))
+                                    .mb(design(8.))
                                     .child(
                                         div()
-                                            .text_size(px(17.))
+                                            .text_size(design(17.))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .child(self.t(&format!("settings.{page}"))),
                                     )
@@ -3215,7 +3241,7 @@ impl Scoria {
                         self.hint(self.t("settings.compact.hint")),
                         div()
                             .flex()
-                            .gap(px(6.))
+                            .gap(design(6.))
                             .children(
                                 [0.75, 0.8, 0.85, 0.9, 0.95, 0.]
                                     .into_iter()
@@ -3223,19 +3249,19 @@ impl Scoria {
                                     .map(|(i, value)| {
                                         div()
                                             .id(SharedString::from(format!("compact-{i}")))
-                                            .h(px(30.))
+                                            .h(design(30.))
                                             .flex()
                                             .items_center()
-                                            .px(px(12.))
+                                            .px(design(12.))
                                             .cursor_pointer()
-                                            .text_size(px(13.))
-                                            .border_1()
+                                            .text_size(design(13.))
+                                            .border(design(1.))
                                             .border_color(rgb(if self.prefs.compact_at == value {
                                                 p.muted
                                             } else {
                                                 p.border
                                             }))
-                                            .rounded(px(8.))
+                                            .rounded(design(8.))
                                             .on_click(cx.listener(move |this, _, window, cx| {
                                                 this.command(Command::Compact(value), window, cx)
                                             }))
@@ -3287,10 +3313,10 @@ impl Scoria {
                             cx,
                         ),
                         div()
-                            .h(px(170.))
+                            .h(design(170.))
                             .bg(rgb(p.raised))
-                            .rounded(px(16.))
-                            .p(px(20.))
+                            .rounded(design(16.))
+                            .p(design(20.))
                             .flex()
                             .flex_col()
                             .justify_between()
@@ -3327,7 +3353,7 @@ impl Scoria {
                         div()
                             .flex()
                             .justify_between()
-                            .py(px(10.))
+                            .py(design(10.))
                             .child(memory.clone())
                             .child(self.button(
                                 format!("remove-memory-{i}"),
@@ -3348,7 +3374,7 @@ impl Scoria {
                         div()
                             .flex()
                             .justify_between()
-                            .py(px(10.))
+                            .py(design(10.))
                             .child(rule.clone())
                             .child(self.button(
                                 format!("remove-rule-{i}"),
@@ -3432,7 +3458,7 @@ impl Scoria {
                         out.push(
                             div()
                                 .flex()
-                                .gap(px(8.))
+                                .gap(design(8.))
                                 .child(self.button(
                                     "save-provider",
                                     "Save",
@@ -3534,9 +3560,9 @@ impl Scoria {
                         div()
                             .grid()
                             .grid_cols(3)
-                            .gap(px(4.))
-                            .mx(px(-14.))
-                            .mt(px(24.))
+                            .gap(design(4.))
+                            .mx(design(-14.))
+                            .mt(design(24.))
                             .children(cards.into_iter().map(|(id, name, hint, mark, color)| {
                                 let target = id.to_owned();
                                 let ordinary = scoria::provider_card::managed(id);
@@ -3565,9 +3591,9 @@ impl Scoria {
                                     .tab_stop(true)
                                     .role(Role::Button)
                                     .aria_label(name.clone())
-                                    .h(px(114.))
-                                    .p(px(14.))
-                                    .rounded(px(18.))
+                                    .h(design(114.))
+                                    .p(design(14.))
+                                    .rounded(design(18.))
                                     .cursor_pointer()
                                     .hover(move |s| s.bg(rgb(p.raised)))
                                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -3575,15 +3601,15 @@ impl Scoria {
                                     }))
                                     .child(
                                         div()
-                                            .h(px(30.))
-                                            .mb(px(12.))
+                                            .h(design(30.))
+                                            .mb(design(12.))
                                             .when(!mark.is_empty(), |s| {
                                                 s.child(
                                                     svg()
                                                         .path(SharedString::from(format!(
                                                             "brand-{mark}.svg"
                                                         )))
-                                                        .size(px(26.))
+                                                        .size(design(26.))
                                                         .text_color(rgb(color)),
                                                 )
                                             })
@@ -3595,22 +3621,22 @@ impl Scoria {
                                                         } else {
                                                             "approval-globe.svg"
                                                         })
-                                                        .size(px(26.))
+                                                        .size(design(26.))
                                                         .text_color(rgb(color)),
                                                 )
                                             }),
                                     )
                                     .child(
                                         div()
-                                            .text_size(px(14.))
+                                            .text_size(design(14.))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .child(name),
                                     )
                                     .child(
                                         div()
-                                            .mt(px(2.))
-                                            .text_size(px(12.))
-                                            .line_height(px(17.))
+                                            .mt(design(2.))
+                                            .text_size(design(12.))
+                                            .line_height(design(17.))
                                             .text_color(rgb(p.muted))
                                             .when(connected, |style| {
                                                 style.text_color(rgb(0x69b991))
@@ -3634,12 +3660,13 @@ impl Scoria {
                 out.push(self.theme_settings(window, cx));
                 out.extend(self.look_settings(cx));
                 out.push(self.backdrop_settings(window, cx));
+                out.push(self.size_settings(window, cx));
                 out.push(self.block(vec![
                         self.label(self.t("settings.width")),
                         self.hint(self.t("settings.width.hint")),
                         div()
                             .flex()
-                            .gap(px(8.))
+                            .gap(design(8.))
                             .children(["narrow", "wide", "full"].into_iter().map(|w| {
                                 self.button(
                                     format!("width-{w}"),
@@ -3859,15 +3886,15 @@ impl Scoria {
             .child(
                 div()
                     .id("overlay-panel")
-                    .w(px(600.))
-                    .max_h(px(600.))
+                    .w(design(600.))
+                    .max_h(design(600.))
                     .overflow_y_scroll()
-                    .p(px(24.))
+                    .p(design(24.))
                     .flex()
                     .flex_col()
-                    .gap(px(12.))
-                    .rounded(px(20.))
-                    .border_1()
+                    .gap(design(12.))
+                    .rounded(design(20.))
+                    .border(design(1.))
                     .border_color(rgb(p.border))
                     .bg(rgb(p.surface))
                     .shadow_lg()
@@ -3896,22 +3923,41 @@ impl Scoria {
             "language" => "Language",
             _ => "Chats",
         };
-        div().flex_1().p(px(32.)).flex().flex_col().gap(px(16.)).text_color(rgb(p.text))
-            .child(div().flex().items_center().justify_between().child(div().text_size(px(24.)).child(title)).child(self.button("back-chats","Back to chats",Command::View("chats".into()),cx)))
+        div().flex_1().p(design(32.)).flex().flex_col().gap(design(16.)).text_color(rgb(p.text))
+            .child(div().flex().items_center().justify_between().child(div().text_size(design(24.)).child(title)).child(self.button("back-chats","Back to chats",Command::View("chats".into()),cx)))
             .child(self.hint(format!("The native {title} implementation is pending. The Electron version remains available as the migration reference."))).into_any_element()
+    }
+}
+
+impl Scoria {
+    fn sidebar_shown(&self) -> bool {
+        self.sidebar && self.sidebar_docked
     }
 }
 
 impl Render for Scoria {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let previous_zoom = self.size_state.zoom;
+        self.size_state.sync(
+            window,
+            cx,
+            !self.is_pane && !self.quick.is_quick,
+            self.split_open,
+        );
+        if previous_zoom != self.size_state.zoom {
+            self.rescale_picker();
+        }
+        self.sidebar_docked =
+            f32::from(window.viewport_size().width) / self.size_state.zoom - 240. - 8.
+                >= if self.split_open { 970. } else { 440. };
         self.sync_sidebar_routines();
         self.sync_sidebar_privacy(window, cx);
         self.sync_photo_media(window, cx);
-        self.sidebar_state.split_room = f32::from(window.viewport_size().width) >= 970.
+        self.sidebar_state.split_room = f32::from(window.viewport_size().width)
+            / self.size_state.zoom
+            >= 970.
             || !self.split_open
-                && window
-                    .display(cx)
-                    .is_some_and(|display| f32::from(display.bounds().size.width) >= 970.);
+                && f32::from(size_ui::area(window, cx).size.width) / self.size_state.zoom >= 970.;
         let p = self.palette();
         let placeholder = self.t("composer.placeholder");
         self.composer
@@ -3933,6 +3979,18 @@ impl Render for Scoria {
             .id("scoria")
             .role(Role::Application)
             .aria_label("Scoria")
+            .on_action(cx.listener(|this, _: &SizeLarger, window, cx| {
+                cx.stop_propagation();
+                this.step_size(1., window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &SizeSmaller, window, cx| {
+                cx.stop_propagation();
+                this.step_size(-1., window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &SizeAuto, _, cx| {
+                cx.stop_propagation();
+                this.pick_size(scoria::app_size::Choice::Auto, cx)
+            }))
             .key_context("Scoria")
             .track_focus(&self.focus)
             .size_full()
@@ -3947,7 +4005,7 @@ impl Render for Scoria {
             } else {
                 ".SystemUIFont"
             })
-            .text_size(px(15.))
+            .text_size(design(15.))
             .on_action(cx.listener(|this, _: &NewChat, w, cx| {
                 cx.stop_propagation();
                 this.command(Command::New(false), w, cx)
@@ -3994,7 +4052,7 @@ impl Render for Scoria {
                 .size_full()
                 .object_fit(ObjectFit::Fill),
             )
-            .when(self.sidebar, |s| s.child(self.sidebar(cx)))
+            .when(self.sidebar_shown(), |s| s.child(self.sidebar(cx)))
             .child(
                 div()
                     .id("sidebar-split-target")
@@ -4019,7 +4077,7 @@ impl Render for Scoria {
                         }),
                     )
                     .drag_over::<chat_list::SidebarDrag>(|style, _, _, _| {
-                        style.border_2().border_color(rgb(0xff8138))
+                        style.border(design(2.)).border_color(rgb(0xff8138))
                     })
                     .child(
                         div()
@@ -4029,18 +4087,18 @@ impl Render for Scoria {
                             })
                             .min_w_0()
                             .h_full()
-                            .py(px(8.))
-                            .pr(px(8.))
-                            .when(!self.sidebar, |s| s.pl(px(8.)))
+                            .py(design(8.))
+                            .pr(design(8.))
+                            .when(!self.sidebar, |s| s.pl(design(8.)))
                             .child(
                                 div()
                                     .size_full()
                                     .relative()
                                     .flex()
                                     .flex_col()
-                                    .rounded(px(12.))
+                                    .rounded(design(12.))
                                     .bg(rgb(self.chat_palette().surface))
-                                    .border_1()
+                                    .border(design(1.))
                                     .border_color(rgb(p.border))
                                     .overflow_hidden()
                                     .when_some(self.backdrop_image(), |s, image| {
@@ -4076,9 +4134,9 @@ impl Render for Scoria {
                                         s.child(
                                             div()
                                                 .flex_shrink_0()
-                                                .px(px(24.))
-                                                .py(px(10.))
-                                                .text_size(px(13.))
+                                                .px(design(24.))
+                                                .py(design(10.))
+                                                .text_size(design(13.))
                                                 .text_color(rgb(p.muted))
                                                 .child(self.status.clone()),
                                         )
@@ -4089,7 +4147,7 @@ impl Render for Scoria {
                         s.child(
                             div()
                                 .id("split-divider")
-                                .w(px(6.))
+                                .w(design(6.))
                                 .h_full()
                                 .flex_shrink_0()
                                 .cursor(CursorStyle::ResizeLeftRight)
@@ -4114,7 +4172,11 @@ impl Render for Scoria {
         root = root
             .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, cx| {
                 if this.split_dragging && event.pressed_button == Some(MouseButton::Left) {
-                    let left = if this.sidebar { 240. } else { 0. };
+                    let left = if this.sidebar_shown() {
+                        240. * this.size_state.zoom
+                    } else {
+                        0.
+                    };
                     let width = f32::from(window.viewport_size().width) - left;
                     this.split_ratio =
                         ((f32::from(event.position.x) - left) / width.max(1.)).clamp(0.25, 0.75);

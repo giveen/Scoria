@@ -3,6 +3,8 @@ mod input;
 mod markdown;
 mod native_window;
 mod preferences;
+mod size_native;
+mod size_ui;
 mod theme;
 mod ui;
 
@@ -72,6 +74,7 @@ fn main() -> anyhow::Result<()> {
     application.run(move |cx| {
         cx.set_app_identity("com.scoria.app", "Scoria");
         input::init(cx);
+        size_ui::init(profile.clone(), cx);
         cx.on_action(|_: &ui::Quit, cx| cx.quit());
         cx.on_app_quit(|cx| {
             let browsers = scoria::browser::prepare_shutdown();
@@ -85,6 +88,16 @@ fn main() -> anyhow::Result<()> {
         })
         .detach();
         cx.bind_keys([
+            KeyBinding::new("ctrl-=", ui::SizeLarger, None),
+            KeyBinding::new("ctrl-+", ui::SizeLarger, None),
+            KeyBinding::new("ctrl-shift-=", ui::SizeLarger, None),
+            KeyBinding::new("ctrl--", ui::SizeSmaller, None),
+            KeyBinding::new("ctrl-0", ui::SizeAuto, None),
+            KeyBinding::new("cmd-=", ui::SizeLarger, None),
+            KeyBinding::new("cmd-+", ui::SizeLarger, None),
+            KeyBinding::new("cmd-shift-=", ui::SizeLarger, None),
+            KeyBinding::new("cmd--", ui::SizeSmaller, None),
+            KeyBinding::new("cmd-0", ui::SizeAuto, None),
             KeyBinding::new("ctrl-n", ui::NewChat, Some("Scoria")),
             KeyBinding::new("ctrl-k", ui::Search, Some("Scoria")),
             KeyBinding::new("ctrl-,", ui::Settings, Some("Scoria")),
@@ -97,7 +110,7 @@ fn main() -> anyhow::Result<()> {
             KeyBinding::new("tab", ui::FocusNext, None),
             KeyBinding::new("shift-tab", ui::FocusPrevious, None),
         ]);
-        let bounds = Bounds::centered(None, size(px(1280.), px(840.)), cx);
+        let bounds = size_ui::initial(cx);
         cx.open_window(
             WindowOptions {
                 app_id: Some("scoria".into()),
@@ -106,10 +119,12 @@ fn main() -> anyhow::Result<()> {
                     title: Some("Scoria GPUI".into()),
                     ..Default::default()
                 }),
-                window_min_size: Some(size(px(500.), px(540.))),
+                // Dynamic source minima are installed by the Size controller.
+                window_min_size: Some(size(px(1.), px(1.))),
                 ..Default::default()
             },
             move |window, cx| {
+                size_ui::attach(window);
                 let root =
                     cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx));
                 root.update(cx, |root, cx| {

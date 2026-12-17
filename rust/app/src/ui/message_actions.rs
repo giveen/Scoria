@@ -26,7 +26,7 @@ impl Scoria {
         div()
             .flex()
             .items_center()
-            .gap(px(2.))
+            .gap(design(2.))
             .when(
                 matches!(
                     message["role"].as_str(),
@@ -72,7 +72,7 @@ impl Scoria {
                             .role(Role::Button)
                             .aria_label(self.t("message.export"))
                             .cursor_pointer()
-                            .size(px(32.))
+                            .size(design(32.))
                             .rounded_full()
                             .flex()
                             .items_center()
@@ -84,7 +84,7 @@ impl Scoria {
                             .child(
                                 svg()
                                     .path("message-download.svg")
-                                    .size(px(18.))
+                                    .size(design(18.))
                                     .text_color(rgb(p.muted)),
                             ),
                     )

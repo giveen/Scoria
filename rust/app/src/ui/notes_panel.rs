@@ -408,8 +408,8 @@ impl Scoria {
                     Toggled::False
                 })
             })
-            .size(px(34.))
-            .rounded(px(10.))
+            .size(design(34.))
+            .rounded(design(10.))
             .flex()
             .items_center()
             .justify_center()
@@ -422,7 +422,7 @@ impl Scoria {
             .child(
                 svg()
                     .path(SharedString::from(format!("{name}.svg")))
-                    .size(px(20.))
+                    .size(design(20.))
                     .text_color(rgb(if name == "notes-compose" {
                         0xffcc00
                     } else {
@@ -434,9 +434,12 @@ impl Scoria {
 
     pub(super) fn notes_panel(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
-        let width = (f32::from(window.viewport_size().width) - 16.).clamp(0., 560.);
-        let left = (if self.sidebar { 300_f32 } else { 60. })
-            .min((f32::from(window.viewport_size().width) - width - 8.).max(8.));
+        let width = ((f32::from(window.viewport_size().width) / size_ui::zoom(window)) - 16.)
+            .clamp(0., 560.);
+        let left = (if self.sidebar { 300_f32 } else { 60. }).min(
+            ((f32::from(window.viewport_size().width) / size_ui::zoom(window)) - width - 8.)
+                .max(8.),
+        );
         let list = self.prefs.extra.get("notesLayout").and_then(Value::as_str) == Some("list");
         let mut notes: Vec<_> = self.notes.data["items"]
             .as_array()
@@ -462,10 +465,10 @@ impl Scoria {
             .flex_1();
         let header = if self.notes.current.is_some() {
             div()
-                .h(px(58.))
+                .h(design(58.))
                 .flex()
                 .items_center()
-                .px(px(12.))
+                .px(design(12.))
                 .child(self.button(
                     "notes-back",
                     format!("‹ {}", self.t("notes.title")),
@@ -488,17 +491,17 @@ impl Scoria {
                 ))
         } else {
             div()
-                .h(px(58.))
+                .h(design(58.))
                 .flex()
                 .items_center()
-                .pl(px(20.))
-                .pr(px(12.))
+                .pl(design(20.))
+                .pr(design(12.))
                 .child(
                     div()
                         .flex_1()
                         .flex()
-                        .gap(px(8.))
-                        .text_size(px(18.))
+                        .gap(design(8.))
+                        .text_size(design(18.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(self.t("notes.title"))
                         .when(!notes.is_empty(), |s| {
@@ -512,7 +515,7 @@ impl Scoria {
                 .child(
                     div()
                         .flex()
-                        .rounded(px(12.))
+                        .rounded(design(12.))
                         .bg(rgba((p.text << 8) | 12))
                         .child(self.note_tool(
                             "notes-list",
@@ -555,25 +558,25 @@ impl Scoria {
             // Rich editing and formatting remain open; retain the existing safe plain-text editor.
             body = body.child(
                 div()
-                    .p(px(20.))
+                    .p(design(20.))
                     .flex()
                     .flex_col()
-                    .gap(px(12.))
+                    .gap(design(12.))
                     .children(self.notes_view(cx)),
             );
         } else if notes.is_empty() {
             height = 197.;
             body = body.child(
                 div()
-                    .pt(px(40.))
-                    .px(px(28.))
-                    .pb(px(30.))
+                    .pt(design(40.))
+                    .px(design(28.))
+                    .pb(design(30.))
                     .text_center()
                     .child(
                         div()
-                            .text_size(px(15.))
+                            .text_size(design(15.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .mb(px(6.))
+                            .mb(design(6.))
                             .child(self.t("notes.empty")),
                     )
                     .child(self.hint(self.t("notes.hint"))),
@@ -586,11 +589,11 @@ impl Scoria {
             let mut cards = div()
                 .flex()
                 .flex_wrap()
-                .gap(px(14.))
-                .px(px(20.))
-                .pt(px(4.))
-                .pb(px(22.))
-                .when(list, |s| s.gap_0().px(px(10.)).pt_0().pb(px(14.)));
+                .gap(design(14.))
+                .px(design(20.))
+                .pt(design(4.))
+                .pb(design(22.))
+                .when(list, |s| s.gap_0().px(design(10.)).pt_0().pb(design(14.)));
             for note in notes {
                 let Some(id) = note["id"].as_str() else {
                     continue;
@@ -607,8 +610,8 @@ impl Scoria {
                 let pinned = note["pinned"] == true;
                 let done = note["done"] == true;
                 let title = div()
-                    .text_size(px(14.))
-                    .line_height(px(18.))
+                    .text_size(design(14.))
+                    .line_height(design(18.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .truncate()
                     .child(format!(
@@ -624,43 +627,43 @@ impl Scoria {
                 let content = if list {
                     div()
                         .w_full()
-                        .px(px(12.))
-                        .py(px(10.))
+                        .px(design(12.))
+                        .py(design(10.))
                         .flex()
                         .flex_col()
-                        .gap(px(2.))
-                        .rounded(px(12.))
+                        .gap(design(2.))
+                        .rounded(design(12.))
                         .hover(move |s| s.bg(rgb(p.raised)))
                         .child(title)
                         .child(
                             div()
-                                .text_size(px(12.5))
-                                .line_height(px(16.))
+                                .text_size(design(12.5))
+                                .line_height(design(16.))
                                 .text_color(rgb(p.muted))
                                 .truncate()
                                 .child(lines.next().unwrap_or("").to_owned()),
                         )
                 } else {
                     div()
-                        .w(px(card_width))
+                        .w(design(card_width))
                         .flex()
                         .flex_col()
-                        .gap(px(8.))
+                        .gap(design(8.))
                         .child(
                             div()
-                                .h(px(card_height))
+                                .h(design(card_height))
                                 .w_full()
                                 .overflow_hidden()
-                                .rounded(px(14.))
-                                .border_1()
-                                .when(pinned, |s| s.border_2())
+                                .rounded(design(14.))
+                                .border(design(1.))
+                                .when(pinned, |s| s.border(design(2.)))
                                 .border_color(rgb(if pinned { 0xffcc00 } else { p.border }))
                                 .bg(rgb(p.raised))
-                                .p(px(11.))
+                                .p(design(11.))
                                 .child(
                                     div()
-                                        .text_size(px(9.))
-                                        .line_height(px(13.))
+                                        .text_size(design(9.))
+                                        .line_height(design(13.))
                                         .when(done, |s| s.opacity(0.55))
                                         .child(self.rich_note_page(
                                             &scoria::note_document::Document::from_note(note),
@@ -713,15 +716,19 @@ impl Scoria {
                     .role(Role::Dialog)
                     .aria_label(self.t("notes.title"))
                     .absolute()
-                    .left(px(left))
-                    .top(px(12.))
-                    .w(px(width))
-                    .h(px(height.min(
-                        (f32::from(window.viewport_size().height) - 28.).max(0.),
-                    )))
+                    .left(design(left))
+                    .top(design(12.))
+                    .w(design(width))
+                    .h(design(
+                        height.min(
+                            ((f32::from(window.viewport_size().height) / size_ui::zoom(window))
+                                - 28.)
+                                .max(0.),
+                        ),
+                    ))
                     .flex()
                     .flex_col()
-                    .rounded(px(24.))
+                    .rounded(design(24.))
                     .bg(rgb(p.surface))
                     .shadow_lg()
                     .overflow_hidden()

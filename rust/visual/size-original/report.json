@@ -1,0 +1,777 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-size-auto.png",
+    "electron-basalt-size-125.png",
+    "electron-basalt-size-80.png",
+    "electron-basalt-size-keyboard-90.png",
+    "electron-basalt-size-reset-auto.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "(() => {\n  const root = document.querySelector(\".size-row\");\n  if (!root) return null;\n  const visible = el => !!(el.getClientRects().length && !el.closest('[hidden]'));\n  const box = el => { const r = el.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; };\n  const text = el => (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ');\n  const controls = [...root.querySelectorAll('input,textarea,select,button,[role=\"switch\"],[role=\"radio\"],a')].filter(visible)",
+  "sizeCases": [
+    {
+      "name": "auto",
+      "state": {
+        "choice": "auto",
+        "zoom": 1,
+        "fit": 1,
+        "sizes": [
+          0.8,
+          0.9,
+          1,
+          1.1,
+          1.25,
+          1.5,
+          1.75,
+          2,
+          2.5,
+          3
+        ]
+      },
+      "minimum": [
+        500,
+        540
+      ],
+      "bounds": {
+        "x": 320,
+        "y": 120,
+        "width": 1280,
+        "height": 840
+      },
+      "controls": {
+        "text": "Size\n\nThe app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.\n\nFit screen\n100%",
+        "rect": {
+          "x": 454,
+          "y": 355.109375,
+          "width": 544,
+          "height": 135.5
+        },
+        "controls": [
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "settings-button size-auto is-primary",
+            "label": "Fit screen",
+            "dataset": {},
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "Fit screen",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 752.765625,
+              "y": 374.109375,
+              "width": 97.234375,
+              "height": 34
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Smaller",
+            "dataset": {
+              "step": "-1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 864,
+              "y": 374.109375,
+              "width": 34,
+              "height": 34
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Larger",
+            "dataset": {
+              "step": "1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 964,
+              "y": 374.109375,
+              "width": 34,
+              "height": 34
+            }
+          }
+        ],
+        "blocks": [
+          {
+            "tag": "span",
+            "class": "settings-label",
+            "text": "Size",
+            "visible": true,
+            "rect": {
+              "x": 454,
+              "y": 374.109375,
+              "width": 274.765625,
+              "height": 22.5
+            }
+          },
+          {
+            "tag": "p",
+            "class": "settings-hint",
+            "text": "The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.",
+            "visible": true,
+            "rect": {
+              "x": 454,
+              "y": 400.609375,
+              "width": 274.765625,
+              "height": 72
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "125",
+      "state": {
+        "choice": 1.25,
+        "zoom": 1.25,
+        "fit": 1,
+        "sizes": [
+          0.8,
+          0.9,
+          1,
+          1.1,
+          1.25,
+          1.5,
+          1.75,
+          2,
+          2.5,
+          3
+        ]
+      },
+      "minimum": [
+        625,
+        675
+      ],
+      "bounds": {
+        "x": 320,
+        "y": 120,
+        "width": 1280,
+        "height": 840
+      },
+      "controls": {
+        "text": "Size\n\nThe app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.\n\nFit screen\n125%",
+        "rect": {
+          "x": 326,
+          "y": 268.3000183105469,
+          "width": 544,
+          "height": 135.3000030517578
+        },
+        "controls": [
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "settings-button size-auto",
+            "label": "Fit screen",
+            "dataset": {},
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "Fit screen",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 624.8250122070312,
+              "y": 287.1000061035156,
+              "width": 97.17500305175781,
+              "height": 34
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Smaller",
+            "dataset": {
+              "step": "-1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 736,
+              "y": 287.1000061035156,
+              "width": 34,
+              "height": 34
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Larger",
+            "dataset": {
+              "step": "1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 836,
+              "y": 287.1000061035156,
+              "width": 34,
+              "height": 34
+            }
+          }
+        ],
+        "blocks": [
+          {
+            "tag": "span",
+            "class": "settings-label",
+            "text": "Size",
+            "visible": true,
+            "rect": {
+              "x": 326,
+              "y": 287.1000061035156,
+              "width": 274.82501220703125,
+              "height": 22.5
+            }
+          },
+          {
+            "tag": "p",
+            "class": "settings-hint",
+            "text": "The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.",
+            "visible": true,
+            "rect": {
+              "x": 326,
+              "y": 313.6000061035156,
+              "width": 274.82501220703125,
+              "height": 72
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "80",
+      "state": {
+        "choice": 0.8,
+        "zoom": 0.8,
+        "fit": 1,
+        "sizes": [
+          0.8,
+          0.9,
+          1,
+          1.1,
+          1.25,
+          1.5,
+          1.75,
+          2,
+          2.5,
+          3
+        ]
+      },
+      "minimum": [
+        400,
+        432
+      ],
+      "bounds": {
+        "x": 320,
+        "y": 120,
+        "width": 1280,
+        "height": 840
+      },
+      "controls": {
+        "text": "Size\n\nThe app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.\n\nFit screen\n80%",
+        "rect": {
+          "x": 613.984375,
+          "y": 459.55078125,
+          "width": 544.04296875,
+          "height": 135.7421875
+        },
+        "controls": [
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "settings-button size-auto",
+            "label": "Fit screen",
+            "dataset": {},
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "Fit screen",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 912.91015625,
+              "y": 478.7890625,
+              "width": 97.20703125,
+              "height": 33.984375
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Smaller",
+            "dataset": {
+              "step": "-1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": true,
+            "visible": true,
+            "rect": {
+              "x": 1024.1015625,
+              "y": 478.7890625,
+              "width": 33.984375,
+              "height": 33.984375
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Larger",
+            "dataset": {
+              "step": "1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 1124.04296875,
+              "y": 478.7890625,
+              "width": 33.984375,
+              "height": 33.984375
+            }
+          }
+        ],
+        "blocks": [
+          {
+            "tag": "span",
+            "class": "settings-label",
+            "text": "Size",
+            "visible": true,
+            "rect": {
+              "x": 613.984375,
+              "y": 478.7890625,
+              "width": 274.94140625,
+              "height": 22.5
+            }
+          },
+          {
+            "tag": "p",
+            "class": "settings-hint",
+            "text": "The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.",
+            "visible": true,
+            "rect": {
+              "x": 613.984375,
+              "y": 505.2734375,
+              "width": 274.94140625,
+              "height": 72.03125
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "keyboard-90",
+      "state": {
+        "choice": 0.9,
+        "zoom": 0.9,
+        "fit": 1,
+        "sizes": [
+          0.8,
+          0.9,
+          1,
+          1.1,
+          1.25,
+          1.5,
+          1.75,
+          2,
+          2.5,
+          3
+        ]
+      },
+      "minimum": [
+        450,
+        486
+      ],
+      "bounds": {
+        "x": 320,
+        "y": 120,
+        "width": 1280,
+        "height": 840
+      },
+      "controls": {
+        "text": "Size\n\nThe app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.\n\nFit screen\n90%",
+        "rect": {
+          "x": 525.1041870117188,
+          "y": 401.97918701171875,
+          "width": 544.02783203125,
+          "height": 135.5902862548828
+        },
+        "controls": [
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "settings-button size-auto",
+            "label": "Fit screen",
+            "dataset": {},
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "Fit screen",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 824.0104370117188,
+              "y": 421.076416015625,
+              "width": 97.1701431274414,
+              "height": 33.99305725097656
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Smaller",
+            "dataset": {
+              "step": "-1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 935.1736450195312,
+              "y": 421.076416015625,
+              "width": 33.99305725097656,
+              "height": 33.99305725097656
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Larger",
+            "dataset": {
+              "step": "1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 1035.138916015625,
+              "y": 421.076416015625,
+              "width": 33.99305725097656,
+              "height": 33.99305725097656
+            }
+          }
+        ],
+        "blocks": [
+          {
+            "tag": "span",
+            "class": "settings-label",
+            "text": "Size",
+            "visible": true,
+            "rect": {
+              "x": 525.1041870117188,
+              "y": 421.076416015625,
+              "width": 274.9132080078125,
+              "height": 22.500001907348633
+            }
+          },
+          {
+            "tag": "p",
+            "class": "settings-hint",
+            "text": "The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.",
+            "visible": true,
+            "rect": {
+              "x": 525.1041870117188,
+              "y": 447.5694580078125,
+              "width": 274.9132080078125,
+              "height": 72.0138931274414
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "reset-auto",
+      "state": {
+        "choice": "auto",
+        "zoom": 1,
+        "fit": 1,
+        "sizes": [
+          0.8,
+          0.9,
+          1,
+          1.1,
+          1.25,
+          1.5,
+          1.75,
+          2,
+          2.5,
+          3
+        ]
+      },
+      "minimum": [
+        500,
+        540
+      ],
+      "bounds": {
+        "x": 320,
+        "y": 120,
+        "width": 1280,
+        "height": 840
+      },
+      "controls": {
+        "text": "Size\n\nThe app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.\n\nFit screen\n100%",
+        "rect": {
+          "x": 454,
+          "y": 355.109375,
+          "width": 544,
+          "height": 135.5
+        },
+        "controls": [
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "settings-button size-auto is-primary",
+            "label": "Fit screen",
+            "dataset": {},
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "Fit screen",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 752.765625,
+              "y": 374.109375,
+              "width": 97.234375,
+              "height": 34
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Smaller",
+            "dataset": {
+              "step": "-1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 864,
+              "y": 374.109375,
+              "width": 34,
+              "height": 34
+            }
+          },
+          {
+            "tag": "button",
+            "type": "button",
+            "role": "",
+            "id": "",
+            "class": "size-step",
+            "label": "Larger",
+            "dataset": {
+              "step": "1"
+            },
+            "name": "",
+            "title": "",
+            "min": "",
+            "max": "",
+            "step": "",
+            "text": "",
+            "placeholder": "",
+            "value": "",
+            "checked": null,
+            "disabled": false,
+            "visible": true,
+            "rect": {
+              "x": 964,
+              "y": 374.109375,
+              "width": 34,
+              "height": 34
+            }
+          }
+        ],
+        "blocks": [
+          {
+            "tag": "span",
+            "class": "settings-label",
+            "text": "Size",
+            "visible": true,
+            "rect": {
+              "x": 454,
+              "y": 374.109375,
+              "width": 274.765625,
+              "height": 22.5
+            }
+          },
+          {
+            "tag": "p",
+            "class": "settings-hint",
+            "text": "The app fits your screen by itself: on a screen with more room than Full HD it is drawn larger. Ctrl + and Ctrl − change the size, Ctrl 0 fits it again.",
+            "visible": true,
+            "rect": {
+              "x": 454,
+              "y": 400.609375,
+              "width": 274.765625,
+              "height": 72
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "sizeScreens": "Original real whole-page zoom, Appearance buttons, native minimum and Ctrl+=/Ctrl0; disposable profile/private display/external network blocked"
+}

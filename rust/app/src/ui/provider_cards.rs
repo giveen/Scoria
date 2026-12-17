@@ -629,23 +629,23 @@ impl Scoria {
         let input = div()
             .flex_1()
             .min_w_0()
-            .h(px(24.))
+            .h(design(24.))
             .child(self.inputs[key].clone());
         let mut out = div()
             .id(SharedString::from(format!("card-field-{key}")))
             .role(Role::Group)
             .aria_label(self.t(&format!("settings.{provider}.{property}")))
             .w_full()
-            .h(px(36.))
+            .h(design(36.))
             .flex()
             .items_center()
-            .gap(px(9.))
-            .rounded(px(18.))
+            .gap(design(9.))
+            .rounded(design(18.))
             .bg(rgb(p.raised))
-            .border_1()
+            .border(design(1.))
             .border_color(rgb(p.border))
-            .pl(px(16.))
-            .pr(px(5.))
+            .pl(design(16.))
+            .pr(design(5.))
             .child(input);
         if key == "api_key" && !self.inputs[key].read(cx).text().is_empty() {
             out = out.child(
@@ -664,7 +664,7 @@ impl Scoria {
                     } else {
                         Toggled::False
                     })
-                    .size(px(28.))
+                    .size(design(28.))
                     .flex_shrink_0()
                     .rounded_full()
                     .flex()
@@ -686,7 +686,7 @@ impl Scoria {
                             } else {
                                 "key-eye.svg"
                             })
-                            .size(px(20.))
+                            .size(design(20.))
                             .text_color(rgb(p.muted)),
                     ),
             );
@@ -701,28 +701,28 @@ impl Scoria {
     ) -> AnyElement {
         let p = self.palette();
         div()
-            .border_t_1()
+            .border_t(design(1.))
             .border_color(rgb(p.border))
-            .py(px(18.))
+            .py(design(18.))
             .flex()
-            .gap(px(24.))
+            .gap(design(24.))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap(px(4.))
+                    .gap(design(4.))
                     .child(self.label(label))
                     .child(hint),
             )
-            .child(div().w(px(260.)).flex_shrink_0().child(control))
+            .child(div().w(design(260.)).flex_shrink_0().child(control))
             .into_any_element()
     }
     pub(super) fn card_hint(&self, text: String) -> AnyElement {
         div()
-            .text_size(px(13.))
-            .line_height(px(18.))
+            .text_size(design(13.))
+            .line_height(design(18.))
             .text_color(rgb(self.palette().muted))
             .child(text)
             .into_any_element()
@@ -752,7 +752,7 @@ impl Scoria {
                 range.clone(),
                 HighlightStyle {
                     underline: Some(UnderlineStyle {
-                        thickness: px(1.),
+                        thickness: px(self.size_state.zoom),
                         color: Some(rgb(p.muted).into()),
                         wavy: false,
                     }),
@@ -766,8 +766,8 @@ impl Scoria {
                 .tab_stop(true)
                 .role(Role::Link)
                 .aria_label(host)
-                .text_size(px(13.))
-                .line_height(px(18.))
+                .text_size(design(13.))
+                .line_height(design(18.))
                 .text_color(rgb(p.muted))
                 .on_click(move |event, _, cx| {
                     if matches!(event, ClickEvent::Keyboard(_)) {
@@ -796,8 +796,8 @@ impl Scoria {
         let out = vec![
             self.hint(self.t("settings.lead")),
             div()
-                .mt(px(12.))
-                .mb(px(8.))
+                .mt(design(12.))
+                .mb(design(8.))
                 .child(
                     div()
                         .id("provider-card-back")
@@ -806,7 +806,7 @@ impl Scoria {
                         .role(Role::Button)
                         .aria_label(self.t("settings.back"))
                         .cursor_pointer()
-                        .text_size(px(13.))
+                        .text_size(design(13.))
                         .text_color(rgb(p.muted))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.command(Command::Page("providers".into()), window, cx)
@@ -817,14 +817,14 @@ impl Scoria {
             div()
                 .flex()
                 .items_center()
-                .gap(px(18.))
-                .my(px(18.))
+                .gap(design(18.))
+                .my(design(18.))
                 .child(
                     svg()
                         .path(SharedString::from(
                             spec["mark"].as_str().unwrap().to_owned(),
                         ))
-                        .size(px(46.))
+                        .size(design(46.))
                         .text_color(rgb(spec["color"]
                             .as_u64()
                             .map(|n| n as u32)
@@ -834,18 +834,18 @@ impl Scoria {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(4.))
+                        .gap(design(4.))
                         .child(
                             div()
-                                .text_size(px(27.))
+                                .text_size(design(27.))
                                 .font_weight(FontWeight::LIGHT)
                                 .child(name),
                         )
                         .child(
                             div()
                                 .flex()
-                                .gap(px(4.))
-                                .text_size(px(13.))
+                                .gap(design(4.))
+                                .text_size(design(13.))
                                 .text_color(rgb(p.muted))
                                 .child(format!("{} ·", self.t(&format!("settings.sub.{id}"))))
                                 .child(
@@ -890,13 +890,13 @@ impl Scoria {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(6.))
+                        .gap(design(6.))
                         .child(self.card_field("base_url", cx))
                         .child(
                             div()
                                 .id("provider-card-address-status")
                                 .role(Role::Status)
-                                .text_size(px(12.))
+                                .text_size(design(12.))
                                 .text_color(rgb(status_color))
                                 .child(status.clone()),
                         )
@@ -909,10 +909,10 @@ impl Scoria {
         let mut controls = div()
             .flex()
             .flex_col()
-            .gap(px(6.))
+            .gap(design(6.))
             .child(self.card_field(field, cx));
         if id == "local" {
-            controls = controls.child(div().flex().gap(px(6.)).children(
+            controls = controls.child(div().flex().gap(design(6.)).children(
                 provider_card::PRESETS.map(|(label, address)| {
                     let address = address.to_owned();
                     self.button(
@@ -929,7 +929,7 @@ impl Scoria {
                 div()
                     .id("provider-card-key-status")
                     .role(Role::Status)
-                    .text_size(px(12.))
+                    .text_size(design(12.))
                     .text_color(rgb(status_color))
                     .child(status),
             );

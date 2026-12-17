@@ -133,9 +133,9 @@ impl Scoria {
                     if forward > 0 && index == forward + 1 {
                         swatches.push(
                             div()
-                                .w(px(1.))
-                                .h(px(16.))
-                                .mx(px(3.))
+                                .w(design(1.))
+                                .h(design(16.))
+                                .mx(design(3.))
                                 .flex_shrink_0()
                                 .bg(rgba((p.text << 8) | 41))
                                 .into_any_element(),
@@ -157,9 +157,9 @@ impl Scoria {
                     let shadow = if checked {
                         vec![
                             BoxShadow::new(px(0.), px(0.), rgb(p.accent).into())
-                                .spread_radius(px(4.)),
+                                .spread_radius(px(4. * self.size_state.zoom)),
                             BoxShadow::new(px(0.), px(0.), rgb(self.chat_palette().surface).into())
-                                .spread_radius(px(2.)),
+                                .spread_radius(px(2. * self.size_state.zoom)),
                         ]
                     } else {
                         vec![]
@@ -178,8 +178,8 @@ impl Scoria {
                             } else {
                                 Toggled::False
                             })
-                            .w(px(if part == "bubble" { 42. } else { 28. }))
-                            .h(px(28.))
+                            .w(design(if part == "bubble" { 42. } else { 28. }))
+                            .h(design(28.))
                             .flex_shrink_0()
                             .rounded_full()
                             .flex()
@@ -187,9 +187,9 @@ impl Scoria {
                             .justify_center()
                             .bg(rgb(bg))
                             .text_color(rgb(fg))
-                            .text_size(px(11.5))
+                            .text_size(design(11.5))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .border_1()
+                            .border(design(1.))
                             .border_color(rgba((p.text << 8) | 31))
                             .shadow(shadow)
                             .cursor_pointer()
@@ -242,13 +242,13 @@ impl Scoria {
                         .flex()
                         .justify_between()
                         .items_baseline()
-                        .gap(px(16.))
+                        .gap(design(16.))
                         .child(self.label(self.t(&format!("settings.look.{part}"))))
                         .child(
                             div()
                                 .flex()
-                                .gap(px(6.))
-                                .text_size(px(13.))
+                                .gap(design(6.))
+                                .text_size(design(13.))
                                 .child(self.hint(self.t(&format!("settings.look.{on_theme}"))))
                                 .child(self.hint("·"))
                                 .child(
@@ -266,10 +266,10 @@ impl Scoria {
                         .flex()
                         .flex_wrap()
                         .items_center()
-                        .gap_x(px(10.))
-                        .gap_y(px(12.))
-                        .mt(px(8.))
-                        .py(px(4.))
+                        .gap_x(design(10.))
+                        .gap_y(design(12.))
+                        .mt(design(8.))
+                        .py(design(4.))
                         .children(swatches)
                         .into_any_element(),
                 ])

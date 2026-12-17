@@ -219,6 +219,15 @@ impl Scoria {
             });
             return;
         }
+        if !self.split_open {
+            let zoom = size_ui::resolved(window, cx);
+            let page = f32::from(window.viewport_size().width) / zoom;
+            let room = f32::from(size_ui::area(window, cx).size.width) / zoom;
+            if page < 970. && room * 0.92 < 970. {
+                self.status = "There is not enough room for two chat panes on this display.".into();
+                return;
+            }
+        }
         if let Some(pane) = &self.split
             && pane.read(cx).workspace_mode.state.mode != self.workspace_mode.state.mode
         {

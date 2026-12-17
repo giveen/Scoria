@@ -68,7 +68,7 @@ class NativeCapture:
         # Xvfb atomically reserves its own display; parallel smoke runs cannot pick the same one.
         read_fd, write_fd = os.pipe()
         try:
-            self.xserver = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-noreset", "-screen", "0", "1600x1000x24", "-nolisten", "tcp", "-ac"], pass_fds=(write_fd,), stdout=self.xlog, stderr=subprocess.STDOUT)
+            self.xserver = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-noreset", "-screen", "0", getattr(self, "display_size", "1600x1000x24"), "-nolisten", "tcp", "-ac"], pass_fds=(write_fd,), stdout=self.xlog, stderr=subprocess.STDOUT)
             os.close(write_fd)
             write_fd = None
             if not select.select([read_fd], [], [], 5)[0]:
@@ -136,7 +136,9 @@ class NativeCapture:
                 found = run(["xdotool", "search", "--onlyvisible", "--pid", str(process.pid), "--name", "^Scoria GPUI$"], self.env, check=False)
                 if found.returncode == 0 and found.stdout.strip():
                     window = found.stdout.strip().splitlines()[-1]
-                    run(["xdotool", "windowsize", window, "1280", "840"], self.env)
+                    forced_size = getattr(self, "window_size", (1280, 840))
+                    if forced_size is not None:
+                        run(["xdotool", "windowsize", window, str(forced_size[0]), str(forced_size[1])], self.env)
                     run(["xdotool", "windowmove", window, "0", "0"], self.env)
                     run(["xdotool", "windowfocus", "--sync", window], self.env)
                     time.sleep(0.8)

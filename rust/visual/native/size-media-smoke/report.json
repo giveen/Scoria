@@ -1,0 +1,206 @@
+{
+  "checks": [
+    {
+      "stage": "size-media-0.8",
+      "name": "Thumbnail hit opens actual2.5-cap image at0.8",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          191,
+          126
+        ],
+        "expected": [
+          192.0,
+          128.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-0.8",
+      "name": "Navigation fits large photo in page coordinates at0.8",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          1213,
+          682
+        ],
+        "expected": [
+          1212.8,
+          682.2
+        ]
+      }
+    },
+    {
+      "stage": "size-media-0.8",
+      "name": "Home preserves image stack at0.8",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          191,
+          126
+        ],
+        "expected": [
+          192.0,
+          128.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-0.8",
+      "name": "Escape returns to same draft and live owner at0.8",
+      "passed": true
+    },
+    {
+      "stage": "size-media-1.0",
+      "name": "Thumbnail hit opens actual2.5-cap image at1.0",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-1.0",
+      "name": "Navigation fits large photo in page coordinates at1.0",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          1196,
+          673
+        ],
+        "expected": [
+          1196.0,
+          672.75
+        ]
+      }
+    },
+    {
+      "stage": "size-media-1.0",
+      "name": "Home preserves image stack at1.0",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-1.0",
+      "name": "Escape returns to same draft and live owner at1.0",
+      "passed": true
+    },
+    {
+      "stage": "size-media-1.25",
+      "name": "Thumbnail hit opens actual2.5-cap image at1.25",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          299,
+          198
+        ],
+        "expected": [
+          300.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-1.25",
+      "name": "Navigation fits large photo in page coordinates at1.25",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          1173,
+          660
+        ],
+        "expected": [
+          1173.3333333333333,
+          660.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-1.25",
+      "name": "Home preserves image stack at1.25",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          299,
+          198
+        ],
+        "expected": [
+          300.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-1.25",
+      "name": "Escape returns to same draft and live owner at1.25",
+      "passed": true
+    },
+    {
+      "stage": "size-media-2.0",
+      "name": "Thumbnail hit opens actual2.5-cap image at2.0",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          478,
+          316
+        ],
+        "expected": [
+          480.0,
+          320.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-2.0",
+      "name": "Navigation fits large photo in page coordinates at2.0",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          1112,
+          625
+        ],
+        "expected": [
+          1112.0,
+          625.5
+        ]
+      }
+    },
+    {
+      "stage": "size-media-2.0",
+      "name": "Home preserves image stack at2.0",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          478,
+          316
+        ],
+        "expected": [
+          480.0,
+          320.0
+        ]
+      }
+    },
+    {
+      "stage": "size-media-2.0",
+      "name": "Escape returns to same draft and live owner at2.0",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "6264eba77d86ad603182a0a084ae5c4b85694283ea708ddb717cc26d2a374093"
+}

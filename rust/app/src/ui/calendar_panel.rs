@@ -255,10 +255,10 @@ impl Scoria {
         }
         if cal.ics {
             return div()
-                .p(px(32.))
+                .p(design(32.))
                 .flex()
                 .flex_col()
-                .gap(px(16.))
+                .gap(design(16.))
                 .child(self.label("Import iCalendar"))
                 .child(self.hint(
                     "Paste an .ics calendar. Existing entries with the same source UID are kept.",
@@ -298,14 +298,14 @@ impl Scoria {
                 .flex()
                 .items_center()
                 .justify_between()
-                .gap(px(12.))
+                .gap(design(12.))
                 .child(
                     div()
                         .flex()
                         .flex_col()
                         .child(
                             div()
-                                .text_size(px(32.))
+                                .text_size(design(32.))
                                 .font_weight(FontWeight::BOLD)
                                 .child(title),
                         )
@@ -315,26 +315,30 @@ impl Scoria {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(8.))
+                        .gap(design(8.))
                         .child(
-                            div().flex().bg(rgb(p.raised)).rounded(px(14.)).children(
-                                [
-                                    ("day", "Day"),
-                                    ("three", "3 days"),
-                                    ("week", "Week"),
-                                    ("month", "Month"),
-                                    ("tasks", "Tasks"),
-                                ]
-                                .into_iter()
-                                .map(|(mode, name)| {
-                                    self.calendar_button(
-                                        format!("calendar-{mode}"),
-                                        name,
-                                        CalendarCommand::Mode(mode.into()),
-                                        cx,
-                                    )
-                                }),
-                            ),
+                            div()
+                                .flex()
+                                .bg(rgb(p.raised))
+                                .rounded(design(14.))
+                                .children(
+                                    [
+                                        ("day", "Day"),
+                                        ("three", "3 days"),
+                                        ("week", "Week"),
+                                        ("month", "Month"),
+                                        ("tasks", "Tasks"),
+                                    ]
+                                    .into_iter()
+                                    .map(|(mode, name)| {
+                                        self.calendar_button(
+                                            format!("calendar-{mode}"),
+                                            name,
+                                            CalendarCommand::Mode(mode.into()),
+                                            cx,
+                                        )
+                                    }),
+                                ),
                         )
                         .child(self.calendar_button(
                             "calendar-today",
@@ -375,21 +379,23 @@ impl Scoria {
                     div()
                         .grid()
                         .grid_cols(7)
-                        .gap(px(4.))
+                        .gap(design(4.))
                         .children(
                             ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
                                 .into_iter()
-                                .map(|s| div().p(px(8.)).child(self.hint(s)).into_any_element()),
+                                .map(|s| {
+                                    div().p(design(8.)).child(self.hint(s)).into_any_element()
+                                }),
                         )
                         .children(cells.into_iter().map(|cell| {
                             let date = cell.date;
                             div()
                                 .id(SharedString::from(format!("day-{date}")))
-                                .h(px(76.))
-                                .p(px(8.))
-                                .border_1()
+                                .h(design(76.))
+                                .p(design(8.))
+                                .border(design(1.))
                                 .border_color(rgb(p.border))
-                                .rounded(px(10.))
+                                .rounded(design(10.))
                                 .cursor_pointer()
                                 .opacity(if cell.current_month { 1. } else { 0.4 })
                                 .when(date == cal.day, |s| s.bg(rgb(p.raised)))
@@ -410,7 +416,7 @@ impl Scoria {
             body.push(
                 div()
                     .flex()
-                    .gap(px(8.))
+                    .gap(design(8.))
                     .children(
                         (0..14)
                             .filter_map(|offset| {
@@ -419,9 +425,11 @@ impl Scoria {
                             .map(|day| {
                                 div()
                                     .flex_1()
-                                    .rounded(px(14.))
+                                    .rounded(design(14.))
                                     .when(day == cal.day, |s| {
-                                        s.bg(rgb(p.raised)).border_1().border_color(rgb(p.border))
+                                        s.bg(rgb(p.raised))
+                                            .border(design(1.))
+                                            .border_color(rgb(p.border))
                                     })
                                     .child(self.calendar_button(
                                         format!("strip-{day}"),
@@ -457,9 +465,9 @@ impl Scoria {
                         .flex()
                         .items_center()
                         .justify_between()
-                        .border_b_1()
+                        .border_b(design(1.))
                         .border_color(rgb(p.border))
-                        .py(px(10.))
+                        .py(design(10.))
                         .child(self.calendar_button(
                             format!("task-done-{}", task.id),
                             if task.done { "☑" } else { "☐" },
@@ -479,7 +487,7 @@ impl Scoria {
         } else if events.is_empty() {
             body.push(
                 div()
-                    .mt(px(10.))
+                    .mt(design(10.))
                     .child(self.hint("Nothing planned for this day"))
                     .into_any_element(),
             );
@@ -490,8 +498,8 @@ impl Scoria {
                         .flex()
                         .justify_between()
                         .items_center()
-                        .py(px(12.))
-                        .border_b_1()
+                        .py(design(12.))
+                        .border_b(design(1.))
                         .border_color(rgb(p.border))
                         .child(self.hint(if event.all_day {
                             "All day".into()
@@ -516,11 +524,11 @@ impl Scoria {
             .id("calendar-page")
             .flex_1()
             .overflow_y_scroll()
-            .p(px(28.))
-            .pt(px(52.))
+            .p(design(28.))
+            .pt(design(52.))
             .flex()
             .flex_col()
-            .gap(px(24.))
+            .gap(design(24.))
             .children(body)
             .into_any_element()
     }
@@ -587,10 +595,10 @@ impl Scoria {
             .id("calendar-editor")
             .flex_1()
             .overflow_y_scroll()
-            .p(px(32.))
+            .p(design(32.))
             .flex()
             .flex_col()
-            .gap(px(10.))
+            .gap(design(10.))
             .children(rows)
             .into_any_element()
     }

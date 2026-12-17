@@ -72,6 +72,14 @@ struct PickerRow {
     focus: Option<FocusHandle>,
 }
 impl Scoria {
+    pub(super) fn rescale_picker(&mut self) {
+        if !self.model_picker.rows.is_empty() {
+            self.model_picker.list.reset_with_uniform_height(
+                self.model_picker.rows.len(),
+                px(68. * self.size_state.zoom),
+            );
+        }
+    }
     pub(super) fn begin_catalogue(
         generations: &Arc<Mutex<BTreeMap<String, u64>>>,
         id: &str,
@@ -451,24 +459,24 @@ impl Scoria {
             .justify_center()
             .child(
                 div()
-                    .w(px(520.))
-                    .p(px(28.))
-                    .rounded(px(20.))
+                    .w(design(520.))
+                    .p(design(28.))
+                    .rounded(design(20.))
                     .bg(rgb(p.surface))
                     .text_color(rgb(p.text))
                     .flex()
                     .flex_col()
-                    .gap(px(20.))
+                    .gap(design(20.))
                     .child(
                         div()
-                            .text_size(px(24.))
+                            .text_size(design(24.))
                             .child(self.t("model.confirm.title").replace("{name}", name)),
                     )
                     .child(description)
                     .child(
                         div()
                             .flex()
-                            .gap(px(12.))
+                            .gap(design(12.))
                             .justify_end()
                             .child(self.button(
                                 "cancel-model-switch",
@@ -576,9 +584,15 @@ impl Scoria {
         }
         // Seed unmeasured rows so keyboard jumps can reveal off-screen rows
         // before their first layout; actual provider-header heights replace it.
-        self.model_picker
-            .list
-            .reset_with_uniform_height(rows.len(), px(68.));
+        self.model_picker.list.reset_with_uniform_height(
+            rows.len(),
+            px(68.
+                * if self.size_state.zoom > 0. {
+                    self.size_state.zoom
+                } else {
+                    1.
+                }),
+        );
         self.model_picker.rows = rows;
     }
     fn picker_model_row(
@@ -781,9 +795,9 @@ impl Scoria {
         let p = self.palette();
         let Some(focus) = row.focus.clone() else {
             return div()
-                .h(px(30.))
-                .px(px(24.))
-                .text_size(px(12.))
+                .h(design(30.))
+                .px(design(24.))
+                .text_size(design(12.))
                 .text_color(rgb(p.muted))
                 .child(row.label.clone())
                 .into_any_element();
@@ -838,14 +852,14 @@ impl Scoria {
                         .is_some_and(|key| self.model_picker.opened.contains(key)),
                 )
             })
-            .h(px(68.))
+            .h(design(68.))
             .w_full()
-            .pl(px(if row.parent.is_some() { 44. } else { 24. }))
-            .pr(px(24.))
+            .pl(design(if row.parent.is_some() { 44. } else { 24. }))
+            .pr(design(24.))
             .flex()
             .items_center()
             .justify_between()
-            .rounded(px(10.))
+            .rounded(design(10.))
             .cursor_pointer()
             .focus(|style| style.bg(rgb(p.border)))
             .hover(|style| style.bg(rgb(p.border)))
@@ -862,11 +876,11 @@ impl Scoria {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(4.))
-                    .child(div().text_size(px(22.)).child(row.label.clone()))
+                    .gap(design(4.))
+                    .child(div().text_size(design(22.)).child(row.label.clone()))
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(design(12.))
                             .text_color(rgb(p.muted))
                             .child(meta),
                     ),
@@ -906,16 +920,16 @@ impl Scoria {
             .on_key_down(cx.listener(Self::picker_key))
             .child(
                 div()
-                    .w(px(600.))
+                    .w(design(600.))
                     .max_w(relative(0.95))
                     .h(relative(0.8))
-                    .max_h(px(600.))
+                    .max_h(design(600.))
                     .flex()
                     .flex_col()
-                    .gap(px(12.))
+                    .gap(design(12.))
                     .child(
                         div()
-                            .px(px(24.))
+                            .px(design(24.))
                             .flex()
                             .justify_between()
                             .child(self.label(self.t("model")))
@@ -923,7 +937,7 @@ impl Scoria {
                     )
                     .child(if self.model_picker.rows.is_empty() {
                         div()
-                            .p(px(24.))
+                            .p(design(24.))
                             .text_color(rgb(p.muted))
                             .child("Connect a provider and check its models in Settings.")
                             .into_any_element()
@@ -937,7 +951,7 @@ impl Scoria {
                         .w_full()
                         .into_any_element()
                     })
-                    .child(div().px(px(24.)).child(self.button(
+                    .child(div().px(design(24.)).child(self.button(
                         "model-settings",
                         self.t("settings.providers"),
                         Command::Settings("providers".into()),

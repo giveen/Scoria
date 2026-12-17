@@ -4,6 +4,91 @@ use gpui::TestAppContext;
 use scoria::note_document::Document;
 
 #[gpui::test]
+fn zoomed_input_pointer_selection_and_ime_use_measured_screen_geometry(cx: &mut TestAppContext) {
+    for zoom in [0.8, 1., 1.25, 2.] {
+        let (input, visual) = cx.add_window_view(|window, cx| {
+            window.set_rem_size(px(16. * zoom));
+            TextInput::new("", true, cx)
+        });
+        input.update_in(visual, |input, window, cx| {
+            input.set_rich_document(
+                EditDocument::new(&Document::from_html(
+                    "<p>A<b>🙂</b>Z</p><h2>Heading words</h2><p>Body words</p>",
+                )),
+                window,
+                cx,
+            );
+        });
+        visual.run_until_parked();
+        input.update_in(visual, |input, window, cx| {
+            let bounds = input.last_bounds.expect("Zoomed input painted");
+            assert_eq!(input.line_height, px(24. * zoom));
+            for row in &input.rows {
+                for (at, _) in input.text()[row.start..row.end].char_indices() {
+                    let position = point(
+                        bounds.left() + row.inset + row.line.x_for_index(at),
+                        bounds.top() + row.top + row.height / 2.,
+                    );
+                    assert_eq!(
+                        input.index_for_mouse_position(position),
+                        row.start + at,
+                        "zoom{zoom}"
+                    );
+                }
+            }
+            input.set_selected_text_range(1..3, window, cx);
+            assert_eq!(input.selected_range, 1..5);
+            let selected = input.selection_bounds_for_range(1..3, bounds, window, cx);
+            assert!(selected[0].size.width > px(0.));
+            input.replace_and_mark_text_in_range(Some(1..3), "é🙂", Some(1..3), window, cx);
+            assert_eq!(
+                input.selected_text_range(false, window, cx).unwrap().range,
+                2..4
+            );
+        });
+        visual.run_until_parked();
+        input.update_in(visual, |input, window, cx| {
+            let bounds = input.last_bounds.unwrap();
+            let marked = input.bounds_for_range(2..4, bounds, window, cx).unwrap();
+            assert!(marked.size.height > px(0.) && marked.size.width > px(0.));
+            assert!(marked.left() >= bounds.left() && marked.right() <= bounds.right());
+            input.unmark_text(window, cx);
+            input.undo(&Undo, window, cx);
+            assert_eq!(input.text(), "A🙂Z\nHeading words\nBody words");
+        });
+        let changed = if zoom == 2. { 1.25 } else { 2. };
+        visual.update(|window, _| {
+            window.set_rem_size(px(16. * changed));
+            window.refresh();
+        });
+        visual.run_until_parked();
+        input.update_in(visual, |input, window, cx| {
+            assert_eq!(
+                input.line_height,
+                px(24. * changed),
+                "A window refresh must remeasure live zoom"
+            );
+            input.set_selected_text_range(1..3, window, cx);
+            let bounds = input.last_bounds.unwrap();
+            let row = &input.rows[0];
+            let at = point(
+                bounds.left() + row.inset + row.line.x_for_index(1),
+                bounds.top() + row.height / 2.,
+            );
+            assert_eq!(input.index_for_mouse_position(at), 1);
+            assert!(
+                input
+                    .bounds_for_range(1..3, bounds, window, cx)
+                    .unwrap()
+                    .size
+                    .width
+                    > px(0.)
+            );
+        });
+    }
+}
+
+#[gpui::test]
 fn plain_native_selection_and_marked_text_keep_original_utf16_contract(cx: &mut TestAppContext) {
     let window = cx.add_window(|_, cx| TextInput::new("", true, cx));
     window

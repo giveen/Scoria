@@ -272,8 +272,8 @@ impl Scoria {
             .flex()
             .items_end()
             .justify_center()
-            .pb(px(120.))
-            .pl(px(if self.sidebar { 240. } else { 0. }))
+            .pb(design(120.))
+            .pl(design(if self.sidebar_shown() { 240. } else { 0. }))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _, window, cx| this.command(Command::Close, window, cx)),
@@ -281,16 +281,16 @@ impl Scoria {
             .child(
                 div()
                     .id("economy-panel")
-                    .w(px(380.))
-                    .max_h(px(620.))
+                    .w(design(380.))
+                    .max_h(design(620.))
                     .overflow_y_scroll()
-                    .p(px(20.))
+                    .p(design(20.))
                     .flex()
                     .flex_col()
-                    .gap(px(10.))
-                    .rounded(px(24.))
+                    .gap(design(10.))
+                    .rounded(design(24.))
                     .bg(rgb(p.surface))
-                    .border_1()
+                    .border(design(1.))
                     .border_color(rgb(p.border))
                     .shadow_lg()
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

@@ -384,13 +384,13 @@ impl Scoria {
             .tab_stop(true)
             .role(Role::Button)
             .aria_label(text.to_owned())
-            .h(px(34.))
-            .px(px(16.))
-            .rounded(px(17.))
+            .h(design(34.))
+            .px(design(16.))
+            .rounded(design(17.))
             .flex()
             .items_center()
             .justify_center()
-            .text_size(px(13.5))
+            .text_size(design(13.5))
             .font_weight(FontWeight::SEMIBOLD)
             .bg(rgb(if primary { p.accent } else { p.raised }))
             .text_color(rgb(if primary { 0x101010 } else { p.text }))
@@ -410,22 +410,22 @@ impl Scoria {
         control: AnyElement,
     ) -> AnyElement {
         div()
-            .border_t_1()
+            .border_t(design(1.))
             .border_color(rgb(self.palette().border))
-            .py(px(18.))
+            .py(design(18.))
             .flex()
-            .gap(px(24.))
+            .gap(design(24.))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap(px(4.))
+                    .gap(design(4.))
                     .child(self.label(label))
                     .child(hint),
             )
-            .child(div().w(px(width)).flex_shrink_0().child(control))
+            .child(div().w(design(width)).flex_shrink_0().child(control))
             .into_any_element()
     }
     fn basalt_action(
@@ -447,8 +447,8 @@ impl Scoria {
                 .role(Role::Button)
                 .aria_label(format!("{text} (unavailable)"))
                 .opacity(0.45)
-                .px(px(10.))
-                .py(px(7.))
+                .px(design(10.))
+                .py(design(7.))
                 .child(self.card_hint(text))
                 .into_any_element()
         }
@@ -468,7 +468,7 @@ impl Scoria {
                 self.card_hint(t("dir.hint")),
                 div()
                     .flex()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(
                         div()
                             .flex_1()
@@ -508,11 +508,11 @@ impl Scoria {
         let mut choose = div()
             .flex()
             .flex_col()
-            .gap(px(6.))
+            .gap(design(6.))
             .child(
                 div()
                     .flex()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(div().flex_1().min_w_0().child(select))
                     .child(self.basalt_action(
                         "basalt-pick-config",
@@ -545,11 +545,11 @@ impl Scoria {
             self.card_hint(t("config.hint")),
             choose.into_any_element(),
         ));
-        let mut server = div().flex().flex_col().gap(px(7.)).child(
+        let mut server = div().flex().flex_col().gap(design(7.)).child(
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.))
+                .gap(design(8.))
                 .child(if running {
                     self.basalt_action(
                         "basalt-stop",
@@ -591,7 +591,7 @@ impl Scoria {
             ));
             if self.basalt.logs_open {
                 server = server.child(
-                    div().text_size(px(11.)).font_family("monospace").child(
+                    div().text_size(design(11.)).font_family("monospace").child(
                         logs.iter()
                             .filter_map(Value::as_str)
                             .collect::<Vec<_>>()
@@ -614,7 +614,7 @@ impl Scoria {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(self.card_field("base_url", cx))
                     .child(self.card_hint(self.provider_card_status("basalt")))
                     .into_any_element(),
@@ -635,12 +635,12 @@ impl Scoria {
             .get("basalt")
             .map(|config| config.base_url.as_str())
             .unwrap_or("");
-        let mut telemetry = div().flex().flex_col().gap(px(9.)).child(
+        let mut telemetry = div().flex().flex_col().gap(design(9.)).child(
             div()
                 .flex()
                 .items_center()
-                .gap(px(6.))
-                .child(div().size(px(7.)).rounded_full().bg(rgb(
+                .gap(design(6.))
+                .child(div().size(design(7.)).rounded_full().bg(rgb(
                     if self.basalt.telemetry["ok"] == true {
                         0x69b991
                     } else {
@@ -668,21 +668,21 @@ impl Scoria {
                 [("cache", "cache"), ("tokens", "tokens")],
                 [("gpu", "gpu"), ("ram", "ram")],
             ] {
-                telemetry = telemetry.child(div().flex().gap(px(7.)).children(group.map(
+                telemetry = telemetry.child(div().flex().gap(design(7.)).children(group.map(
                     |(key, label)| {
                         let mut card = div()
                             .flex_1()
                             .min_w_0()
-                            .rounded(px(9.))
-                            .border_1()
+                            .rounded(design(9.))
+                            .border(design(1.))
                             .border_color(rgb(p.border))
-                            .p(px(8.))
+                            .p(design(8.))
                             .flex()
                             .flex_col()
-                            .gap(px(4.))
+                            .gap(design(4.))
                             .child(self.card_hint(t(&format!("telemetry.{label}"))))
                             .child(
-                                div().text_size(px(14.)).child(
+                                div().text_size(design(14.)).child(
                                     self.basalt.painted["values"][key]
                                         .as_str()
                                         .unwrap_or("—")
@@ -698,10 +698,11 @@ impl Scoria {
                                 .parse::<f32>()
                                 .unwrap_or(0.)
                                 .clamp(0., 100.);
-                            card =
-                                card.child(div().h(px(3.)).rounded_full().bg(rgb(p.border)).child(
+                            card = card.child(
+                                div().h(design(3.)).rounded_full().bg(rgb(p.border)).child(
                                     div().h_full().w(relative(width / 100.)).bg(rgb(p.accent)),
-                                ));
+                                ),
+                            );
                         }
                         let sub = format!("{key}-sub");
                         card.child(
@@ -725,7 +726,7 @@ impl Scoria {
         ));
         let models = scoria::basalt_card::models(&self.basalt.server);
         if !models.is_empty() {
-            let mut controls = div().flex().flex_col().gap(px(9.));
+            let mut controls = div().flex().flex_col().gap(design(9.));
             for (i, model) in models.iter().enumerate() {
                 let id = model["id"].as_str().unwrap_or("");
                 let loaded = model["loaded"] == true;
@@ -733,12 +734,12 @@ impl Scoria {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(6.))
+                        .gap(design(6.))
                         .child(
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_size(px(13.))
+                                .text_size(design(13.))
                                 .child(id.to_owned()),
                         )
                         .child(self.card_hint(model["state"].as_str().unwrap_or("").into()))
@@ -759,7 +760,7 @@ impl Scoria {
             controls = controls.child(self.card_hint(t("vram"))).child(
                 div()
                     .flex()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(
                         div()
                             .flex_1()
@@ -795,7 +796,7 @@ impl Scoria {
                 div()
                     .id("basalt-operation-status")
                     .role(Role::Status)
-                    .text_size(px(12.))
+                    .text_size(design(12.))
                     .child(status.to_owned())
                     .into_any_element(),
             );

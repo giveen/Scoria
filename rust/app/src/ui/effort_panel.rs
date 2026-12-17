@@ -60,9 +60,9 @@ impl Scoria {
         div()
             .absolute()
             .inset_0()
-            .pl(px(if self.sidebar { 240. } else { 0. }))
-            .pr(px(8.))
-            .pb(px(78.))
+            .pl(design(if self.sidebar_shown() { 240. } else { 0. }))
+            .pr(design(8.))
+            .pb(design(78.))
             .flex()
             .items_end()
             .justify_center()
@@ -77,25 +77,25 @@ impl Scoria {
             .child(
                 div()
                     .w_full()
-                    .max_w(px(if self.prefs.width == "narrow" {
+                    .max_w(design(if self.prefs.width == "narrow" {
                         680.
                     } else {
                         1320.
                     }))
                     .flex()
                     .justify_end()
-                    .pr(px(32.))
+                    .pr(design(32.))
                     .child(
                         div()
-                            .w(px(300.))
+                            .w(design(300.))
                             .flex()
                             .flex_col()
                             .items_end()
-                            .gap(px(10.))
+                            .gap(design(10.))
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                             .child(
                                 div()
-                                    .text_size(px(44.))
+                                    .text_size(design(44.))
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(rgb(p.accent))
                                     .child(name),
@@ -116,21 +116,21 @@ impl Scoria {
                             .child(
                                 div()
                                     .w_full()
-                                    .h(px(52.))
+                                    .h(design(52.))
                                     .rounded_full()
                                     .bg(rgb(p.accent))
                                     .text_color(rgb(p.on_accent))
                                     .flex()
                                     .items_center()
                                     .justify_between()
-                                    .px(px(8.))
+                                    .px(design(8.))
                                     .children(levels.iter().enumerate().map(|(index, effort)| {
                                         div()
                                             .flex_1()
                                             .min_w_0()
                                             .rounded_full()
                                             .when(*effort == self.pane_effort, |s| {
-                                                s.border_2().border_color(rgb(p.on_accent))
+                                                s.border(design(2.)).border_color(rgb(p.on_accent))
                                             })
                                             .child(self.button_colored(
                                                 format!("effort-level-{index}"),

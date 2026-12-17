@@ -6,6 +6,12 @@ pub struct Assets;
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
         Ok(match path {
+            "size-smaller.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/size-smaller.svg"
+            ))),
+            "size-larger.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/size-larger.svg"
+            ))),
             "approval-terminal.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/approval-terminal.svg"
             ))),

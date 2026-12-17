@@ -147,14 +147,21 @@ impl PhotoViewer {
     }
     fn main_view(&self, window: &mut Window, cx: &Context<Self>) -> AnyElement {
         let size = window.viewport_size();
-        let target = photo::main_target(
+        let zoom = f64::from(size_ui::zoom(window));
+        let mut target = photo::main_target(
             Size {
-                width: f64::from(size.width),
-                height: f64::from(size.height),
+                width: f64::from(size.width) / zoom,
+                height: f64::from(size.height) / zoom,
             },
             if cfg!(target_os = "linux") { 0. } else { 36. },
             self.natural,
         );
+        for area in [&mut target.frame, &mut target.image] {
+            area.x *= zoom;
+            area.y *= zoom;
+            area.width *= zoom;
+            area.height *= zoom;
+        }
         let light = self.theme == "light" || (self.theme == "system" && !self.dark);
         let (bg, fg, veil) = if light {
             (0xffffff, 0x000000, 0x00000033)
@@ -176,7 +183,7 @@ impl PhotoViewer {
             } else {
                 ".SystemUIFont"
             })
-            .text_size(px(14.))
+            .text_size(design(14.))
             .text_color(rgba((fg << 8) | 217))
             .track_focus(&self.focus)
             .on_mouse_down(
@@ -190,13 +197,13 @@ impl PhotoViewer {
                     .top(px(target.frame.y as f32))
                     .w(px(target.frame.width as f32))
                     .h(px(target.frame.height as f32))
-                    .rounded(px(18.))
+                    .rounded(design(18.))
                     .bg(rgb(bg))
                     .border_color(rgba(if self.dark { 0x00000080 } else { 0x1e30581a }))
                     .shadow(vec![BoxShadow {
                         color: rgba(0x00000066).into(),
-                        offset: point(px(0.), px(18.)),
-                        blur_radius: px(50.),
+                        offset: point(px(0.), size_ui::pixels(18., window)),
+                        blur_radius: size_ui::pixels(50., window),
                         spread_radius: px(0.),
                         inset: false,
                     }])
@@ -207,15 +214,15 @@ impl PhotoViewer {
                         div()
                             .absolute()
                             .inset_0()
-                            .rounded(px(18.))
-                            .border_1()
+                            .rounded(design(18.))
+                            .border(design(1.))
                             .border_color(rgba(if self.dark { 0x00000080 } else { 0x1e30581a })),
                     )
                     .child(
                         div()
-                            .h(px(44.))
+                            .h(design(44.))
                             .flex_shrink_0()
-                            .px(px(18.))
+                            .px(design(18.))
                             .flex()
                             .items_center()
                             .font_weight(FontWeight::SEMIBOLD)
@@ -238,7 +245,7 @@ impl PhotoViewer {
                                         .w(px(target.image.width as f32))
                                         .h(px(target.image.height as f32))
                                         .object_fit(ObjectFit::Contain)
-                                        .rounded(px(8.)),
+                                        .rounded(design(8.)),
                                 )
                             })
                             .when(self.image.is_none(), |s| {
@@ -251,10 +258,10 @@ impl PhotoViewer {
                     )
                     .child(
                         div()
-                            .h(px(44.))
+                            .h(design(44.))
                             .flex_shrink_0()
-                            .mx(px(14.))
-                            .gap(px(10.))
+                            .mx(design(14.))
+                            .gap(design(10.))
                             .flex()
                             .items_center()
                             .child(div().flex().items_center().when(self.items.len() > 1, |s| {
@@ -267,7 +274,7 @@ impl PhotoViewer {
                                 ))
                                 .child(
                                     div()
-                                        .text_size(px(12.5))
+                                        .text_size(design(12.5))
                                         .text_color(rgba((fg << 8) | 140))
                                         .child(format!(
                                             "{} / {}",
@@ -293,10 +300,10 @@ impl PhotoViewer {
                                             .focusable()
                                             .tab_stop(true)
                                             .cursor_pointer()
-                                            .text_size(px(12.))
-                                            .rounded(px(6.))
-                                            .px(px(7.))
-                                            .py(px(3.))
+                                            .text_size(design(12.))
+                                            .rounded(design(6.))
+                                            .px(design(7.))
+                                            .py(design(3.))
                                             .bg(rgba((fg << 8) | 15))
                                             .child(label)
                                             .on_click({
@@ -401,13 +408,16 @@ impl PhotoViewer {
         }
         let frame = photo::frame(
             natural,
-            photo::maximum(self.placement.area, self.placement.scale),
+            photo::maximum(
+                self.placement.area,
+                self.placement.scale * self.placement.zoom,
+            ),
         );
         let bounds = photo::placement(
             self.placement.area,
             self.placement.owner,
             frame,
-            self.placement.scale,
+            self.placement.scale * self.placement.zoom,
         );
         native_window::photo_window(window, bounds, self.placement, true)?;
         window.focus(&self.focus, cx);
@@ -542,21 +552,21 @@ impl PhotoViewer {
             })
             .focusable()
             .tab_stop(enabled)
-            .h(px(28.))
-            .px(px(12.))
+            .h(design(28.))
+            .px(design(12.))
             .when(!self.popup && index.is_some(), |s| {
-                s.w(px(28.)).px(px(0.)).flex_shrink_0()
+                s.w(design(28.)).px(design(0.)).flex_shrink_0()
             })
-            .rounded(px(7.))
+            .rounded(design(7.))
             .flex()
             .items_center()
             .justify_center()
-            .text_size(px(13.))
+            .text_size(design(13.))
             .when(index.is_none(), |s| {
                 s.when(!self.popup, |s| {
-                    s.h(px(30.))
-                        .px(px(14.))
-                        .rounded(px(999.))
+                    s.h(design(30.))
+                        .px(design(14.))
+                        .rounded(design(999.))
                         .bg(linear_gradient(
                             180.,
                             linear_color_stop(
@@ -592,7 +602,7 @@ impl PhotoViewer {
                             },
                         ))
                 })
-                .border_1()
+                .border(design(1.))
                 .border_color(rgba(if self.dark { 0xffffff33 } else { 0x00000033 }))
                 .font_weight(FontWeight::MEDIUM)
             })
@@ -627,7 +637,7 @@ impl PhotoViewer {
                         } else {
                             "photo-next.svg"
                         })
-                        .size(px(14.)),
+                        .size(design(14.)),
                 )
             })
             .when(self.popup || index.is_none(), |s| s.child(label))
@@ -645,6 +655,21 @@ impl Render for PhotoViewer {
             self.close(false, window, cx);
             return div().size_full().into_any_element();
         }
+        let next_zoom = f64::from(size_ui::resolved(window, cx));
+        if self.popup && (next_zoom - self.placement.zoom).abs() > 0.001 {
+            let previous = self.placement;
+            self.placement.zoom = next_zoom;
+            if let Err(error) = self.place(self.natural, window, cx) {
+                self.placement = previous;
+                self.error = error.to_string();
+            }
+        }
+        window.set_rem_size(px(16.
+            * if self.popup {
+                self.placement.zoom as f32
+            } else {
+                next_zoom as f32
+            }));
         if !self.popup {
             return self.main_view(window, cx);
         }
@@ -660,10 +685,10 @@ impl Render for PhotoViewer {
             } else {
                 ".SystemUIFont"
             })
-            .text_size(px(14.))
-            .pt(px(30.))
-            .px(px(50.))
-            .pb(px(70.))
+            .text_size(design(14.))
+            .pt(design(30.))
+            .px(design(50.))
+            .pb(design(70.))
             .track_focus(&self.focus)
             .on_mouse_down(
                 MouseButton::Left,
@@ -674,19 +699,19 @@ impl Render for PhotoViewer {
                     .size_full()
                     .flex()
                     .flex_col()
-                    .rounded(px(18.))
+                    .rounded(design(18.))
                     .bg(rgb(bg))
                     .text_color(rgba((fg << 8) | 217))
-                    .border_1()
+                    .border(design(1.))
                     .border_color(rgba(if self.dark { 0x00000080 } else { 0x1e30581a }))
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(
                         div()
-                            .h(px(44.))
+                            .h(design(44.))
                             .flex_shrink_0()
                             .flex()
                             .items_center()
-                            .px(px(18.))
+                            .px(design(18.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(div().truncate().child(if item.name.is_empty() {
                                 self.labels.0.clone()
@@ -698,20 +723,20 @@ impl Render for PhotoViewer {
                         div()
                             .flex_1()
                             .min_h_0()
-                            .px(px(14.))
-                            .pb(px(14.))
+                            .px(design(14.))
+                            .pb(design(14.))
                             .flex()
                             .items_center()
                             .justify_center()
                             .when_some(self.image.clone(), |s, image| {
                                 s.child(
                                     img(image)
-                                        .w(px(self.natural.width as f32))
-                                        .h(px(self.natural.height as f32))
+                                        .w(design(self.natural.width as f32))
+                                        .h(design(self.natural.height as f32))
                                         .max_w_full()
                                         .max_h_full()
                                         .object_fit(ObjectFit::Contain)
-                                        .rounded(px(8.)),
+                                        .rounded(design(8.)),
                                 )
                             })
                             .when(self.image.is_none(), |s| {
@@ -724,10 +749,10 @@ impl Render for PhotoViewer {
                     )
                     .child(
                         div()
-                            .h(px(52.))
+                            .h(design(52.))
                             .flex_shrink_0()
-                            .mx(px(14.))
-                            .border_t_1()
+                            .mx(design(14.))
+                            .border_t(design(1.))
                             .border_color(rgba((fg << 8) | 23))
                             .flex()
                             .items_center()
@@ -740,7 +765,7 @@ impl Render for PhotoViewer {
                                     Some(self.index.saturating_sub(1)),
                                     cx,
                                 ))
-                                .child(div().text_size(px(12.5)).child(format!(
+                                .child(div().text_size(design(12.5)).child(format!(
                                     "{} / {}",
                                     self.index + 1,
                                     self.items.len()
@@ -996,7 +1021,7 @@ impl Scoria {
         div()
             .flex()
             .flex_wrap()
-            .gap(px(6.))
+            .gap(design(6.))
             .children(items.iter().enumerate().map(|(index, item)| {
                 let photos = items.clone();
                 let keyboard = items.clone();
@@ -1006,9 +1031,9 @@ impl Scoria {
                     .focusable()
                     .tab_stop(true)
                     .aria_label(format!("Open photo {}", item.name))
-                    .w(px(92.))
-                    .h(px(76.))
-                    .rounded(px(8.))
+                    .w(design(92.))
+                    .h(design(76.))
+                    .rounded(design(8.))
                     .overflow_hidden()
                     .cursor_pointer()
                     .bg(rgb(self.palette().raised))
@@ -1056,7 +1081,7 @@ impl Scoria {
         div()
             .id(SharedString::from(id))
             .w_full()
-            .h(px(320.))
+            .h(design(320.))
             .role(Role::Button)
             .focusable()
             .tab_stop(true)
@@ -1160,9 +1185,16 @@ impl Scoria {
                         error.to_string(),
                     ),
                 };
-                let frame = photo::frame(natural, photo::maximum(placement.area, placement.scale));
-                let bounds =
-                    photo::placement(placement.area, placement.owner, frame, placement.scale);
+                let frame = photo::frame(
+                    natural,
+                    photo::maximum(placement.area, placement.scale * placement.zoom),
+                );
+                let bounds = photo::placement(
+                    placement.area,
+                    placement.owner,
+                    frame,
+                    placement.scale * placement.zoom,
+                );
                 let owner = cx.entity().downgrade();
                 let registry = this.quick.registry.clone();
                 let guard = this.photo.guard.clone();
@@ -1243,6 +1275,7 @@ impl Scoria {
                         ..Default::default()
                     },
                     move |window, cx| {
+                        size_ui::attach(window);
                         let _ = native_window::photo_window(window, bounds, placement, false);
                         cx.new(|cx: &mut Context<PhotoViewer>| {
                             let mut viewer = PhotoViewer {

@@ -134,16 +134,16 @@ impl Scoria {
     }
     pub(super) fn message_editor(&self, cx: &Context<Self>) -> AnyElement {
         div()
-            .w(px(580.))
+            .w(design(580.))
             .max_w_full()
             .flex()
             .flex_col()
-            .gap(px(8.))
+            .gap(design(8.))
             .child(self.field("message-edit", 110.))
             .child(
                 div()
                     .flex()
-                    .gap(px(8.))
+                    .gap(design(8.))
                     .child(self.button(
                         "save-message-edit",
                         self.t("message.editSave"),

@@ -528,7 +528,7 @@ impl Scoria {
             self.hint(self.t("settings.mcp.lead")),
             div()
                 .flex()
-                .gap(px(8.))
+                .gap(design(8.))
                 .child(self.button(
                     "mcp-add",
                     self.t("settings.mcp.add"),
@@ -555,7 +555,7 @@ impl Scoria {
                 self.label(self.t("settings.mcp.transport")),
                 div()
                     .flex()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .children(
                         [
                             ("stdio", "Stdio"),
@@ -610,7 +610,7 @@ impl Scoria {
             fields.push(
                 div()
                     .flex()
-                    .gap(px(8.))
+                    .gap(design(8.))
                     .child(self.button(
                         "mcp-save-form",
                         self.t("settings.mcp.save"),
@@ -657,7 +657,7 @@ impl Scoria {
                     }),
                     div()
                         .flex()
-                        .gap(px(6.))
+                        .gap(design(6.))
                         .child(self.button(
                             format!("mcp-edit-{}", config.id),
                             self.t("settings.mcp.edit"),

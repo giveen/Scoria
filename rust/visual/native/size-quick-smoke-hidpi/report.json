@@ -1,0 +1,108 @@
+{
+  "checks": [
+    {
+      "stage": "size-quick-0.8",
+      "name": "Quick physical card uses shared size at0.8",
+      "passed": true,
+      "evidence": {
+        "X": 0,
+        "Y": 0,
+        "WIDTH": 608,
+        "HEIGHT": 864
+      }
+    },
+    {
+      "stage": "size-quick-0.8",
+      "name": "Scaled Quick retains real chat/composer ownership at0.8",
+      "passed": true
+    },
+    {
+      "stage": "size-quick-0.8",
+      "name": "Quick resize stores page units without double zoom at0.8",
+      "passed": true,
+      "evidence": {
+        "config": {
+          "on": true,
+          "shortcut": "Ctrl+Alt+Q",
+          "startup": false,
+          "width": 480.0,
+          "height": 620.0,
+          "fx": 0.1,
+          "fy": 0.22962962962962963
+        },
+        "bounds": {
+          "X": 0,
+          "Y": 0,
+          "WIDTH": 768,
+          "HEIGHT": 992
+        },
+        "device_scale": 2.0,
+        "app_zoom": 0.8
+      }
+    },
+    {
+      "stage": "size-quick-0.8",
+      "name": "Programmatic Quick resize updates native non-resizable hints at0.8",
+      "passed": true,
+      "evidence": "WM_NORMAL_HINTS(WM_SIZE_HINTS):\n\t\tprogram specified minimum size: 768 by 992\n\t\tprogram specified maximum size: 768 by 992\n"
+    },
+    {
+      "stage": "size-quick-0.8",
+      "name": "Quick refits to global auto after main-window change at0.8",
+      "passed": true
+    },
+    {
+      "stage": "size-quick-1.25",
+      "name": "Quick physical card uses shared size at1.25",
+      "passed": true,
+      "evidence": {
+        "X": 0,
+        "Y": 0,
+        "WIDTH": 950,
+        "HEIGHT": 1350
+      }
+    },
+    {
+      "stage": "size-quick-1.25",
+      "name": "Scaled Quick retains real chat/composer ownership at1.25",
+      "passed": true
+    },
+    {
+      "stage": "size-quick-1.25",
+      "name": "Quick resize stores page units without double zoom at1.25",
+      "passed": true,
+      "evidence": {
+        "config": {
+          "on": true,
+          "shortcut": "Ctrl+Alt+Q",
+          "startup": false,
+          "width": 480.0,
+          "height": 620.0,
+          "fx": 0.15625,
+          "fy": 0.3587962962962963
+        },
+        "bounds": {
+          "X": 0,
+          "Y": 0,
+          "WIDTH": 1200,
+          "HEIGHT": 1550
+        },
+        "device_scale": 2.0,
+        "app_zoom": 1.25
+      }
+    },
+    {
+      "stage": "size-quick-1.25",
+      "name": "Programmatic Quick resize updates native non-resizable hints at1.25",
+      "passed": true,
+      "evidence": "WM_NORMAL_HINTS(WM_SIZE_HINTS):\n\t\tprogram specified minimum size: 1200 by 1550\n\t\tprogram specified maximum size: 1200 by 1550\n"
+    },
+    {
+      "stage": "size-quick-1.25",
+      "name": "Quick refits to global auto after main-window change at1.25",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "6264eba77d86ad603182a0a084ae5c4b85694283ea708ddb717cc26d2a374093"
+}

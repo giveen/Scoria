@@ -86,8 +86,8 @@ impl Scoria {
             ))
             .flex()
             .flex_wrap()
-            .gap(px(6.))
-            .mb(px(8.))
+            .gap(design(6.))
+            .mb(design(8.))
             .children(self.attachments.iter().enumerate().map(|(index, item)| {
                 let detail = item.error.as_deref().unwrap_or(if item.payload.truncated {
                     "Text limited"
@@ -95,11 +95,11 @@ impl Scoria {
                     "Ready"
                 });
                 div()
-                    .max_w(px(300.))
-                    .border_1()
+                    .max_w(design(300.))
+                    .border(design(1.))
                     .border_color(rgb(self.palette().border))
-                    .rounded(px(10.))
-                    .p(px(6.))
+                    .rounded(design(10.))
+                    .p(design(6.))
                     .flex()
                     .flex_col()
                     .child(self.button(

@@ -163,7 +163,7 @@ impl Scoria {
         {
             let name = item["name"].as_str().unwrap_or("Saved file");
             if item["image"] == true {
-                let card = div().flex().items_center().gap(px(4.));
+                let card = div().flex().items_center().gap(design(4.));
                 cards.push(
                     card.child(self.button(
                         format!("remove-fork-image-{at}"),
@@ -185,7 +185,7 @@ impl Scoria {
                 .when(!images.is_empty(), |s| {
                     s.child(self.photo_gallery(images, "fork-prompt-images".into(), cx))
                 })
-                .child(div().flex().flex_wrap().gap(px(4.)).children(cards))
+                .child(div().flex().flex_wrap().gap(design(4.)).children(cards))
                 .into_any_element(),
         )
     }

@@ -306,7 +306,7 @@ impl Scoria {
     fn usage_cells(&self, scope: &str, cells: Vec<(String, f64)>) -> AnyElement {
         div()
             .flex()
-            .gap(px(20.))
+            .gap(design(20.))
             .children(cells.into_iter().enumerate().map(|(at, (name, value))| {
                 div()
                     .id(format!("usage-cell-{scope}-{at}"))
@@ -314,9 +314,9 @@ impl Scoria {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap(px(6.))
+                    .gap(design(6.))
                     .child(self.hint(name))
-                    .child(div().text_size(px(24.)).child(count(value)))
+                    .child(div().text_size(design(24.)).child(count(value)))
             }))
             .into_any_element()
     }
@@ -378,7 +378,7 @@ impl Scoria {
                 .child(
                     div()
                         .flex()
-                        .gap(px(10.))
+                        .gap(design(10.))
                         .when(self.usage.scope + 1 < choices.len(), |s| {
                             s.child(self.button(
                                 "usage-earlier",
@@ -415,9 +415,9 @@ impl Scoria {
         summary.push(
             div()
                 .flex()
-                .h(px(120.))
+                .h(design(120.))
                 .items_end()
-                .gap(px(3.))
+                .gap(design(3.))
                 .children(days.iter().enumerate().map(|(at, (_, providers))| {
                     let sum = providers.values().sum::<f64>();
                     let height = if sum > 0. {
@@ -430,8 +430,8 @@ impl Scoria {
                         .flex_1()
                         .flex()
                         .flex_col()
-                        .h(px(height as f32))
-                        .rounded_t(px(3.))
+                        .h(design(height as f32))
+                        .rounded_t(design(3.))
                         .overflow_hidden()
                         .bg(rgb(self.palette().border))
                         .children(
@@ -443,7 +443,7 @@ impl Scoria {
                                     (value > 0. && sum > 0.).then(|| {
                                         div()
                                             .w_full()
-                                            .h(px((height * value / sum) as f32))
+                                            .h(design((height * value / sum) as f32))
                                             .bg(rgb(color))
                                     })
                                 }),
@@ -586,7 +586,7 @@ impl Scoria {
         div()
             .flex()
             .flex_col()
-            .gap(px(5.))
+            .gap(design(5.))
             .child(
                 div()
                     .flex()
@@ -596,9 +596,9 @@ impl Scoria {
             )
             .child(
                 div()
-                    .h(px(5.))
+                    .h(design(5.))
                     .w_full()
-                    .rounded(px(3.))
+                    .rounded(design(3.))
                     .bg(rgb(self.palette().border))
                     .child(
                         div()
@@ -838,14 +838,14 @@ impl Scoria {
             out.push(
                 div()
                     .flex()
-                    .gap(px(12.))
+                    .gap(design(12.))
                     .items_center()
-                    .child(div().w(px(180.)).child(ledger.name(id)))
+                    .child(div().w(design(180.)).child(ledger.name(id)))
                     .child(
                         div()
                             .flex_1()
-                            .h(px(5.))
-                            .rounded(px(3.))
+                            .h(design(5.))
+                            .rounded(design(3.))
                             .bg(rgb(self.palette().border))
                             .child(
                                 div()

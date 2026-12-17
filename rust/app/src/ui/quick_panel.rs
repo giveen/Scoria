@@ -388,7 +388,8 @@ impl QuickShell {
     }
 }
 impl Render for QuickShell {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        window.set_rem_size(px(16. * size_ui::resolved(window, cx)));
         div()
             .relative()
             .size_full()
@@ -396,11 +397,11 @@ impl Render for QuickShell {
             .child(
                 div()
                     .absolute()
-                    .right(px(4.))
-                    .bottom(px(4.))
-                    .w(px(18.))
-                    .h(px(18.))
-                    .text_size(px(14.))
+                    .right(design(4.))
+                    .bottom(design(4.))
+                    .w(design(18.))
+                    .h(design(18.))
+                    .text_size(design(14.))
                     .text_color(rgb(self.active.read(cx).palette().muted))
                     .child("◢")
                     .on_mouse_down(
@@ -881,9 +882,9 @@ impl Scoria {
                 .tab_stop(true)
                 .role(Role::TextInput)
                 .aria_label(self.t("settings.quick.keys"))
-                .h(px(38.))
-                .rounded(px(12.))
-                .px(px(12.))
+                .h(design(38.))
+                .rounded(design(12.))
+                .px(design(12.))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -913,11 +914,11 @@ impl Scoria {
     }
     pub(super) fn quick_header(&self, cx: &Context<Self>) -> AnyElement {
         div()
-            .h(px(40.))
+            .h(design(40.))
             .flex()
             .items_center()
             .justify_between()
-            .px(px(6.))
+            .px(design(6.))
             .child(
                 div()
                     .flex()

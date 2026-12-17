@@ -1,0 +1,33 @@
+{
+  "checks": [
+    {
+      "stage": "size",
+      "name": "Auto fit opens actual window at source dimensions",
+      "passed": true,
+      "evidence": {
+        "zoom": 1.0,
+        "bounds": {
+          "X": 0,
+          "Y": 0,
+          "WIDTH": 1178,
+          "HEIGHT": 662
+        },
+        "expected": [
+          1178,
+          662
+        ]
+      }
+    },
+    {
+      "stage": "size",
+      "name": "Auto fit installs display-capped native minima",
+      "passed": true,
+      "evidence": [
+        500,
+        540
+      ]
+    }
+  ],
+  "error": null,
+  "binary_sha256": "6264eba77d86ad603182a0a084ae5c4b85694283ea708ddb717cc26d2a374093"
+}

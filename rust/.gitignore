@@ -63,3 +63,10 @@ __pycache__/
 !visual/native/provider-cards-smoke/
 !visual/native/model-fallback-smoke/
 !visual/native/basalt-card-smoke/
+!visual/native/size-smoke/
+!visual/native/size-smoke-fit-3840x2160x24/
+!visual/native/size-smoke-fit-1280x720x24/
+!visual/native/size-media-smoke/
+!visual/native/size-split-smoke/
+!visual/native/size-quick-smoke/
+!visual/native/size-quick-smoke-hidpi/

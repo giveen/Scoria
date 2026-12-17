@@ -317,6 +317,31 @@ app.whenReady().then(async () => {
     report.contextScreens='Real original UserContext readers and GeneralSettings, disposable profile, external requests blocked; image encoder differs from native Pillow fixture';
     finish();return;
    }
+   if (process.argv.includes('--size-screens')) {
+    await js(`Theme.set('basalt').then(()=>null)`);
+    await js(`settings.open();settings.page('appearance',true);void 0`);
+    await wait(`!!document.querySelector('.size-number')`);
+    report.sizeCases=[];
+    const sized=async(name,choice)=>{
+     if(choice!==undefined)await js(`window.openghost.size.set(${JSON.stringify(choice)}).then(()=>null)`);
+     await js(`document.querySelector('.size-row').scrollIntoView({block:'center'});void 0`);
+     await shot(`basalt-size-${name}`);
+     report.sizeCases.push({name,state:await js(`window.openghost.size.get()`),minimum:win.getMinimumSize(),bounds:win.getBounds(),controls:await schema('.size-row')});
+    };
+    await sized('auto','auto');
+    await sized('125',1.25);
+    await sized('80',0.8);
+    win.webContents.sendInputEvent({type:'keyDown',keyCode:'=',modifiers:['control']});
+    win.webContents.sendInputEvent({type:'keyUp',keyCode:'=',modifiers:['control']});
+    await wait(`window.openghost.size.get().then(state=>state.choice===0.9)`);
+    await sized('keyboard-90');
+    win.webContents.sendInputEvent({type:'keyDown',keyCode:'0',modifiers:['control']});
+    win.webContents.sendInputEvent({type:'keyUp',keyCode:'0',modifiers:['control']});
+    await wait(`window.openghost.size.get().then(state=>state.choice==='auto')`);
+    await sized('reset-auto');
+    report.sizeScreens='Original real whole-page zoom, Appearance buttons, native minimum and Ctrl+=/Ctrl0; disposable profile/private display/external network blocked';
+    finish();return;
+   }
    if (process.argv.includes('--backdrop-screens')) {
     await js(`(async()=>{
      await Theme.set('basalt');await Backdrops.ready();

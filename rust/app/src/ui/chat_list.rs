@@ -54,9 +54,9 @@ struct SidebarDragView(String);
 impl Render for SidebarDragView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         div()
-            .px(px(14.))
-            .py(px(10.))
-            .rounded(px(12.))
+            .px(design(14.))
+            .py(design(10.))
+            .rounded(design(12.))
             .bg(rgb(0x20272d))
             .text_color(rgb(0xe7e9eb))
             .child(self.0.clone())
@@ -154,20 +154,18 @@ impl Scoria {
             self.status = "End the other pane’s reply or edit before replacing it.".into();
             return;
         }
-        let width = f32::from(window.viewport_size().width);
-        let screen = window
-            .display(cx)
-            .map(|display| f32::from(display.bounds().size.width))
-            .unwrap_or(width);
+        let zoom = size_ui::zoom(window);
+        let width = f32::from(window.viewport_size().width) / zoom;
+        let screen = f32::from(size_ui::area(window, cx).size.width) / zoom;
         let target = 1000_f32.min(screen * 0.92).max(width);
         if target < 970. {
             self.status = "There is not enough room for two chat panes on this display.".into();
             return;
         }
         if target > width {
-            window.resize(size(px(target), window.viewport_size().height));
+            window.resize(size(px(target * zoom), window.viewport_size().height));
         }
-        if target - (if self.sidebar { 240. } else { 0. }) < 970. {
+        if target - (if self.sidebar_shown() { 240. } else { 0. }) < 970. {
             self.sidebar_state.split_sidebar = Some(self.sidebar);
             self.sidebar = false;
         }
@@ -654,15 +652,15 @@ impl Scoria {
                 let p = self.palette();
                 let toggle = Command::Sidebar(SidebarCommand::Toggle(key.clone()));
                 let keyboard = toggle.clone();
-                let mut head = div().flex().items_center().gap(px(4.)).child(
+                let mut head = div().flex().items_center().gap(design(4.)).child(
                     div()
                         .id(SharedString::from(format!("sidebar-group-{key}")))
                         .flex_1()
-                        .h(px(38.))
-                        .px(px(12.))
+                        .h(design(38.))
+                        .px(design(12.))
                         .flex()
                         .items_center()
-                        .gap(px(8.))
+                        .gap(design(8.))
                         .cursor_pointer()
                         .focusable()
                         .tab_stop(true)
@@ -672,7 +670,7 @@ impl Scoria {
                             if collapsed { "collapsed" } else { "expanded" }
                         ))
                         .text_color(rgb(p.text))
-                        .text_size(px(14.))
+                        .text_size(design(14.))
                         .child(if collapsed { "›" } else { "⌄" })
                         .child(label)
                         .on_click(cx.listener(move |this, _, window, cx| {
@@ -733,8 +731,8 @@ impl Scoria {
             if draft && query.is_empty() {
                 rows.push(
                     div()
-                        .h(px(42.))
-                        .px(px(20.))
+                        .h(design(42.))
+                        .px(design(20.))
                         .flex()
                         .items_center()
                         .child(self.hint(self.t("chat.new")))
@@ -794,16 +792,16 @@ impl Scoria {
                 if section.kind == SectionKind::Routines {
                     rows.push(
                         div()
-                            .ml(px(38.))
-                            .mr(px(20.))
-                            .mb(px(10.))
+                            .ml(design(38.))
+                            .mr(design(20.))
+                            .mb(design(10.))
                             .child(self.hint(self.t("routine.empty")))
                             .into_any_element(),
                     );
                 } else if matches!(section.kind, SectionKind::Project(_)) {
                     rows.push(
                         div()
-                            .px(px(20.))
+                            .px(design(20.))
                             .child(self.hint(self.t("chats.empty")))
                             .into_any_element(),
                     );
@@ -814,8 +812,8 @@ impl Scoria {
             rows.push(self.sidebar_section("chats.home"));
             rows.push(
                 div()
-                    .h(px(42.))
-                    .px(px(20.))
+                    .h(design(42.))
+                    .px(design(20.))
                     .flex()
                     .items_center()
                     .child(self.hint(self.t("chat.new")))
@@ -826,7 +824,7 @@ impl Scoria {
             rows.push(self.sidebar_folder_heading(cx));
             rows.push(
                 div()
-                    .px(px(12.))
+                    .px(design(12.))
                     .child(self.hint(self.t(if query.is_empty() {
                         "chats.noFolders"
                     } else {
@@ -839,8 +837,8 @@ impl Scoria {
     }
     fn sidebar_folder_heading(&self, cx: &Context<Self>) -> AnyElement {
         div()
-            .mt(px(14.))
-            .px(px(10.))
+            .mt(design(14.))
+            .px(design(10.))
             .flex()
             .justify_between()
             .items_center()
@@ -850,9 +848,9 @@ impl Scoria {
     }
     fn sidebar_section(&self, key: &str) -> AnyElement {
         div()
-            .px(px(12.))
-            .py(px(8.))
-            .text_size(px(14.))
+            .px(design(12.))
+            .py(design(8.))
+            .text_size(design(14.))
             .child(self.hint(self.t(key)))
             .into_any_element()
     }
@@ -986,13 +984,13 @@ impl Scoria {
             return vec![
                 self.sidebar_section("chats.home"),
                 div()
-                    .h(px(32.))
-                    .px(px(18.))
+                    .h(design(32.))
+                    .px(design(18.))
                     .flex()
                     .items_center()
                     .bg(rgb(p.raised))
-                    .rounded(px(12.))
-                    .text_size(px(14.))
+                    .rounded(design(12.))
+                    .text_size(design(14.))
                     .text_color(rgb(p.muted))
                     .child(self.t(if query.is_empty() {
                         "chat.new"
@@ -1116,14 +1114,14 @@ impl Scoria {
             .tab_stop(true)
             .aria_label(title.to_owned())
             .flex()
-            .gap(px(6.))
+            .gap(design(6.))
             .items_center()
-            .h(px(50.))
-            .pl(px(14. + depth as f32 * 16.))
-            .pr(px(14.))
-            .rounded(px(12.))
+            .h(design(50.))
+            .pl(design(14. + depth as f32 * 16.))
+            .pr(design(14.))
+            .rounded(design(12.))
             .cursor_pointer()
-            .text_size(px(14.))
+            .text_size(design(14.))
             .truncate()
             .when(self.active.as_ref() == Some(&chat.id), |s| {
                 s.bg(rgb(p.raised))
@@ -1149,10 +1147,10 @@ impl Scoria {
                     |drag, _, _, cx| cx.new(|_| SidebarDragView(drag.title.clone())),
                 )
             })
-            .child(div().w(px(16.)).flex_shrink_0().child(if branch {
+            .child(div().w(design(16.)).flex_shrink_0().child(if branch {
                 svg()
                     .path("fork.svg")
-                    .size(px(16.))
+                    .size(design(16.))
                     .text_color(rgb(p.muted))
                     .into_any_element()
             } else {
@@ -1164,14 +1162,14 @@ impl Scoria {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap(px(2.))
+                    .gap(design(2.))
                     .child(div().truncate().child(title.to_owned()))
                     .child(
                         div()
                             .flex()
                             .items_center()
-                            .gap(px(6.))
-                            .text_size(px(12.))
+                            .gap(design(6.))
+                            .text_size(design(12.))
                             .text_color(rgb(p.muted))
                             .child(div().flex_shrink_0().child(time))
                             .child(div().flex_1().truncate().child(preview)),
@@ -1180,8 +1178,8 @@ impl Scoria {
             .when_some(thumbnail, |row, image| {
                 row.child(
                     img(image)
-                        .size(px(32.))
-                        .rounded(px(8.))
+                        .size(design(32.))
+                        .rounded(design(8.))
                         .object_fit(ObjectFit::Cover),
                 )
             })

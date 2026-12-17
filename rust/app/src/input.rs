@@ -1,3 +1,4 @@
+use crate::size_ui::design;
 // Native input handling adapted from zed-industries/gpui's examples/input.rs.
 // Copyright Zed Industries, Inc. Licensed under Apache-2.0.
 // https://github.com/zed-industries/gpui/blob/main/crates/gpui/examples/input.rs
@@ -812,7 +813,9 @@ impl Element for TextElement {
             style.min_size.width = input
                 .rows
                 .first()
-                .map_or(px(0.), |row| row.line.width() + px(4.))
+                .map_or(px(0.), |row| {
+                    row.line.width() + crate::size_ui::pixels(4., window)
+                })
                 .into();
         }
         (window.request_layout(style, [], cx), ())
@@ -849,7 +852,7 @@ impl Element for TextElement {
                 None,
             );
             let mut start = offset;
-            let width = (bounds.size.width - paint.inset).max(px(1.));
+            let width = (bounds.size.width - paint.inset).max(crate::size_ui::pixels(1., window));
             let mut marker = paint.marker;
             while input.multiline && remaining.width() > width && remaining.len() > 0 {
                 let approximate = remaining.closest_index_for_x(width);
@@ -920,7 +923,10 @@ impl Element for TextElement {
                     selections.push(fill(
                         Bounds::new(
                             point(bounds.left() + row.inset + x0, y),
-                            size((x1 - x0).max(px(2.)), row.height),
+                            size(
+                                (x1 - x0).max(crate::size_ui::pixels(2., window)),
+                                row.height,
+                            ),
                         ),
                         rgba(0xef784750),
                     ));
@@ -932,8 +938,14 @@ impl Element for TextElement {
                         .x_for_index(input.display_index(row, at - row.start));
                     cursor = Some(fill(
                         Bounds::new(
-                            point(bounds.left() + row.inset + x, y + px(2.)),
-                            size(px(1.5), row.height - px(4.)),
+                            point(
+                                bounds.left() + row.inset + x,
+                                y + crate::size_ui::pixels(2., window),
+                            ),
+                            size(
+                                crate::size_ui::pixels(1.5, window),
+                                row.height - crate::size_ui::pixels(4., window),
+                            ),
                         ),
                         rgb(input.text_color),
                     ));
@@ -950,8 +962,14 @@ impl Element for TextElement {
                         .x_for_index(input.display_index(row, marked.end.min(row.end) - row.start));
                     selections.push(fill(
                         Bounds::new(
-                            point(bounds.left() + row.inset + x0, y + row.height - px(2.)),
-                            size((x1 - x0).max(px(1.)), px(1.)),
+                            point(
+                                bounds.left() + row.inset + x0,
+                                y + row.height - crate::size_ui::pixels(2., window),
+                            ),
+                            size(
+                                (x1 - x0).max(crate::size_ui::pixels(1., window)),
+                                crate::size_ui::pixels(1., window),
+                            ),
                         ),
                         rgb(input.text_color),
                     ));
@@ -960,8 +978,14 @@ impl Element for TextElement {
         } else {
             cursor = Some(fill(
                 Bounds::new(
-                    point(bounds.left(), bounds.top() + px(2.)),
-                    size(px(1.5), input.line_height - px(4.)),
+                    point(
+                        bounds.left(),
+                        bounds.top() + crate::size_ui::pixels(2., window),
+                    ),
+                    size(
+                        crate::size_ui::pixels(1.5, window),
+                        input.line_height - crate::size_ui::pixels(4., window),
+                    ),
                 ),
                 rgb(input.text_color),
             ));
@@ -997,7 +1021,7 @@ impl Element for TextElement {
             if let Some(marker) = &row.marker {
                 let marker = window.text_system().shape_line(
                     SharedString::from(marker.clone()),
-                    px(14.),
+                    crate::size_ui::pixels(14., window),
                     &[TextRun {
                         len: marker.len(),
                         font: window.text_style().font(),
@@ -1009,7 +1033,10 @@ impl Element for TextElement {
                     None,
                 );
                 let _ = marker.paint(
-                    point(bounds.left() + row.inset - px(24.), bounds.top() + row.top),
+                    point(
+                        bounds.left() + row.inset - crate::size_ui::pixels(24., window),
+                        bounds.top() + row.top,
+                    ),
                     row.height,
                     gpui::TextAlign::Left,
                     None,
@@ -1066,8 +1093,8 @@ impl Element for TextElement {
                         if x < -offset.x {
                             offset.x = -x;
                         }
-                        if x + px(3.) > viewport.width - offset.x {
-                            offset.x = viewport.width - x - px(3.);
+                        if x + crate::size_ui::pixels(3., window) > viewport.width - offset.x {
+                            offset.x = viewport.width - x - crate::size_ui::pixels(3., window);
                         }
                     }
                     if offset != input.scroll.offset() {
@@ -1081,7 +1108,14 @@ impl Element for TextElement {
 }
 
 impl Render for TextInput {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let next = crate::size_ui::pixels(24., window);
+        if self.line_height != next {
+            let ratio = f32::from(next) / f32::from(self.line_height);
+            self.scroll.set_offset(self.scroll.offset() * ratio);
+            self.content_height *= ratio;
+            self.line_height = next;
+        }
         div()
             .id("input")
             .w_full()
@@ -1093,7 +1127,7 @@ impl Render for TextInput {
             .role(Role::TextInput)
             .aria_label(self.placeholder.clone())
             .cursor(CursorStyle::IBeam)
-            .text_size(px(15.))
+            .text_size(design(15.))
             .line_height(self.line_height)
             .on_action(cx.listener(Self::backspace))
             .on_action(cx.listener(Self::delete))
@@ -1132,7 +1166,7 @@ impl Render for TextInput {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
-            .max_h(px(if self.rich.is_some() {
+            .max_h(design(if self.rich.is_some() {
                 520.
             } else if self.multiline {
                 240.
