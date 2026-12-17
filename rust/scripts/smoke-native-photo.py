@@ -3,8 +3,11 @@
 import contextlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from http.server import ThreadingHTTPServer
@@ -16,12 +19,17 @@ def module(name,file):
 quick=module('photo_quick','smoke-native-quick.py');state=quick.state
 controls=module('photo_controls','smoke-native-controls.py')
 
+def pinned_binary(directory):
+    destination=Path(directory)/'scoria'
+    shutil.copy2(Path(os.environ.get('SCORIA_PHOTO_BINARY',ROOT/'rust/app/target/debug/scoria')),destination)
+    return destination
+
 def main():
     output=ROOT/'rust/visual/native/photo-smoke';output.mkdir(parents=True,exist_ok=True)
     report={'checks':[],'error':None};server=ThreadingHTTPServer(('127.0.0.1',0),quick.Peer)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
-        with state.capture.NativeCapture(ROOT/'rust/app/target/debug/scoria',output,software=True) as ui,contextlib.ExitStack() as cleanup:
+        with tempfile.TemporaryDirectory(prefix='scoria-photo-binary-') as pinned,state.capture.NativeCapture(pinned_binary(pinned),output,software=True) as ui,contextlib.ExitStack() as cleanup:
             report['binary_sha256']=ui.binary_sha256
             bus=subprocess.Popen(['dbus-daemon','--session','--nofork','--print-address=1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,env=ui.env)
             cleanup.callback(lambda:(bus.terminate(),bus.wait(timeout=3)) if bus.poll() is None else None)
@@ -51,7 +59,7 @@ def main():
                 bounds={k:int(v) for k,v in (line.split('=') for line in reply.splitlines()) if k in ['X','Y','WIDTH','HEIGHT']}
                 ui.expected_size=(bounds['WIDTH'],bounds['HEIGHT'])
                 state.capture.run(['xdotool','windowmove',f.window,'0','0','windowfocus','--sync',f.window],ui.env);time.sleep(.3);return bounds
-            def color_center(color):
+            def color_center(color,minimum=100):
                 file=output/f.shot('color-'+color)
                 with Image.open(file).convert('RGB') as image:
                     points=[]
@@ -59,7 +67,7 @@ def main():
                         for x in range(image.width):
                             r,g,b=image.getpixel((x,y))
                             if (color=='red' and r>180 and g<90 and b<90) or (color=='blue' and b>160 and r<80 and g<110) or (color=='green' and g>140 and r<60 and b<120):points.append((x,y))
-                    if len(points)<100:return None
+                    if len(points)<minimum:return None
                     return (sum(x for x,_ in points)//len(points),sum(y for _,y in points)//len(points))
             def click_color(color):
                 point=[None]
@@ -122,14 +130,16 @@ def main():
                 f.expect_text('Unlock chat','Password protection closes media and locks the active chat')
                 f.check('The source picture file is sealed and no photo window remains',picture.read_bytes().startswith(b'OGPS1') and photo() is None)
                 f.replace(600,435,'native-photo-fixture');f.keys('Return');f.expect_text('Protected-source-photo','The protected source media reopens only after its chat is unlocked')
-                click_color('green');focus_photo()
-                f.check('The photo window decrypts the owned OGPS1 picture in memory',color_center('green') is not None and picture.read_bytes().startswith(b'OGPS1'))
+                click_color('green');state.wait(lambda:color_center('green',200000) is not None,'Protected in-page viewer did not enlarge its photo')
+                f.check('The protected photo opens in the main in-page viewer',True)
+                f.check('The in-page viewer decrypts the owned OGPS1 picture in memory without a child window',color_center('green') is not None and picture.read_bytes().startswith(b'OGPS1') and photo() is None)
                 f.shot('protected-picture')
                 state.capture.run([str(ROOT/'rust/app/target/debug/examples/x11-close-request'),private_main_window],ui.env)
-                state.wait(lambda:not photo(),'Hiding the main owner left its protected photo visible')
-                f.check('Closing the main window synchronously closes its protected photo child',f.process.poll() is None)
+                state.wait(lambda:not find('Scoria GPUI'),'Closing the main owner left protected media visible')
+                f.check('Closing the main window hides its in-page protected media and disposes the viewer',f.process.poll() is None and photo() is None)
                 state.capture.run([str(ui.binary),'--profile',str(profile)],ui.env)
                 state.wait(lambda:bool(find('Scoria GPUI')),'Second-instance activation did not restore the hidden main owner')
+                state.wait(lambda:state.capture.run(['xdotool','getwindowfocus'],ui.env).stdout.strip()==private_main_window,'Second-instance activation did not focus the restored main owner')
                 f.check('Restoring the hidden main owner retains its protected chat after photo disposal',f.process.poll() is None)
                 f.window=private_main_window;ui.expected_size=(1280,840)
                 f.keys('ctrl+n');f.click(100,260);f.expect_text('Unlock chat','Leaving the protected media owner releases its unlock key')

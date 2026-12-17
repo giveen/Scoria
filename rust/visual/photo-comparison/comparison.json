@@ -15,7 +15,7 @@
       ],
       "status": "captured; requires visual and functional review",
       "mean_absolute_rgb_error": 18.483,
-      "pixels_changed_more_than_16_levels_pct": 22.326,
+      "pixels_changed_more_than_16_levels_pct": 22.327,
       "difference": "/mnt/storage/Projects/Scoria/rust/visual/photo-comparison/difference-basalt-photo-draft-thumbnails.png"
     },
     {
@@ -34,23 +34,6 @@
       "mean_absolute_rgb_error": 1.775,
       "pixels_changed_more_than_16_levels_pct": 3.672,
       "difference": "/mnt/storage/Projects/Scoria/rust/visual/photo-comparison/difference-basalt-photo-first-small.png"
-    },
-    {
-      "screen": "basalt-photo-protected-fixture",
-      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-photo/electron-basalt-photo-protected-fixture.png",
-      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/photo-smoke/gpui-state-photo-private-protected-picture.png",
-      "electron_size": [
-        1136,
-        840
-      ],
-      "gpui_size": [
-        1136,
-        840
-      ],
-      "status": "captured; requires visual and functional review",
-      "mean_absolute_rgb_error": 0.512,
-      "pixels_changed_more_than_16_levels_pct": 1.482,
-      "difference": "/mnt/storage/Projects/Scoria/rust/visual/photo-comparison/difference-basalt-photo-protected-fixture.png"
     },
     {
       "screen": "basalt-photo-second-large",

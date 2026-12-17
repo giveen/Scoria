@@ -107,12 +107,17 @@
     },
     {
       "stage": "photo-private",
-      "name": "The photo window decrypts the owned OGPS1 picture in memory",
+      "name": "The protected photo opens in the main in-page viewer",
       "passed": true
     },
     {
       "stage": "photo-private",
-      "name": "Closing the main window synchronously closes its protected photo child",
+      "name": "The in-page viewer decrypts the owned OGPS1 picture in memory without a child window",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "Closing the main window hides its in-page protected media and disposes the viewer",
       "passed": true
     },
     {
@@ -132,7 +137,7 @@
     }
   ],
   "error": null,
-  "binary_sha256": "111e7bc0ef2fe5680406ed52181a0b1907e85919363d18ab203025872ff7eabd",
+  "binary_sha256": "250045922b7cde0a48fe462a29cb9639d19a87597e322ffd39fc6d922bf6590a",
   "password_focus": "Scoria GPUI\n",
   "password_window": "Scoria GPUI\n"
 }

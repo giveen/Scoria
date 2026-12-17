@@ -1,4 +1,4 @@
-//! Source quick-photo frame geometry and bounded, owner-scoped image decoding.
+//! Source main/Quick photo geometry, remote consent and bounded owner-scoped decoding.
 use crate::{crypto::SecretKey, quick_config::Area};
 use anyhow::{Context, Result};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -21,8 +21,26 @@ pub const MAX_ITEMS: usize = 60;
 pub struct Item {
     pub url: String,
     pub name: String,
+    pub href: String,
     pub width: f64,
     pub height: f64,
+}
+/// Match the renderer's media-embed allowlist. Other origins need an explicit click.
+pub fn automatic_thumbnail(address: &str) -> bool {
+    if address.starts_with("data:image/") || address.starts_with("ogpic://chat/") {
+        return true;
+    }
+    static TRUSTED: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    TRUSTED.get_or_init(|| regex::Regex::new(r"(?i)^https://(?:[a-z0-9]+\.mm\.bing\.net/th[?/]|th\.bing\.com/th[?/]|i\d?\.ytimg\.com/vi(?:_webp)?/|upload\.wikimedia\.org/wikipedia/|encrypted-tbn\d\.gstatic\.com/images\?)").expect("constant source media allowlist")).is_match(address)
+}
+pub fn thumbnail_prompt(address: &str) -> String {
+    let host = reqwest::Url::parse(address)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_owned));
+    host.map_or_else(
+        || "Load photo".into(),
+        |host| format!("Load photo from {host}"),
+    )
 }
 pub fn attachment_items(value: &serde_json::Value) -> Vec<Item> {
     value
@@ -38,6 +56,7 @@ pub fn attachment_items(value: &serde_json::Value) -> Vec<Item> {
             Some(Item {
                 url: url.into(),
                 name: item["name"].as_str().unwrap_or("").into(),
+                href: String::new(),
                 width: item["width"].as_f64().unwrap_or(400.),
                 height: item["height"].as_f64().unwrap_or(300.),
             })
@@ -57,6 +76,7 @@ pub fn message_items(message: &serde_json::Value) -> Vec<Item> {
                             .or_else(|| image["name"].as_str())
                             .unwrap_or("")
                             .into(),
+                        href: image["href"].as_str().unwrap_or("").into(),
                         width: image["width"].as_f64().unwrap_or(400.),
                         height: image["height"].as_f64().unwrap_or(300.),
                     });
@@ -91,6 +111,7 @@ pub fn message_items(message: &serde_json::Value) -> Vec<Item> {
             items.push(Item {
                 url,
                 name: names.get(image_index).copied().unwrap_or("Photo").into(),
+                href: String::new(),
                 width: 400.,
                 height: 300.,
             });
@@ -102,20 +123,37 @@ pub fn message_items(message: &serde_json::Value) -> Vec<Item> {
             .as_str()
             .or_else(|| message["content"].as_str())
     {
+        let mut link = String::new();
+        let mut pending: Option<Item> = None;
         for event in pulldown_cmark::Parser::new(text) {
-            if let pulldown_cmark::Event::Start(pulldown_cmark::Tag::Image {
-                dest_url, title, ..
-            }) = event
-                && ["ogpic:", "data:image/", "http://", "https://"]
-                    .iter()
-                    .any(|prefix| dest_url.starts_with(prefix))
-            {
-                items.push(Item {
-                    url: dest_url.into_string(),
-                    name: title.into_string(),
-                    width: 400.,
-                    height: 300.,
-                });
+            use pulldown_cmark::{Event, Tag, TagEnd};
+            match event {
+                Event::Start(Tag::Link { dest_url, .. }) => link = dest_url.into_string(),
+                Event::End(TagEnd::Link) => link.clear(),
+                Event::Start(Tag::Image { dest_url, .. })
+                    if ["ogpic:", "data:image/", "http://", "https://"]
+                        .iter()
+                        .any(|prefix| dest_url.starts_with(prefix)) =>
+                {
+                    pending = Some(Item {
+                        url: dest_url.into_string(),
+                        href: link.clone(),
+                        width: 400.,
+                        height: 300.,
+                        ..Item::default()
+                    });
+                }
+                Event::Text(text) | Event::Code(text) => {
+                    if let Some(item) = pending.as_mut() {
+                        item.name.push_str(&text);
+                    }
+                }
+                Event::End(TagEnd::Image) => {
+                    if let Some(item) = pending.take() {
+                        items.push(item);
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -127,6 +165,110 @@ pub fn message_items(message: &serde_json::Value) -> Vec<Item> {
 pub struct Size {
     pub width: f64,
     pub height: f64,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct MainTarget {
+    pub image: Area,
+    pub frame: Area,
+}
+pub fn main_target(viewport: Size, titlebar: f64, natural: Size) -> MainTarget {
+    let top = titlebar + 28.;
+    let tall = (viewport.height - top - 28.).max(200.);
+    let room_w = (viewport.width - 2. * (28. + 14.)).max(120.);
+    let room_h = (tall - 44. - 44.).max(120.);
+    let scale = (room_w / natural.width)
+        .min(room_h / natural.height)
+        .min(2.5);
+    let width = natural.width * scale;
+    let height = natural.height * scale;
+    let frame_w = (width + 28.).max(236_f64.min(viewport.width - 56.));
+    let frame_h = 44. + height + 44.;
+    let frame_top = top + (tall - frame_h) / 2.;
+    MainTarget {
+        image: Area {
+            x: (viewport.width - width) / 2.,
+            y: frame_top + 44.,
+            width,
+            height,
+        },
+        frame: Area {
+            x: (viewport.width - frame_w) / 2.,
+            y: frame_top,
+            width: frame_w,
+            height: frame_h,
+        },
+    }
+}
+pub fn source_link(address: &str) -> Option<(String, String)> {
+    let address = if address
+        .get(..4)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("www."))
+    {
+        format!("https://{address}")
+    } else {
+        address.into()
+    };
+    let url = reqwest::Url::parse(&address).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    static AUTHORITY: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let authority = AUTHORITY.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)^(?:[a-z][\w+.-]*://)?(?:[^@/?#\s]*@)?(\[[^\]]*\]|[^/?#:\s]+)(?::(\d+))?",
+        )
+        .expect("constant source link authority")
+    });
+    let capture = authority.captures(&address)?;
+    let mut host = capture.get(1)?.as_str().to_lowercase();
+    host = host.trim_end_matches('.').to_owned();
+    if host.starts_with("www.") {
+        host = host[4..].into();
+    } else if host.starts_with("www")
+        && host.as_bytes().get(3).is_some_and(u8::is_ascii_digit)
+        && host.as_bytes().get(4) == Some(&b'.')
+    {
+        host = host[5..].into();
+    }
+    let mut label = host.clone();
+    if let Some(port) = capture.get(2).map(|capture| capture.as_str()) {
+        label = format!("{host}:{port}");
+    } else if host.contains('.')
+        && !host
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || byte == b'.')
+        && !host.starts_with('[')
+        && ![
+            "youtu.be", "bit.ly", "goo.gl", "t.co", "g.co", "amzn.to", "lnkd.in", "fb.me", "wa.me",
+            "vk.cc", "clck.ru",
+        ]
+        .contains(&host.as_str())
+    {
+        let bits: Vec<_> = host.split('.').collect();
+        let suffix = bits[bits.len().saturating_sub(2)..].join(".");
+        let cut = if bits.len() > 2
+            && [
+                "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.jp",
+                "ne.jp", "or.jp", "com.br", "com.cn", "com.tr", "com.ua", "co.kr", "co.in",
+                "co.nz", "co.za", "com.mx", "com.ar", "com.sg", "com.hk", "com.tw", "org.ru",
+                "msk.ru", "spb.ru", "co.il",
+            ]
+            .contains(&suffix.as_str())
+        {
+            2
+        } else {
+            1
+        };
+        let rest = bits[..bits.len() - cut].join(".");
+        if rest.encode_utf16().count() > 2 {
+            label = rest;
+        }
+    }
+    let units: Vec<_> = label.encode_utf16().collect();
+    if units.len() > 28 {
+        label = format!("…{}", String::from_utf16_lossy(&units[units.len() - 27..]));
+    }
+    Some((address, label))
 }
 pub fn maximum(area: Area, zoom: f64) -> Size {
     Size {

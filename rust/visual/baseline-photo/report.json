@@ -7,20 +7,19 @@
   "screenshots": [
     "electron-basalt-photo-draft-thumbnails.png",
     "electron-basalt-photo-first-small.png",
-    "electron-basalt-photo-second-large.png",
-    "electron-basalt-photo-protected-fixture.png"
+    "electron-basalt-photo-second-large.png"
   ],
   "errors": [],
   "blockedRequests": [],
   "settings": {},
   "screens": {},
-  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "lastScript": "document.querySelector('.close').click();void 0",
   "actualCaptureSize": {
-    "width": 1136,
+    "width": 1248,
     "height": 840
   },
   "actualViewport": {
-    "width": 1136,
+    "width": 1248,
     "height": 840,
     "dpr": 1,
     "zoom": 1
@@ -37,13 +36,7 @@
       "y": 60,
       "width": 1248,
       "height": 840
-    },
-    {
-      "x": 232,
-      "y": 60,
-      "width": 1136,
-      "height": 840
     }
   ],
-  "photoScreens": "Actual original Quick attachments and photo child renderer, public shared fixture pixels. The green fixture characterizes the renderer; native encrypted loading is separately physically tested. External requests blocked."
+  "photoScreens": "Actual original Quick attachments and photo child renderer, public shared fixture pixels. Protected-media comparison uses the actual main in-page viewer in --main-photo-screens. External requests blocked."
 }

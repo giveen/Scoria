@@ -1,0 +1,83 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-main-photo-first-small.png",
+    "electron-basalt-main-photo-second-large.png",
+    "electron-basalt-main-photo-resized.png",
+    "electron-basalt-main-photo-source-link.png",
+    "electron-basalt-main-photo-protected-fixture.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "photoBounds": [
+    {
+      "frame": {
+        "x": 506,
+        "y": 296,
+        "width": 268,
+        "height": 248
+      },
+      "image": {
+        "x": 520,
+        "y": 340,
+        "width": 240,
+        "height": 160
+      },
+      "head": "rgb(21, 26, 31)",
+      "backdrop": "rgba(8, 10, 12, 0.58)",
+      "titlebar": "0px"
+    },
+    {
+      "frame": {
+        "x": 28,
+        "y": 39.625,
+        "width": 1224,
+        "height": 760.75
+      },
+      "image": {
+        "x": 42,
+        "y": 83.625,
+        "width": 1196,
+        "height": 672.75
+      },
+      "head": "rgb(21, 26, 31)",
+      "backdrop": "rgba(8, 10, 12, 0.58)",
+      "titlebar": "0px"
+    },
+    {
+      "frame": {
+        "x": 28,
+        "y": 29.625,
+        "width": 904,
+        "height": 580.75
+      },
+      "image": {
+        "x": 42,
+        "y": 73.625,
+        "width": 876,
+        "height": 492.75
+      },
+      "head": "rgb(21, 26, 31)",
+      "backdrop": "rgba(8, 10, 12, 0.58)",
+      "titlebar": "0px"
+    }
+  ],
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "photoScreens": "Actual original main in-page PhotoViewer, disposable profile and public fixtures; all external requests blocked. Green is a renderer fixture; native encrypted loading is separately exercised with real OGPS1 media."
+}

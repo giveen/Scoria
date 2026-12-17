@@ -1,0 +1,265 @@
+{
+  "checks": [
+    {
+      "stage": "main-photo",
+      "name": "Main attachments accept physical file drop",
+      "passed": true
+    },
+    {
+      "stage": "main-photo",
+      "name": "Main thumbnail opens a working in-page viewer",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240,
+          160
+        ],
+        "bbox": [
+          520,
+          341,
+          759,
+          499
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Main photo uses its existing OS window",
+      "passed": true
+    },
+    {
+      "stage": "main-photo",
+      "name": "Small photo scales up to the original2.5 cap",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240,
+          160
+        ],
+        "bbox": [
+          520,
+          341,
+          759,
+          499
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Right navigates the in-page stack",
+      "passed": true
+    },
+    {
+      "stage": "main-photo",
+      "name": "Large photo reaches the original main viewport bounds",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          1196,
+          673
+        ],
+        "expected": [
+          1196,
+          673
+        ],
+        "bbox": [
+          42,
+          84,
+          1238,
+          757
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "A press on the image retains the modal",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          1196,
+          673
+        ],
+        "expected": [
+          1196,
+          673
+        ],
+        "bbox": [
+          42,
+          84,
+          1238,
+          757
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Resizing recomputes the live in-page layout",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          876,
+          493
+        ],
+        "expected": [
+          876,
+          493
+        ],
+        "bbox": [
+          42,
+          74,
+          918,
+          567
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Home returns to the first photo",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240,
+          160
+        ],
+        "bbox": [
+          360,
+          241,
+          599,
+          399
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Left preserves the first-photo boundary",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240,
+          160
+        ],
+        "bbox": [
+          360,
+          241,
+          599,
+          399
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Escape restores the draft without a child window",
+      "passed": true
+    },
+    {
+      "stage": "main-photo",
+      "name": "Closing restores the thumbnail opener focus for keyboard reopening",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          158
+        ],
+        "expected": [
+          240,
+          160
+        ],
+        "bbox": [
+          360,
+          241,
+          599,
+          399
+        ]
+      }
+    },
+    {
+      "stage": "main-photo",
+      "name": "Backdrop press closes the in-page viewer",
+      "passed": true
+    },
+    {
+      "stage": "main-photo-consent",
+      "name": "Unknown image origins display an explicit load decision",
+      "passed": true
+    },
+    {
+      "stage": "main-photo-consent",
+      "name": "An untrusted Markdown image makes no automatic network request",
+      "passed": true
+    },
+    {
+      "stage": "main-photo-consent",
+      "name": "Explicit click loads the selected remote photo",
+      "passed": true,
+      "evidence": {
+        "actual": [
+          239,
+          159
+        ],
+        "expected": [
+          240,
+          160
+        ],
+        "bbox": [
+          360,
+          241,
+          599,
+          400
+        ]
+      }
+    },
+    {
+      "stage": "main-photo-consent",
+      "name": "Only the selected image request is authorized",
+      "passed": true
+    },
+    {
+      "stage": "main-photo-consent",
+      "name": "The source link is retained in the main photo footer",
+      "passed": true
+    },
+    {
+      "stage": "main-photo-consent",
+      "name": "Closing remote media retains the main conversation",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "250045922b7cde0a48fe462a29cb9639d19a87597e322ffd39fc6d922bf6590a",
+  "click_bounds": [
+    {
+      "color": "red",
+      "box": [
+        435,
+        445,
+        527,
+        521
+      ]
+    },
+    {
+      "color": "red",
+      "box": [
+        292,
+        345,
+        384,
+        421
+      ]
+    }
+  ]
+}

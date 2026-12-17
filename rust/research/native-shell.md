@@ -122,7 +122,7 @@ minimum size, a changed work area, hide/reopen and process restart. Source math
 differentials cover scale2 and negative monitors; mixed-DPI multi-monitor hardware
 and per-monitor complex panel struts still need validation and parity work.
 
-## Photo viewer checkpoint
+## Initial photo viewer checkpoint
 
 Native image attachments now have real previews and a separate photo window with
 source frame sizing, intrinsic image sizing, bounded previous/next/Home/End,
@@ -148,23 +148,43 @@ does not do that. X11 native show also sets input focus explicitly: GPUI activat
 only sends a window-manager message, insufficient for an override-redirect popup
 or a private display without a window manager.
 
-`tests/photo.rs` has six focused cases, including actual original quick-photo.js
+At that checkpoint, `tests/photo.rs` had six focused cases, including actual original quick-photo.js
 frame/desktop placement differentials, active-owner authentication, malformed and
 symlink paths, source/imported message formats, animated decoding limits and an
 owned loopback web-image response. `visual/native/photo-smoke/report.json` records
-26 physical private-desktop checks covering the Quick image draft, real provider
+26 physical private-desktop checks at that checkpoint covering the Quick image draft, real provider
 image blocks, navigation, child lifetime, actual password UI, sealed picture load,
 relock, main close and activation, and dropping an idle Quick owner during main
 handoff while its photo is open. The viewer keeps a separate weak registry handle
 so cleanup does not depend on upgrading a pane that has already disappeared.
-`visual/photo-comparison/index.html` pairs four
+The initial `visual/photo-comparison/index.html` paired four
 actual original/native captures. The green original fixture characterizes the
 original renderer; native OGPS1 loading is physically exercised separately.
 
 The three photo frame captures closely match source dimensions and image placement;
 the Quick attachment/composer layout still differs visibly. Shadows, transitions,
-exact glyphs and platform presentation remain under review. Main currently uses
-the same native photo popup, while the original main window uses an in-page viewer.
+exact glyphs and platform presentation remain under review. Main initially used
+the same native photo popup; the follow-up below replaces that main presentation.
 X11 is the physically tested native positioning/focus/lifetime backend. Generic
 GPUI photo construction compiles on Windows; its runtime, Wayland/macOS runtime,
 non-X11 turn recentering and immediate owner-drop hiding remain required work.
+
+## Main in-page photo follow-up
+
+Main now presents the source-sized photo in the existing window, across split panes,
+with live resizing, theme colors, source chevrons, the blue Close pill and a validated
+source-link footer. Quick retains its actual popup. Unknown remote photo origins
+require an explicit load decision using the original media-embed trusted-host rules;
+permission covers only the selected URL and expires with its media scope.
+
+`tests/photo.rs` now passes eight cases. The main physical test passes 19 checks,
+including zero automatic requests to an owned loopback origin, explicit loading,
+image sizes, resize, navigation, backdrop and opener focus. The Quick/protected test
+passes 27 checks with actual in-page OGPS1 decryption, hide/restore and relock.
+`visual/main-photo-comparison/index.html` pairs five actual original Main captures;
+`visual/photo-comparison/index.html` now pairs three actual Quick captures. The green
+protected-media comparison moved to the correct original Main presentation.
+
+See [main-photo.md](main-photo.md) for ownership and remaining blur/animation/card
+gaps. Linux all-target Clippy and Windows GNU all-target compilation pass; native
+runtime checks beyond Linux remain outstanding.

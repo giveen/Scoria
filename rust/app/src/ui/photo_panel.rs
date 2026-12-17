@@ -1,6 +1,7 @@
 use super::*;
 use crate::native_window::{self, PhotoPlacement};
 use scoria::photo::{self, Item, Size};
+use std::collections::BTreeSet;
 
 enum Thumb {
     Loading,
@@ -18,6 +19,7 @@ struct Scope {
 pub(super) struct PhotoUi {
     scope: Option<Scope>,
     thumbs: BTreeMap<String, Thumb>,
+    allowed: BTreeSet<String>,
     generation: u64,
     cancel: Arc<AtomicBool>,
     opening: Arc<AtomicBool>,
@@ -25,6 +27,7 @@ pub(super) struct PhotoUi {
     lease: u64,
     loading: bool,
     window: Option<WindowHandle<PhotoViewer>>,
+    inline: Option<Entity<PhotoViewer>>,
     privacy: Option<native_window::PhotoPrivacy>,
 }
 impl Default for PhotoUi {
@@ -32,6 +35,7 @@ impl Default for PhotoUi {
         Self {
             scope: None,
             thumbs: BTreeMap::new(),
+            allowed: BTreeSet::new(),
             generation: 0,
             cancel: Arc::new(AtomicBool::new(false)),
             opening: Arc::new(AtomicBool::new(false)),
@@ -39,6 +43,7 @@ impl Default for PhotoUi {
             lease: 0,
             loading: false,
             window: None,
+            inline: None,
             privacy: None,
         }
     }
@@ -53,7 +58,7 @@ impl Drop for PhotoUi {
 }
 impl PhotoUi {
     pub fn active(&self) -> bool {
-        self.loading || self.window.is_some()
+        self.loading || self.window.is_some() || self.inline.is_some()
     }
 }
 
@@ -78,14 +83,261 @@ pub(crate) struct PhotoViewer {
     guard: Arc<AtomicBool>,
     protection: Arc<AtomicBool>,
     interceptor: Option<Subscription>,
+    popup: bool,
+    theme: String,
+    opener: Option<FocusHandle>,
+    closed: bool,
 }
 impl PhotoViewer {
+    fn install_inline(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let view = cx.entity().downgrade();
+        let handle = window.window_handle();
+        self.interceptor = Some(cx.intercept_keystrokes(move |event, window, cx| {
+            if window.window_handle() != handle {
+                return;
+            }
+            let key = event.keystroke.key.as_str();
+            if !matches!(key, "escape" | "left" | "right" | "home" | "end") {
+                return;
+            }
+            let _ = view.update(cx, |this, cx| {
+                if this.closed {
+                    return;
+                }
+                match key {
+                    "escape" => this.close(true, window, cx),
+                    "left" => this.turn(this.index.saturating_sub(1), window, cx),
+                    "right" => this.turn(this.index + 1, window, cx),
+                    "home" => this.turn(0, window, cx),
+                    _ => this.turn(this.items.len() - 1, window, cx),
+                }
+            });
+            window.prevent_default();
+            cx.stop_propagation();
+        }));
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(100))
+                    .await;
+                let result = this.update_in(cx, |this, window, cx| {
+                    if this.closed {
+                        return true;
+                    }
+                    let visible = window.is_visible()
+                        && this.owner.upgrade().is_some_and(|owner| {
+                            let owner = owner.read(cx);
+                            owner.photo.lease == this.lease
+                                && owner.active == this.chat
+                                && !owner.quick.deleting
+                        });
+                    if !this.valid(cx) || !visible {
+                        this.close(false, window, cx);
+                        true
+                    } else {
+                        false
+                    }
+                });
+                if result.unwrap_or(true) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+    fn main_view(&self, window: &mut Window, cx: &Context<Self>) -> AnyElement {
+        let size = window.viewport_size();
+        let target = photo::main_target(
+            Size {
+                width: f64::from(size.width),
+                height: f64::from(size.height),
+            },
+            if cfg!(target_os = "linux") { 0. } else { 36. },
+            self.natural,
+        );
+        let light = self.theme == "light" || (self.theme == "system" && !self.dark);
+        let (bg, fg, veil) = if light {
+            (0xffffff, 0x000000, 0x00000033)
+        } else if self.dark {
+            (0x191919, 0xffffff, 0x00000080)
+        } else {
+            (0x151a1f, 0xe9ecee, 0x080a0c94)
+        };
+        let item = &self.items[self.index];
+        div()
+            .absolute()
+            .inset_0()
+            .occlude()
+            .bg(rgba(veil))
+            .font_family(if cfg!(target_os = "linux") {
+                "Noto Sans"
+            } else if cfg!(target_os = "windows") {
+                "Segoe UI"
+            } else {
+                ".SystemUIFont"
+            })
+            .text_size(px(14.))
+            .text_color(rgba((fg << 8) | 217))
+            .track_focus(&self.focus)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| this.close(true, window, cx)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(target.frame.x as f32))
+                    .top(px(target.frame.y as f32))
+                    .w(px(target.frame.width as f32))
+                    .h(px(target.frame.height as f32))
+                    .rounded(px(18.))
+                    .bg(rgb(bg))
+                    .border_color(rgba(if self.dark { 0x00000080 } else { 0x1e30581a }))
+                    .shadow(vec![BoxShadow {
+                        color: rgba(0x00000066).into(),
+                        offset: point(px(0.), px(18.)),
+                        blur_radius: px(50.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }])
+                    .flex()
+                    .flex_col()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .rounded(px(18.))
+                            .border_1()
+                            .border_color(rgba(if self.dark { 0x00000080 } else { 0x1e30581a })),
+                    )
+                    .child(
+                        div()
+                            .h(px(44.))
+                            .flex_shrink_0()
+                            .px(px(18.))
+                            .flex()
+                            .items_center()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(div().truncate().child(if item.name.is_empty() {
+                                self.labels.0.clone()
+                            } else {
+                                item.name.clone()
+                            })),
+                    )
+                    .child(
+                        div()
+                            .h(px(target.image.height as f32))
+                            .flex_shrink_0()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .when_some(self.image.clone(), |s, image| {
+                                s.child(
+                                    img(image)
+                                        .w(px(target.image.width as f32))
+                                        .h(px(target.image.height as f32))
+                                        .object_fit(ObjectFit::Contain)
+                                        .rounded(px(8.)),
+                                )
+                            })
+                            .when(self.image.is_none(), |s| {
+                                s.child(if self.loading {
+                                    "Loading photo…".into()
+                                } else {
+                                    self.error.clone()
+                                })
+                            }),
+                    )
+                    .child(
+                        div()
+                            .h(px(44.))
+                            .flex_shrink_0()
+                            .mx(px(14.))
+                            .gap(px(10.))
+                            .flex()
+                            .items_center()
+                            .child(div().flex().items_center().when(self.items.len() > 1, |s| {
+                                s.child(self.button(
+                                    "photo-previous",
+                                    "‹".into(),
+                                    self.index > 0,
+                                    Some(self.index.saturating_sub(1)),
+                                    cx,
+                                ))
+                                .child(
+                                    div()
+                                        .text_size(px(12.5))
+                                        .text_color(rgba((fg << 8) | 140))
+                                        .child(format!(
+                                            "{} / {}",
+                                            self.index + 1,
+                                            self.items.len()
+                                        )),
+                                )
+                                .child(self.button(
+                                    "photo-next",
+                                    "›".into(),
+                                    self.index + 1 < self.items.len(),
+                                    Some(self.index + 1),
+                                    cx,
+                                ))
+                            }))
+                            .child(div().flex_1().min_w_0().flex().justify_center().when_some(
+                                photo::source_link(&item.href),
+                                |s, (url, label)| {
+                                    s.child(
+                                        div()
+                                            .id("photo-source")
+                                            .role(Role::Link)
+                                            .focusable()
+                                            .tab_stop(true)
+                                            .cursor_pointer()
+                                            .text_size(px(12.))
+                                            .rounded(px(6.))
+                                            .px(px(7.))
+                                            .py(px(3.))
+                                            .bg(rgba((fg << 8) | 15))
+                                            .child(label)
+                                            .on_click({
+                                                let url = url.clone();
+                                                move |_, _, cx| cx.open_url(&url)
+                                            })
+                                            .on_key_down(
+                                                move |event: &KeyDownEvent, window, cx| {
+                                                    if event.keystroke.key == "enter" {
+                                                        cx.open_url(&url);
+                                                        window.prevent_default();
+                                                        cx.stop_propagation();
+                                                    }
+                                                },
+                                            ),
+                                    )
+                                },
+                            ))
+                            .child(self.button(
+                                "photo-close",
+                                self.labels.1.clone(),
+                                true,
+                                None,
+                                cx,
+                            )),
+                    ),
+            )
+            .into_any_element()
+    }
     fn valid(&self, _cx: &App) -> bool {
-        self.guard.load(Ordering::Acquire)
+        !self.closed
+            && self.guard.load(Ordering::Acquire)
             && !self.protection.load(Ordering::Acquire)
             && self.owner.upgrade().is_some()
     }
     fn close(&mut self, focus: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.closed {
+            return;
+        }
+        self.closed = true;
+        self.guard.store(false, Ordering::Release);
         self.cancel.store(true, Ordering::Release);
         if let Some(image) = self.image.take() {
             cx.drop_image(image, Some(window));
@@ -95,7 +347,16 @@ impl PhotoViewer {
         let lease = self.lease;
         let parent = self.owner_window;
         let handle = window.window_handle();
-        window.remove_window();
+        if self.popup {
+            window.remove_window();
+        } else {
+            if let Some(opener) = &self.opener {
+                window.focus(opener, cx);
+            }
+            window.refresh();
+            cx.notify();
+        }
+        let popup = self.popup;
         cx.defer(move |cx| {
             // An editable pane can have been handed off or dropped before its viewer closes.
             if let Some(registry) = registry.upgrade() {
@@ -107,13 +368,17 @@ impl PhotoViewer {
             let _ = owner.update(cx, |owner, cx| {
                 if owner.photo.lease == lease {
                     owner.photo.window = None;
+                    owner.photo.inline = None;
                     owner.photo.privacy = None;
                     owner.photo.loading = false;
                     owner.photo.lease = owner.photo.lease.wrapping_add(1);
                     cx.notify();
                 }
             });
-            if focus {
+            if !popup {
+                let _ = parent.update(cx, |_, window, _| window.refresh());
+            }
+            if focus && popup {
                 let _ = parent.update(cx, |_, window, cx| {
                     if window.is_visible() {
                         native_window::activate_photo_owner(window);
@@ -129,6 +394,11 @@ impl PhotoViewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> anyhow::Result<()> {
+        if !self.popup {
+            window.focus(&self.focus, cx);
+            window.refresh();
+            return Ok(());
+        }
         let frame = photo::frame(
             natural,
             photo::maximum(self.placement.area, self.placement.scale),
@@ -195,10 +465,13 @@ impl PhotoViewer {
         let Some(owner) = self.owner.upgrade() else {
             return;
         };
-        let access = self
-            .owner_window
-            .update(cx, |_, _, cx| owner.read(cx).photo_access())
-            .unwrap_or_else(Err);
+        let access = if self.popup {
+            self.owner_window
+                .update(cx, |_, _, cx| owner.read(cx).photo_access())
+                .unwrap_or_else(Err)
+        } else {
+            owner.read(cx).photo_access()
+        };
         let (profile, chat, key) = match access {
             Ok(access) => access,
             Err(error) => {
@@ -271,15 +544,57 @@ impl PhotoViewer {
             .tab_stop(enabled)
             .h(px(28.))
             .px(px(12.))
+            .when(!self.popup && index.is_some(), |s| {
+                s.w(px(28.)).px(px(0.)).flex_shrink_0()
+            })
             .rounded(px(7.))
             .flex()
             .items_center()
             .justify_center()
             .text_size(px(13.))
             .when(index.is_none(), |s| {
-                s.border_1()
-                    .border_color(rgba(if self.dark { 0xffffff33 } else { 0x00000033 }))
-                    .font_weight(FontWeight::MEDIUM)
+                s.when(!self.popup, |s| {
+                    s.h(px(30.))
+                        .px(px(14.))
+                        .rounded(px(999.))
+                        .bg(linear_gradient(
+                            180.,
+                            linear_color_stop(
+                                rgba(
+                                    if self.theme == "light"
+                                        || (self.theme == "system" && !self.dark)
+                                    {
+                                        0x2882ff4d
+                                    } else {
+                                        0x3c8efff0
+                                    },
+                                ),
+                                0.,
+                            ),
+                            linear_color_stop(
+                                rgba(
+                                    if self.theme == "light"
+                                        || (self.theme == "system" && !self.dark)
+                                    {
+                                        0x146ef53d
+                                    } else {
+                                        0x1c70f0e6
+                                    },
+                                ),
+                                1.,
+                            ),
+                        ))
+                        .text_color(rgb(
+                            if self.theme == "light" || (self.theme == "system" && !self.dark) {
+                                0x0e4ebe
+                            } else {
+                                0xffffff
+                            },
+                        ))
+                })
+                .border_1()
+                .border_color(rgba(if self.dark { 0xffffff33 } else { 0x00000033 }))
+                .font_weight(FontWeight::MEDIUM)
             })
             .opacity(if enabled { 1. } else { 0.28 })
             .when(enabled, |s| s.cursor_pointer())
@@ -304,7 +619,18 @@ impl PhotoViewer {
                     cx.stop_propagation();
                 }
             }))
-            .child(label)
+            .when(!self.popup && index.is_some(), |s| {
+                s.child(
+                    svg()
+                        .path(if id == "photo-previous" {
+                            "photo-previous.svg"
+                        } else {
+                            "photo-next.svg"
+                        })
+                        .size(px(14.)),
+                )
+            })
+            .when(self.popup || index.is_none(), |s| s.child(label))
             .into_any_element()
     }
 }
@@ -318,6 +644,9 @@ impl Render for PhotoViewer {
         if !self.valid(cx) {
             self.close(false, window, cx);
             return div().size_full().into_any_element();
+        }
+        if !self.popup {
+            return self.main_view(window, cx);
         }
         let bg = if self.dark { 0x191919 } else { 0xffffff };
         let fg = if self.dark { 0xffffff } else { 0x000000 };
@@ -498,6 +827,14 @@ impl Scoria {
         if let Some(handle) = self.photo.window.take() {
             let _ = handle.update(cx, |photo, window, cx| photo.close(focus, window, cx));
         }
+        if let Some(view) = self.photo.inline.take() {
+            let handle = view.read(cx).owner_window;
+            cx.defer(move |cx| {
+                let _ = handle.update(cx, |_, window, cx| {
+                    view.update(cx, |photo, cx| photo.close(focus, window, cx))
+                });
+            });
+        }
     }
     pub(crate) fn close_window_photos(&mut self, focus: bool, cx: &mut Context<Self>) {
         self.close_photo(focus, cx);
@@ -511,6 +848,25 @@ impl Scoria {
                 .split
                 .as_ref()
                 .is_some_and(|split| split.read(cx).window_photo_active(cx))
+    }
+    fn inline_photo(&self, cx: &App) -> Option<Entity<PhotoViewer>> {
+        self.photo
+            .inline
+            .as_ref()
+            .filter(|view| view.read(cx).valid(cx))
+            .cloned()
+            .or_else(|| {
+                self.split
+                    .as_ref()
+                    .and_then(|pane| pane.read(cx).inline_photo(cx))
+            })
+    }
+    pub(super) fn photo_layer(&self, cx: &Context<Self>) -> AnyElement {
+        if let Some(view) = self.inline_photo(cx) {
+            view.into_any_element()
+        } else {
+            self.photo_veil(cx)
+        }
     }
     pub(super) fn photo_candidates(
         &self,
@@ -530,6 +886,7 @@ impl Scoria {
     }
     pub(super) fn invalidate_photo_media(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.close_photo(false, cx);
+        self.photo.allowed.clear();
         self.photo.cancel.store(true, Ordering::Release);
         self.photo.cancel = Arc::new(AtomicBool::new(false));
         self.photo.generation = self.photo.generation.wrapping_add(1);
@@ -557,6 +914,9 @@ impl Scoria {
                 .count(),
         );
         for item in items {
+            if !photo::automatic_thumbnail(&item.url) && !self.photo.allowed.contains(&item.url) {
+                continue;
+            }
             if room == 0 {
                 break;
             }
@@ -619,6 +979,13 @@ impl Scoria {
         }
         items
     }
+    fn photo_placeholder(&self, item: &Item) -> String {
+        if photo::automatic_thumbnail(&item.url) || self.photo.allowed.contains(&item.url) {
+            "Photo".into()
+        } else {
+            photo::thumbnail_prompt(&item.url)
+        }
+    }
     pub(super) fn photo_gallery(
         &self,
         items: Vec<Item>,
@@ -656,7 +1023,7 @@ impl Scoria {
                     )
                     .when(
                         !matches!(self.photo.thumbs.get(&item.url), Some(Thumb::Ready(_))),
-                        |s| s.child("Photo"),
+                        |s| s.child(self.photo_placeholder(item)),
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.open_photo(photos.clone(), index, window, cx)
@@ -700,7 +1067,7 @@ impl Scoria {
             .when_some(image.clone(), |s, image| {
                 s.child(img(image).size_full().object_fit(ObjectFit::Contain))
             })
-            .when(image.is_none(), |s| s.child("Photo"))
+            .when(image.is_none(), |s| s.child(self.photo_placeholder(item)))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_photo(items.clone(), index, window, cx)
             }))
@@ -727,6 +1094,7 @@ impl Scoria {
         {
             return;
         }
+        let selected = items.get(index).map(|item| item.url.clone());
         let items = match photo::sanitize(items) {
             Ok(items) => items,
             Err(error) => {
@@ -734,6 +1102,20 @@ impl Scoria {
                 return;
             }
         };
+        let selected = selected
+            .filter(|url| items.iter().any(|item| &item.url == url))
+            .unwrap_or_else(|| items[0].url.clone());
+        self.photo.allowed.insert(selected.clone());
+        let items: Vec<_> = items
+            .into_iter()
+            .filter(|item| {
+                photo::automatic_thumbnail(&item.url) || self.photo.allowed.contains(&item.url)
+            })
+            .collect();
+        let index = items
+            .iter()
+            .position(|item| item.url == selected)
+            .unwrap_or(0);
         self.close_photo(false, cx);
         let index = index.min(items.len() - 1);
         let item = items[index].clone();
@@ -758,7 +1140,7 @@ impl Scoria {
                     photo::load(&profile, chat.as_deref(), &item, key.as_ref(), &cancel)
                 })
                 .await;
-            let _ = this.update_in(cx, |this, _, cx| {
+            let _ = this.update_in(cx, |this, window, cx| {
                 if this.photo.lease != lease || this.photo_scope().changing {
                     return;
                 }
@@ -793,6 +1175,46 @@ impl Scoria {
                 );
                 let dark = this.prefs.theme == "dark"
                     || (this.prefs.theme == "system" && this.system_dark);
+                let theme = this.prefs.theme.clone();
+                if !this.quick.is_quick {
+                    let opener = window.focused(cx);
+                    let view = cx.new(|cx| PhotoViewer {
+                        owner,
+                        registry,
+                        owner_window,
+                        lease,
+                        chat: owner_chat,
+                        items,
+                        index,
+                        image,
+                        natural,
+                        placement,
+                        focus: cx.focus_handle(),
+                        labels,
+                        dark,
+                        error,
+                        loading: false,
+                        generation: 0,
+                        cancel: Arc::new(AtomicBool::new(false)),
+                        guard,
+                        protection,
+                        interceptor: None,
+                        popup: false,
+                        theme,
+                        opener,
+                        closed: false,
+                    });
+                    view.update(cx, |viewer, cx| {
+                        viewer.install_inline(window, cx);
+                        window.focus(&viewer.focus, cx);
+                        viewer.sharpen(natural, cx);
+                    });
+                    this.photo.inline = Some(view);
+                    this.photo.loading = false;
+                    window.refresh();
+                    cx.notify();
+                    return;
+                }
                 let opened = cx.open_window(
                     WindowOptions {
                         app_id: Some("scoria-photo".into()),
@@ -843,6 +1265,10 @@ impl Scoria {
                                 guard,
                                 protection,
                                 interceptor: None,
+                                popup: true,
+                                theme,
+                                opener: None,
+                                closed: false,
                             };
                             let view = cx.entity().downgrade();
                             let handle = window.window_handle();

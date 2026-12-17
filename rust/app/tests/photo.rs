@@ -27,6 +27,140 @@ fn png() -> Vec<u8> {
 }
 
 #[test]
+fn main_photo_geometry_and_remote_consent_match_original_source() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let cases = json!([
+        {"w":1280,"h":840,"bar":0,"natural":{"width":96,"height":64}},
+        {"w":1280,"h":840,"bar":0,"natural":{"width":640,"height":360}},
+        {"w":960,"h":640,"bar":36,"natural":{"width":4000,"height":2000}},
+        {"w":340,"h":220,"bar":36,"natural":{"width":20,"height":1200}}
+    ]);
+    let urls = json!([
+        "https://abc.mm.bing.net/th?id=x",
+        "https://th.bing.com/th/a",
+        "HTTPS://I2.YTIMG.COM/VI/test/a.jpg",
+        "https://i.ytimg.com/vi_webp/test/a.webp",
+        "https://upload.wikimedia.org/wikipedia/a.jpg",
+        "https://encrypted-tbn0.gstatic.com/images?q=a",
+        "http://abc.mm.bing.net/th?id=x",
+        "https://abc.mm.bing.net:443/th?id=x",
+        "https://abc.mm.bing.net.evil/th?id=x",
+        "https://i22.ytimg.com/vi/a",
+        "https://upload.wikimedia.org/private/a.jpg",
+        "https://example.test/steal?chat=secret",
+        "https://user@th.bing.com/th?id=a"
+    ]);
+    let script = r#"const fs=require('node:fs'),vm=require('node:vm'),root=process.argv[1],cases=JSON.parse(process.argv[2]),urls=JSON.parse(process.argv[3]);
+    let code=fs.readFileSync(root+'/src/blocks/photo-viewer.js','utf8');const context={window:{},document:{}};vm.createContext(context);vm.runInContext(code,context);
+    const geometry=cases.map(c=>{Object.assign(context,{innerWidth:c.w,innerHeight:c.h,getComputedStyle:()=>({getPropertyValue:()=>c.bar})});return context.window.PhotoViewer.prototype.target.call({size:()=>c.natural},0)});
+    code=fs.readFileSync(root+'/src/blocks/media-embed.js','utf8');code=code.slice(0,code.indexOf('function make'));code+='globalThis.allowed=trusted;})();';vm.runInContext(code,context);
+    console.log(JSON.stringify({geometry,trusted:urls.map(u=>context.allowed(u))}));"#;
+    let output = Command::new("node")
+        .args(["-e", script])
+        .arg(root)
+        .arg(cases.to_string())
+        .arg(urls.to_string())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let expected: Value = serde_json::from_slice(&output.stdout).unwrap();
+    for (case, expected) in cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(expected["geometry"].as_array().unwrap())
+    {
+        let natural = Size {
+            width: case["natural"]["width"].as_f64().unwrap(),
+            height: case["natural"]["height"].as_f64().unwrap(),
+        };
+        let target = photo::main_target(
+            Size {
+                width: case["w"].as_f64().unwrap(),
+                height: case["h"].as_f64().unwrap(),
+            },
+            case["bar"].as_f64().unwrap(),
+            natural,
+        );
+        for (actual, expected) in [(target.image, expected), (target.frame, &expected["frame"])] {
+            for (actual, key) in [
+                (actual.x, "left"),
+                (actual.y, "top"),
+                (actual.width, "width"),
+                (actual.height, "height"),
+            ] {
+                assert_eq!(actual, expected[key].as_f64().unwrap());
+            }
+        }
+    }
+    for (url, expected) in urls
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(expected["trusted"].as_array().unwrap())
+    {
+        assert_eq!(
+            photo::automatic_thumbnail(url.as_str().unwrap()),
+            expected.as_bool().unwrap(),
+            "{url}"
+        );
+    }
+    assert!(photo::automatic_thumbnail("data:image/png;base64,AAAA"));
+    assert!(photo::automatic_thumbnail(
+        "ogpic://chat/owned/0123456789abcdef0123.webp"
+    ));
+    let parsed = photo::message_items(
+        &json!({"role":"assistant","content":"[![Alt photo](https://example.test/p.png \"Title\")](https://www.example.com/source)"}),
+    );
+    assert_eq!(parsed[0].name, "Alt photo");
+    assert_eq!(parsed[0].href, "https://www.example.com/source");
+    assert!(!photo::automatic_thumbnail(&parsed[0].url));
+}
+
+#[test]
+fn photo_source_link_labels_match_original_link_chip() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let urls = json!([
+        "https://www.example.com/photo",
+        "www.Example.co.uk/photo",
+        "https://www2.example.com/photo",
+        "https://127.0.0.1:8000/photo",
+        "https://example.com:443/photo",
+        "https://[::1]:443/photo",
+        "https://youtu.be/id",
+        "https://ab.io/p",
+        "https://long.subdomain.with.more.than.twenty.eight.characters.example.com/photo",
+        "https://пример.рф/photo"
+    ]);
+    let script = r#"const fs=require('node:fs'),vm=require('node:vm'),root=process.argv[1],urls=JSON.parse(process.argv[2]);let code=fs.readFileSync(root+'/src/ui/link-chip.js','utf8');code=code.slice(0,code.indexOf('function find'));code+='globalThis.label=label;})();';const context={};vm.createContext(context);vm.runInContext(code,context);console.log(JSON.stringify(urls.map(u=>context.label(u))));"#;
+    let output = Command::new("node")
+        .args(["-e", script])
+        .arg(root)
+        .arg(urls.to_string())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let expected: Vec<String> = serde_json::from_slice(&output.stdout).unwrap();
+    for (url, expected) in urls.as_array().unwrap().iter().zip(expected) {
+        assert_eq!(
+            photo::source_link(url.as_str().unwrap()).unwrap().1,
+            expected,
+            "{url}"
+        );
+    }
+    assert!(photo::source_link("javascript:alert(1)").is_none());
+    assert!(photo::source_link("file:///tmp/owned").is_none());
+}
+
+#[test]
 fn original_photo_frame_and_window_placement_differential() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cases = vec![

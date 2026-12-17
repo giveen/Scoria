@@ -3997,7 +3997,7 @@ impl Render for Scoria {
             );
         }
         root.when(self.parent.is_none() && self.window_photo_active(cx), |s| {
-            s.child(self.photo_veil(cx))
+            s.child(self.photo_layer(cx))
         })
     }
 }

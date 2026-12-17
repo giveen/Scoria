@@ -1,0 +1,90 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-main-photo-first-small",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-main-photo/electron-basalt-main-photo-first-small.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/main-photo-smoke/gpui-state-main-photo-first-small.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 1.746,
+      "pixels_changed_more_than_16_levels_pct": 2.091,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/main-photo-comparison/difference-basalt-main-photo-first-small.png"
+    },
+    {
+      "screen": "basalt-main-photo-protected-fixture",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-main-photo/electron-basalt-main-photo-protected-fixture.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/photo-smoke/gpui-state-photo-private-protected-picture.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 0.682,
+      "pixels_changed_more_than_16_levels_pct": 1.11,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/main-photo-comparison/difference-basalt-main-photo-protected-fixture.png"
+    },
+    {
+      "screen": "basalt-main-photo-resized",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-main-photo/electron-basalt-main-photo-resized.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/main-photo-smoke/gpui-state-main-photo-resized.png",
+      "electron_size": [
+        960,
+        640
+      ],
+      "gpui_size": [
+        960,
+        640
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 0.675,
+      "pixels_changed_more_than_16_levels_pct": 1.221,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/main-photo-comparison/difference-basalt-main-photo-resized.png"
+    },
+    {
+      "screen": "basalt-main-photo-second-large",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-main-photo/electron-basalt-main-photo-second-large.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/main-photo-smoke/gpui-state-main-photo-second-large.png",
+      "electron_size": [
+        1280,
+        840
+      ],
+      "gpui_size": [
+        1280,
+        840
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 0.522,
+      "pixels_changed_more_than_16_levels_pct": 0.931,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/main-photo-comparison/difference-basalt-main-photo-second-large.png"
+    },
+    {
+      "screen": "basalt-main-photo-source-link",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/baseline-main-photo/electron-basalt-main-photo-source-link.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/main-photo-smoke/gpui-state-main-photo-consent-source-link.png",
+      "electron_size": [
+        960,
+        640
+      ],
+      "gpui_size": [
+        960,
+        640
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.841,
+      "pixels_changed_more_than_16_levels_pct": 19.51,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/main-photo-comparison/difference-basalt-main-photo-source-link.png"
+    }
+  ]
+}

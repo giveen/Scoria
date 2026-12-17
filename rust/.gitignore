@@ -40,6 +40,7 @@ visual/native/*
 !visual/native/quick-delete-smoke/
 !visual/native/quick-geometry-smoke/
 !visual/native/photo-smoke/
+!visual/native/main-photo-smoke/
 !visual/native/package-smoke/
 __pycache__/
 *.pyc

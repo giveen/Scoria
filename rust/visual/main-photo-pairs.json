@@ -1,0 +1,7 @@
+{
+  "basalt-main-photo-first-small": "gpui-state-main-photo-first-small.png",
+  "basalt-main-photo-second-large": "gpui-state-main-photo-second-large.png",
+  "basalt-main-photo-resized": "gpui-state-main-photo-resized.png",
+  "basalt-main-photo-source-link": "gpui-state-main-photo-consent-source-link.png",
+  "basalt-main-photo-protected-fixture": "../photo-smoke/gpui-state-photo-private-protected-picture.png"
+}
