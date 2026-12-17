@@ -112,6 +112,7 @@ pub fn run_with_options(
     cancel: &AtomicBool,
 ) -> Result<Value> {
     let mut registry = file_tools();
+    registry.extend(crate::commands::schemas());
     if scope.routines.is_some() {
         registry.push(routine_tools::schema());
     }
@@ -291,6 +292,8 @@ pub fn run_with_options(
                             )
                         }
                     })()
+                } else if name == crate::commands::shell_name() || name == "git" {
+                    crate::commands::run(name, &args, &scope.cwd, &scope.private_root, allowed, cancel)
                 } else if let Some((id, tool)) = external {
                     scope
                         .mcp

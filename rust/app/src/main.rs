@@ -76,6 +76,7 @@ fn main() -> anyhow::Result<()> {
         cx.on_app_quit(|cx| {
             let browsers = scoria::browser::prepare_shutdown();
             cx.background_executor().spawn(async move {
+                scoria::commands::shutdown();
                 browsers.finish();
                 scoria::copilot::shutdown();
             })
@@ -109,7 +110,10 @@ fn main() -> anyhow::Result<()> {
             move |window, cx| {
                 let root =
                     cx.new(|cx| ui::Scoria::new(profile, screen, theme, fixture, window, cx));
-                root.update(cx, |root, cx| root.focus_main(window, cx));
+                root.update(cx, |root, cx| {
+                    root.restore_initial_draft(window, cx);
+                    root.focus_main(window, cx);
+                });
                 native_window::install(&root, window, cx, activation);
                 root
             },

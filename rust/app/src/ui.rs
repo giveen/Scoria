@@ -46,6 +46,7 @@ mod routine_panel;
 mod skills_panel;
 mod split_panel;
 mod usage_panel;
+mod workspace_panel;
 
 actions!(
     scoria,
@@ -93,6 +94,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
 
 #[derive(Clone)]
 pub enum Command {
+    Workspace(scoria::workspace_mode::Mode),
     UsageStep(i32),
     UsageRefresh,
     Message(message_actions::MessageAction),
@@ -246,6 +248,7 @@ pub struct Scoria {
     quick: quick_panel::QuickUi,
     photo: photo_panel::PhotoUi,
     usage: usage_panel::UsageUi,
+    workspace_mode: workspace_panel::WorkspaceUi,
     message_edit: Option<message_edit::Editing>,
 }
 
@@ -401,6 +404,8 @@ impl Scoria {
         let skills = skills_panel::SkillsUi::new(&profile, fixture);
         let routines = routine_panel::RoutineUi::new(store.clone());
         let auth = auth_panel::AuthUi::new(&profile);
+        let workspace_mode = workspace_panel::WorkspaceUi::new(&prefs);
+        let workspace_view = workspace_mode.state.mode.view();
         let mut this = Self {
             store,
             profile,
@@ -451,7 +456,7 @@ impl Scoria {
             view: if screen.as_deref() == Some("calendar") {
                 "calendar"
             } else {
-                "chats"
+                workspace_view
             }
             .into(),
             sidebar: true,
@@ -508,14 +513,23 @@ impl Scoria {
             quick: quick_panel::QuickUi::new(cx),
             photo: photo_panel::PhotoUi::default(),
             usage: usage_panel::UsageUi::new(fixture),
+            workspace_mode,
             message_edit: None,
         };
         this.subscriptions
-            .push(cx.subscribe(&composer, |_this, _, event, cx| {
+            .push(cx.subscribe(&composer, |this, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
+                    this.schedule_workspace_draft(cx);
                     cx.notify();
                 }
             }));
+        cx.on_app_quit(move |this, cx| {
+            if let Err(error) = this.save_workspace_draft(cx) {
+                eprintln!("Could not save the composer draft at exit: {error}");
+            }
+            cx.background_executor().spawn(async {})
+        })
+        .detach();
         // Submit requires a window to clear/focus the native input.
         this.subscriptions.push(cx.subscribe_in(
             &composer,
@@ -836,7 +850,9 @@ impl Scoria {
             return;
         }
         if self.active.as_deref() == Some(&id) {
-            self.view = "chats".into();
+            let previous = self.current_workspace_id().map(str::to_owned);
+            self.follow_workspace_record(&id, previous.as_deref());
+            self.view = self.workspace_mode.state.mode.view().into();
             self.overlay = None;
             window.focus(&self.composer.read(cx).focus_handle(cx), cx);
             cx.notify();
@@ -846,6 +862,11 @@ impl Scoria {
             self.status = "End the current reply before switching chats.".into();
             return;
         }
+        if let Err(error) = self.save_workspace_draft(cx) {
+            self.status = error.to_string();
+            return;
+        }
+        let previous = self.current_workspace_id().map(str::to_owned);
         self.invalidate_photo_media(window, cx);
         self.password_target = None;
         self.notes = notes_panel::NotesUi::default();
@@ -865,6 +886,14 @@ impl Scoria {
             .any(|c| c.id == id && c.extra.contains_key("lock"))
             && !self.unlocked.contains_key(&id)
         {
+            self.follow_workspace_record(&id, previous.as_deref());
+            self.workspace_mode.pending = Some(id.clone());
+            self.active = None;
+            self.conversation = Conversation::default();
+            self.view = self.workspace_mode.state.mode.view().into();
+            self.composer
+                .update(cx, |input, cx| input.clear(window, cx));
+            self.clear_attachments();
             self.password_target = Some(id);
             self.overlay = Some("unlock".into());
             self.inputs["password"].update(cx, |i, cx| i.clear(window, cx));
@@ -885,15 +914,18 @@ impl Scoria {
         };
         match result {
             Ok(conversation) => {
+                self.follow_workspace_record(&id, previous.as_deref());
                 self.active = Some(id);
                 self.load_active_settings();
                 self.conversation = conversation;
                 self.temporary = false;
-                self.view = "chats".into();
+                self.view = self.workspace_mode.state.mode.view().into();
                 self.overlay = None;
                 self.status.clear();
                 self.composer.update(cx, |i, cx| i.clear(window, cx));
                 self.clear_attachments();
+                self.restore_workspace_draft(window, cx);
+                window.focus(&self.composer.read(cx).focus_handle(cx), cx);
             }
             Err(error) => self.status = error.to_string(),
         }
@@ -928,6 +960,7 @@ impl Scoria {
             }
         }
         match command {
+            Command::Workspace(mode) => self.switch_workspace(mode, window, cx),
             Command::UsageStep(delta) => self.usage_step(delta),
             Command::UsageRefresh => self.refresh_usage(cx),
             Command::Message(action) => self.message_action(action, window, cx),
@@ -1009,6 +1042,9 @@ impl Scoria {
             }
             Command::Relock => {
                 if !self.busy {
+                    if let Err(error) = self.save_workspace_draft(cx) {
+                        self.status = format!("Could not save the draft before locking: {error}");
+                    }
                     self.persist();
                     self.clear_locked_chat(window, cx);
                 }
@@ -1038,6 +1074,10 @@ impl Scoria {
                 if self.busy {
                     self.status = "End the current reply before starting a new chat.".into();
                 } else {
+                    if let Err(error) = self.save_workspace_draft(cx) {
+                        self.status = error.to_string();
+                        return;
+                    }
                     self.persist();
                     if self.active.as_ref().is_some_and(|id| {
                         self.library
@@ -1056,9 +1096,11 @@ impl Scoria {
                     self.notes = notes_panel::NotesUi::default();
                     self.password_target = None;
                     self.temporary = temporary;
-                    self.view = "chats".into();
+                    self.workspace_mode.pending = None;
+                    self.view = self.workspace_mode.state.mode.view().into();
                     self.overlay = None;
                     self.composer.update(cx, |i, cx| i.clear(window, cx));
+                    self.restore_workspace_draft(window, cx);
                     window.focus(&self.composer.read(cx).focus_handle(cx), cx);
                 }
             }
@@ -1242,7 +1284,14 @@ impl Scoria {
                     self.skill_command(skills_panel::SkillCommand::Refresh, window, cx);
                     return;
                 }
-                self.view = view;
+                self.view = if view == "consumer" {
+                    self.switch_workspace(scoria::workspace_mode::Mode::Chat, window, cx);
+                    return;
+                } else if view == "chats" {
+                    self.workspace_mode.state.mode.view().into()
+                } else {
+                    view
+                };
                 self.overlay = None;
             }
             Command::Provider(id) => {
@@ -1527,12 +1576,15 @@ impl Scoria {
                                         return;
                                     }
                                     this.unlocked.insert(id.clone(), (key, title));
+                                    let previous = this.current_workspace_id().map(str::to_owned);
+                                    this.follow_workspace_record(&id, previous.as_deref());
                                     this.active = Some(id);
                                     this.load_active_settings();
                                     this.conversation = conversation;
                                     this.overlay = None;
                                     this.status.clear();
-                                    this.view = "chats".into();
+                                    this.view = this.workspace_mode.state.mode.view().into();
+                                    this.restore_workspace_draft(window, cx);
                                     this.password_target = None;
                                     window.focus(&this.composer.read(cx).focus_handle(cx), cx);
                                 }
@@ -1742,7 +1794,20 @@ impl Scoria {
             self.status = error.to_string();
             return;
         }
+        let submitted_draft =
+            (resend.is_none() && !self.temporary_chat() && self.owns_workspace_draft())
+                .then(|| self.draft_slot());
+        if let Err(error) = self.save_workspace_draft(cx) {
+            self.status = error.to_string();
+            return;
+        }
         if self.active.is_none() {
+            let folder = scoria::workspace_mode::new_folder(
+                self.workspace_mode.state.mode,
+                self.temporary,
+                &self.prefs.workspace,
+            )
+            .to_owned();
             self.active = Some(self.library.create(
                 if text.is_empty() {
                     &self.attachments[0].name
@@ -1750,8 +1815,21 @@ impl Scoria {
                     &text
                 },
                 self.temporary,
-                &self.prefs.workspace,
+                &folder,
             ));
+            if let Some(chat) = self
+                .library
+                .chats
+                .iter_mut()
+                .find(|chat| Some(&chat.id) == self.active.as_ref())
+            {
+                if let Some(kind) = self.workspace_mode.state.mode.new_kind() {
+                    chat.extra.insert("kind".into(), json!(kind));
+                }
+                if self.temporary {
+                    chat.extra.insert("memoryOff".into(), json!(true));
+                }
+            }
             if self.quick.is_quick
                 && let Some(chat) = self
                     .library
@@ -1762,7 +1840,7 @@ impl Scoria {
                 chat.extra.insert("quick".into(), json!(true));
             }
         }
-        let agent_mode = self.view != "consumer" && config.id != "antigravity";
+        let agent_mode = !self.plain_chat() && config.id != "antigravity";
         let workspace = self
             .active
             .as_ref()
@@ -1783,13 +1861,13 @@ impl Scoria {
             return;
         }
         let mut scope = scoria::agent::AgentContext {
+            compaction: None,
+            cwd: workspace,
             project: self
                 .active
                 .as_ref()
                 .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
                 .is_some_and(|chat| chat.space.is_none()),
-            compaction: None,
-            cwd: workspace,
             private_root: self.profile.clone(),
             full_access: self.pane_mode == "full",
             mcp: self.mcp.clients.clone(),
@@ -1833,7 +1911,18 @@ impl Scoria {
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
         let mut system = String::new();
-        if self.prefs.memory && !self.prefs.memories.is_empty() {
+        let memory_off = scoria::workspace_mode::memory_off(
+            self.active
+                .as_ref()
+                .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
+                .and_then(|chat| chat.extra.get("memoryOff")),
+        );
+        if scoria::workspace_mode::memory_enabled(
+            self.prefs.memory,
+            self.temporary_chat(),
+            memory_off,
+        ) && !self.prefs.memories.is_empty()
+        {
             system.push_str("\n\nMemory:\n");
             system.push_str(&self.prefs.memories.join("\n"));
         }
@@ -1844,7 +1933,14 @@ impl Scoria {
         let (tx, rx) = mpsc::channel();
         self.busy = true;
         self.status.clear();
-        self.persist();
+        match self.persist_checked() {
+            Ok(()) => {
+                if let Some(id) = submitted_draft {
+                    self.clear_submitted_draft(&id);
+                }
+            }
+            Err(error) => self.status = error.to_string(),
+        }
         let model_metadata = self
             .models
             .iter()
@@ -2246,18 +2342,8 @@ impl Scoria {
                 .items_center()
                 .mb(px(12.))
                 .child(self.button("search", "⌕", Command::Search, cx))
-                .child(self.button(
-                    "chat-workspace",
-                    "Chat",
-                    Command::View("consumer".into()),
-                    cx,
-                ))
-                .child(self.button(
-                    "scoria-workspace",
-                    "Scoria",
-                    Command::View("chats".into()),
-                    cx,
-                ))
+                .child(self.workspace_tab("Chat", scoria::workspace_mode::Mode::Chat, cx))
+                .child(self.workspace_tab("Scoria", scoria::workspace_mode::Mode::Scoria, cx))
                 .child(self.button("new", "+", Command::New(false), cx))
                 .child(self.button("temporary", "◌", Command::New(true), cx))
                 .into_any_element(),
@@ -2303,6 +2389,7 @@ impl Scoria {
             .iter()
             .filter(|c| {
                 !c.temporary
+                    && self.workspace_matches(c)
                     && match self.view.as_str() {
                         "archive" => c.archived && !c.trashed,
                         "trash" => c.trashed,
@@ -2368,42 +2455,44 @@ impl Scoria {
                     .into_any_element(),
             );
         }
-        items.push(
-            div()
-                .mt(px(18.))
-                .px(px(10.))
-                .flex()
-                .justify_between()
-                .items_center()
-                .child(self.hint("Folders"))
-                .child(self.button("choose-folder", "▱+", Command::ChooseFolder, cx))
-                .into_any_element(),
-        );
-        if self.library.folders.is_empty() {
+        if self.workspace_mode.state.mode == scoria::workspace_mode::Mode::Scoria {
             items.push(
                 div()
+                    .mt(px(18.))
                     .px(px(10.))
-                    .mt(px(12.))
-                    .opacity(0.6)
-                    .child(self.hint("No folders yet"))
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .child(self.hint("Folders"))
+                    .child(self.button("choose-folder", "▱+", Command::ChooseFolder, cx))
                     .into_any_element(),
             );
-        }
-        for folder in &self.library.folders {
-            items.push(
-                div()
-                    .px(px(10.))
-                    .py(px(8.))
-                    .text_size(px(14.))
-                    .child(format!(
-                        "▱ {}",
-                        folder["name"]
-                            .as_str()
-                            .or_else(|| folder["path"].as_str())
-                            .unwrap_or("Folder")
-                    ))
-                    .into_any_element(),
-            );
+            if self.library.folders.is_empty() {
+                items.push(
+                    div()
+                        .px(px(10.))
+                        .mt(px(12.))
+                        .opacity(0.6)
+                        .child(self.hint("No folders yet"))
+                        .into_any_element(),
+                );
+            }
+            for folder in &self.library.folders {
+                items.push(
+                    div()
+                        .px(px(10.))
+                        .py(px(8.))
+                        .text_size(px(14.))
+                        .child(format!(
+                            "▱ {}",
+                            folder["name"]
+                                .as_str()
+                                .or_else(|| folder["path"].as_str())
+                                .unwrap_or("Folder")
+                        ))
+                        .into_any_element(),
+                );
+            }
         }
         div()
             .w(px(240.))
@@ -2504,22 +2593,24 @@ impl Scoria {
                 div()
                     .flex()
                     .justify_between()
-                    .child(self.button(
-                        "folder",
-                        if self.prefs.workspace.is_empty() {
-                            "♧  Chats".into()
-                        } else {
-                            format!(
-                                "▱ {}",
-                                PathBuf::from(&self.prefs.workspace)
-                                    .file_name()
-                                    .map(|s| s.to_string_lossy().into_owned())
-                                    .unwrap_or_default()
-                            )
-                        },
-                        Command::ChooseFolder,
-                        cx,
-                    ))
+                    .when(!self.plain_chat() && !self.temporary_chat(), |row| {
+                        row.child(self.button(
+                            "folder",
+                            if self.prefs.workspace.is_empty() {
+                                "♧  Chats".into()
+                            } else {
+                                format!(
+                                    "▱ {}",
+                                    PathBuf::from(&self.prefs.workspace)
+                                        .file_name()
+                                        .map(|s| s.to_string_lossy().into_owned())
+                                        .unwrap_or_default()
+                                )
+                            },
+                            Command::ChooseFolder,
+                            cx,
+                        ))
+                    })
                     .child(self.button("economy", "◔", Command::Economy, cx)),
             )
             .child(
@@ -3623,7 +3714,14 @@ impl Scoria {
                 children.push(self.field("search", 52.));
                 let q = self.input_text("search", cx).to_lowercase();
                 for chat in &self.library.chats {
-                    if !chat.temporary && (q.is_empty() || chat.title.to_lowercase().contains(&q)) {
+                    if !chat.temporary
+                        && self.workspace_matches(chat)
+                        && !chat.archived
+                        && !chat.trashed
+                        && (!chat.extra.contains_key("lock")
+                            || self.unlocked.contains_key(&chat.id))
+                        && (q.is_empty() || chat.title.to_lowercase().contains(&q))
+                    {
                         children.push(self.button(
                             format!("search-{}", chat.id),
                             chat.title.clone(),
@@ -3644,7 +3742,7 @@ impl Scoria {
                         ));
                     }
                 }
-                if self.models.is_empty() {
+                if models.is_empty() {
                     children
                         .push(self.hint("Connect a provider and check its models in Settings."));
                 }

@@ -123,6 +123,22 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+  if (process.argv.includes('--workspace-screens')) {
+   const project=path.join(sandbox,'owned-project');fs.mkdirSync(project);
+   const pictureBytes=fs.readFileSync(path.join(root,'rust/visual/photo-fixtures/photo-one.png'));const pictureUrl='data:image/png;base64,'+pictureBytes.toString('base64');
+   const workspacePicture={name:'draft-photo.png',image:true,size:pictureBytes.length,width:96,height:64,url:pictureUrl,payload:{type:'image',url:pictureUrl}};
+   await js(`(async()=>{await Theme.set('basalt');settings.models=[{id:'workspace-fixture',api:'workspace-fixture',provider:'custom',name:'Workspace peer',context:128000,tools:true}];settings.model='workspace-fixture';settings.connected=provider=>provider==='custom';
+    for(const kind of ['agent','plain']){const item=library.create({folder:{path:${JSON.stringify(project)},name:'Owned project'},text:'Imported '+kind,attachments:[],kind:kind==='plain'?'chat':''});library.update(item.id,{model:'workspace-fixture',title:'Imported '+kind,named:true});await ChatStore.write('chats/'+item.id,{messages:[{role:'user',text:'IMPORTED_'+kind.toUpperCase()+'_HISTORY',content:'IMPORTED_'+kind.toUpperCase()+'_HISTORY'},{role:'assistant',content:'IMPORTED_'+kind.toUpperCase()+'_ANSWER'}],tokens:9});window['workspace_'+kind]=item.id;}await chat.open(workspace_agent);syncAll();return null})()`);
+   await wait('chat.activeId===workspace_agent');await shot('basalt-workspace-agent');
+   report.workspaceAgent=await js(`({mode:workspaceMode.mode,plain:chat.isPlainChat(),agent:chat.agent(chat.active),visible:[...chatList.rows].filter(([,value])=>value.row.isConnected&&value.row.getClientRects().length).map(([id])=>id)})`);
+   await js(`(async()=>{workspaceMode.set('chat',{animate:false});await chat.open(workspace_plain);syncAll();return null})()`);
+   await wait('chat.activeId===workspace_plain');await js(`window.workspace_picture=${JSON.stringify(workspacePicture)};attachments.give([workspace_picture]);void 0`);await shot('basalt-workspace-plain');
+   report.workspacePlain=await js(`({mode:workspaceMode.mode,kind:chat.active.record.kind,plain:chat.isPlainChat(),agent:chat.agent(chat.active),visible:[...chatList.rows].filter(([,value])=>value.row.isConnected&&value.row.getClientRects().length).map(([id])=>id)})`);
+   await js(`(()=>{attachments.take();chat.clearListContent(chat.active.list);chat.active.messages.push({role:'user',text:'Plain imported question',content:[{type:'text',text:'Plain imported question'},{type:'image_url',image_url:{url:workspace_picture.url}}],attachments:[{name:'draft-photo.png',image:true}]},{role:'assistant',content:'WORKSPACE_RESPONSE_1'});chat.restore(chat.active);composerInput.value='Saved plain draft';composerText.refresh();workspaceMode.set('ghost',{animate:false});return null})()`);await wait('chat.activeId===workspace_agent');
+   await js(`workspaceMode.set('chat',{animate:false});void 0`);await wait(`chat.activeId===workspace_plain&&composerText.text()==='Saved plain draft'`);await shot('basalt-workspace-restored-draft');
+   assert.equal(report.workspacePlain.agent,false);assert.equal(report.workspacePlain.kind,'chat');assert.equal(report.workspaceAgent.agent,true);
+   report.workspaceScreens='Actual original workspace switching, record classification, filtered lists and draft restoration; private profile and external requests blocked.';finish();return;
+  }
    if (process.argv.includes('--main-photo-screens')) {
     const item=(name,width,height)=>{const bytes=fs.readFileSync(path.join(root,'rust/visual/photo-fixtures',name));const url=`data:image/png;base64,${bytes.toString('base64')}`;return {name,image:true,size:bytes.length,width,height,url,payload:{type:'image',url,width,height}}};
     const items=[item('photo-one.png',96,64),item('photo-two.png',640,360)];

@@ -137,6 +137,7 @@ impl QuickShell {
         active.update(cx, |pane, _| {
             pane.quick.registry = registry.clone();
             pane.quick.is_quick = true;
+            pane.force_quick_workspace();
         });
         if let Some(registry) = registry.upgrade() {
             registry.borrow_mut().selected = Some(active.downgrade());
@@ -154,6 +155,7 @@ impl QuickShell {
         pane.update(cx, |pane, _| {
             pane.quick.registry = self.registry.clone();
             pane.quick.is_quick = true;
+            pane.force_quick_workspace();
         });
         pane
     }

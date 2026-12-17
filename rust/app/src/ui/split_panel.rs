@@ -186,7 +186,7 @@ impl Scoria {
         {
             self.split_open = true;
             pane.update(cx, |pane, _| {
-                pane.view = "chats".into();
+                pane.view = pane.workspace_mode.state.mode.view().into();
                 pane.overlay = None;
             });
             window.focus(&pane.read(cx).composer.read(cx).focus_handle(cx), cx);
@@ -197,7 +197,7 @@ impl Scoria {
             && parent.read(cx).active.as_deref() == Some(id)
         {
             parent.update(cx, |parent, _| {
-                parent.view = "chats".into();
+                parent.view = parent.workspace_mode.state.mode.view().into();
                 parent.overlay = None;
             });
             window.focus(&parent.read(cx).composer.read(cx).focus_handle(cx), cx);
@@ -214,6 +214,24 @@ impl Scoria {
             });
             return;
         }
+        if let Some(pane) = &self.split
+            && pane.read(cx).workspace_mode.state.mode != self.workspace_mode.state.mode
+        {
+            if pane.read(cx).busy || pane.read(cx).pending_approval.is_some() {
+                self.status =
+                    "Wait for the other pane’s reply before opening it in this workspace.".into();
+                return;
+            }
+            let saved = pane.update(cx, |pane, cx| {
+                pane.save_workspace_draft(cx)
+                    .and_then(|()| pane.persist_checked())
+            });
+            if let Err(error) = saved {
+                self.status = error.to_string();
+                return;
+            }
+            self.split = None;
+        }
         if self.split.is_none() {
             self.persist();
             let profile = self.profile.clone();
@@ -224,6 +242,9 @@ impl Scoria {
                 pane.library = self.library.clone();
                 pane.prefs = self.prefs.clone();
                 pane.preferences_baseline = self.preferences_baseline.clone();
+                pane.workspace_mode.state =
+                    scoria::workspace_mode::Workspace::new(self.workspace_mode.state.mode);
+                pane.view = pane.workspace_mode.state.mode.view().into();
                 pane.reset_pane_settings();
                 pane.providers = self.providers.clone();
                 pane.shared_providers = self.shared_providers.clone();

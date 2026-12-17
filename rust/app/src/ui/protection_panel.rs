@@ -9,6 +9,7 @@ impl Drop for Changing {
 
 impl Scoria {
     pub(super) fn clear_locked_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.retain_workspace_record();
         self.invalidate_photo_media(window, cx);
         self.cancel_message_edit(window, cx);
         self.password_first = None;
@@ -25,7 +26,7 @@ impl Scoria {
             self.inputs[key].update(cx, |input, cx| input.clear(window, cx));
         }
         self.browser.reset(uuid::Uuid::new_v4().to_string());
-        self.view = "chats".into();
+        self.view = self.workspace_mode.state.mode.view().into();
         self.overlay = None;
         self.password_target = None;
     }

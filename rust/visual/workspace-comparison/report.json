@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Imported Scoria record",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 3.0480713665674606
+  },
+  {
+    "name": "Imported plain record and unsent image",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 5.174450954861111
+  },
+  {
+    "name": "Restored Chat draft after navigation",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 10.718360305059525
+  }
+]

@@ -21,7 +21,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 pulldown-cmark = "0.13"
 keyring = { version = "=4.2.0", default-features = false, features = ["v1"] }
 rmcp = { version = "=3.15.0", default-features = false, features = ["client", "transport-child-process", "transport-streamable-http-client-reqwest", "reqwest"] }
-tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros", "process"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros", "process", "io-util"] }
 aes-gcm = "0.10"
 pbkdf2 = "0.12"
 sha2 = "0.10"

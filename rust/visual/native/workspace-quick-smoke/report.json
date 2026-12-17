@@ -1,0 +1,46 @@
+{
+  "checks": [
+    {
+      "stage": "workspace-quick",
+      "name": "Typing in a blank split never overwrites main new draft",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "Typing in a blank Quick peer never overwrites main new draft",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "Owned Quick request completes",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "First Quick send never clears main new draft",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "Hiding Quick preserves main new draft",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "Hidden Quick retains its own unsent text in memory",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "Quitting with Quick and blank split peers preserves main draft and writes no peer unsent text",
+      "passed": true
+    },
+    {
+      "stage": "workspace-quick",
+      "name": "Restart restores main draft after Quick shutdown",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "0c75d94bcb829ad54fe298b383a4078205cd8b7ba7ac7e3556ecaeb10dfd8887"
+}

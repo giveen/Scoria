@@ -1,0 +1,87 @@
+{
+  "checks": [
+    {
+      "stage": "commands",
+      "name": "A native shell request opens the Ask approval card",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Shell effects wait for native approval",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Approved shell executes inside the actual chat project",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "The native tool result resumes its provider turn",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Ask approval is required again: Deny the owned fixture write",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "A model-supplied approved/readOnly field cannot bypass Ask",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Ask approval is required again: Read the Git version",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Even a read-only Git request asks in Ask mode",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Approved Git stdout is returned to the agent",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Ask approval is required again: Wait on an owned child for cancellation",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "The approved shell owns a real running descendant",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "The real composer Stop cancels the command tree",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Cancellation finishes before a new native command turn",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "Ask approval is required again: Quit while an owned child waits",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "The actual application Quit hook cleans its active command tree",
+      "passed": true
+    },
+    {
+      "stage": "commands",
+      "name": "The platform shell and Git schemas reach the real provider request",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "4f0f90cdceda14a5613191bd8eabee8bd89fdd5c4a500309115c21ab85834fe7",
+  "cwd_is_owned": true
+}

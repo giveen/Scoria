@@ -1,0 +1,173 @@
+{
+  "win32": [
+    {
+      "type": "function",
+      "function": {
+        "name": "run_powershell",
+        "description": "Run PowerShell code on the user's Windows computer. It starts in the project folder, is non-interactive (it can never wait for input) and returns the exit code with the combined output. Both output streams are captured already, so never add 2>&1 or *>&1: in Windows PowerShell that wraps every stderr line of a program in an error record. Use it to run programs, scripts and tests, builds, package managers (npm, pip, winget), to inspect the system, and for file work other tools don't cover: moving, copying, deleting, searching with Select-String. Servers and watchers never exit: start them with Start-Process -WindowStyle Hidden and send their output to a log file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "PowerShell code, several lines are fine"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this command does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it."
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Seconds before the command is stopped, 120 by default, 900 at most"
+            }
+          },
+          "required": [
+            "command",
+            "description"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git",
+        "description": "Run git in the project folder, for example [\"status\"], [\"switch\", \"-c\", \"feature/dark-theme\"], [\"commit\", \"-m\", \"…\"], [\"log\", \"--oneline\", \"-10\"]. For a project, as the instructions on Git and branches say: a branch of its own for each feature or fix, each checked step committed there; a repository started only after the user said yes to it; finished branches merged into the main branch only for a release, offered with ask_user and done on the user's yes; never push, clone or install Git unless the user says so. Stage only this task's own changes, preserving pre-existing edits and other agents' work.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Arguments after the word git, one per item"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this git command does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it."
+            }
+          },
+          "required": [
+            "args",
+            "description"
+          ]
+        }
+      }
+    }
+  ],
+  "darwin": [
+    {
+      "type": "function",
+      "function": {
+        "name": "run_zsh",
+        "description": "Run a zsh script on the user's Mac. It starts in the project folder, is non-interactive (it can never wait for input) and returns the exit code with the combined output. Use it to run programs, scripts and tests, builds, package managers (npm, pip, brew), to inspect the system, and for file work other tools don't cover: moving, copying, deleting, searching with grep. Servers and watchers never exit: start them with nohup, send their output to a log file, and put them in the background with &.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "Zsh script, several lines are fine"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this command does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it."
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Seconds before the command is stopped, 120 by default, 900 at most"
+            }
+          },
+          "required": [
+            "command",
+            "description"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git",
+        "description": "Run git in the project folder, for example [\"status\"], [\"switch\", \"-c\", \"feature/dark-theme\"], [\"commit\", \"-m\", \"…\"], [\"log\", \"--oneline\", \"-10\"]. For a project, as the instructions on Git and branches say: a branch of its own for each feature or fix, each checked step committed there; a repository started only after the user said yes to it; finished branches merged into the main branch only for a release, offered with ask_user and done on the user's yes; never push, clone or install Git unless the user says so. Stage only this task's own changes, preserving pre-existing edits and other agents' work.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Arguments after the word git, one per item"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this git command does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it."
+            }
+          },
+          "required": [
+            "args",
+            "description"
+          ]
+        }
+      }
+    }
+  ],
+  "linux": [
+    {
+      "type": "function",
+      "function": {
+        "name": "run_bash",
+        "description": "Run a bash script on the user's Linux computer. It starts in the project folder, is non-interactive (it can never wait for input) and returns the exit code with the combined output. Use it to run programs, scripts and tests, builds, package managers (npm, pip, apt, dnf), to inspect the system, and for file work other tools don't cover: moving, copying, deleting, searching with grep. Servers and watchers never exit: start them with nohup, send their output to a log file, and put them in the background with &.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "Bash script, several lines are fine"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this command does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it."
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Seconds before the command is stopped, 120 by default, 900 at most"
+            }
+          },
+          "required": [
+            "command",
+            "description"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git",
+        "description": "Run git in the project folder, for example [\"status\"], [\"switch\", \"-c\", \"feature/dark-theme\"], [\"commit\", \"-m\", \"…\"], [\"log\", \"--oneline\", \"-10\"]. For a project, as the instructions on Git and branches say: a branch of its own for each feature or fix, each checked step committed there; a repository started only after the user said yes to it; finished branches merged into the main branch only for a release, offered with ask_user and done on the user's yes; never push, clone or install Git unless the user says so. Stage only this task's own changes, preserving pre-existing edits and other agents' work.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Arguments after the word git, one per item"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this git command does, as one short plain sentence in the user's language for someone who can't read code, e.g. \"See which files are in the Downloads folder\". The user reads it when asked to allow it."
+            }
+          },
+          "required": [
+            "args",
+            "description"
+          ]
+        }
+      }
+    }
+  ]
+}

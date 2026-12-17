@@ -1,0 +1,45 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-workspace-agent.png",
+    "electron-basalt-workspace-plain.png",
+    "electron-basalt-workspace-restored-draft.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "workspaceAgent": {
+    "mode": "ghost",
+    "plain": false,
+    "agent": true,
+    "visible": [
+      "mxr79uunkbk7vs"
+    ]
+  },
+  "workspacePlain": {
+    "mode": "chat",
+    "kind": "chat",
+    "plain": true,
+    "agent": false,
+    "visible": [
+      "mxr79uutgppexg"
+    ]
+  },
+  "workspaceScreens": "Actual original workspace switching, record classification, filtered lists and draft restoration; private profile and external requests blocked."
+}
