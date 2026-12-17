@@ -8,9 +8,11 @@ from pathlib import Path
 import plistlib
 import stat
 import struct
+import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 spec = importlib.util.spec_from_file_location("package_native", Path(__file__).with_name("package-native.py"))
@@ -19,6 +21,17 @@ spec.loader.exec_module(package_native)
 
 
 class Archives(unittest.TestCase):
+    def test_utf8_subprocess_metadata_under_legacy_windows_locale(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            script = Path(temporary) / "metadata.py"
+            script.write_text(
+                "import sys\nsys.stdout.buffer.write(" + repr('{"author":"😁"}'.encode("utf-8")) + ")\n",
+                encoding="ascii",
+            )
+            with patch("locale.getencoding", return_value="cp1252"):
+                metadata = json.loads(package_native.command_text([sys.executable, str(script)]))
+            self.assertEqual(metadata["author"], "😁")
+
     def binary(self, root, system):
         header = bytearray(128)
         if system == "linux":

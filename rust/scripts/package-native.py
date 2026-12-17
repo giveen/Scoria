@@ -20,6 +20,11 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def command_text(arguments, **options):
+    # Cargo's JSON is UTF-8 on Windows too; the process locale may still be cp1252.
+    return subprocess.check_output(arguments, encoding="utf-8", **options)
+
+
 def dependency_notices(metadata, destination):
     """Keep dependency-supplied notices; preserve source when a crate omits its license files."""
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
@@ -179,13 +184,13 @@ def package(binary, output, system, arch, metadata=None):
             "the native UI. No models, accounts, profiles or credentials are bundled.\n",
             encoding="utf-8",
         )
-        revision = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        revision = command_text(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT
         ).strip()
         with executable.open("rb") as stream:
             binary_digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        dirty = bool(subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True
+        dirty = bool(command_text(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT
         ).strip())
         manifest = {
             "version": version, "platform": system, "architecture": arch,
@@ -226,15 +231,15 @@ def main():
     parser.add_argument("--target", help="Cargo target triple; defaults to the installed Rust host")
     args = parser.parse_args()
     try:
-        host = subprocess.check_output(["rustc", "+1.100.1", "-vV"], text=True)
+        host = command_text(["rustc", "+1.100.1", "-vV"])
         target = args.target or next(line.removeprefix("host: ") for line in host.splitlines() if line.startswith("host: "))
         target_platform = "windows" if "windows" in target else "macos" if "apple-darwin" in target else "linux" if "linux" in target else None
         if target_platform != args.platform or target.split("-")[0] != args.arch:
             raise ValueError("Cargo --target must match the binary platform and architecture")
-        metadata = json.loads(subprocess.check_output([
+        metadata = json.loads(command_text([
             "cargo", "+1.100.1", "metadata", "--locked", "--offline", "--filter-platform", target,
             "--format-version", "1", "--manifest-path", str(ROOT / "rust/app/Cargo.toml"),
-        ], cwd=ROOT, text=True))
+        ], cwd=ROOT))
         print(package(args.binary, args.output, args.platform, args.arch, metadata))
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Cannot package native application: {error}\n")

@@ -26,7 +26,7 @@ python3 rust/scripts/package-native.py --binary rust/app/target/release/scoria
 python3 rust/scripts/smoke-native-package.py rust/dist/Scoria-GPUI-1.6.2-linux-x86_64.tar.gz
 ```
 
-Four archive tests cover all three platform layouts, checksums, bundle metadata,
+Five archive tests cover all three platform layouts, checksums, bundle metadata,
 executable permissions, binary preservation, and rejection of invalid/mislabeled
 executables without publishing an artifact, plus dependency notice/source retention
 and exclusion of unreachable/private dependencies. These tests use synthetic executable
@@ -52,3 +52,8 @@ CI fetches the locked dependency set before the offline notice scan. Cargo's
 filters the resolution graph; its metadata still describes all target packages.
 The explicit fetch makes packaging work on a fresh platform runner as well as
 an already populated development cache.
+
+The initial Windows packaging job exposed legacy-codepage decoding of Cargo
+metadata (`'charmap' codec can't decode byte 0x81`). Command output now uses
+UTF-8 explicitly. A regression launches a real subprocess that emits UTF-8 JSON
+while the caller's default text codec is forced to cp1252.
