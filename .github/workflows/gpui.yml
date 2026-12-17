@@ -69,6 +69,10 @@ jobs:
           restore-keys: gpui-${{ runner.os }}-${{ runner.arch }}-1.100.1-
       - name: Build native release binary
         run: cargo build --locked --release --manifest-path rust/app/Cargo.toml
+      - name: Verify owned Windows command lifecycle
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        run: cargo test --locked --release --manifest-path rust/app/Cargo.toml --test commands_windows
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'

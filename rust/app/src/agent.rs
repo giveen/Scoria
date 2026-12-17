@@ -293,7 +293,14 @@ pub fn run_with_options(
                         }
                     })()
                 } else if name == crate::commands::shell_name() || name == "git" {
-                    crate::commands::run(name, &args, &scope.cwd, &scope.private_root, allowed, cancel)
+                    crate::commands::run(
+                        name,
+                        &args,
+                        &scope.cwd,
+                        &scope.private_root,
+                        allowed,
+                        cancel,
+                    )
                 } else if let Some((id, tool)) = external {
                     scope
                         .mcp
