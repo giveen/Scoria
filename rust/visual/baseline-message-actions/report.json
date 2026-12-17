@@ -1,0 +1,59 @@
+{
+  "source": "Actual original Chat renderer + regenerate method; provider dispatch intercepted",
+  "cases": [
+    {
+      "kind": "plain",
+      "renderedMessageCount": 4,
+      "entryIdentityIndex": 1,
+      "entryRole": "assistant",
+      "regenerateButtons": 0,
+      "editButtons": 2,
+      "selected": [
+        {
+          "index": 1,
+          "role": "assistant",
+          "text": "OLD_ASSISTANT_RESPONSE"
+        }
+      ]
+    },
+    {
+      "kind": "image",
+      "renderedMessageCount": 2,
+      "entryIdentityIndex": 1,
+      "entryRole": "assistant",
+      "regenerateButtons": 0,
+      "editButtons": 1,
+      "selected": [
+        {
+          "index": 1,
+          "role": "assistant",
+          "text": "OLD_ASSISTANT_RESPONSE"
+        }
+      ]
+    },
+    {
+      "kind": "file",
+      "renderedMessageCount": 2,
+      "entryIdentityIndex": 1,
+      "entryRole": "assistant",
+      "regenerateButtons": 0,
+      "editButtons": 0,
+      "selected": [
+        {
+          "index": 1,
+          "role": "assistant",
+          "text": "OLD_ASSISTANT_RESPONSE"
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "initialState": {
+    "classes": "is-desktop is-linux"
+  },
+  "editor": {
+    "focused": true,
+    "text": "ORIGINAL_QUESTION",
+    "selected": true
+  }
+}

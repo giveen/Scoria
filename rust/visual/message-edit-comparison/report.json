@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Initial four-message transcript",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 8.456157614087301
+  },
+  {
+    "name": "Inline editor",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 8.63394035218254
+  }
+]

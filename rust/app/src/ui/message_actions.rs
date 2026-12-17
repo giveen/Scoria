@@ -5,6 +5,10 @@ use scoria::chat_export::{self, Format, Labels};
 pub enum MessageAction {
     Download(usize),
     ExportChat(Format),
+    Edit(usize),
+    Regenerate(usize),
+    SaveEdit,
+    CancelEdit,
 }
 
 impl Scoria {
@@ -20,6 +24,17 @@ impl Scoria {
             .flex()
             .items_center()
             .gap(px(2.))
+            .when(
+                message["role"] == "user" && scoria::message_edit::resendable(message),
+                |s| {
+                    s.child(self.button(
+                        format!("edit-message-{at}"),
+                        self.t("message.edit"),
+                        Command::Message(MessageAction::Edit(at)),
+                        cx,
+                    ))
+                },
+            )
             .when(!text.is_empty() && message["role"] == "assistant", |s| {
                 s.child(self.button(
                     format!("copy-{at}"),
@@ -55,6 +70,17 @@ impl Scoria {
                                     .text_color(rgb(p.muted)),
                             ),
                     )
+                },
+            )
+            .when(
+                scoria::message_edit::question(&self.conversation.messages, at).is_some(),
+                |s| {
+                    s.child(self.button(
+                        format!("regenerate-message-{at}"),
+                        self.t("message.regenerate"),
+                        Command::Message(MessageAction::Regenerate(at)),
+                        cx,
+                    ))
                 },
             )
             .into_any_element()
@@ -123,6 +149,7 @@ impl Scoria {
                     &labels,
                 ),
             ),
+            _ => return,
         };
         let transcript = match transcript {
             Ok(transcript) => transcript,

@@ -28,6 +28,7 @@ visual/native/*
 !visual/native/notes-rich-smoke/
 !visual/native/note-editor-smoke/
 !visual/native/message-export-smoke/
+!visual/native/message-edit-smoke/
 !visual/native/instance-smoke/
 !visual/native/antigravity-smoke/
 !visual/native/usage-smoke/
@@ -37,5 +38,6 @@ visual/native/*
 !visual/native/quick-settings-smoke/
 !visual/native/quick-delete-smoke/
 !visual/native/quick-geometry-smoke/
+!visual/native/photo-smoke/
 __pycache__/
 *.pyc

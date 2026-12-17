@@ -1,0 +1,49 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 380,
+    "height": 540
+  },
+  "screenshots": [
+    "electron-basalt-photo-draft-thumbnails.png",
+    "electron-basalt-photo-first-small.png",
+    "electron-basalt-photo-second-large.png",
+    "electron-basalt-photo-protected-fixture.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1136,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1136,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "photoBounds": [
+    {
+      "x": 616,
+      "y": 295,
+      "width": 368,
+      "height": 370
+    },
+    {
+      "x": 176,
+      "y": 60,
+      "width": 1248,
+      "height": 840
+    },
+    {
+      "x": 232,
+      "y": 60,
+      "width": 1136,
+      "height": 840
+    }
+  ],
+  "photoScreens": "Actual original Quick attachments and photo child renderer, public shared fixture pixels. The green fixture characterizes the renderer; native encrypted loading is separately physically tested. External requests blocked."
+}

@@ -889,7 +889,14 @@ pub fn complete(
                 return Err(error.into());
             }
         };
-        let rates = rate_limits(response.headers());
+        let rates = if matches!(
+            config.id.as_str(),
+            "openai" | "chatgpt" | "opencode" | "opencode-go"
+        ) {
+            rate_limits(response.headers())
+        } else {
+            None
+        };
         let mut state = ResponseState::new(rates);
         let mut decoder = Decoder::default();
         loop {
@@ -1147,84 +1154,5 @@ impl ResponseState {
 }
 
 pub fn rate_limits(headers: &HeaderMap) -> Option<Value> {
-    let mut rates = serde_json::Map::new();
-    for name in ["requests", "tokens"] {
-        let numeric = |field: &str| {
-            headers
-                .get(format!("x-ratelimit-{field}-{name}"))
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse::<f64>().ok())
-                .filter(|value| value.is_finite())
-        };
-        let Some(left) = numeric("remaining") else {
-            continue;
-        };
-        let mut row = json!({"left":left,"limit":numeric("limit")});
-        let reset = headers
-            .get(format!("x-ratelimit-reset-{name}"))
-            .and_then(|value| value.to_str().ok())
-            .map(reset_seconds)
-            .unwrap_or(0.0)
-            .round();
-        if reset > 0.0 {
-            row["resetAfterSec"] = json!(reset);
-        }
-        rates.insert(name.into(), row);
-    }
-    if rates.is_empty() {
-        None
-    } else {
-        Some(Value::Object(rates))
-    }
-}
-fn reset_seconds(raw: &str) -> f64 {
-    let raw = raw.trim();
-    if let Ok(value) = raw.parse::<f64>()
-        && value.is_finite()
-        && value >= 0.0
-    {
-        return value;
-    }
-    let compact = raw.split_whitespace().collect::<String>();
-    let mut total = 0.0;
-    let mut number = String::new();
-    let mut previous = -1;
-    let mut valid = true;
-    for c in compact.chars() {
-        if c.is_ascii_digit() || c == '.' {
-            number.push(c);
-            continue;
-        }
-        let (rank, multiplier) = match c {
-            'd' => (0, 86400.0),
-            'h' => (1, 3600.0),
-            'm' => (2, 60.0),
-            's' => (3, 1.0),
-            _ => {
-                valid = false;
-                break;
-            }
-        };
-        if rank <= previous || number.is_empty() || (rank < 3 && number.contains('.')) {
-            valid = false;
-            break;
-        }
-        let Ok(value) = number.parse::<f64>() else {
-            valid = false;
-            break;
-        };
-        total += value * multiplier;
-        number.clear();
-        previous = rank;
-    }
-    if valid && number.is_empty() && previous >= 0 {
-        return total;
-    }
-    chrono::DateTime::parse_from_rfc2822(raw)
-        .or_else(|_| chrono::DateTime::parse_from_rfc3339(raw))
-        .map(|at| {
-            ((at.timestamp_millis() - chrono::Utc::now().timestamp_millis()) as f64 / 1000.0)
-                .max(0.0)
-        })
-        .unwrap_or(0.0)
+    crate::rate_limits::from_headers(headers, crate::rate_limits::Style::OpenAi)
 }

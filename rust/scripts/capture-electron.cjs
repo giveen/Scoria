@@ -123,6 +123,38 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+  if (process.argv.includes('--photo-screens')) {
+   const Quick=require(path.join(root,'desktop/quick.js'));
+   Quick.show();
+   for(let attempt=0;attempt<400;attempt++){
+    if(Quick.window&&await Quick.window.webContents.executeJavaScript('!!window.quickChat').catch(()=>false))break;
+    await pause(40);
+   }
+   assert(Quick.window,'Original Quick window did not appear');const quickWindow=Quick.window;win=quickWindow;
+   win.webContents.setZoomFactor(1);win.setContentSize(380,540);await wait('!!window.quickChat');
+   const item=(name,width,height)=>{const bytes=fs.readFileSync(path.join(root,'rust/visual/photo-fixtures',name));return {name,image:true,size:bytes.length,width,height,url:`data:image/${name.endsWith('.webp')?'webp':'png'};base64,${bytes.toString('base64')}`,info:{name:'Image'},payload:{type:'image',width,height}}};
+   const items=[item('photo-one.png',96,64),item('photo-two.png',640,360)];for(const item of items)item.payload.url=item.url;
+   await js(`(async()=>{await Theme.set('basalt');await library.ready;settings.models=[{id:'photo-fixture',api:'photo-fixture',provider:'custom',name:'Owned photo peer',context:128000,efforts:['low','medium','high'],defaultEffort:'high',tools:true}];settings.model='photo-fixture';settings.connected=p=>p==='custom';quickChat.attachments.give(${JSON.stringify(items)});quickChat.sync();return null;})()`);
+   report.viewport={width:380,height:540};await shot('basalt-photo-draft-thumbnails');
+   await js(`document.querySelector('.attachment-preview').click();void 0`);
+   for(let attempt=0;attempt<400;attempt++){
+    const candidate=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/quick-photo.html'));
+    if(candidate){win=candidate;if(await js(`document.querySelector('.photo')?.naturalWidth>0&&document.querySelector('.frame')?.classList.contains('is-in')`).catch(()=>false))break;}
+    await pause(40);
+   }
+   await wait(`document.querySelector('.photo').naturalWidth>0&&document.querySelector('.frame').classList.contains('is-in')`);
+   report.photoBounds=[win.getBounds()];await shot('basalt-photo-first-small');
+   await js(`document.querySelector('.is-next').click();void 0`);
+   await wait(`document.querySelector('.title').textContent==='photo-two.png'&&document.querySelector('.photo').naturalWidth===640&&document.querySelector('.frame').classList.contains('is-in')`);
+   report.photoBounds.push(win.getBounds());await shot('basalt-photo-second-large');
+   await js(`document.querySelector('.close').click();void 0`);await pause(300);win=quickWindow;
+   const green=item('photo-private.webp',480,300);green.name='Protected-source-photo';green.payload.url=green.url;
+   await js(`quickChat.attachments.take();quickChat.attachments.give(${JSON.stringify([green])});document.querySelector('.attachment-preview').click();void 0`);
+   win=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/quick-photo.html'));
+   await wait(`document.querySelector('.title').textContent==='Protected-source-photo'&&document.querySelector('.photo').naturalWidth===480&&document.querySelector('.frame').classList.contains('is-in')`);
+   report.photoBounds.push(win.getBounds());await shot('basalt-photo-protected-fixture');
+   report.photoScreens='Actual original Quick attachments and photo child renderer, public shared fixture pixels. The green fixture characterizes the renderer; native encrypted loading is separately physically tested. External requests blocked.';finish();return;
+  }
   if (process.argv.includes('--quick-screens')) {
    const Quick=require(path.join(root,'desktop/quick.js'));
    Quick.show();

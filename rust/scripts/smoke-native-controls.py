@@ -24,7 +24,7 @@ class Peer(BaseHTTPRequestHandler):
         reply=''.join('data: '+json.dumps(event)+'\n\n' for event in events).encode()
         self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Content-Length',str(len(reply)));self.end_headers();self.wfile.write(reply)
 
-def click_word(flow,text,last=False,min_x=0):
+def word_point(flow,text,last=False,min_x=0):
     screenshot=flow.ui.output/flow.shot('find-'+text)
     observed=flow.ui.temporary/'ocr-controls.png'
     with Image.open(screenshot) as image:ImageOps.invert(image.convert('L')).point(lambda p:255 if p>170 else 0).save(observed)
@@ -36,8 +36,12 @@ def click_word(flow,text,last=False,min_x=0):
         if matches:
             word=max(matches,key=lambda word:int(word['top'])) if last else matches[0]
             point=(int(word['left'])+int(word['width'])//2,int(word['top'])+int(word['height'])//2)
-            flow.click(*point);return point
+            return point
     raise AssertionError(f'{text!r} is not visible: '+str([word['text'] for word in words if word['text'].strip()][:80]))
+
+def click_word(flow,text,last=False,min_x=0):
+    point=word_point(flow,text,last,min_x)
+    flow.click(*point);return point
 
 def main():
     output=ROOT/'rust/visual/native/controls-smoke';output.mkdir(parents=True,exist_ok=True)

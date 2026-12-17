@@ -125,6 +125,18 @@ fn endpoint(config: &ProviderConfig, suffix: &str) -> Result<String> {
     Ok(url.into())
 }
 
+/// Validate the same endpoint the transport will use, without sending a request.
+pub fn validate_api_config(config: &ProviderConfig) -> Result<()> {
+    let suffix = if config.id == "anthropic" || config.kind == "anthropic" {
+        "messages"
+    } else if config.kind == "responses" {
+        "responses"
+    } else {
+        "chat/completions"
+    };
+    endpoint(config, suffix).map(|_| ())
+}
+
 fn client() -> Result<Client> {
     Client::builder()
         .connect_timeout(Duration::from_secs(15))
@@ -245,11 +257,11 @@ pub fn complete_with_options(
 ) -> Result<Value> {
     let mut result = complete_inner(config, messages, system, options, on_delta, cancel)?;
     if let Some(usage) = &options.usage
-        && let Err(error) = usage.record(
+        && let Err(error) = usage.record_response(
             &config.id,
             &config.model,
             options.usage_name.as_deref().unwrap_or(""),
-            &result["usage"],
+            &result,
         )
     {
         result["nativeUsageError"] = Value::String(error.to_string());
@@ -394,6 +406,11 @@ fn complete_inner(
         let message=body.pointer("/error/message").or_else(||body.get("message")).and_then(Value::as_str).unwrap_or("Provider rejected the request");
         bail!("HTTP {status}: {message}");
     }
+    let rates=match config.id.as_str(){
+        "openrouter"=>crate::rate_limits::from_headers(response.headers(),crate::rate_limits::Style::OpenAi),
+        "deepseek"=>crate::rate_limits::from_headers(response.headers(),crate::rate_limits::Style::DeepSeek),
+        _=>None,
+    };
     if response
         .headers()
         .get("content-type")
@@ -424,7 +441,9 @@ fn complete_inner(
         on_delta(content.to_owned());
         let finish=value.pointer("/choices/0/finish_reason").and_then(Value::as_str).unwrap_or("stop");
         let calls=if matches!(finish,"length"|"content_filter")||message.get("refusal").is_some_and(|v|!v.is_null()) {json!([])} else {message.get("tool_calls").cloned().unwrap_or_else(||json!([]))};
-        return Ok(json!({"content":content,"reasoning":message.get("reasoning_content").and_then(Value::as_str).unwrap_or(""),"toolCalls":calls,"finishReason":finish,"usage":value.get("usage").cloned().unwrap_or(Value::Null)}));
+        let mut result=json!({"content":content,"reasoning":message.get("reasoning_content").and_then(Value::as_str).unwrap_or(""),"toolCalls":calls,"finishReason":finish,"usage":value.get("usage").cloned().unwrap_or(Value::Null)});
+        if let Some(rates)=rates {result["rateLimits"]=rates;}
+        return Ok(result);
     }
     let mut result = StreamResult::default();
     let mut decoder=EventDecoder::default();
@@ -446,7 +465,9 @@ fn complete_inner(
     }
     if cancel.load(Ordering::Acquire) {bail!("Request cancelled");}
     if decoder.finished && result.finish_reason.is_none() {result.finish_reason=Some("stop".into());}
-    result.finish()
+    let mut result=result.finish()?;
+    if let Some(rates)=rates {result["rateLimits"]=rates;}
+    Ok(result)
     })
 }
 

@@ -77,6 +77,13 @@ impl Scoria {
 
     pub(super) fn attachment_chips(&self, cx: &Context<Self>) -> AnyElement {
         div()
+            .child(self.photo_gallery(
+                photo_panel::attachment_items(
+                    &serde_json::to_value(&self.attachments).unwrap_or_default(),
+                ),
+                "draft-photos".into(),
+                cx,
+            ))
             .flex()
             .flex_wrap()
             .gap(px(6.))

@@ -4,6 +4,9 @@ on:
     paths: ['rust/**', 'desktop/**', 'src/**', 'package*.json', '.github/workflows/gpui.yml']
   pull_request:
     paths: ['rust/**', 'desktop/**', 'src/**', 'package*.json', '.github/workflows/gpui.yml']
+concurrency:
+  group: gpui-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   linux:
     runs-on: ubuntu-latest
@@ -27,7 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # The ARM hosted pool has cancelled queued jobs before acquiring a runner.
+        os: [windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

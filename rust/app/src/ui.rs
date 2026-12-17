@@ -35,9 +35,11 @@ mod economy_panel;
 mod effort_panel;
 mod mcp_panel;
 mod message_actions;
+mod message_edit;
 mod note_render;
 mod notes_panel;
 mod notify_panel;
+pub(crate) mod photo_panel;
 mod protection_panel;
 pub(crate) mod quick_panel;
 mod routine_panel;
@@ -246,7 +248,9 @@ pub struct Scoria {
     awake: awake_panel::AwakeUi,
     notifications: notify_panel::NotifyUi,
     quick: quick_panel::QuickUi,
+    photo: photo_panel::PhotoUi,
     usage: usage_panel::UsageUi,
+    message_edit: Option<message_edit::Editing>,
 }
 
 impl Scoria {
@@ -506,7 +510,9 @@ impl Scoria {
             awake,
             notifications,
             quick: quick_panel::QuickUi::new(cx),
+            photo: photo_panel::PhotoUi::default(),
             usage: usage_panel::UsageUi::new(fixture),
+            message_edit: None,
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |_this, _, event, cx| {
@@ -844,6 +850,7 @@ impl Scoria {
             self.status = "End the current reply before switching chats.".into();
             return;
         }
+        self.invalidate_photo_media(window, cx);
         self.password_target = None;
         self.notes = notes_panel::NotesUi::default();
         self.persist();
@@ -896,8 +903,21 @@ impl Scoria {
         }
     }
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(command, Command::Close) && self.photo.active() {
+            self.close_photo(true, cx);
+            cx.notify();
+            return;
+        }
         if self.protection_changing.load(Ordering::Acquire) {
             return;
+        }
+        if self.message_edit.is_some()
+            && matches!(
+                &command,
+                Command::New(_) | Command::Open(_) | Command::Relock
+            )
+        {
+            self.cancel_message_edit(window, cx);
         }
         if self.overlay.as_deref() == Some("protect")
             && !matches!(
@@ -914,7 +934,7 @@ impl Scoria {
         match command {
             Command::UsageStep(delta) => self.usage_step(delta),
             Command::UsageRefresh => self.refresh_usage(cx),
-            Command::Message(action) => self.export_action(action, cx),
+            Command::Message(action) => self.message_action(action, window, cx),
             Command::Quick(command) => self.quick_command(command, cx),
             Command::NotificationListen => self.listen_notification(),
             Command::BackdropFiles => self.choose_backdrops(cx),
@@ -1076,6 +1096,11 @@ impl Scoria {
                 window.focus(&self.focus, cx);
             }
             Command::Close => {
+                if self.message_edit.is_some() && self.overlay.is_none() && self.settings.is_none()
+                {
+                    self.cancel_message_edit(window, cx);
+                    return;
+                }
                 if self.quick.is_quick && self.overlay.is_none() && self.settings.is_none() {
                     self.quick_command(quick_panel::QuickCommand::Hide, cx);
                     return;
@@ -1626,6 +1651,15 @@ impl Scoria {
         .detach();
     }
     fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.send_prepared(None, window, cx);
+    }
+
+    fn send_prepared(
+        &mut self,
+        resend: Option<scoria::message_edit::Resend>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         cx.notify();
         if self.quick.deleting || self.protection_changing.load(Ordering::Acquire) {
             return;
@@ -1649,16 +1683,23 @@ impl Scoria {
             return;
         }
         if self.busy {
+            if resend.is_some() {
+                self.status = "Wait for this chat’s reply to finish before regenerating.".into();
+                return;
+            }
             self.cancel.store(true, Ordering::SeqCst);
             self.status = "Stopping…".into();
             return;
         }
-        let text = self.composer.read(cx).text().trim().to_string();
-        if self.attachments_loading {
+        let text = resend
+            .as_ref()
+            .map(|plan| plan.entry["text"].as_str().unwrap_or_default().to_owned())
+            .unwrap_or_else(|| self.composer.read(cx).text().trim().to_string());
+        if resend.is_none() && self.attachments_loading {
             self.status = "Wait for the selected files to finish loading.".into();
             return;
         }
-        if text.is_empty() && self.attachments.is_empty() {
+        if resend.is_none() && text.is_empty() && self.attachments.is_empty() {
             return;
         }
         let config = match self.shared_providers.lock() {
@@ -1700,14 +1741,8 @@ impl Scoria {
             self.status = "Visual fixtures do not make provider requests.".into();
             return;
         }
-        if config.api_key.is_empty()
-            && config.id != "antigravity"
-            && !(config.id == "copilot" && config.kind != "copilot-token")
-            && !matches!(
-                config.id.as_str(),
-                "basalt" | "local" | "custom" | "chatgpt"
-            )
-        {
+        let requires_api_key = scoria::message_edit::requires_api_key(&config.id, &config.kind);
+        if config.api_key.is_empty() && requires_api_key {
             match providers::credential_get(&config.id) {
                 Ok(Some(key)) => config.api_key = key,
                 Ok(None) => {}
@@ -1717,9 +1752,21 @@ impl Scoria {
                 }
             }
         }
+        if let Err(error) =
+            scoria::message_edit::ensure_api_key(&config.id, &config.kind, &config.api_key)
+        {
+            self.status = error.to_string();
+            return;
+        }
         if config.model.is_empty() {
             self.settings = Some("providers".into());
             self.status = "Choose a provider and model before sending.".into();
+            return;
+        }
+        if !matches!(config.id.as_str(), "chatgpt" | "copilot" | "antigravity")
+            && let Err(error) = providers::validate_api_config(&config)
+        {
+            self.status = error.to_string();
             return;
         }
         if self.active.is_none() {
@@ -1783,16 +1830,28 @@ impl Scoria {
                     })
             }),
         };
-        self.conversation
-            .messages
-            .push(json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode}));
-        self.clear_attachments();
+        if let Some(resend) = &resend {
+            if let Err(error) = resend.apply(&mut self.conversation.messages) {
+                self.status = error.to_string();
+                return;
+            }
+            self.conversation.tokens = scoria::compaction::estimate(&scoria::compaction::history(
+                &self.conversation.messages,
+            ));
+            self.conversation.messages[resend.at]["nativeAttachmentAgent"] = json!(agent_mode);
+            self.cancel_message_edit(window, cx);
+        } else {
+            self.conversation.messages.push(json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode}));
+            self.clear_attachments();
+        }
         let messages = self.conversation.messages.clone();
         self.conversation
             .messages
             .push(json!({"role":"assistant","text":"","content":""}));
-        self.composer
-            .update(cx, |input, cx| input.clear(window, cx));
+        if resend.is_none() {
+            self.composer
+                .update(cx, |input, cx| input.clear(window, cx));
+        }
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
         let mut system = String::new();
@@ -2746,22 +2805,19 @@ impl Scoria {
                 }
                 let user = message["role"] == "user";
                 if let Some(images) = message["nativeGeneratedImages"].as_array() {
-                    for image in images {
-                        if let Some(picture) = image["url"]
-                            .as_str()
-                            .and_then(context_panel::image_from_url)
-                        {
+                    let photos = photo_panel::message_items(message);
+                    for (index, image) in images.iter().enumerate() {
+                        if index < photos.len() {
                             messages.push(
                                 div()
                                     .w_full()
                                     .py(px(8.))
-                                    .child(
-                                        img(picture)
-                                            .w_full()
-                                            .h(px(320.))
-                                            .max_h(px(560.))
-                                            .object_fit(ObjectFit::Contain),
-                                    )
+                                    .child(self.photo_inline(
+                                        photos.clone(),
+                                        index,
+                                        format!("generated-photo-{at}-{index}"),
+                                        cx,
+                                    ))
                                     .child(
                                         self.hint(image["label"].as_str().unwrap_or("").to_owned()),
                                     )
@@ -2795,41 +2851,41 @@ impl Scoria {
                         s.when(!names.is_empty(), |s| {
                             s.child(self.hint(format!("Attached: {names}")))
                         })
+                        .when(
+                            !photo_panel::message_items(message).is_empty(),
+                            |s| {
+                                s.child(self.photo_gallery(
+                                    photo_panel::message_items(message),
+                                    format!("message-photos-{at}"),
+                                    cx,
+                                ))
+                            },
+                        )
                     })
                     .child(
                         div()
                             .when(user, |s| s.max_w(relative(0.9)))
                             .when(!user, |s| s.w_full())
-                            .child(crate::markdown::render(
-                                text,
-                                if user { self.bubble_palette() } else { p },
-                                user,
-                            )),
+                            .child(if self.editing_message(at) {
+                                self.message_editor(cx)
+                            } else {
+                                crate::markdown::render(
+                                    text,
+                                    if user { self.bubble_palette() } else { p },
+                                    user,
+                                )
+                            }),
                     )
-                    .when(self.temporary, |s| {
-                        s.children(
-                            message["images"]
-                                .as_array()
-                                .into_iter()
-                                .flatten()
-                                .filter_map(|image| {
-                                    let picture = image["url"]
-                                        .as_str()
-                                        .and_then(context_panel::image_from_url)?;
-                                    Some(
-                                        div()
-                                            .w_full()
-                                            .child(
-                                                img(picture)
-                                                    .w_full()
-                                                    .h(px(320.))
-                                                    .max_h(px(560.))
-                                                    .object_fit(ObjectFit::Contain),
-                                            )
-                                            .into_any_element(),
-                                    )
-                                }),
-                        )
+                    .when(!user, |s| {
+                        let photos = photo_panel::message_items(message);
+                        s.children((0..photos.len()).map(|index| {
+                            self.photo_inline(
+                                photos.clone(),
+                                index,
+                                format!("message-photo-{at}-{index}"),
+                                cx,
+                            )
+                        }))
                     })
                     .child(self.message_actions(at, message, text, cx));
                 messages.push(bubble.into_any_element());
@@ -2927,6 +2983,7 @@ impl Scoria {
             .items_center()
             .justify_center()
             .bg(rgba(0x00000094))
+            .occlude()
             .child(
                 div()
                     .w(px(780.))
@@ -3642,6 +3699,7 @@ impl Scoria {
             .absolute()
             .inset_0()
             .bg(rgba(0x00000070))
+            .occlude()
             .flex()
             .items_center()
             .justify_center()
@@ -3692,7 +3750,8 @@ impl Scoria {
 }
 
 impl Render for Scoria {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_photo_media(window, cx);
         let p = self.palette();
         let placeholder = self.t("composer.placeholder");
         self.composer
@@ -3885,7 +3944,7 @@ impl Render for Scoria {
         }
         if let Some(overlay) = &self.overlay {
             root = root.child(if overlay == "notes" {
-                self.notes_panel(_window, cx)
+                self.notes_panel(window, cx)
             } else {
                 self.overlay_view(overlay, cx)
             });
@@ -3932,7 +3991,9 @@ impl Render for Scoria {
                     ),
             );
         }
-        root
+        root.when(self.parent.is_none() && self.window_photo_active(cx), |s| {
+            s.child(self.photo_veil(cx))
+        })
     }
 }
 

@@ -99,37 +99,106 @@ impl Usage {
         day: NaiveDate,
         at: i64,
     ) -> Result<()> {
-        if !PROVIDERS.contains(&provider) || model.is_empty() {
+        self.record_values(provider, model, name, (value, &Value::Null), day, at)
+    }
+    pub fn record_response(
+        &self,
+        provider: &str,
+        model: &str,
+        name: &str,
+        result: &Value,
+    ) -> Result<()> {
+        self.record_response_at(
+            provider,
+            model,
+            name,
+            result,
+            Local::now().date_naive(),
+            chrono::Utc::now().timestamp_millis(),
+        )
+    }
+    pub fn record_response_at(
+        &self,
+        provider: &str,
+        model: &str,
+        name: &str,
+        result: &Value,
+        day: NaiveDate,
+        at: i64,
+    ) -> Result<()> {
+        self.record_values(
+            provider,
+            model,
+            name,
+            (&result["usage"], &result["rateLimits"]),
+            day,
+            at,
+        )
+    }
+    pub fn rates(&self, provider: &str, value: &Value) -> Result<()> {
+        self.record_values(
+            provider,
+            "",
+            "",
+            (&Value::Null, value),
+            Local::now().date_naive(),
+            chrono::Utc::now().timestamp_millis(),
+        )
+    }
+    fn record_values(
+        &self,
+        provider: &str,
+        model: &str,
+        name: &str,
+        values: (&Value, &Value),
+        day: NaiveDate,
+        at: i64,
+    ) -> Result<()> {
+        if !PROVIDERS.contains(&provider) {
             return Ok(());
         }
-        let Some([input, cached, written, output]) = parts(value)? else {
-            return Ok(());
+        let counts = if model.is_empty() {
+            None
+        } else {
+            parts(values.0)?
         };
+        let rates = crate::rate_limits::clean(values.1, at);
+        if counts.is_none() && rates.is_none() {
+            return Ok(());
+        }
         let id = format!("{provider}|{model}");
         self.0.update("usage", |saved| {
             let mut ledger = Ledger::from_value(saved.unwrap_or_else(blank))?;
-            let row = ledger
-                .days
-                .entry(day.to_string())
-                .or_default()
-                .entry(id.clone())
-                .or_default();
-            for (sum, amount) in row.iter_mut().zip([input, cached, written, output, 1.]) {
-                *sum += amount;
-                if !sum.is_finite() {
-                    bail!("Usage count overflow");
+            if let Some([input, cached, written, output]) = counts {
+                let row = ledger
+                    .days
+                    .entry(day.to_string())
+                    .or_default()
+                    .entry(id.clone())
+                    .or_default();
+                for (sum, amount) in row.iter_mut().zip([input, cached, written, output, 1.]) {
+                    *sum += amount;
+                    if !sum.is_finite() {
+                        bail!("Usage count overflow");
+                    }
                 }
+                if !js_truthy(&ledger.data["since"]) {
+                    ledger.data["since"] = json!(at);
+                }
+                if !name.is_empty() {
+                    ledger.data["names"]
+                        .as_object_mut()
+                        .context("Usage names are malformed")?
+                        .insert(id, name.into());
+                }
+                ledger.data["days"] = serde_json::to_value(ledger.days)?;
             }
-            if !js_truthy(&ledger.data["since"]) {
-                ledger.data["since"] = json!(at);
-            }
-            if !name.is_empty() {
-                ledger.data["names"]
+            if let Some(rates) = rates {
+                ledger.data["rates"]
                     .as_object_mut()
-                    .context("Usage names are malformed")?
-                    .insert(id, name.into());
+                    .context("Usage rates are malformed")?
+                    .insert(provider.into(), rates);
             }
-            ledger.data["days"] = serde_json::to_value(ledger.days)?;
             Ok(ledger.data)
         })?;
         Ok(())

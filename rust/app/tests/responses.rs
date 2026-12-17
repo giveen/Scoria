@@ -700,6 +700,6 @@ fn rate_limit_headers_match_reference_units_and_missing_values() {
     headers.insert("x-ratelimit-remaining-tokens", "500".parse().unwrap());
     assert_eq!(
         responses::rate_limits(&headers).unwrap(),
-        json!({"requests":{"left":12.0,"limit":100.0,"resetAfterSec":63.0},"tokens":{"left":500.0,"limit":null}})
+        json!({"requests":{"left":12,"limit":100,"resetAfterSec":63},"tokens":{"left":500,"limit":null}})
     );
 }

@@ -42,7 +42,7 @@
     }
   ],
   "error": null,
-  "binary_sha256": "fd0c693b76adc3486dd6f1a6b118ef35c4e5c07f7c6cc5e3c9e298ba2a2aaf41",
+  "binary_sha256": "ab913a855d26e608de98c1b0b9e4af135092b163e029aa2571dba3e418199ea4",
   "hidden_reply_notifications": {
     "notes": [
       {
@@ -75,9 +75,9 @@
   },
   "desktop": {
     "names": [
-      "org.kde.StatusNotifierItem-3685005-1"
+      "org.kde.StatusNotifierItem-4161536-1"
     ],
-    "current": "org.kde.StatusNotifierItem-3685005-1",
+    "current": "org.kde.StatusNotifierItem-4161536-1",
     "menu": [
       {
         "id": 1,

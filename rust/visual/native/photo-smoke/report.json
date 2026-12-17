@@ -1,0 +1,138 @@
+{
+  "checks": [
+    {
+      "stage": "photo",
+      "name": "The Quick composer reads image attachments through physical file drop",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The thumbnail opens its real photo window with its filename",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "A small image uses the original2.5growth cap and minimum frame size",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "Right advances the actual photo stack",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "A large image fits the original74percent screen reach",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The final photo does not wrap past the end",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "Home returns to the first photo",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The first photo does not wrap before the beginning",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "End selects the final photo",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "Escape closes only the photo and retains the Quick attachment draft",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The owned global shortcut hides Quick and its photo child together",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The draft still sends its image attachments after closing the viewer",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The actual provider receives both preserved image blocks",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "An idle Quick ownership handoff disposes its photo after the old weak owner disappears",
+      "passed": true
+    },
+    {
+      "stage": "photo",
+      "name": "The main owner retains the saved conversation after disposing the Quick photo owner",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "An existing source ogpic picture renders in the native chat",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "A generic menu press never opens the photo behind that menu",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "The real password dialog accepts its first entry",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "Password protection closes media and locks the active chat",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "The source picture file is sealed and no photo window remains",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "The protected source media reopens only after its chat is unlocked",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "The photo window decrypts the owned OGPS1 picture in memory",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "Closing the main window synchronously closes its protected photo child",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "Restoring the hidden main owner retains its protected chat after photo disposal",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "Leaving the protected media owner releases its unlock key",
+      "passed": true
+    },
+    {
+      "stage": "photo-private",
+      "name": "Locked media paints no previous image pixels and leaves ciphertext on disk",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "111e7bc0ef2fe5680406ed52181a0b1907e85919363d18ab203025872ff7eabd",
+  "password_focus": "Scoria GPUI\n",
+  "password_window": "Scoria GPUI\n"
+}

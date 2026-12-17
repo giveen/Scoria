@@ -9,6 +9,8 @@ impl Drop for Changing {
 
 impl Scoria {
     pub(super) fn clear_locked_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.invalidate_photo_media(window, cx);
+        self.cancel_message_edit(window, cx);
         self.password_first = None;
         self.password_step = 1;
         if let Some(id) = self.active.take() {
@@ -163,6 +165,7 @@ impl Scoria {
         for key in ["password", "confirm-password"] {
             self.inputs[key].update(cx, |input, cx| input.clear(window, cx));
         }
+        self.invalidate_photo_media(window, cx);
         let changing = self.protection_changing.clone();
         let store = self.store.clone();
         let target = id.clone();

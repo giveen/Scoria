@@ -33,6 +33,48 @@ mod linux {
         id: u32,
         root: u32,
     }
+    pub(super) fn photo_placement(window: &Window) -> Result<super::PhotoPlacement> {
+        let native = Native::new(window)?;
+        let owner = native.bounds()?;
+        Ok(super::PhotoPlacement {
+            area: native.area(owner.x + owner.width / 2., owner.y + owner.height / 2.)?,
+            owner,
+            scale: f64::from(window.scale_factor()),
+            parent: Some(native.id),
+        })
+    }
+    pub(super) fn photo_window(
+        window: &Window,
+        bounds: quick_config::Area,
+        parent: Option<u32>,
+        show: bool,
+    ) -> Result<()> {
+        use x11rb::{protocol::xproto::PropMode, wrapper::ConnectionExt as _};
+        let native = Native::new(window)?;
+        if let Some(parent) = parent {
+            native
+                .connection
+                .change_property32(
+                    PropMode::REPLACE,
+                    native.id,
+                    AtomEnum::WM_TRANSIENT_FOR,
+                    AtomEnum::WINDOW,
+                    &[parent],
+                )?
+                .check()?;
+        }
+        native.configure(bounds)?;
+        if show { native.show() } else { native.hide() }
+    }
+    pub(super) fn photo_privacy(window: &Window) -> Result<super::PhotoPrivacy> {
+        let native = Native::new(window)?;
+        Ok(super::PhotoPrivacy(Box::new(move || {
+            let _ = native.hide();
+        })))
+    }
+    pub(super) fn activate_photo_owner(window: &Window) -> Result<()> {
+        Native::new(window)?.show()
+    }
     impl Native {
         fn new(window: &Window) -> Result<Self> {
             let id = match HasWindowHandle::window_handle(window)?.as_raw() {
@@ -159,6 +201,13 @@ mod linux {
                 .configure_window(
                     self.id,
                     &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+                )?
+                .check()?;
+            self.connection
+                .set_input_focus(
+                    x11rb::protocol::xproto::InputFocus::PARENT,
+                    self.id,
+                    x11rb::CURRENT_TIME,
                 )?
                 .check()?;
             self.connection.flush()?;
@@ -474,6 +523,7 @@ mod linux {
             shortcut_ready.clone(),
         );
         window.on_window_should_close(cx, move |_, cx| {
+            root.update(cx, |root, cx| root.close_window_photos(false, cx));
             let (routine, _) = root.read(cx).desktop_tray_policy();
             let quick = close_desktop.borrow().config.on;
             let available = close_key.get()
@@ -787,6 +837,80 @@ mod linux {
         })
         .detach();
     }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct PhotoPlacement {
+    pub area: scoria::quick_config::Area,
+    pub owner: scoria::quick_config::Area,
+    pub scale: f64,
+    #[cfg(target_os = "linux")]
+    parent: Option<u32>,
+}
+/// An owner can disappear before GPUI can run another callback. Hide its X11 photo immediately.
+pub(crate) struct PhotoPrivacy(Box<dyn Fn()>);
+impl Drop for PhotoPrivacy {
+    fn drop(&mut self) {
+        (self.0)();
+    }
+}
+#[cfg(target_os = "linux")]
+pub(crate) fn photo_privacy(window: &gpui::Window) -> Option<PhotoPrivacy> {
+    linux::photo_privacy(window).ok()
+}
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn photo_privacy(_: &gpui::Window) -> Option<PhotoPrivacy> {
+    None
+}
+pub(crate) fn activate_photo_owner(window: &mut gpui::Window) {
+    #[cfg(target_os = "linux")]
+    if linux::activate_photo_owner(window).is_ok() {
+        return;
+    }
+    window.activate_window();
+}
+pub(crate) fn photo_placement(window: &gpui::Window, cx: &gpui::App) -> PhotoPlacement {
+    #[cfg(target_os = "linux")]
+    if let Ok(placement) = linux::photo_placement(window) {
+        return placement;
+    }
+    let b = window.bounds();
+    let area = window
+        .display(cx)
+        .map(|display| display.bounds())
+        .unwrap_or(b);
+    let convert = |b: gpui::Bounds<gpui::Pixels>| scoria::quick_config::Area {
+        x: f64::from(f32::from(b.origin.x)),
+        y: f64::from(f32::from(b.origin.y)),
+        width: f64::from(f32::from(b.size.width)),
+        height: f64::from(f32::from(b.size.height)),
+    };
+    PhotoPlacement {
+        area: convert(area),
+        owner: convert(b),
+        scale: 1.,
+        #[cfg(target_os = "linux")]
+        parent: None,
+    }
+}
+pub(crate) fn photo_window(
+    window: &mut gpui::Window,
+    bounds: scoria::quick_config::Area,
+    placement: PhotoPlacement,
+    show: bool,
+) -> anyhow::Result<()> {
+    #[cfg(target_os = "linux")]
+    if placement.parent.is_some() {
+        return linux::photo_window(window, bounds, placement.parent, show);
+    }
+    window.resize(gpui::size(
+        gpui::px((bounds.width / placement.scale) as f32),
+        gpui::px((bounds.height / placement.scale) as f32),
+    ));
+    if show {
+        window.activate_window();
+    }
+    Ok(())
 }
 #[cfg(target_os = "linux")]
 pub use linux::install;

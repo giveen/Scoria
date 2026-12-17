@@ -25,7 +25,8 @@ Protected hidden/busy split-pane lifetimes and the complete media UI still need 
 
 The Linux wrapper supplies a temporary linker alias when the xkbcommon-X11 runtime is
 installed without its development symlink. It does not change system libraries or the
-global Rust toolchain. Windows/macOS builds and packaging remain unverified.
+global Rust toolchain. Windows/macOS CI builds have passed on earlier checkpoints;
+native runtime behavior and packaging still need platform verification.
 
 ## Verify
 
@@ -151,7 +152,8 @@ Usage now reads the original daily/model ledger and records individual successfu
 including tool steps and summaries. Its periods, daily bars and month navigation have
 [source differentials and native GUI checks](research/usage-native.md). Native account
 balance/allowance adapters and per-minute refresh have source, loopback and public-fixture
-UI checks; live accounts, rate-header collection and full visual parity remain open.
+UI checks. Successful source-compatible responses also record rate headers atomically;
+live accounts, usage peek and full visual parity remain open.
 
 General settings use the original context store for standing instructions and cached text/image
 files with thumbnails. These files are injected into requests without modifying saved conversation messages.
@@ -185,8 +187,10 @@ live/running routines need it. A missing/lost tray host preserves or restores an
 window. Wayland retains ordinary close behavior until native per-window hide/show is
 available. X11 Quick now has its own working composer and global shortcut, shares service
 handles and transfers idle chats after checked persistence; busy New retains the old turn.
-Geometry/freshness, shortcut recording UI, photo viewer, calendar background ownership and
-Wayland/Windows/macOS integration remain open. This service retains the existing GPUI owner; Electron
+Quick geometry/freshness and shortcut recording have isolated physical checks. Its photo
+popup now supports navigation, protected pictures and owner-scoped cleanup; main-window
+in-page presentation, calendar background ownership and Wayland/Windows/macOS integration
+remain open. This service retains the existing GPUI owner; Electron
 reconstructs its main renderer instead.
 
 Native skills support discovery, reviewed installation and agent resource tools. Routines

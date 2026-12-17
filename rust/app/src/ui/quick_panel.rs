@@ -84,6 +84,7 @@ pub(crate) struct Desktop {
     pub error: String,
     pub shortcut_failed: bool,
     pub factory: PeerFactory,
+    pub photos: Vec<(AnyWindowHandle, Option<WeakEntity<Scoria>>)>,
 }
 impl Desktop {
     pub fn attach(main: &Entity<Scoria>, window: &mut Window, cx: &mut App) -> Rc<RefCell<Self>> {
@@ -106,6 +107,7 @@ impl Desktop {
             error,
             shortcut_failed: false,
             factory: root.peer_factory(),
+            photos: Vec::new(),
         }));
         let shortcut = value.borrow().config.shortcut.clone();
         main.update(cx, |root, cx| {
@@ -168,6 +170,9 @@ impl QuickShell {
                     pane.quick.delete_armed = None;
                 }
             });
+            if hidden {
+                pane.update(cx, |pane, cx| pane.close_photo(false, cx));
+            }
         }
     }
     pub fn shown(
@@ -674,13 +679,71 @@ impl Scoria {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<Vec<String>> {
-        let registry = self.quick.registry.upgrade()?;
+        let Some(registry) = self.quick.registry.upgrade() else {
+            let mut ids = Vec::new();
+            let looking = window.is_visible() && window.is_window_active();
+            let candidates = if (self.is_pane || self.routine_worker)
+                && let Some(owner) = self
+                    .notifications
+                    .owner
+                    .upgrade()
+                    .filter(|owner| owner.entity_id() != cx.entity_id())
+            {
+                let root = owner.read(cx);
+                if looking {
+                    ids.extend(root.active.clone());
+                    if root.split_open
+                        && let Some(split) = &root.split
+                    {
+                        if split.entity_id() == cx.entity_id() {
+                            ids.extend(self.active.clone());
+                        } else {
+                            ids.extend(split.read(cx).active.clone());
+                        }
+                    }
+                }
+                // A split can be the mutable current entity: do not read it again through its parent.
+                let mut photos = Vec::new();
+                if self.is_pane && !self.routine_worker {
+                    photos.extend(self.photo_candidates(cx.entity().downgrade(), cx));
+                }
+                if self.routine_worker || !root.split_open {
+                    photos.extend(root.photo_candidates(owner.downgrade(), cx));
+                }
+                photos
+            } else {
+                if looking {
+                    ids.extend(self.active.clone());
+                    if let Some(split) = self.split.as_ref().filter(|_| self.split_open) {
+                        ids.extend(split.read(cx).active.clone());
+                    }
+                }
+                self.photo_candidates(cx.entity().downgrade(), cx)
+            };
+            for (handle, owner) in candidates {
+                if handle
+                    .update(cx, |_, window, _| {
+                        window.is_visible() && window.is_window_active()
+                    })
+                    .unwrap_or(false)
+                    && let Some(owner) = owner.and_then(|owner| owner.upgrade())
+                {
+                    if owner.entity_id() == cx.entity_id() {
+                        ids.extend(self.active.clone());
+                    } else {
+                        ids.extend(owner.read(cx).active.clone());
+                    }
+                }
+            }
+            return Some(ids.into_iter().map(|id| format!("chat:{id}")).collect());
+        };
         let registry = registry.borrow();
         let mut candidates: Vec<(AnyWindowHandle, Option<WeakEntity<Scoria>>)> =
             vec![(registry.main.into(), Some(registry.main_entity.clone()))];
         if let Some(quick) = registry.quick {
             candidates.push((quick.into(), registry.selected.clone()));
         }
+        candidates.extend(registry.photos.clone());
         drop(registry);
         let mut ids = Vec::new();
         for (handle, view) in candidates {

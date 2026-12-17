@@ -73,7 +73,7 @@ Source 10-minute freshness preserves busy chats and unseen hidden replies; the
 absence clock includes suspend. Source differential tests cover all freshness flags
 and the exact timeout boundary, plus numeric-array coercion and negative monitors.
 
-Source/validation remains partial: glass/animations, photo viewer, exact
+Source/validation remains partial: glass/animations, exact
 layout and remaining keyboard/provider/account affordances still need parity work.
 Only X11 has the native shortcut/window implementation. No platform or behavior has
 been waived. The earlier statement that Quick is hidden in the tray describes the
@@ -121,3 +121,50 @@ in `visual/native/quick-geometry-smoke/report.json` include drag, resize, reset,
 minimum size, a changed work area, hide/reopen and process restart. Source math
 differentials cover scale2 and negative monitors; mixed-DPI multi-monitor hardware
 and per-monitor complex panel struts still need validation and parity work.
+
+## Photo viewer checkpoint
+
+Native image attachments now have real previews and a separate photo window with
+source frame sizing, intrinsic image sizing, bounded previous/next/Home/End,
+Escape, Close, filename and count. Existing user image blocks, original `images`
+records, generated pictures and Markdown image addresses are recognized. Images
+load on background workers with byte, pixel and animation limits; GIF, WebP and
+APNG preserve frames. The original Bing sharper-image fallback is retained.
+
+The owned `ogpic://chat/<id>/<name>` resolver validates the active chat, filename,
+regular file and directory boundaries. It reuses the source-compatible OGPS1
+picture key envelope. Decoded media stays in memory and uses scoped GPUI render
+images rather than the global encoded-image asset cache. Leaving/locking/changing
+protection cancels loaders, invalidates leases, evicts render images and closes the
+viewer. X11 additionally hides a photo immediately if its owning pane is dropped.
+Quick hide and main close dispose their photo children; a photo cannot open through
+a settings/menu/approval overlay. Photo focus contributes the actual owner's chat
+to notification looking keys.
+
+Cross-window updates use the captured owner window and an atomic media lease.
+Observing the Scoria owner with GPUI `observe_in` on a photo window associates that
+owner with the wrong window and breaks later `update_in` routing; the implementation
+does not do that. X11 native show also sets input focus explicitly: GPUI activation
+only sends a window-manager message, insufficient for an override-redirect popup
+or a private display without a window manager.
+
+`tests/photo.rs` has six focused cases, including actual original quick-photo.js
+frame/desktop placement differentials, active-owner authentication, malformed and
+symlink paths, source/imported message formats, animated decoding limits and an
+owned loopback web-image response. `visual/native/photo-smoke/report.json` records
+26 physical private-desktop checks covering the Quick image draft, real provider
+image blocks, navigation, child lifetime, actual password UI, sealed picture load,
+relock, main close and activation, and dropping an idle Quick owner during main
+handoff while its photo is open. The viewer keeps a separate weak registry handle
+so cleanup does not depend on upgrading a pane that has already disappeared.
+`visual/photo-comparison/index.html` pairs four
+actual original/native captures. The green original fixture characterizes the
+original renderer; native OGPS1 loading is physically exercised separately.
+
+The three photo frame captures closely match source dimensions and image placement;
+the Quick attachment/composer layout still differs visibly. Shadows, transitions,
+exact glyphs and platform presentation remain under review. Main currently uses
+the same native photo popup, while the original main window uses an in-page viewer.
+X11 is the physically tested native positioning/focus/lifetime backend. Generic
+GPUI photo construction compiles on Windows; its runtime, Wayland/macOS runtime,
+non-X11 turn recentering and immediate owner-drop hiding remain required work.

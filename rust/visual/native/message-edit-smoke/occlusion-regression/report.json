@@ -1,0 +1,72 @@
+{
+  "checks": [
+    {
+      "stage": "occluded-message-actions",
+      "name": "Settings is visible over the message controls",
+      "passed": true
+    },
+    {
+      "stage": "occluded-message-actions",
+      "name": "Settings is visible over the message controls",
+      "passed": true
+    },
+    {
+      "stage": "occluded-message-actions",
+      "name": "Settings occludes underlying Edit and Regenerate without opening an editor, request or history mutation",
+      "passed": true
+    },
+    {
+      "stage": "occluded-message-actions",
+      "name": "Chat menu occludes underlying Edit and Regenerate without opening an editor, request or history mutation",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "b5dd6c0b810e6f099a0906c656d381efee9bdc22887cbb6dde53b4bdd7ac99d9",
+  "occlusion": [
+    {
+      "cover": "Settings",
+      "underlying_action": "Edit",
+      "point": [
+        1037,
+        117
+      ],
+      "history_unchanged": true,
+      "no_request": true,
+      "no_editor": true
+    },
+    {
+      "cover": "Settings",
+      "underlying_action": "Regenerate",
+      "point": [
+        622,
+        209
+      ],
+      "history_unchanged": true,
+      "no_request": true,
+      "no_editor": true
+    },
+    {
+      "cover": "Chat menu",
+      "underlying_action": "Edit",
+      "point": [
+        1037,
+        117
+      ],
+      "history_unchanged": true,
+      "no_request": true,
+      "no_editor": true
+    },
+    {
+      "cover": "Chat menu",
+      "underlying_action": "Regenerate",
+      "point": [
+        622,
+        209
+      ],
+      "history_unchanged": true,
+      "no_request": true,
+      "no_editor": true
+    }
+  ]
+}
