@@ -61,7 +61,14 @@ def reviewed_vendored_schema(review):
     expected = {"archive_url", "archive_sha256", "published_tree_sha256", "revision", "manifest", "manifest_sha256", "patch", "patch_sha256", "patched_files"}
     if not isinstance(provenance, dict) or set(provenance) != expected:
         raise ValueError("Invalid reviewed-vendored provenance")
-    if (provenance["archive_url"] != f'https://crates.io/api/v1/crates/{review["name"]}/{review["version"]}/download'
+    registry_archive = f'https://crates.io/api/v1/crates/{review["name"]}/{review["version"]}/download'
+    # GitHub archives are admitted only at an exact public repository revision;
+    # the complete original tree and every maintained change remain hash-bound.
+    git_archive = (f'{review["repository"]}/archive/{provenance["revision"]}.tar.gz'
+                   if repository.hostname == "github.com" and repository.port is None
+                   and re.fullmatch(r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository.path)
+                   else None)
+    if (provenance["archive_url"] != registry_archive and (git_archive is None or provenance["archive_url"] != git_archive)
             or not isinstance(provenance["revision"], str) or not re.fullmatch(r"[0-9a-f]{40}", provenance["revision"])
             or any(not sha256_text(provenance[key]) for key in ("archive_sha256", "published_tree_sha256", "manifest_sha256", "patch_sha256"))
             or any(not review_relative(provenance[key]) or not provenance[key].startswith("rust/vendor/") for key in ("manifest", "patch"))):
@@ -124,7 +131,7 @@ def vendored_notices(dependency, source, review):
             entry = next((item for item in entries if item.get("name") == review["name"] and item.get("version") == review["version"]), None)
             if (entry is None or entry.get("source") != provenance["archive_url"]
                     or entry.get("archive_sha256") != provenance["archive_sha256"]
-                    or entry.get("registry") != REGISTRY.removeprefix("registry+")
+                    or entry.get("registry") != (None if provenance["archive_url"].startswith("https://github.com/") else REGISTRY.removeprefix("registry+"))
                     or entry.get("notices_sha256") != review["notices"]
                     or set(entry.get("prototype_changed_files", [])) != set(provenance["patched_files"])):
                 raise ValueError(f"Reviewed vendored archive provenance changed: {label}")

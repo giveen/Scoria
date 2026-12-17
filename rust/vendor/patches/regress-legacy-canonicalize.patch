@@ -1,0 +1,275 @@
+--- /dev/null
++++ b/.cargo_vcs_info.json
+@@ -0,0 +1,5 @@
++{
++  "git": {
++    "sha1": "95c04041cd9b30249961eb80d950102c29c9586c"
++  }
++}
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -412,11 +412,16 @@
+ 
+ /// \return a Bracket for a given character escape (positive or negative).
+ /// For icase mode, we expand the positive set first, then invert if needed.
+-fn make_bracket_class(ct: CharacterClassType, positive: bool, icase: bool) -> ir::Node {
++fn make_bracket_class(
++    ct: CharacterClassType,
++    positive: bool,
++    icase: bool,
++    unicode: bool,
++) -> ir::Node {
+     // Get the positive (non-inverted) set, perform any icase expansion, then maybe invert.
+     let mut cps = codepoints_from_class_positive(ct);
+     if icase {
+-        cps = unicode::add_icase_code_points(cps);
++        cps = unicode::add_icase_code_points_for(cps, unicode);
+     }
+     if !positive {
+         cps = cps.inverted();
+@@ -924,7 +929,10 @@
+                 Some(']') => {
+                     self.consume(']');
+                     if self.flags.icase {
+-                        result.cps = unicode::add_icase_code_points(result.cps);
++                        result.cps = unicode::add_icase_code_points_for(
++                            result.cps,
++                            self.flags.unicode_or_unicode_sets(),
++                        );
+                     }
+                     return Ok(ir::Node::Bracket(result));
+                 }
+@@ -1617,6 +1625,11 @@
+             }
+             // CharacterEscape :: RegExpUnicodeEscapeSequence
+             'u' => {
++                // Annex B identity escape: braced Unicode escapes require u/v.
++                // Named capture identifiers use their separate Unicode parser.
++                if !self.flags.unicode_or_unicode_sets() && self.peek() == Some('{' as u32) {
++                    return Ok(c);
++                }
+                 if let Some(c) = self.try_escape_unicode_sequence() {
+                     Ok(c)
+                 } else if !self.flags.unicode_or_unicode_sets() {
+@@ -1681,6 +1694,7 @@
+                     CharacterClassType::Digits,
+                     c == 'd' as u32,
+                     self.flags.icase,
++                    self.flags.unicode_or_unicode_sets(),
+                 ))
+             }
+ 
+@@ -1690,6 +1704,7 @@
+                     CharacterClassType::Spaces,
+                     c == 's' as u32,
+                     self.flags.icase,
++                    self.flags.unicode_or_unicode_sets(),
+                 ))
+             }
+ 
+@@ -1699,6 +1714,7 @@
+                     CharacterClassType::Words,
+                     c == 'w' as u32,
+                     self.flags.icase,
++                    self.flags.unicode_or_unicode_sets(),
+                 ))
+             }
+ 
+--- a/src/unicode.rs
++++ b/src/unicode.rs
+@@ -144,7 +144,18 @@
+     if unicode {
+         return fold(cu);
+     }
+-    uppercase(cu)
++    // Legacy Canonicalize operates on one UTF-16 code unit. Full uppercase
++    // expansions and non-ASCII characters mapping into ASCII stay unchanged.
++    let Some(ch) = char::from_u32(cu).filter(|_| cu <= 0xffff) else {
++        return cu;
++    };
++    let mut full = ch.to_uppercase();
++    let first = full.next().expect("uppercase is nonempty");
++    if full.next().is_some() || first.len_utf16() != 1 {
++        return cu;
++    }
++    let upper = uppercase(cu);
++    if cu >= 128 && upper < 128 { cu } else { upper }
+ }
+ 
+ pub fn fold(cu: u32) -> u32 {
+@@ -302,7 +313,7 @@
+ 
+ pub(crate) fn unfold_uppercase_char(c: u32) -> Vec<u32> {
+     let mut res = vec![c];
+-    let fcp = uppercase(c);
++    let fcp = fold_code_point(c, false);
+     if fcp != c {
+         res.push(fcp);
+     }
+@@ -311,7 +322,7 @@
+             continue;
+         }
+         for cp in tr.transformed_from().codepoints() {
+-            let tcp = tr.apply(cp);
++            let tcp = fold_code_point(cp, false);
+             if tcp == fcp {
+                 res.push(cp);
+             }
+@@ -335,6 +346,37 @@
+ }
+ 
+ // Fold every character in \p input, then find all the prefolds.
++pub(crate) fn add_icase_code_points_for(input: CodePointSet, unicode: bool) -> CodePointSet {
++    if unicode {
++        return add_icase_code_points(input);
++    }
++    let mut folded = input.clone();
++    for range in TO_UPPERCASE.iter() {
++        for cp in range
++            .transformed_from()
++            .codepoints()
++            .filter(|cp| *cp <= 0xffff)
++        {
++            if input.contains(cp) {
++                folded.add_one(fold_code_point(cp, false));
++            }
++        }
++    }
++    let mut result = folded.clone();
++    for range in TO_UPPERCASE.iter() {
++        for cp in range
++            .transformed_from()
++            .codepoints()
++            .filter(|cp| *cp <= 0xffff)
++        {
++            if folded.contains(fold_code_point(cp, false)) {
++                result.add_one(cp);
++            }
++        }
++    }
++    result
++}
++
+ pub fn add_icase_code_points(mut input: CodePointSet) -> CodePointSet {
+     let mut folded = input.clone();
+     for iv in input.intervals() {
+--- a/tests/tests.rs
++++ b/tests/tests.rs
+@@ -1477,14 +1477,14 @@
+ 
+ #[rustfmt::skip]
+ fn run_regexp_unicode_escape_tc(tc: TestConfig) {
+-    // From 262 test/language/literals/regexp/u-unicode-esc.js
+-    tc.compilef(r#"\u{0}"#, "").test_succeeds("\u{0}");
+-    tc.compilef(r#"\u{1}"#, "").test_succeeds("\u{1}");
+-    tc.compilef(r#"\u{1}"#, "").test_fails("u");
+-    tc.compilef(r#"\u{3f}"#, "").test_succeeds("?");
+-    tc.compilef(r#"\u{000000003f}"#, "").test_succeeds("?");
+-    tc.compilef(r#"\u{3F}"#, "").test_succeeds("?");
+-    tc.compilef(r#"\u{10ffff}"#, "").test_succeeds("\u{10ffff}");
++    // From 262 test/language/literals/regexp/u-unicode-esc.js. Braced escapes require u.
++    tc.compilef(r#"\u{0}"#, "u").test_succeeds("\u{0}");
++    tc.compilef(r#"\u{1}"#, "u").test_succeeds("\u{1}");
++    tc.compilef(r#"\u{1}"#, "u").test_fails("u");
++    tc.compilef(r#"\u{3f}"#, "u").test_succeeds("?");
++    tc.compilef(r#"\u{000000003f}"#, "u").test_succeeds("?");
++    tc.compilef(r#"\u{3F}"#, "u").test_succeeds("?");
++    tc.compilef(r#"\u{10ffff}"#, "u").test_succeeds("\u{10ffff}");
+ }
+ 
+ #[test]
+@@ -1783,15 +1783,16 @@
+ }
+ 
+ fn test_escapes_folding_tc(tc: TestConfig) {
++    // Fixed-width escapes preserve coverage in legacy (non-u) mode.
+     // Regression test for failing to fold characters which come from escapes.
+-    tc.test_match_fails(r"\u{41}", "", "a");
+-    tc.test_match_succeeds(r"\u{41}", "", "A");
+-    tc.test_match_fails(r"\u{61}", "", "A");
+-    tc.test_match_succeeds(r"\u{61}", "", "a");
+-    tc.test_match_succeeds(r"\u{41}", "i", "a");
+-    tc.test_match_succeeds(r"\u{41}", "i", "A");
+-    tc.test_match_succeeds(r"\u{61}", "i", "a");
+-    tc.test_match_succeeds(r"\u{61}", "i", "A");
++    tc.test_match_fails(r"\u0041", "", "a");
++    tc.test_match_succeeds(r"\u0041", "", "A");
++    tc.test_match_fails(r"\u0061", "", "A");
++    tc.test_match_succeeds(r"\u0061", "", "a");
++    tc.test_match_succeeds(r"\u0041", "i", "a");
++    tc.test_match_succeeds(r"\u0041", "i", "A");
++    tc.test_match_succeeds(r"\u0061", "i", "a");
++    tc.test_match_succeeds(r"\u0061", "i", "A");
+ }
+ 
+ #[test]
+@@ -1800,41 +1801,42 @@
+ }
+ 
+ fn test_high_folds_tc(tc: TestConfig) {
++    // Fixed-width escapes preserve coverage in legacy (non-u) mode.
+     // Regression test for bogus folding.
+     // We incorrectly folded certain characters in delta blocks:
+     // we folded U+100 to U+101 (correctly) but then U+101 to U+102 (wrong).
+-    tc.test_match_succeeds(r"\u{100}", "", "\u{100}");
+-    tc.test_match_succeeds(r"\u{100}", "i", "\u{100}");
+-
+-    tc.test_match_fails(r"\u{100}", "", "\u{101}");
+-    tc.test_match_succeeds(r"\u{100}", "i", "\u{101}");
+-
+-    tc.test_match_succeeds(r"\u{101}", "", "\u{101}");
+-    tc.test_match_succeeds(r"\u{101}", "i", "\u{101}");
+-
+-    tc.test_match_fails(r"\u{101}", "", "\u{102}");
+-    tc.test_match_fails(r"\u{101}", "i", "\u{102}");
++    tc.test_match_succeeds(r"\u0100", "", "\u{100}");
++    tc.test_match_succeeds(r"\u0100", "i", "\u{100}");
++
++    tc.test_match_fails(r"\u0100", "", "\u{101}");
++    tc.test_match_succeeds(r"\u0100", "i", "\u{101}");
++
++    tc.test_match_succeeds(r"\u0101", "", "\u{101}");
++    tc.test_match_succeeds(r"\u0101", "i", "\u{101}");
++
++    tc.test_match_fails(r"\u0101", "", "\u{102}");
++    tc.test_match_fails(r"\u0101", "i", "\u{102}");
+ 
+     // Exercise a "mod 4 range":
+     //   U+1B8 folds to U+1B9
+     //   U+1BC folds to U+1BD
+     // Codepoints between fold to themselves.
+-    tc.test_match_succeeds(r"\u{1B8}", "", "\u{1B8}");
+-    tc.test_match_succeeds(r"\u{1B8}", "i", "\u{1B8}");
+-    tc.test_match_fails(r"\u{1B8}", "", "\u{1B9}");
+-    tc.test_match_succeeds(r"\u{1B8}", "i", "\u{1B9}");
+-    tc.test_match_succeeds(r"\u{1B9}", "", "\u{1B9}");
+-    tc.test_match_succeeds(r"\u{1B9}", "i", "\u{1B9}");
+-    tc.test_match_fails(r"\u{1B9}", "", "\u{1BA}");
+-    tc.test_match_fails(r"\u{1B9}", "i", "\u{1BA}");
+-    tc.test_match_succeeds(r"\u{1BC}", "", "\u{1BC}");
+-    tc.test_match_succeeds(r"\u{1BC}", "i", "\u{1BC}");
+-    tc.test_match_fails(r"\u{1BC}", "", "\u{1BD}");
+-    tc.test_match_succeeds(r"\u{1BC}", "i", "\u{1BD}");
+-    tc.test_match_succeeds(r"\u{1BD}", "", "\u{1BD}");
+-    tc.test_match_succeeds(r"\u{1BD}", "i", "\u{1BD}");
+-    tc.test_match_fails(r"\u{1BD}", "", "\u{1BE}");
+-    tc.test_match_fails(r"\u{1BD}", "i", "\u{1BE}");
++    tc.test_match_succeeds(r"\u01B8", "", "\u{1B8}");
++    tc.test_match_succeeds(r"\u01B8", "i", "\u{1B8}");
++    tc.test_match_fails(r"\u01B8", "", "\u{1B9}");
++    tc.test_match_succeeds(r"\u01B8", "i", "\u{1B9}");
++    tc.test_match_succeeds(r"\u01B9", "", "\u{1B9}");
++    tc.test_match_succeeds(r"\u01B9", "i", "\u{1B9}");
++    tc.test_match_fails(r"\u01B9", "", "\u{1BA}");
++    tc.test_match_fails(r"\u01B9", "i", "\u{1BA}");
++    tc.test_match_succeeds(r"\u01BC", "", "\u{1BC}");
++    tc.test_match_succeeds(r"\u01BC", "i", "\u{1BC}");
++    tc.test_match_fails(r"\u01BC", "", "\u{1BD}");
++    tc.test_match_succeeds(r"\u01BC", "i", "\u{1BD}");
++    tc.test_match_succeeds(r"\u01BD", "", "\u{1BD}");
++    tc.test_match_succeeds(r"\u01BD", "i", "\u{1BD}");
++    tc.test_match_fails(r"\u01BD", "", "\u{1BE}");
++    tc.test_match_fails(r"\u01BD", "i", "\u{1BE}");
+ }
+ 
+ #[test]

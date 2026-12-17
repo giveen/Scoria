@@ -85,6 +85,51 @@
           }
         }
       }
+    },
+    {
+      "name": "regress",
+      "version": "0.12.0",
+      "source": null,
+      "license": "MIT OR Apache-2.0",
+      "authors": [
+        "ridiculousfish <corydoras@ridiculousfish.com>"
+      ],
+      "repository": "https://github.com/ridiculousfish/regress",
+      "license_file": null,
+      "notices": {
+        "LICENSE-MIT": "3f8a05fc8617c5ce569fa5a4f2301cd847fe00fa011bdaa8f353fd55a2691a54",
+        "LICENSE-APACHE": "e36d55837170195cdf934aa6a48c0ad6efba1bde3f5b4a1b9259c171d5aeb647"
+      },
+      "kind": "reviewed-vendored",
+      "path": "rust/vendor/regress",
+      "provenance": {
+        "archive_url": "https://github.com/ridiculousfish/regress/archive/95c04041cd9b30249961eb80d950102c29c9586c.tar.gz",
+        "archive_sha256": "3af544e7383801574f8f1b73a94b3439608d7d6d0ffa65c70353e702046bfc0e",
+        "published_tree_sha256": "a6b8f60d90d330b753d5fb6fe2563c4c02fa1425647a53c7574674a1fc941806",
+        "revision": "95c04041cd9b30249961eb80d950102c29c9586c",
+        "manifest": "rust/vendor/regress-provenance.json",
+        "manifest_sha256": "d1b81248135e68987c48b920467eb37ca5750f13acf8b405b84ad1475f6e7551",
+        "patch": "rust/vendor/patches/regress-legacy-canonicalize.patch",
+        "patch_sha256": "f5795e5ad6b88e1d66f2eebd73399454e0f365298499cadb53d8ae194c4ee188",
+        "patched_files": {
+          ".cargo_vcs_info.json": {
+            "before": null,
+            "after": "b44aa21da139c907a434f7b9178f4a98b5c9c760abf536a5d64d27f9ad45a4a2"
+          },
+          "src/unicode.rs": {
+            "before": "61cd57b07ef5823bfaea7b3f52a81d045173007fad71b8336a69ab2adacb215a",
+            "after": "1541ccf0fa289433b048f623f294d5bc8abe76284bd44cdd4dcc64edfeec9e11"
+          },
+          "src/parse.rs": {
+            "before": "f1e3ea4ba6a73933da6ea1ca41b4f2a5d6cc5f75442c251e220db6af9a61026a",
+            "after": "b65fd8dfe631b71dd0ea8b1f4ca93d8c0d25f9884644cbb4e13de24f08b630e4"
+          },
+          "tests/tests.rs": {
+            "before": "8ac4f75e5a2b5b6404003335576db2b2d1c08d8571cd1086bec1a33c4e3e3803",
+            "after": "24d8f6470e71247cb107eb4477b15c0eb7c08f0e52dcd790b3db5b9a2e5fc662"
+          }
+        }
+      }
     }
   ]
 }

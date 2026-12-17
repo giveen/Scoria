@@ -122,17 +122,18 @@ class Archives(unittest.TestCase):
         (root / "LICENSE").write_bytes((package_native.ROOT / "LICENSE").read_bytes())
         return source, review, metadata, reviews
 
-    def test_checked_in_vendored_reviews_bind_public_tree_notices_and_four_file_patch(self):
+    def test_checked_in_vendored_reviews_bind_public_tree_notices_and_maintained_patches(self):
         reviews = [review for review in package_native.distribution_reviews().values() if review.get("kind") == "reviewed-vendored"]
-        self.assertEqual({(review["name"], review["version"]) for review in reviews}, {("gpui", "0.3.0"), ("gpui_platform_linux", "0.3.0")})
-        self.assertEqual(sum(len(review["provenance"]["patched_files"]) for review in reviews), 4)
+        self.assertEqual({(review["name"], review["version"]) for review in reviews}, {("gpui", "0.3.0"), ("gpui_platform_linux", "0.3.0"), ("regress", "0.12.0")})
+        self.assertEqual(sum(len(review["provenance"]["patched_files"]) for review in reviews if review["name"] != "regress"), 4)
         for review in reviews:
             source = package_native.ROOT / review["path"]
             package = tomllib.loads((source / "Cargo.toml").read_text(encoding="utf-8"))["package"]
             dependency = {"name": package["name"], "version": package["version"], "source": None, "license": package["license"], "repository": package["repository"], "authors": package.get("authors", []), "license_file": package.get("license-file"), "manifest_path": str(source / "Cargo.toml")}
             approved = package_native.vendored_notices(dependency, source, review)
             self.assertEqual({name: hashlib.sha256(content).hexdigest() for name, content in approved.items()}, review["notices"])
-            self.assertEqual(review["notices"]["LICENSE-APACHE"], "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a")
+            if review["name"] != "regress":
+                self.assertEqual(review["notices"]["LICENSE-APACHE"], "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a")
             if review["name"] == "gpui":
                 self.assertEqual(review["notices"]["examples/image/color.svg.LICENSE"], "15baa9f3b16f68361ba3c9779e8051b079844d2013ee7a0a177662e86caa38b3")
 
@@ -228,6 +229,26 @@ class Archives(unittest.TestCase):
                     with patch.object(package_native, "REVIEWS", reviews), self.assertRaises(ValueError):
                         package_native.distribution_reviews()
 
+    def test_git_archive_review_rejects_wrong_repository_revision_and_private_sources(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, review, metadata, reviews = self.vendored_fixture(root)
+            archive_url = review["repository"] + "/archive/" + review["provenance"]["revision"] + ".tar.gz"
+            review["provenance"]["archive_url"] = archive_url
+            manifest = root / review["provenance"]["manifest"]
+            entries = json.loads(manifest.read_text())
+            entries[0].update(source=archive_url, registry=None)
+            manifest.write_text(json.dumps(entries))
+            review["provenance"]["manifest_sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            package_native.reviewed_vendored_schema(review)
+            with patch.object(package_native, "ROOT", root):
+                package_native.vendored_notices(metadata["packages"][1], source, review)
+            for url in [archive_url.replace("1" * 40, "main"), archive_url.replace("1" * 40, "2" * 40), archive_url.replace("zed-industries", "private"), "file:///private/archive.tar.gz", archive_url + "?token=secret"]:
+                candidate = copy.deepcopy(review)
+                candidate["provenance"]["archive_url"] = url
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    package_native.reviewed_vendored_schema(candidate)
+
     def test_checked_in_review_matches_exact_locked_public_commit(self):
         reviews = package_native.distribution_reviews()
         git = [review for review in reviews.values() if review.get("kind") != "reviewed-vendored"]
@@ -235,8 +256,11 @@ class Archives(unittest.TestCase):
         review = git[0]
         locked = tomllib.loads((package_native.ROOT / "rust/app/Cargo.lock").read_text(encoding="utf-8"))
         locked = next(item for item in locked["package"] if item["name"] == "regress")
-        for key in ("name", "version", "source"):
+        for key in ("name", "version"):
             self.assertEqual(review[key], locked[key])
+        self.assertNotIn("source", locked)
+        vendored = next(item for item in reviews.values() if item.get("kind") == "reviewed-vendored" and item["name"] == "regress")
+        self.assertEqual(vendored["provenance"]["revision"], review["revision"])
         self.assertEqual(review["revision"], "95c04041cd9b30249961eb80d950102c29c9586c")
         self.assertEqual(review["license"], "MIT OR Apache-2.0")
         self.assertEqual(review["repository"], "https://github.com/ridiculousfish/regress")
