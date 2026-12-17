@@ -156,7 +156,12 @@ impl Scoria {
                 None => ChatAvailability::Missing,
                 Some(chat) if chat.trashed => ChatAvailability::Trashed,
                 Some(chat) if chat.extra.contains_key("lock") => ChatAvailability::Locked,
-                _ if visible_busy || self.routines.worker.is_some() => ChatAvailability::Busy,
+                _ if visible_busy
+                    || self.quick_busy_id(&ticket.chat, cx)
+                    || self.routines.worker.is_some() =>
+                {
+                    ChatAvailability::Busy
+                }
                 _ => ChatAvailability::Ready,
             };
             let BeginResult::Started(run) = service.begin(&ticket, availability)? else {
@@ -185,6 +190,7 @@ impl Scoria {
                 worker.notifications.service = self.notifications.service.clone();
                 worker.notifications.native = self.notifications.native.clone();
                 worker.notifications.owner = self.notifications.owner.clone();
+                worker.quick.registry = self.quick.registry.clone();
                 worker.mcp.clients = self.mcp.clients.clone();
                 worker.open_chat(run.request.chat.clone(), window, cx);
                 if !run.request.effort.is_empty() {

@@ -1,0 +1,67 @@
+{
+  "source": "real GPUI native X11 window",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "captures": [
+    {
+      "theme": "basalt",
+      "screen": "empty",
+      "file": "gpui-basalt-empty.png",
+      "status": "captured"
+    }
+  ],
+  "missing": [],
+  "binary": "/mnt/storage/Projects/Scoria/rust/app/target/debug/scoria",
+  "binary_sha256": "85365b77b851b9c5952ba161313684b08188d08257b1c377c7da205b4faba82a",
+  "interactions": [
+    {
+      "name": "Native text input saves settings",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Select all and cut update persisted setting",
+      "passed": true,
+      "expected": "",
+      "actual": ""
+    },
+    {
+      "name": "Native clipboard paste restores setting",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Native undo restores prior setting",
+      "passed": true,
+      "expected": "",
+      "actual": ""
+    },
+    {
+      "name": "Native redo restores setting",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Settings survive page navigation",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    },
+    {
+      "name": "Physical Enter sent to composer",
+      "status": "screenshot captured for visual verification",
+      "file": "gpui-basalt-enter-check.png"
+    },
+    {
+      "name": "Settings persist after native app restart",
+      "passed": true,
+      "expected": "Native physical keyboard check",
+      "actual": "Native physical keyboard check"
+    }
+  ]
+}

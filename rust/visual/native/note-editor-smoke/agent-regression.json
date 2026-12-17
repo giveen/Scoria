@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "Model tool request waits for approval before writing",
+    "Physical approval executes scoped write",
+    "Tool result reaches next model turn",
+    "Final answer persists in Electron-compatible chat store",
+    "UI-only metadata is removed from provider request history"
+  ],
+  "error": null,
+  "binary_sha256": "24ea487fe251e5152e2b7e02f1e573b77b492b385374c37f73229c813cdaf5a7"
+}

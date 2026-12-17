@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Scoria Electron / GPUI comparison</title>
+<style>body{font:15px system-ui;background:#151a1f;color:#ddd;margin:24px}section{margin:30px 0} .pair{display:flex;gap:12px}figure{margin:0;flex:1;min-width:0}img{width:100%;border:1px solid #555}figcaption{padding:8px 0;color:#aaa}p{color:#bbb}</style>
+<h1>Scoria Electron / GPUI comparison</h1><p>Pixel metrics describe visual changes. They do not establish behavioral parity.</p>
+<section><h2>basalt-quick-completed</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/quick-baseline/electron-basalt-quick-completed.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/quick-smoke/gpui-state-quick-completed.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 7.413 / 255; changed pixels (&gt;16): 8.455%.</p>
+</section>
+<section><h2>basalt-quick-empty</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/quick-baseline/electron-basalt-quick-empty.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/quick-smoke/gpui-state-quick-empty.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 8.425 / 255; changed pixels (&gt;16): 8.985%.</p>
+</section>
+<section><h2>basalt-quick-renew-empty</h2><p>captured; requires visual and functional review</p><div class="pair">
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/quick-baseline/electron-basalt-quick-renew-empty.png"><figcaption>Electron baseline</figcaption></figure>
+<figure><img loading="lazy" src="file:///mnt/storage/Projects/Scoria/rust/visual/native/quick-smoke/gpui-state-quick-renew-empty.png"><figcaption>GPUI native</figcaption></figure>
+</div>
+<p>Mean RGB error: 8.402 / 255; changed pixels (&gt;16): 9.67%.</p>
+</section>

@@ -45,3 +45,40 @@ Evidence:
 
 Protocol references: [StatusNotifierItem](https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/StatusNotifierItem/)
 and [StatusNotifierWatcher](https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/StatusNotifierWatcher/).
+
+## Quick window checkpoint
+
+The subsequent X11 Quick window now opens from a real owned global key grab and
+the tray, using the source quick.json defaults and shortcut validation. A separate
+QuickShell owns the selected Scoria peer and retains previous busy peers when New
+is pressed. Providers/models, MCP clients, context, skills, routines, protected-state
+guard, notification service and Basalt/browser managers use shared service handles;
+each peer starts with empty notes, attachments and unlocked secrets. Quick exposes
+its own composer/model/effort/file-drop controls and omits the embedded browser UI.
+
+Main-window claims select/raise a busy Quick owner; an idle owner is flushed and
+released before main reads its transcript. The merged index is reloaded after this
+transfer. Expand preflights and flushes the main destination, then flushes/releases
+the idle quick peer. A busy or read-only main destination currently keeps the chat
+in Quick with an error; full background-main-conversation switching remains open.
+Routine dispatch treats an existing quick turn as busy. Notification looking keys
+come from the actual selected pane in each focused/visible window; a retired quick
+turn can notify without being mistaken for the selected chat.
+
+Source/validation remains partial: the shortcut editor currently accepts text
+rather than recording a pressed accelerator; geometry persistence, drag/resize,
+10-minute freshness, delete confirmation, glass/animations, photo viewer, exact
+layout and remaining keyboard/provider/account affordances still need parity work.
+Only X11 has the native shortcut/window implementation. No platform or behavior has
+been waived. The earlier statement that Quick is hidden in the tray describes the
+previous checkpoint; it is now exposed while the real Quick feature is enabled.
+
+`tests/quick_config.rs` compares validation, quick.json normalization and Linux
+placement with actual original desktop/quick.js. `tests/quick_hotkey.rs` creates a
+private Xvfb server and verifies real delivery, conflict refusal and release. Twelve
+physical checks in `visual/native/quick-smoke/report.json` cover provider turns,
+original quick markers, idle transfer, busy New/old-turn completion, physical file
+drop and request delivery, visible-quiet and retired-turn notification policy, and
+Escape hide. Three actual original Quick window captures (empty, a stored completed
+fixture and actual Renew UI) are compared at `visual/quick-comparison/index.html`; they show substantial
+remaining header, empty-state, composer positioning and typography differences.

@@ -21,6 +21,13 @@ pub(super) struct BasaltUi {
     busy: bool,
 }
 impl BasaltUi {
+    pub(super) fn peer(&self) -> Self {
+        Self {
+            manager: self.manager.clone(),
+            info: self.info.clone(),
+            ..Self::default()
+        }
+    }
     pub(super) fn load(store: &Store) -> anyhow::Result<Self> {
         let manager = Arc::new(BasaltManager::new(store.clone())?);
         let info = manager.status()?;

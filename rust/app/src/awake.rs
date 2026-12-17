@@ -4,6 +4,8 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Mutex};
 
+pub mod windows;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -65,7 +67,9 @@ impl Awake {
     pub fn new(profile: PathBuf) -> Result<Self> {
         #[cfg(target_os = "linux")]
         let backend = Box::new(linux::Logind::default());
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "windows")]
+        let backend = Box::new(windows::Windows::new(profile.clone())?);
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let backend = Box::new(Unsupported);
         Self::with_backend(Store::new(profile), backend)
     }
@@ -191,9 +195,9 @@ fn load(store: &Store) -> Result<Config> {
         .map(|config| config.unwrap_or_default())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 struct Unsupported;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 impl InhibitorBackend for Unsupported {
     fn acquire(&mut self, _: bool) -> Result<Box<dyn InhibitorLease>> {
         anyhow::bail!("Native sleep inhibition is not implemented on this platform yet")

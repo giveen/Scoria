@@ -48,6 +48,7 @@ def main():
             state.wait(notifications.exists,'Private desktop notifications did not start')
             profile=ui.temporary/'tray-profile';store=profile/'store';(store/'providers').mkdir(parents=True)
             (profile/'awake.json').write_text(json.dumps({'on':False,'lid':False}))
+            (profile/'quick.json').write_text(json.dumps({'on':False,'shortcut':'Ctrl+Alt+Q'}))
             (profile/'notify.json').write_text(json.dumps({'on':True,'sound':False}))
             at=int(time.time()*1000)+86400000
             (store/'routines.json').write_text(json.dumps({'version':1,'items':[{'id':'tray-live','chat':'future-chat','text':'Tomorrow fixture','next':at,'paused':False,'rule':{'kind':'once','at':at}}]}))

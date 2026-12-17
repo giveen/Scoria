@@ -1,0 +1,28 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 380,
+    "height": 540
+  },
+  "screenshots": [
+    "electron-basalt-quick-empty.png",
+    "electron-basalt-quick-completed.png",
+    "electron-basalt-quick-renew-empty.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 380,
+    "height": 540
+  },
+  "actualViewport": {
+    "width": 380,
+    "height": 540,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "quickScreens": "Real original Quick window and renderer, stored completed-chat fixture and actual Renew UI; isolated profile and external requests blocked. Native busy-turn execution is tested separately."
+}

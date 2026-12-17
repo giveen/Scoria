@@ -123,6 +123,21 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+  if (process.argv.includes('--quick-screens')) {
+   const Quick=require(path.join(root,'desktop/quick.js'));
+   Quick.show();
+   for(let attempt=0;attempt<400;attempt++){
+    if(Quick.window && await Quick.window.webContents.executeJavaScript('!!window.quickChat').catch(()=>false))break;
+    await pause(40);
+   }
+   assert(Quick.window,'Original quick window did not appear');win=Quick.window;
+   win.webContents.setZoomFactor(1);win.webContents.setAudioMuted(true);win.setContentSize(380,540);
+   await wait('!!window.quickChat');
+   await js(`(async()=>{await Theme.set('basalt');await library.ready;settings.models=[{id:'quick-fixture',api:'quick-fixture',provider:'custom',name:'Owned quick peer',context:128000,efforts:['low','medium','high'],defaultEffort:'high',tools:true}];settings.model='quick-fixture';settings.connected=p=>p==='custom';quickChat.onShown();quickChat.sync();return null;})()`);
+   report.viewport={width:380,height:540};await shot('basalt-quick-empty');
+   await js(`(async()=>{const item=library.create({text:'quick task',folder:null,attachments:[],quick:true});library.update(item.id,{model:'quick-fixture',title:'quick task',named:true,quick:true});await ChatStore.write('chats/'+item.id,{messages:[{role:'user',content:'quick task',text:'quick task',attachments:[]},{role:'assistant',content:'Quick reply completed',text:'Quick reply completed',model:'quick-fixture',steps:[{role:'assistant',content:'Quick reply completed'}]}],tokens:3});await quickChat.chat.open(item.id);quickChat.sync();return null;})()`);
+   await shot('basalt-quick-completed');await js('quickChat.renew();quickChat.sync();void 0');await shot('basalt-quick-renew-empty');report.quickScreens='Real original Quick window and renderer, stored completed-chat fixture and actual Renew UI; isolated profile and external requests blocked. Native busy-turn execution is tested separately.';finish();return;
+  }
    if (process.argv.includes('--context-screens')) {
     await js(`(async()=>{
      await Theme.set('basalt');await UserContext.ready;

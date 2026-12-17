@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "stage": "note-editor",
+      "name": "Entering the formatted editor leaves saved HTML unchanged",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "The accessible current-item control updates a rich checklist",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Undo to an initial unchanged snapshot persists the original HTML",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Formatting a selected word preserves its surrounding rich document",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Reopening Format preserves undo history and the selected formatting",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Redo restores the formatted selection",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Native formatting keyboard shortcuts preserve selected style ranges",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Replacing selected text inherits its inline formatting",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Unicode clipboard paste preserves emoji and multibyte characters",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Backspace deletes accented, CJK and emoji graphemes without damaging prior text",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Undo restores each deleted Unicode grapheme and its rich context",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Unicode undo retains preceding styles and text",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Enter after a title creates a body paragraph",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Shift-Enter keeps a line break inside the same paragraph",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Formatted edits render after process restart",
+      "passed": true
+    },
+    {
+      "stage": "note-editor",
+      "name": "Restart retains all saved rich edits",
+      "passed": true
+    },
+    {
+      "stage": "protected-note-editor",
+      "name": "Original protected conversation unlocks before rich editing",
+      "passed": true
+    },
+    {
+      "stage": "protected-note-editor",
+      "name": "Original WebCrypto reads native rich formatting saves",
+      "passed": true
+    },
+    {
+      "stage": "protected-note-editor",
+      "name": "Protected formatted content stays absent from clear on-disk bytes",
+      "passed": true
+    },
+    {
+      "stage": "protected-note-editor",
+      "name": "Rich undo restores exact original HTML through encrypted persistence",
+      "passed": true
+    },
+    {
+      "stage": "protected-note-editor",
+      "name": "Process restart drops the formatted-note unlock key",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "probe": false,
+  "binary_sha256": "ddfe9ce1a139046ca48112dab7baaf5dc0ef79fce19b8ffcfb98223e4cb28c6d"
+}

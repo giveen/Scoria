@@ -56,12 +56,17 @@ pub struct State {
 }
 
 pub(crate) struct Shared {
+    #[cfg(target_os = "linux")]
     pub labels: Labels,
+    #[cfg(target_os = "linux")]
     pub quick_available: bool,
+    #[cfg(target_os = "linux")]
     pub revision: u32,
     pub state: State,
+    #[cfg(target_os = "linux")]
     pub events: mpsc::Sender<Event>,
 }
+#[cfg(target_os = "linux")]
 impl Shared {
     pub fn event(&self, id: i32) -> bool {
         let event = match id {
@@ -127,6 +132,7 @@ impl Tray {
         self.events.lock().unwrap().try_recv().ok()
     }
 
+    #[cfg(target_os = "linux")]
     pub fn update(&self, labels: Labels, quick_available: bool) -> anyhow::Result<()> {
         let revision = {
             let mut shared = self.shared.lock().unwrap();
@@ -141,6 +147,10 @@ impl Tray {
         #[cfg(target_os = "linux")]
         self.driver.menu_changed(revision)?;
         Ok(())
+    }
+    #[cfg(not(target_os = "linux"))]
+    pub fn update(&self, _: Labels, _: bool) -> anyhow::Result<()> {
+        anyhow::bail!("Native tray integration is not implemented on this platform yet")
     }
 
     /// Reconcile the watcher/host, including a restarted watcher. Call off the foreground thread.

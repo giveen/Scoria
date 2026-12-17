@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "stage": "locale",
+      "name": "Closing the language menu preserves the settings window",
+      "passed": true
+    },
+    {
+      "stage": "locale",
+      "name": "Physical language selection translates the native settings",
+      "passed": true
+    },
+    {
+      "stage": "locale-restart",
+      "name": "Native language choice survives process restart",
+      "passed": true
+    },
+    {
+      "stage": "effort",
+      "name": "Selected native effort reaches the Responses reasoning options",
+      "passed": true
+    },
+    {
+      "stage": "effort",
+      "name": "The chat saves its own reasoning effort",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "24ea487fe251e5152e2b7e02f1e573b77b492b385374c37f73229c813cdaf5a7"
+}

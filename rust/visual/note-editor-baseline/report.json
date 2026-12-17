@@ -1,0 +1,6 @@
+{
+  "source": "Subset of the actual original Electron rich-note captures",
+  "origin_report": "../notes-rich-baseline/report.json",
+  "screenshots": ["electron-basalt-notes-rich-page.png"],
+  "purpose": "Compare the native Format editing mode with the original editable page. The gallery and checklist states are compared separately in notes-rich-comparison."
+}

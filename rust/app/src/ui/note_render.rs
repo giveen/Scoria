@@ -62,6 +62,92 @@ fn styled(block: &Block, p: Palette, scale: f32) -> StyledText {
 }
 
 impl Scoria {
+    pub(super) fn rich_note_toolbar(&self, cx: &Context<Self>) -> AnyElement {
+        use scoria::note_edit::{InlineFormat, ParagraphStyle};
+        let mut rows = Vec::new();
+        rows.push(
+            div()
+                .flex()
+                .flex_wrap()
+                .children(
+                    [
+                        ("bold", "B", InlineFormat::Bold),
+                        ("italic", "I", InlineFormat::Italic),
+                        ("underline", "U", InlineFormat::Underline),
+                        ("strike", "S", InlineFormat::Strike),
+                    ]
+                    .map(|(id, label, format)| {
+                        self.button(
+                            format!("note-format-{id}"),
+                            label,
+                            Command::Note(notes_panel::NoteCommand::Format(format)),
+                            cx,
+                        )
+                    }),
+                )
+                .child(self.button(
+                    "note-check-current",
+                    "✓",
+                    Command::Note(notes_panel::NoteCommand::CheckCurrent),
+                    cx,
+                ))
+                .into_any_element(),
+        );
+        rows.push(
+            div()
+                .flex()
+                .flex_wrap()
+                .children(
+                    [
+                        ("title", ParagraphStyle::Title),
+                        ("heading", ParagraphStyle::Heading),
+                        ("body", ParagraphStyle::Body),
+                        ("mono", ParagraphStyle::Mono),
+                        ("bullets", ParagraphStyle::Bullets),
+                        ("numbers", ParagraphStyle::Numbers),
+                        ("checks", ParagraphStyle::Checks),
+                        ("quote", ParagraphStyle::Quote),
+                    ]
+                    .map(|(id, style)| {
+                        self.button(
+                            format!("note-style-{id}"),
+                            self.t(&format!("notes.style.{id}")),
+                            Command::Note(notes_panel::NoteCommand::Paragraph(style)),
+                            cx,
+                        )
+                    }),
+                )
+                .into_any_element(),
+        );
+        rows.push(
+            div()
+                .flex()
+                .flex_wrap()
+                .children(["lilac", "pink", "orange", "green", "blue"].map(|tone| {
+                    self.button(
+                        format!("note-tone-{tone}"),
+                        self.t(&format!("notes.colour.{tone}")),
+                        Command::Note(notes_panel::NoteCommand::Format(InlineFormat::Tone(Some(
+                            tone.into(),
+                        )))),
+                        cx,
+                    )
+                }))
+                .child(self.button(
+                    "note-tone-clear",
+                    self.t("notes.colour.none"),
+                    Command::Note(notes_panel::NoteCommand::Format(InlineFormat::Tone(None))),
+                    cx,
+                ))
+                .into_any_element(),
+        );
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+            .children(rows)
+            .into_any_element()
+    }
     pub(super) fn rich_note_page(
         &self,
         document: &Document,

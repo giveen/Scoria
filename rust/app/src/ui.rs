@@ -29,6 +29,7 @@ mod basalt_panel;
 mod browser_panel;
 mod calendar_panel;
 mod context_panel;
+mod copilot_panel;
 mod economy_panel;
 mod effort_panel;
 mod mcp_panel;
@@ -36,6 +37,7 @@ mod note_render;
 mod notes_panel;
 mod notify_panel;
 mod protection_panel;
+pub(crate) mod quick_panel;
 mod routine_panel;
 mod skills_panel;
 mod split_panel;
@@ -81,7 +83,7 @@ const PROVIDERS: [(&str, &str, &str); 12] = [
         "https://opencode.ai/zen/go/v1",
     ),
     ("opencode", "OpenCode", "https://opencode.ai/zen/v1"),
-    ("copilot", "GitHub Copilot", "https://api.githubcopilot.com"),
+    ("copilot", "GitHub Copilot", ""),
     ("antigravity", "Antigravity", ""),
     ("basalt", "Basalt", "http://127.0.0.1:8080/v1"),
     ("local", "Local server", "http://127.0.0.1:11434/v1"),
@@ -141,6 +143,7 @@ pub enum Command {
     Language(String),
     Skill(skills_panel::SkillCommand),
     Auth(auth_panel::AuthCommand),
+    Copilot(copilot_panel::CopilotCommand),
     Note(notes_panel::NoteCommand),
     Routine(routine_panel::RoutineCommand),
     Economy,
@@ -155,6 +158,7 @@ pub enum Command {
     BackdropPick(String),
     BackdropRemove(String),
     NotificationListen,
+    Quick(quick_panel::QuickCommand),
 }
 
 enum StreamEvent {
@@ -220,6 +224,7 @@ pub struct Scoria {
     browser: browser_panel::BrowserUi,
     skills: skills_panel::SkillsUi,
     auth: auth_panel::AuthUi,
+    copilot: copilot_panel::CopilotUi,
     routines: routine_panel::RoutineUi,
     routine_worker: bool,
     protection_changing: Arc<AtomicBool>,
@@ -230,6 +235,7 @@ pub struct Scoria {
     backdrops: backdrop_panel::BackdropUi,
     awake: awake_panel::AwakeUi,
     notifications: notify_panel::NotifyUi,
+    quick: quick_panel::QuickUi,
 }
 
 impl Scoria {
@@ -321,6 +327,9 @@ impl Scoria {
                 && let Ok(saved) = serde_json::from_value(value)
             {
                 config = saved;
+            }
+            if id == "copilot" && config.base_url == "https://api.githubcopilot.com" {
+                config.base_url.clear();
             }
             configs.insert(id.into(), config);
         }
@@ -466,6 +475,7 @@ impl Scoria {
             browser: browser_panel::BrowserUi::new(cx),
             skills,
             auth,
+            copilot: copilot_panel::CopilotUi::default(),
             routines,
             routine_worker: false,
             protection_changing: Arc::new(AtomicBool::new(false)),
@@ -476,6 +486,7 @@ impl Scoria {
             backdrops,
             awake,
             notifications,
+            quick: quick_panel::QuickUi::default(),
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |_this, _, event, cx| {
@@ -504,6 +515,7 @@ impl Scoria {
         this.make_input("rule", "", false, window, cx);
         this.make_input("search", "", false, window, cx);
         this.make_input("notes", "", true, window, cx);
+        this.make_input("quick-shortcut", "", false, window, cx);
         this.make_input("base_url", "", false, window, cx);
         this.make_input("api_key", "", false, window, cx);
         this.make_input("password", "", false, window, cx);
@@ -690,7 +702,11 @@ impl Scoria {
                     if name == "instructions" {
                         this.change_instructions(value, cx);
                     } else if name == "notes" {
-                        this.update_note_text(value);
+                        if let Some(document) = input.read(cx).rich_document().cloned() {
+                            this.update_rich_note(&document);
+                        } else {
+                            this.update_note_text(value);
+                        }
                     }
                     cx.notify();
                 }
@@ -721,14 +737,32 @@ impl Scoria {
         if self.read_only || self.protection_changing.load(Ordering::Acquire) {
             return;
         }
-        self.save_active_settings();
-        if let Err(error) = self.library.save(&self.store) {
-            self.status = error.to_string();
+        if !self.routine_worker
+            && self
+                .active
+                .as_ref()
+                .is_some_and(|id| self.routines.chat_busy(id))
+        {
             return;
         }
+        if let Err(error) = self.persist_checked() {
+            self.status = error.to_string();
+        }
+    }
+    fn persist_checked(&mut self) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            !self.read_only,
+            "This profile is read-only; ownership cannot be transferred."
+        );
+        anyhow::ensure!(
+            !self.protection_changing.load(Ordering::Acquire),
+            "Wait for chat protection to finish before transferring ownership."
+        );
+        self.save_active_settings();
+        self.library.save(&self.store)?;
         if let Some(id) = &self.active {
             if !self.routine_worker && self.routines.chat_busy(id) {
-                return;
+                anyhow::bail!("A routine owns this chat; wait before transferring ownership.");
             }
             let locked = self
                 .library
@@ -749,10 +783,9 @@ impl Scoria {
                 self.library
                     .save_conversation(&self.store, id, &self.conversation)
             };
-            if let Err(error) = result {
-                self.status = error.to_string();
-            }
+            result?;
         }
+        Ok(())
     }
     fn input_text(&self, key: &str, cx: &App) -> String {
         self.inputs
@@ -761,6 +794,14 @@ impl Scoria {
             .unwrap_or_default()
     }
     fn open_chat(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        match self.claim_quick_owner(&id, cx) {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                self.status = error.to_string();
+                return;
+            }
+        }
         if self.routines.chat_busy(&id) {
             self.status =
                 "A routine is running in this chat. Its reply will appear when finished.".into();
@@ -848,6 +889,7 @@ impl Scoria {
             }
         }
         match command {
+            Command::Quick(command) => self.quick_command(command, cx),
             Command::NotificationListen => self.listen_notification(),
             Command::BackdropFiles => self.choose_backdrops(cx),
             Command::BackdropPick(id) => self.pick_backdrop(id),
@@ -866,6 +908,7 @@ impl Scoria {
             Command::CompactNow => self.compact_now(cx),
             Command::Routine(command) => self.routine_command(command, window, cx),
             Command::Auth(command) => self.auth_command(command, cx),
+            Command::Copilot(command) => self.copilot_command(command, cx),
             Command::Skill(command) => self.skill_command(command, window, cx),
             Command::LanguageMenu => self.overlay = Some("language".into()),
             Command::Language(language) => {
@@ -923,6 +966,10 @@ impl Scoria {
             Command::Mcp(command) => self.mcp_command(command, window, cx),
             Command::Basalt(command) => self.basalt_command(command, cx),
             Command::New(temporary) => {
+                if self.quick.is_quick {
+                    self.quick_command(quick_panel::QuickCommand::Renew, cx);
+                    return;
+                }
                 if self.busy {
                     self.status = "End the current reply before starting a new chat.".into();
                 } else {
@@ -953,6 +1000,10 @@ impl Scoria {
             Command::Open(id) => self.open_chat(id, window, cx),
             Command::ToggleSidebar => self.sidebar = !self.sidebar,
             Command::Settings(page) => {
+                if self.quick.is_quick {
+                    self.quick_command(quick_panel::QuickCommand::Settings(page), cx);
+                    return;
+                }
                 if page == "notifications" {
                     self.begin_notification_preview();
                 }
@@ -968,6 +1019,10 @@ impl Scoria {
                 self.provider_page = None;
             }
             Command::Close => {
+                if self.quick.is_quick && self.overlay.is_none() && self.settings.is_none() {
+                    self.quick_command(quick_panel::QuickCommand::Hide, cx);
+                    return;
+                }
                 if self.overlay.as_deref() == Some("notes") {
                     self.leave_note();
                 }
@@ -1116,6 +1171,7 @@ impl Scoria {
                 if id != "chatgpt"
                     && let Some(config) = self.providers.get_mut(&id)
                     && config.api_key.is_empty()
+                    && !(id == "copilot" && config.kind != "copilot-token")
                 {
                     match providers::credential_get(&id) {
                         Ok(Some(key)) => config.api_key = key,
@@ -1136,6 +1192,9 @@ impl Scoria {
                 }
                 if matches!(id.as_str(), "openai" | "chatgpt") {
                     self.auth_command(auth_panel::AuthCommand::Status, cx);
+                }
+                if id == "copilot" {
+                    self.copilot_command(copilot_panel::CopilotCommand::Status, cx);
                 }
                 self.provider_page = Some(id);
                 if self.provider_page.as_deref() == Some("basalt") {
@@ -1253,21 +1312,42 @@ impl Scoria {
         let address = self.input_text("base_url", cx);
         let api_key = self.input_text("api_key", cx);
         let model = self.input_text("provider_model", cx);
-        if !address.starts_with("http://") && !address.starts_with("https://") {
+        if !matches!(id.as_str(), "copilot" | "antigravity")
+            && !address.starts_with("http://")
+            && !address.starts_with("https://")
+        {
             self.status = "Server address must start with http:// or https://".into();
             return;
         }
-        let secret_saved = match providers::credential_set(&id, &api_key) {
-            Ok(()) => true,
-            Err(error) => {
-                self.status = format!(
-                    "Credential storage failed: {error}. The key is only available for this session."
-                );
-                false
+        let secret_saved = if id == "copilot"
+            && api_key.trim().is_empty()
+            && self
+                .providers
+                .get(&id)
+                .is_none_or(|config| config.kind != "copilot-token")
+        {
+            true
+        } else {
+            match providers::credential_set(&id, &api_key) {
+                Ok(()) => true,
+                Err(error) => {
+                    self.status = format!(
+                        "Credential storage failed: {error}. The key is only available for this session."
+                    );
+                    false
+                }
             }
         };
         if let Some(config) = self.providers.get_mut(&id) {
             config.base_url = address;
+            if id == "copilot" {
+                config.kind = if api_key.trim().is_empty() {
+                    "copilot"
+                } else {
+                    "copilot-token"
+                }
+                .into();
+            }
             config.api_key = api_key;
             config.model = model.clone();
             let mut saved = config.clone();
@@ -1392,6 +1472,10 @@ impl Scoria {
     fn discover_models(&mut self, cx: &mut Context<Self>) {
         if self.provider_page.as_deref() == Some("chatgpt") {
             self.auth_command(auth_panel::AuthCommand::Models, cx);
+            return;
+        }
+        if self.provider_page.as_deref() == Some("copilot") {
+            self.copilot_command(copilot_panel::CopilotCommand::Models, cx);
             return;
         }
         self.save_provider(cx);
@@ -1547,6 +1631,7 @@ impl Scoria {
             return;
         }
         if config.api_key.is_empty()
+            && !(config.id == "copilot" && config.kind != "copilot-token")
             && !matches!(
                 config.id.as_str(),
                 "basalt" | "local" | "custom" | "chatgpt"
@@ -1566,8 +1651,10 @@ impl Scoria {
             self.status = "Choose a provider and model before sending.".into();
             return;
         }
-        if matches!(config.id.as_str(), "copilot" | "antigravity") {
-            self.status = "This provider’s native sign-in adapter is not implemented yet.".into();
+        if config.id == "antigravity" {
+            self.status =
+                "This provider’s native chat and tool-session adapter is not implemented yet."
+                    .into();
             return;
         }
         if self.active.is_none() {
@@ -1580,6 +1667,15 @@ impl Scoria {
                 self.temporary,
                 &self.prefs.workspace,
             ));
+            if self.quick.is_quick
+                && let Some(chat) = self
+                    .library
+                    .chats
+                    .iter_mut()
+                    .find(|chat| Some(&chat.id) == self.active.as_ref())
+            {
+                chat.extra.insert("quick".into(), json!(true));
+            }
         }
         let agent_mode = self.view != "consumer";
         let workspace = self
@@ -1650,6 +1746,7 @@ impl Scoria {
             .iter()
             .find(|model| model["id"] == self.pane_model);
         let completion = providers::CompletionOptions {
+            copilot_session: (config.id == "copilot").then(scoria::copilot::Turn::new),
             effort: if matches!(config.id.as_str(), "openai" | "chatgpt")
                 || config.kind == "responses"
                 || model_metadata.is_some_and(|model| model["efforts"].is_array())
@@ -2324,44 +2421,58 @@ impl Scoria {
         let p = self.chat_palette();
         let empty = self.conversation.messages.is_empty();
         let mut content = div().flex().flex_col().size_full().relative();
-        content = content.child(
-            div()
-                .flex()
-                .justify_between()
-                .items_center()
-                .px(px(10.))
-                .pt(px(8.))
-                .flex_shrink_0()
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .when(!self.is_pane, |s| {
-                            s.child(self.button("sidebar-toggle", "◫", Command::ToggleSidebar, cx))
-                        })
-                        .when(self.active.is_some(), |s| {
-                            s.child(self.button("notes", "Notes", Command::Notes, cx))
-                        }),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .child(self.button(
-                            "split-chat",
-                            if self.is_pane || self.split_open {
-                                "Close split"
-                            } else {
-                                "Split"
-                            },
-                            Command::Split,
-                            cx,
-                        ))
-                        .when(self.active.is_some(), |s| {
-                            s.child(self.button("chat-menu", "•••", Command::Menu, cx))
-                        })
-                        .child(self.button("browser", "◎", Command::View("browser".into()), cx)),
-                ),
-        );
+        if self.quick.is_quick {
+            content = content.child(self.quick_header(cx));
+        } else {
+            content = content.child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .px(px(10.))
+                    .pt(px(8.))
+                    .flex_shrink_0()
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .when(!self.is_pane, |s| {
+                                s.child(self.button(
+                                    "sidebar-toggle",
+                                    "◫",
+                                    Command::ToggleSidebar,
+                                    cx,
+                                ))
+                            })
+                            .when(self.active.is_some(), |s| {
+                                s.child(self.button("notes", "Notes", Command::Notes, cx))
+                            }),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .child(self.button(
+                                "split-chat",
+                                if self.is_pane || self.split_open {
+                                    "Close split"
+                                } else {
+                                    "Split"
+                                },
+                                Command::Split,
+                                cx,
+                            ))
+                            .when(self.active.is_some(), |s| {
+                                s.child(self.button("chat-menu", "•••", Command::Menu, cx))
+                            })
+                            .child(self.button(
+                                "browser",
+                                "◎",
+                                Command::View("browser".into()),
+                                cx,
+                            )),
+                    ),
+            );
+        }
         if empty {
             content = content.child(
                 div()
@@ -2743,11 +2854,7 @@ impl Scoria {
                     self.field("instructions", 116.),
                 ]));
                 out.push(self.context_files_view(cx));
-                out.push(self.block(vec![
-                    self.label(self.t("settings.quick")),
-                    self.hint(self.t("settings.quick.hint")),
-                    self.hint("Native global shortcut and tray integration pending."),
-                ]));
+                out.push(self.quick_settings(cx));
                 out.push(self.awake_settings(cx));
                 out.push(self.block(vec![
                     self.label(self.t("settings.web")),
@@ -2876,9 +2983,16 @@ impl Scoria {
                     if matches!(id.as_str(), "openai" | "chatgpt") {
                         out.extend(self.chatgpt_settings(cx));
                     }
+                    if id == "copilot" {
+                        out.extend(self.copilot_settings(cx));
+                    }
                     if id != "chatgpt" {
                         out.push(self.block(vec![
-                            self.label("Server address"),
+                            self.label(if matches!(id.as_str(), "copilot" | "antigravity") {
+                                "CLI executable (optional)"
+                            } else {
+                                "Server address"
+                            }),
                             self.field("base_url", 52.),
                         ]));
                         out.push(self.block(vec![self.label("API key"),self.field("api_key",52.),self.hint("Keys are saved in the system keychain. If it is unavailable, the key stays in memory for this session.")]));

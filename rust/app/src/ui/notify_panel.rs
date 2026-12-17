@@ -61,6 +61,9 @@ impl Scoria {
         self.notifications.preview_visible = true;
     }
     fn notification_keys(&self, window: &Window, cx: &mut Context<Self>) -> Vec<String> {
+        if let Some(keys) = self.quick_looking_keys(window, cx) {
+            return keys;
+        }
         if !window.is_window_active() || !window.is_visible() {
             return Vec::new();
         }
@@ -158,6 +161,9 @@ impl Scoria {
                                         if let Some(id) = key.strip_prefix("chat:")
                                             && this.library.chats.iter().any(|chat| chat.id == id)
                                         {
+                                            if this.claim_quick_owner(id, cx).unwrap_or(true) {
+                                                continue;
+                                            }
                                             this.settings = None;
                                             this.overlay = None;
                                             this.command(Command::Open(id.to_owned()), window, cx);

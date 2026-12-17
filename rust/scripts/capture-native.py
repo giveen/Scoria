@@ -157,7 +157,7 @@ class NativeCapture:
 
     def shot(self, window, name):
         target = self.output / f"gpui-{name}.png"
-        run(["import", "-window", window, str(target)], self.env, timeout=15)
+        run(["import", "-window", window, "PNG:" + str(target)], self.env, timeout=15)
         with Image.open(target) as image:
             if image.size != self.expected_size:
                 raise RuntimeError(f"Unexpected screenshot size {image.size} for {name}")

@@ -151,6 +151,9 @@ fn checked(response: Response) -> Result<Response> {
 }
 
 pub fn models(config: &ProviderConfig) -> Result<Vec<Value>> {
+    if config.id == "copilot" {
+        return crate::copilot::models(config, &AtomicBool::new(false));
+    }
     if config.id == "anthropic" {
         let names = if config.model.is_empty() {
             Vec::new()
@@ -210,6 +213,8 @@ pub fn complete(
 
 #[derive(Clone, Debug, Default)]
 pub struct CompletionOptions {
+    pub copilot_session: Option<crate::copilot::Turn>,
+    pub copilot_side_job: bool,
     pub tools: Vec<Value>,
     pub max_tokens: Option<u32>,
     pub effort: Option<String>,
@@ -231,6 +236,9 @@ pub fn complete_with_options(
     mut on_delta: impl FnMut(String),
     cancel: &AtomicBool,
 ) -> Result<Value> {
+    if config.id == "copilot" {
+        return crate::copilot::complete(config, messages, system, options, on_delta, cancel);
+    }
     if config.id == "anthropic" {
         return crate::anthropic::complete(
             config,

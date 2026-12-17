@@ -4,6 +4,10 @@ use super::*;
 pub enum NoteCommand {
     Layout(bool),
     EditText,
+    EditRich,
+    Format(scoria::note_edit::InlineFormat),
+    Paragraph(scoria::note_edit::ParagraphStyle),
+    CheckCurrent,
     ToggleCheck(String, usize),
     Add,
     Edit(String),
@@ -109,6 +113,29 @@ impl Scoria {
             self.save_notes();
         }
     }
+    pub(super) fn update_rich_note(&mut self, document: &scoria::note_edit::EditDocument) {
+        if !document.dirty() {
+            return;
+        }
+        let Some(id) = &self.notes.current else {
+            return;
+        };
+        let html = document.html();
+        let text = document.stored_text();
+        if let Some(note) = self.notes.data["items"].as_array_mut().and_then(|items| {
+            items
+                .iter_mut()
+                .find(|note| note["id"].as_str() == Some(id))
+        }) {
+            if note["html"].as_str() == Some(&html) && note["text"].as_str() == Some(&text) {
+                return;
+            }
+            note["html"] = html.into();
+            note["text"] = text.into();
+            note["edited"] = chrono::Utc::now().timestamp_millis().into();
+            self.save_notes();
+        }
+    }
     pub(super) fn leave_note(&mut self) {
         self.notes.confirm = None;
         self.notes.confirm_until = None;
@@ -133,6 +160,40 @@ impl Scoria {
     ) {
         let done = matches!(&command, NoteCommand::Done(_));
         match command {
+            NoteCommand::EditRich => {
+                if !self.notes.preview && self.inputs["notes"].read(cx).rich_document().is_some() {
+                    window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+                    return;
+                }
+                self.notes.preview = false;
+                if let Some(note) = self.notes.data["items"].as_array().and_then(|items| {
+                    items
+                        .iter()
+                        .find(|note| note["id"].as_str() == self.notes.current.as_deref())
+                }) {
+                    let document = scoria::note_edit::EditDocument::new(
+                        &scoria::note_document::Document::from_note(note),
+                    );
+                    self.inputs["notes"].update(cx, |input, cx| {
+                        input.set_rich_document(document, window, cx)
+                    });
+                    window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+                }
+            }
+            NoteCommand::Format(format) => {
+                self.inputs["notes"]
+                    .update(cx, |input, cx| input.format_selection(format, window, cx));
+                window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+            }
+            NoteCommand::Paragraph(style) => {
+                self.inputs["notes"]
+                    .update(cx, |input, cx| input.set_paragraph_style(style, window, cx));
+                window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+            }
+            NoteCommand::CheckCurrent => {
+                self.inputs["notes"].update(cx, |input, cx| input.toggle_current_check(window, cx));
+                window.focus(&self.inputs["notes"].read(cx).focus_handle(cx), cx);
+            }
             NoteCommand::EditText => {
                 self.notes.preview = false;
                 if let Some(note) = self.notes.data["items"].as_array().and_then(|items| {
@@ -279,6 +340,8 @@ impl Scoria {
                         cx,
                     ),
                 ]
+            } else if self.inputs["notes"].read(cx).rich_document().is_some() {
+                vec![self.rich_note_toolbar(cx), self.field("notes", 380.)]
             } else {
                 let mut rows = vec![self.field("notes", 300.)];
                 if note
@@ -410,6 +473,12 @@ impl Scoria {
                     cx,
                 ))
                 .child(div().flex_1())
+                .child(self.button(
+                    "notes-format",
+                    self.t("notes.format"),
+                    Command::Note(NoteCommand::EditRich),
+                    cx,
+                ))
                 .child(self.note_tool(
                     "notes-close",
                     self.t("notes.close"),
@@ -477,7 +546,12 @@ impl Scoria {
         };
         let height;
         if self.notes.current.is_some() {
-            height = if self.notes.preview { 640. } else { 460. };
+            height =
+                if self.notes.preview || self.inputs["notes"].read(cx).rich_document().is_some() {
+                    640.
+                } else {
+                    460.
+                };
             // Rich editing and formatting remain open; retain the existing safe plain-text editor.
             body = body.child(
                 div()

@@ -1,0 +1,96 @@
+{
+  "checks": [
+    {
+      "stage": "copilot",
+      "name": "Native account check reads the official CLI authentication status",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Native discovery preserves the source provider/model metadata",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Native settings show CLI sign-in refusal",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "A stalled native account probe leaves the UI responsive",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Cancelling a native account check reaps its owned CLI",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "A new account check works after cancellation",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Copilot account checks never write API credentials to the profile",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "A Copilot CLI tool request opens the native approval card",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Copilot cannot write a file before native approval",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Native approval writes the exact file bytes inside the owned chat workspace",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Copilot resumes the same native tool session to its answer",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "The approved native tool loop sends one CLI prompt",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "A later Copilot reply still asks before a write",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Native denial prevents the effect and is returned to the CLI",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "A stalled Copilot stream remains cancellable from the composer",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Stopping a native Copilot reply reaps its owned process",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "Physical Ctrl+Q exits the native application during a pending CLI reply",
+      "passed": true
+    },
+    {
+      "stage": "copilot",
+      "name": "The application quit observer reaps its in-flight owned Copilot CLI",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "baae7e38d292f2090d8e86e4ac8842eac52f5b238bee39a2d385a5518f0b506a"
+}

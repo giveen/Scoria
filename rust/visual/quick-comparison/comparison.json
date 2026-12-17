@@ -1,0 +1,56 @@
+{
+  "note": "Pixel differences describe visual change, not functional parity. Missing views are not passes.",
+  "screens": [
+    {
+      "screen": "basalt-quick-completed",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/quick-baseline/electron-basalt-quick-completed.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/quick-smoke/gpui-state-quick-completed.png",
+      "electron_size": [
+        380,
+        540
+      ],
+      "gpui_size": [
+        380,
+        540
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 7.413,
+      "pixels_changed_more_than_16_levels_pct": 8.455,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/quick-comparison/difference-basalt-quick-completed.png"
+    },
+    {
+      "screen": "basalt-quick-empty",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/quick-baseline/electron-basalt-quick-empty.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/quick-smoke/gpui-state-quick-empty.png",
+      "electron_size": [
+        380,
+        540
+      ],
+      "gpui_size": [
+        380,
+        540
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 8.425,
+      "pixels_changed_more_than_16_levels_pct": 8.985,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/quick-comparison/difference-basalt-quick-empty.png"
+    },
+    {
+      "screen": "basalt-quick-renew-empty",
+      "electron": "/mnt/storage/Projects/Scoria/rust/visual/quick-baseline/electron-basalt-quick-renew-empty.png",
+      "gpui": "/mnt/storage/Projects/Scoria/rust/visual/native/quick-smoke/gpui-state-quick-renew-empty.png",
+      "electron_size": [
+        380,
+        540
+      ],
+      "gpui_size": [
+        380,
+        540
+      ],
+      "status": "captured; requires visual and functional review",
+      "mean_absolute_rgb_error": 8.402,
+      "pixels_changed_more_than_16_levels_pct": 9.67,
+      "difference": "/mnt/storage/Projects/Scoria/rust/visual/quick-comparison/difference-basalt-quick-renew-empty.png"
+    }
+  ]
+}

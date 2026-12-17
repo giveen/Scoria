@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "stage": "quick",
+      "name": "An owned global shortcut opens the native quick window",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Quick chat completes a real loopback provider turn",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Quick chat is persisted in the original list with its quick marker",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "A focused visible quick reply stays quiet across the main notification watcher",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Expanding an idle quick chat transfers its saved transcript to main",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Idle expansion keeps exactly one stored conversation",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Quick composer accepts a physical file drop",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Quick attachment text reaches the real provider request",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Renew starts a second quick chat while retaining the first turn",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "The previous quick turn completes and persists after Renew",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "A retired quick reply notifies while the selected quick chat stays focused",
+      "passed": true
+    },
+    {
+      "stage": "quick",
+      "name": "Hiding the quick window preserves the application and saved chats",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "probe": false,
+  "binary_sha256": "4a36952964a1e71673ceb3498aff3fb759e0c7829cf1c4c8cb391703e5de15e6",
+  "notifications": {
+    "notes": [
+      {
+        "id": 1,
+        "app_name": "Scoria",
+        "replaces_id": 0,
+        "app_icon": "scoria",
+        "summary": "slow quick task",
+        "body": "Slow quick task completed",
+        "actions": [
+          "default",
+          "Open"
+        ],
+        "suppress_sound": true,
+        "timeout": -1
+      }
+    ],
+    "badges": [
+      {
+        "uri": "application://scoria.desktop",
+        "count": 0,
+        "visible": false
+      }
+    ]
+  }
+}

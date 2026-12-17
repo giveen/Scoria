@@ -52,3 +52,6 @@ debug = 0
 [profile.release]
 lto = "thin"
 strip = true
+
+[dev-dependencies]
+gpui = { version = "=0.3.0", features = ["test-support"] }

@@ -446,20 +446,27 @@ fn missing_accounts_unimplemented_adapters_and_credential_urls_are_rejected() {
         .to_string()
         .contains("authenticated account")
     );
-    for kind in ["copilot", "antigravity"] {
-        assert!(
-            providers::complete(
-                &config("http://127.0.0.1:1".into(), kind),
-                &[],
-                "",
-                |_| {},
-                &AtomicBool::new(false)
-            )
+    assert!(
+        providers::complete(
+            &config("http://127.0.0.1:1".into(), "antigravity"),
+            &[],
+            "",
+            |_| {},
+            &AtomicBool::new(false)
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("adapter")
+    );
+    let mut copilot = config("/not/a/copilot/executable".into(), "copilot");
+    copilot.kind = "copilot-token".into();
+    copilot.api_key.clear();
+    assert!(
+        providers::complete(&copilot, &[], "", |_| {}, &AtomicBool::new(false))
             .unwrap_err()
             .to_string()
-            .contains("adapter")
-        );
-    }
+            .contains("token is unavailable")
+    );
     assert!(
         providers::complete(
             &config("http://secret:password@127.0.0.1:1".into(), "openai"),

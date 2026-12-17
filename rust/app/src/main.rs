@@ -10,6 +10,10 @@ use gpui::{prelude::*, *};
 use std::path::PathBuf;
 
 fn main() -> anyhow::Result<()> {
+    #[cfg(target_os = "windows")]
+    if scoria::awake::windows::helper_entry()? {
+        return Ok(());
+    }
     env_logger::init();
     let mut args = std::env::args().skip(1);
     let mut profile = dirs::data_local_dir()
@@ -63,6 +67,12 @@ fn main() -> anyhow::Result<()> {
             cx.set_app_identity("com.scoria.app", "Scoria");
             input::init(cx);
             cx.on_action(|_: &ui::Quit, cx| cx.quit());
+            cx.on_app_quit(|cx| {
+                cx.background_executor().spawn(async {
+                    scoria::copilot::shutdown();
+                })
+            })
+            .detach();
             cx.bind_keys([
                 KeyBinding::new("ctrl-n", ui::NewChat, Some("Scoria")),
                 KeyBinding::new("ctrl-k", ui::Search, Some("Scoria")),
