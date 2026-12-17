@@ -57,6 +57,11 @@
     },
     {
       "stage": "theme-preview",
+      "name": "Custom bubble selection is rendered after saving",
+      "passed": true
+    },
+    {
+      "stage": "theme-preview",
       "name": "Current bubble choice updates the theme-preview inputs",
       "passed": true
     },
@@ -67,7 +72,7 @@
     }
   ],
   "error": null,
-  "binary_sha256": "39a7c9f171c465894e86d1a3c093897cca2bffce463116f355c7884280e391f4",
+  "binary_sha256": "3ccebfb776d95b251c2f27b50c1a9b01ee05e43703ceeb532bd3fc4e42c7d1e2",
   "frames": [
     {
       "theme": "basalt",

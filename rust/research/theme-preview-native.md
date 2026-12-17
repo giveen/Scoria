@@ -17,11 +17,12 @@ Validation:
 - Two Rust tests execute the unchanged original Appearance arrow handler and
   parse all three original CSS color tables: 35 key cases, plus 64 bounded SVG
   combinations with unique IDs and invalid-input checks.
-- Thirteen physical native checks cover arrow wrap, Home/End behavior, unrelated
+- Fourteen physical native checks cover arrow wrap, Home/End behavior, unrelated
   preference preservation, restart without a command-line theme override,
-  custom bubble persistence and no accidental chat creation.
+  custom bubble persistence, the rendered Pine selection and no accidental chat
+  creation. The visible-selection wait avoids capturing a pending repaint.
 - The report pins binary
-  `39a7c9f171c465894e86d1a3c093897cca2bffce463116f355c7884280e391f4`.
+  `3ccebfb776d95b251c2f27b50c1a9b01ee05e43703ceeb532bd3fc4e42c7d1e2`.
 - Three full native Appearance screenshots are paired with the original Electron
   captures in `visual/theme-preview-comparison/index.html`.
 

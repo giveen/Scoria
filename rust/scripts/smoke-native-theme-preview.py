@@ -36,6 +36,7 @@ def main():
                 flow.click(787,410)
                 flow.shot('after-bubble-click')
                 state.wait(lambda:state.read(prefs).get('look',{}).get('light',{}).get('bubble')=='pine','Bubble swatch did not persist')
+                flow.expect_text('Pine','Custom bubble selection is rendered after saving')
                 flow.check('Current bubble choice updates the theme-preview inputs',True)
                 flow.shot('custom-bubble')
                 index=store/'index.json'
