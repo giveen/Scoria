@@ -1,0 +1,298 @@
+{
+  "full_parity_attested": false,
+  "source_report_sha256": "26652a1ab80313098f8249a3c6474c3d70f5d0e9dc2f5a32faea609413a1cde5",
+  "native_report_sha256": "0d23008ea942a0fc6e4c8e0e674888978628fcd405fb9521fe39ad46c629549e",
+  "binary_sha256": "b40d45ba5de6d63a06997889a6296613076e75aeb915eb8496489b2fdb4002b8",
+  "source_styles": [
+    {
+      "theme": "basalt",
+      "user": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "400",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "20px",
+        "max_width": "80%",
+        "padding": "10px 16px",
+        "rect": {
+          "x": 632.71875,
+          "y": 56,
+          "width": 463.28125,
+          "height": 72.78125
+        }
+      },
+      "assistant": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "600",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px",
+        "rect": {
+          "x": 416,
+          "y": 190.78125,
+          "width": 680,
+          "height": 228.734375
+        }
+      },
+      "paragraph": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "600",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px",
+        "rect": {
+          "x": 416,
+          "y": 238.75,
+          "width": 680,
+          "height": 52.78125
+        }
+      },
+      "heading": {
+        "font_size": "24px",
+        "line_height": "31.68px",
+        "weight": "800",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "8.16px",
+        "max_width": "100%",
+        "padding": "1.92px 10.08px 2.4px",
+        "rect": {
+          "x": 416,
+          "y": 190.78125,
+          "width": 168.5625,
+          "height": 35.96875
+        }
+      },
+      "code": {
+        "font_size": "13.5px",
+        "line_height": "21.6px",
+        "weight": "400",
+        "family": "ui-monospace, \"Cascadia Code\", Consolas, monospace",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px 16px 14px",
+        "rect": {
+          "x": 416,
+          "y": 383.921875,
+          "width": 680,
+          "height": 35.59375
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "user": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "400",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "20px",
+        "max_width": "80%",
+        "padding": "10px 16px",
+        "rect": {
+          "x": 632.71875,
+          "y": 56,
+          "width": 463.28125,
+          "height": 72.78125
+        }
+      },
+      "assistant": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "600",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px",
+        "rect": {
+          "x": 416,
+          "y": 190.78125,
+          "width": 680,
+          "height": 228.734375
+        }
+      },
+      "paragraph": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "600",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px",
+        "rect": {
+          "x": 416,
+          "y": 238.75,
+          "width": 680,
+          "height": 52.78125
+        }
+      },
+      "heading": {
+        "font_size": "24px",
+        "line_height": "31.68px",
+        "weight": "800",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "8.16px",
+        "max_width": "100%",
+        "padding": "1.92px 10.08px 2.4px",
+        "rect": {
+          "x": 416,
+          "y": 190.78125,
+          "width": 168.5625,
+          "height": 35.96875
+        }
+      },
+      "code": {
+        "font_size": "13.5px",
+        "line_height": "21.6px",
+        "weight": "400",
+        "family": "ui-monospace, \"Cascadia Code\", Consolas, monospace",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px 16px 14px",
+        "rect": {
+          "x": 416,
+          "y": 383.921875,
+          "width": 680,
+          "height": 35.59375
+        }
+      }
+    },
+    {
+      "theme": "light",
+      "user": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "400",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "20px",
+        "max_width": "80%",
+        "padding": "10px 16px",
+        "rect": {
+          "x": 632.71875,
+          "y": 56,
+          "width": 463.28125,
+          "height": 72.78125
+        }
+      },
+      "assistant": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "600",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px",
+        "rect": {
+          "x": 416,
+          "y": 190.78125,
+          "width": 680,
+          "height": 228.734375
+        }
+      },
+      "paragraph": {
+        "font_size": "16px",
+        "line_height": "26.4px",
+        "weight": "600",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px",
+        "rect": {
+          "x": 416,
+          "y": 238.75,
+          "width": 680,
+          "height": 52.78125
+        }
+      },
+      "heading": {
+        "font_size": "24px",
+        "line_height": "31.68px",
+        "weight": "800",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+        "radius": "8.16px",
+        "max_width": "100%",
+        "padding": "1.92px 10.08px 2.4px",
+        "rect": {
+          "x": 416,
+          "y": 190.78125,
+          "width": 168.5625,
+          "height": 35.96875
+        }
+      },
+      "code": {
+        "font_size": "13.5px",
+        "line_height": "21.6px",
+        "weight": "400",
+        "family": "ui-monospace, \"Cascadia Code\", Consolas, monospace",
+        "radius": "0px",
+        "max_width": "none",
+        "padding": "0px 16px 14px",
+        "rect": {
+          "x": 416,
+          "y": 383.921875,
+          "width": 680,
+          "height": 35.59375
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "theme": "basalt",
+      "source": "rust/visual/message-typography-original/electron-basalt-transcript.png",
+      "native": "rust/visual/native/message-typography/gpui-state-basalt-transcript.png",
+      "source_sha256": "d3a194cd9ed982d3626aab32be26f5de0de4457fae98af3053a3601c9d04876e",
+      "native_sha256": "4534b760779399166d0f1a4a249df8ba43133983e16bb58db4f1e7a6839fd3a1",
+      "source_size": [
+        1280,
+        840
+      ],
+      "native_size": [
+        1280,
+        840
+      ],
+      "mean_absolute_rgb_difference": 4.642378162202381
+    },
+    {
+      "theme": "dark",
+      "source": "rust/visual/message-typography-original/electron-dark-transcript.png",
+      "native": "rust/visual/native/message-typography/gpui-state-dark-transcript.png",
+      "source_sha256": "915f36d9349b4f55b76eacb32326a8eb6cc268eedc58d26f95cbddb9535142ca",
+      "native_sha256": "2710811bfba083cb37012a86001a4d4d1ba9f05979419c9f285cca6dfb74a9b1",
+      "source_size": [
+        1280,
+        840
+      ],
+      "native_size": [
+        1280,
+        840
+      ],
+      "mean_absolute_rgb_difference": 5.43249782986111
+    },
+    {
+      "theme": "light",
+      "source": "rust/visual/message-typography-original/electron-light-transcript.png",
+      "native": "rust/visual/native/message-typography/gpui-state-light-transcript.png",
+      "source_sha256": "e8fb3f1a3233961b2bdc4ac1b6da2834a334360a2bb003fc4e3d297d17097270",
+      "native_sha256": "c6fdfc09a8698dd8719f83bc7bbeb3d0e4f530023283bb2dac9d3083547984b1",
+      "source_size": [
+        1280,
+        840
+      ],
+      "native_size": [
+        1280,
+        840
+      ],
+      "mean_absolute_rgb_difference": 6.2933389136904765
+    }
+  ],
+  "remaining_differences": [
+    "Transcript positioning, available width and action rows remain separate work.",
+    "Heading margins, tracking and inline code decoration retain existing native differences.",
+    "The existing native light-theme bubble colour and code-card fill differ from Source.",
+    "Screenshots use each renderer directly; antialiasing and font selection are not normalized."
+  ]
+}

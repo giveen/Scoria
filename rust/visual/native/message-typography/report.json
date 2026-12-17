@@ -1,0 +1,86 @@
+{
+  "checks": [
+    {
+      "stage": "basalt",
+      "name": "Original user message is visible",
+      "passed": true
+    },
+    {
+      "stage": "basalt",
+      "name": "Actual assistant heading is rendered",
+      "passed": true
+    },
+    {
+      "stage": "basalt",
+      "name": "Actual assistant paragraph is rendered",
+      "passed": true
+    },
+    {
+      "stage": "basalt",
+      "name": "Reading the transcript preserves its stored messages",
+      "passed": true
+    },
+    {
+      "stage": "basalt",
+      "name": "Owned rendering window quits cleanly",
+      "passed": true
+    },
+    {
+      "stage": "dark",
+      "name": "Original user message is visible",
+      "passed": true
+    },
+    {
+      "stage": "dark",
+      "name": "Actual assistant heading is rendered",
+      "passed": true
+    },
+    {
+      "stage": "dark",
+      "name": "Actual assistant paragraph is rendered",
+      "passed": true
+    },
+    {
+      "stage": "dark",
+      "name": "Reading the transcript preserves its stored messages",
+      "passed": true
+    },
+    {
+      "stage": "dark",
+      "name": "Owned rendering window quits cleanly",
+      "passed": true
+    },
+    {
+      "stage": "light",
+      "name": "Original user message is visible",
+      "passed": true
+    },
+    {
+      "stage": "light",
+      "name": "Actual assistant heading is rendered",
+      "passed": true
+    },
+    {
+      "stage": "light",
+      "name": "Actual assistant paragraph is rendered",
+      "passed": true
+    },
+    {
+      "stage": "light",
+      "name": "Reading the transcript preserves its stored messages",
+      "passed": true
+    },
+    {
+      "stage": "light",
+      "name": "Owned rendering window quits cleanly",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "fixture": {
+    "user": "Owned user text: Aa Bb 0123456789.\nA second line preserves spaces   and a literal **marker**.",
+    "assistant": "# Heading one\n\nOwned assistant paragraph: Aa Bb 0123456789. This sentence checks the regular message weight and line spacing.\n\nA second paragraph has **strong words** and *italic words*.\n\n```text\nconst owned = 123;\n```"
+  },
+  "scope": "Transcript typography; layout and action-row differences remain visible.",
+  "binary_sha256": "b40d45ba5de6d63a06997889a6296613076e75aeb915eb8496489b2fdb4002b8"
+}

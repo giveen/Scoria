@@ -349,6 +349,7 @@ struct Paint {
     tone: u32,
     heading_tones: [u32; 7],
     user: bool,
+    message: bool,
 }
 fn tint(color: u32, alpha: u8) -> Rgba {
     rgba((color << 8) | u32::from(alpha))
@@ -467,8 +468,8 @@ fn render_blocks(
         let element = match block {
             Block::Paragraph(spans) => div()
                 .min_w_0()
-                .text_size(design(15.))
-                .line_height(design(25.))
+                .text_size(design(if paint.message { 16. } else { 15. }))
+                .line_height(design(if paint.message { 26.4 } else { 25. }))
                 .child(inline_element(spans, paint, id, completed))
                 .into_any_element(),
             Block::Heading(level, spans) => {
@@ -486,6 +487,11 @@ fn render_blocks(
                     2 => 19.5,
                     3 => 17.1,
                     _ => 15.3,
+                };
+                let size = if paint.message {
+                    size * 16. / 15.
+                } else {
+                    size
                 };
                 let mut own = paint;
                 own.palette.text = tone;
@@ -572,6 +578,7 @@ fn render_blocks(
                             .px(design(16.))
                             .pb(design(14.))
                             .font_family("DejaVu Sans Mono")
+                            .when(paint.message, |s| s.font_weight(FontWeight::NORMAL))
                             .text_size(design(13.5))
                             .line_height(design(21.6))
                             .text_color(rgb(paint.palette.text))
@@ -1219,6 +1226,22 @@ fn message_blocks(source: &str, user: bool) -> Vec<Block> {
     }
 }
 pub fn render(source: &str, palette: Palette, user: bool, zoom: f32) -> AnyElement {
+    render_with_profile(source, palette, user, zoom, false)
+}
+
+/// Chat text inherits Source's 16px/1.65 message typography. Document previews
+/// retain their existing typography through `render`.
+pub fn render_message(source: &str, palette: Palette, user: bool, zoom: f32) -> AnyElement {
+    render_with_profile(source, palette, user, zoom, true)
+}
+
+fn render_with_profile(
+    source: &str,
+    palette: Palette,
+    user: bool,
+    zoom: f32,
+    message: bool,
+) -> AnyElement {
     let heading_tones = message_tones(source, palette);
     let paint = Paint {
         zoom,
@@ -1226,9 +1249,17 @@ pub fn render(source: &str, palette: Palette, user: bool, zoom: f32) -> AnyEleme
         tone: heading_tones[0],
         heading_tones,
         user,
+        message,
     };
     div()
         .min_w_0()
+        .when(message, |s| {
+            s.font_weight(if user {
+                FontWeight::NORMAL
+            } else {
+                FontWeight::SEMIBOLD
+            })
+        })
         .text_color(rgb(if user {
             palette.on_accent
         } else {
@@ -1238,7 +1269,7 @@ pub fn render(source: &str, palette: Palette, user: bool, zoom: f32) -> AnyEleme
             s.bg(rgb(palette.accent))
                 .px(design(16.))
                 .py(design(10.))
-                .rounded(design(22.))
+                .rounded(design(if message { 20. } else { 22. }))
         })
         .child(render_blocks(
             &message_blocks(source, user),

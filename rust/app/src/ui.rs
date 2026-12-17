@@ -3399,12 +3399,12 @@ impl Scoria {
                     })
                     .child(
                         div()
-                            .when(user, |s| s.max_w(relative(0.9)))
+                            .when(user, |s| s.max_w(relative(0.8)))
                             .when(!user, |s| s.w_full())
                             .child(if self.editing_message(at) {
                                 self.message_editor(cx)
                             } else {
-                                crate::markdown::render(
+                                crate::markdown::render_message(
                                     text,
                                     if user { self.bubble_palette() } else { p },
                                     user,
