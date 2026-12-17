@@ -1,0 +1,175 @@
+{
+  "events": {
+    "SessionStart": {
+      "matcher": "source"
+    },
+    "UserPromptSubmit": {},
+    "PreToolUse": {
+      "matcher": "tool"
+    },
+    "PermissionRequest": {
+      "matcher": "tool"
+    },
+    "PostToolUse": {
+      "matcher": "tool"
+    },
+    "PostToolUseFailure": {
+      "matcher": "tool"
+    },
+    "PostToolBatch": {},
+    "Notification": {
+      "matcher": "notification_type"
+    },
+    "SubagentStart": {
+      "matcher": "agent_type"
+    },
+    "SubagentStop": {
+      "matcher": "agent_type"
+    },
+    "TaskCreated": {},
+    "TaskCompleted": {},
+    "Stop": {},
+    "StopFailure": {
+      "matcher": "error"
+    },
+    "PreCompact": {
+      "matcher": "trigger"
+    },
+    "PostCompact": {
+      "matcher": "trigger"
+    },
+    "PostModelSwitch": {
+      "matcher": "to_model"
+    }
+  },
+  "foreign": [
+    "Setup",
+    "UserPromptExpansion",
+    "PermissionDenied",
+    "MessageDisplay",
+    "TeammateIdle",
+    "InstructionsLoaded",
+    "ConfigChange",
+    "CwdChanged",
+    "DirectoryAdded",
+    "FileChanged",
+    "WorktreeCreate",
+    "WorktreeRemove",
+    "Elicitation",
+    "ElicitationResult",
+    "SessionEnd",
+    "PreModelSwitch"
+  ],
+  "can": {
+    "PreToolUse": [
+      "deny",
+      "ask",
+      "allow",
+      "context",
+      "check",
+      "notify",
+      "log",
+      "stop"
+    ],
+    "PermissionRequest": [
+      "allow",
+      "deny",
+      "notify",
+      "log"
+    ],
+    "PostToolUse": [
+      "context",
+      "check",
+      "notify",
+      "log",
+      "stop"
+    ],
+    "PostToolUseFailure": [
+      "context",
+      "notify",
+      "log"
+    ],
+    "PostToolBatch": [
+      "context",
+      "check",
+      "notify",
+      "log",
+      "stop"
+    ],
+    "UserPromptSubmit": [
+      "deny",
+      "context",
+      "notify",
+      "log"
+    ],
+    "SessionStart": [
+      "context",
+      "notify",
+      "log"
+    ],
+    "Stop": [
+      "keepGoing",
+      "check",
+      "context",
+      "notify",
+      "log"
+    ],
+    "SubagentStop": [
+      "keepGoing",
+      "check",
+      "notify",
+      "log"
+    ],
+    "SubagentStart": [
+      "context",
+      "notify",
+      "log"
+    ],
+    "TaskCreated": [
+      "deny",
+      "notify",
+      "log"
+    ],
+    "TaskCompleted": [
+      "deny",
+      "check",
+      "notify",
+      "log"
+    ],
+    "Notification": [
+      "notify",
+      "log"
+    ],
+    "StopFailure": [
+      "notify",
+      "log"
+    ],
+    "PreCompact": [
+      "deny",
+      "context",
+      "notify",
+      "log"
+    ],
+    "PostCompact": [
+      "notify",
+      "log"
+    ],
+    "PostModelSwitch": [
+      "context",
+      "notify",
+      "log"
+    ]
+  },
+  "ops": [
+    "inFolder",
+    "is",
+    "isNot",
+    "contains",
+    "notContains",
+    "startsWith",
+    "endsWith",
+    "matches",
+    "regex",
+    "isOn"
+  ]
+}

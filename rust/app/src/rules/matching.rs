@@ -11,25 +11,6 @@ use std::{
 const MAX_PATTERN: usize = 8192;
 const MAX_TEXT: usize = 1024 * 1024;
 const BACKTRACKS: u64 = 100_000;
-const EVENTS: [(&str, Option<&str>); 17] = [
-    ("SessionStart", Some("source")),
-    ("UserPromptSubmit", None),
-    ("PreToolUse", Some("tool")),
-    ("PermissionRequest", Some("tool")),
-    ("PostToolUse", Some("tool")),
-    ("PostToolUseFailure", Some("tool")),
-    ("PostToolBatch", None),
-    ("Notification", Some("notification_type")),
-    ("SubagentStart", Some("agent_type")),
-    ("SubagentStop", Some("agent_type")),
-    ("TaskCreated", None),
-    ("TaskCompleted", None),
-    ("Stop", None),
-    ("StopFailure", Some("error")),
-    ("PreCompact", Some("trigger")),
-    ("PostCompact", Some("trigger")),
-    ("PostModelSwitch", Some("to_model")),
-];
 
 pub struct Matcher<'a> {
     cancel: &'a AtomicBool,
@@ -108,6 +89,9 @@ impl<'a> Matcher<'a> {
             string(matcher)
         };
         let raw = js_value::trim(&raw);
+        if raw.len() > MAX_PATTERN * 4 || raw.encode_utf16().count() > MAX_PATTERN {
+            bail!("Rule matcher exceeds {MAX_PATTERN} UTF-16 units")
+        }
         if raw.is_empty() || raw == "*" {
             return Ok(true);
         }
@@ -217,21 +201,8 @@ impl<'a> Matcher<'a> {
         })
     }
     pub fn holds(&mut self, condition: &Value, facts: &Value) -> Result<bool> {
-        let Some(op) = condition["op"].as_str().filter(|op| {
-            [
-                "inFolder",
-                "is",
-                "isNot",
-                "contains",
-                "notContains",
-                "startsWith",
-                "endsWith",
-                "matches",
-                "regex",
-                "isOn",
-            ]
-            .contains(op)
-        }) else {
+        let op_key = condition.get("op").map_or("undefined".into(), string);
+        let Some(op) = Some(op_key.as_str()).filter(|op| super::schema::operator(op)) else {
             return Ok(false);
         };
         let field = condition.get("field").map_or("undefined".into(), string);
@@ -243,7 +214,9 @@ impl<'a> Matcher<'a> {
             .get("value")
             .filter(|v| !v.is_null())
             .map_or(String::new(), string);
-        if field == "command" && matches!(op, "startsWith" | "is") {
+        if condition["field"] == "command"
+            && matches!(condition["op"].as_str(), Some("startsWith" | "is"))
+        {
             if self.op(op, &value, &want)? {
                 return Ok(true);
             }
@@ -254,13 +227,13 @@ impl<'a> Matcher<'a> {
             }
             return Ok(false);
         }
-        if field == "path" {
+        if condition["field"] == "path" {
             let paths = facts["paths"]
                 .as_array()
                 .filter(|p| !p.is_empty())
                 .map(|p| p.iter().map(string).collect::<Vec<_>>())
                 .unwrap_or_else(|| vec![value]);
-            if op == "inFolder" && truthy(&facts["command"]) {
+            if condition["op"] == "inFolder" && truthy(&facts["command"]) {
                 let mut any = false;
                 for path in &paths {
                     any |= self.op(op, path, &want)?;
@@ -277,7 +250,7 @@ impl<'a> Matcher<'a> {
                     }
                 }
             }
-            if matches!(op, "isNot" | "notContains") {
+            if matches!(condition["op"].as_str(), Some("isNot" | "notContains")) {
                 for path in paths {
                     if !self.op(op, &path, &want)?
                         || !self.op(op, &slashes(&path), &slashes(&want))?
@@ -292,7 +265,7 @@ impl<'a> Matcher<'a> {
                 let want_slash = slashes(&want);
                 if self.op(op, &path, &want)?
                     || self.op(op, &path_slash, &want_slash)?
-                    || op != "inFolder"
+                    || condition["op"] != "inFolder"
                         && self.op(
                             op,
                             path_slash.rsplit('/').next().unwrap_or_default(),
@@ -311,10 +284,13 @@ impl<'a> Matcher<'a> {
         if !truthy(rule) || rule["on"] == false || rule["event"] != event {
             return Ok(false);
         }
-        let Some((_, matcher)) = EVENTS.iter().find(|(name, _)| *name == event) else {
+        let Some(spec) = super::schema::event(event) else {
             return Ok(false);
         };
-        if let Some(field) = matcher.filter(|_| truthy(&rule["matcher"])) {
+        if let Some(field) = spec["matcher"]
+            .as_str()
+            .filter(|_| truthy(&rule["matcher"]))
+        {
             let values = if field == "tool" {
                 vec![facts["tool_name"].clone(), facts["tool"].clone()]
             } else {

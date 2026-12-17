@@ -4,8 +4,8 @@ The original Rules feature enforces application-side behavior at 17 agent events
 The older native string-list settings merely add prompt text; they do not replace
 the source hook engine. Full Rules behavior and its settings editor remain open.
 
-The first native core unit implements handler-result interpretation, prompt
-verdicts and result merging. It preserves exit-2 event behavior, failure handling,
+The native core implements handler-result interpretation, prompt verdicts,
+result merging, matching, schema validation and imports. It preserves exit-2 event behavior, failure handling,
 legacy/current permission responses, updated inputs/outputs, context and display
 messages, Stop/impossible verdicts, and deny-over-ask-over-allow precedence.
 Handler and verdict text is bounded by the source 10,000 UTF-16-unit limit.
@@ -18,14 +18,14 @@ a multibyte character split between pipe chunks cannot corrupt fixture data.
 
 This is a pure backend foundation. It does not yet execute a handler, trust a
 project file, contact a model, change agent execution or add a settings control.
-Remaining units include matching/conditions, import/validation, project-file
-trust, bounded command/HTTP/prompt execution and cancellation, all agent event
+Remaining units include project-file trust, bounded command/HTTP/prompt
+execution and cancellation, all agent event
 hooks, journals, composition/adaptation, history trials and the complete editor.
 Native strings replace a lone surrogate created at a UTF-16 cut boundary with
 the replacement character; full invalid-surrogate round trips remain unverified.
 
-The next core unit adds matchers, conditions, permission patterns, shell-part
-matching and event applicability. Two tests compare 8,931 cases with the original
+Matchers cover conditions, permission patterns, shell parts and event
+applicability. Two tests compare 9,171 cases with the original
 methods and separately require explicit errors for cancellation, deadline,
 oversized input/pattern and catastrophic-backtracking exhaustion. Exhaustion is
 never represented as a false match. Compiled expressions have a 128-entry cache;
@@ -52,3 +52,18 @@ changes value coercion only; source behavior is the reference for regressions.
 These matching APIs remain a backend foundation until storage, trust, handler
 execution and agent event hooks are connected. They do not make the existing
 native Rules page an enforcement engine.
+
+The schema/import unit records the original event/action/operator tables and
+checks 924 cases for issue codes/text, Claude hook imports, pasted native rules,
+model-generated rule normalization and greedy JSON extraction. Imported rules
+receive new opaque IDs; handler options and source metadata are preserved while
+Claude's `if`, `statusMessage` and `once` wrappers are interpreted as the source
+does. Binary64 numbers are compared exactly as JavaScript Numbers, without a
+float tolerance. The matching corpus now has 9,171 cases, including legacy array
+property-key coercion and the distinction between coercive property lookup and
+strict comparisons for command/path handling.
+
+Native schemas accept only source-defined event/operator names, excluding
+inherited Object prototype properties. Invalid-surrogate string spread/cut
+round trips remain unverified. These core APIs still need the live Rules editor,
+composition callbacks, storage/trust service and all agent event hooks.

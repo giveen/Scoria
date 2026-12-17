@@ -154,7 +154,45 @@ fn original_rule_matchers_conditions_permissions_and_events_match() {
     }
     cases.push(json!({"op":"permitted","rule":"Other({\"1\":0.000001,\"2\":2,\"last\":true})","facts":{"tool_name":"Other","tool_input":{"2":2.0,"1":1e-6,"last":true}}}));
     cases.push(json!({"op":"permitted","rule":"Other({\"x\":1e+21})","facts":{"tool_name":"Other","tool_input":{"x":1e21}}}));
-    assert_eq!(cases.len(), 8931);
+    for field in [
+        json!("command"),
+        json!(["command"]),
+        json!("path"),
+        json!(["path"]),
+    ] {
+        for op in [
+            "inFolder",
+            "is",
+            "isNot",
+            "contains",
+            "notContains",
+            "startsWith",
+            "endsWith",
+            "matches",
+            "regex",
+            "isOn",
+        ] {
+            for op in [json!(op), json!([op])] {
+                for facts in [
+                    json!({"command":"A=1 cd site && git push; echo okay","path":"/work/my.env","paths":["/work/my.env"]}),
+                    json!({"command":"Join-Path $HOME 'Desktop\\DS'","path":"C:/work","paths":["C:/work","C:/Desktop/DS/file"]}),
+                    json!({"command":"Join-Path $HOME 'Desktop\\DS'","path":"C:/work","paths":["C:/work"]}),
+                ] {
+                    let want = if op == "regex" || op == json!(["regex"]) {
+                        "git|DS|env"
+                    } else if op == "matches" || op == json!(["matches"]) {
+                        "*.env"
+                    } else if op == "inFolder" || op == json!(["inFolder"]) {
+                        "C:/Desktop/DS"
+                    } else {
+                        "git push"
+                    };
+                    cases.push(json!({"op":"holds","condition":{"field":field,"op":op,"value":want},"facts":facts}));
+                }
+            }
+        }
+    }
+    assert_eq!(cases.len(), 9171);
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut child = Command::new("node")
         .arg(root.join("rust/app/tests/support/rules_matching.cjs"))
