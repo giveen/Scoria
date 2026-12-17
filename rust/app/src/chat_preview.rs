@@ -152,6 +152,9 @@ pub fn cached_words(chat: &Value, you: &str) -> String {
 /// Latest non-empty user/reply words, including the source multi-response choice.
 pub fn words(messages: &[Value]) -> Value {
     for entry in messages.iter().rev() {
+        if entry["nativeAgentNote"] == true {
+            continue;
+        }
         let (raw, mine) = match entry["role"].as_str() {
             Some("user") => (
                 entry
@@ -277,6 +280,7 @@ pub fn of(messages: &[Value]) -> Value {
         messages
             .iter()
             .rev()
+            .filter(|entry| entry["nativeAgentNote"] != true)
             .filter(|entry| matches!(entry["role"].as_str(), Some("user" | "assistant" | "multi")))
             .find_map(|entry| pictures(entry).pop())
             .unwrap_or_default(),

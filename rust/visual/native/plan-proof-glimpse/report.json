@@ -1,0 +1,487 @@
+{
+  "checks": [
+    {
+      "name": "native fixture is a regular executable",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "installed renderer selected with private profile",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "render native fixture completed",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "render native private profile removed",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "render native denied navigation never contacted owned denied peer",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "render original fixture completed",
+      "passed": true,
+      "details": "bus: No such file or directory\n[416667:1217/083617.956045:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[416667:1217/083617.956075:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[416667:1217/083617.956084:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[416667:1217/083618.326173:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[416667:1217/083618.327241:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[416667:1217/083618.327338:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[416667:1217/083618.327482:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[416667:1217/083618.738144:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[416667:1217/083618.738204:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[416667:1217/083618.738526:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[416667:1217/083618.738652:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n"
+    },
+    {
+      "name": "render Source/native ok+status match",
+      "passed": true,
+      "details": [
+        {
+          "result": {
+            "ok": true,
+            "status": 200,
+            "title": "Owned proof fixture",
+            "errors": [
+              "fixture console (:1)"
+            ],
+            "shots": [
+              {
+                "label": "390 px wide, light",
+                "sha256": "8b1d861144ca2a25950fecc8612b01deac8113f58c99d8d67a04cccc6d784373"
+              },
+              {
+                "label": "390 px wide, dark",
+                "sha256": "517b1c89dec689f14528c98ffd8ba559f6e93718ef3d26c883cfae5005d561e9"
+              },
+              {
+                "label": "1440 px wide, light",
+                "sha256": "ca9b032e909d0fbafa972e50ef989c2f7b1d46a5dbd4aee0d2c91a7a93045f72"
+              },
+              {
+                "label": "1440 px wide, dark",
+                "sha256": "7f4762ed20770a07b2e223dd00a1a709067cf86214839f3eb55171992a1fa0b3"
+              }
+            ]
+          },
+          "profileRemoved": true
+        },
+        {
+          "ok": true,
+          "status": 200,
+          "title": "Owned proof fixture",
+          "errors": [
+            "fixture console (:1)"
+          ],
+          "shots": [
+            {
+              "label": "390 px wide, light",
+              "sha256": "8b1d861144ca2a25950fecc8612b01deac8113f58c99d8d67a04cccc6d784373"
+            },
+            {
+              "label": "390 px wide, dark",
+              "sha256": "517b1c89dec689f14528c98ffd8ba559f6e93718ef3d26c883cfae5005d561e9"
+            },
+            {
+              "label": "1440 px wide, light",
+              "sha256": "ca9b032e909d0fbafa972e50ef989c2f7b1d46a5dbd4aee0d2c91a7a93045f72"
+            },
+            {
+              "label": "1440 px wide, dark",
+              "sha256": "7f4762ed20770a07b2e223dd00a1a709067cf86214839f3eb55171992a1fa0b3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "render Source/native title matches",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "render console observed",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "four labeled Source/native shots",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "Source/native screenshot dimensions match",
+      "passed": true,
+      "details": [
+        [
+          [
+            390,
+            844
+          ],
+          [
+            390,
+            844
+          ],
+          [
+            720,
+            450
+          ],
+          [
+            720,
+            450
+          ]
+        ],
+        [
+          [
+            390,
+            844
+          ],
+          [
+            390,
+            844
+          ],
+          [
+            720,
+            450
+          ],
+          [
+            720,
+            450
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "owned fixture Source/native raw JPEGs match",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "actual light/dark rendering differs",
+      "passed": true,
+      "details": [
+        [
+          210,
+          220,
+          232
+        ],
+        [
+          20,
+          30,
+          42
+        ],
+        [
+          210,
+          220,
+          232
+        ],
+        [
+          20,
+          30,
+          42
+        ]
+      ]
+    },
+    {
+      "name": "failure native fixture completed",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "failure native private profile removed",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "failure native denied navigation never contacted owned denied peer",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "failure original fixture completed",
+      "passed": true,
+      "details": "[417495:1217/083620.569875:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[417495:1217/083620.569908:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[417495:1217/083620.569916:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[417495:1217/083620.569923:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[417495:1217/083620.587125:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[417495:1217/083620.592634:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[417495:1217/083620.593519:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[417495:1217/083620.597900:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n"
+    },
+    {
+      "name": "failure Source/native ok+status match",
+      "passed": true,
+      "details": [
+        {
+          "result": {
+            "ok": false,
+            "status": 503,
+            "title": "",
+            "errors": [
+              "fixture console (failure:1)"
+            ],
+            "shots": [],
+            "error": "the server answered 503"
+          },
+          "profileRemoved": true
+        },
+        {
+          "ok": false,
+          "status": 503,
+          "title": "",
+          "errors": [
+            "fixture console (failure:1)"
+          ],
+          "shots": [],
+          "error": "the server answered 503"
+        }
+      ]
+    },
+    {
+      "name": "popup native fixture completed",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "popup native private profile removed",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "popup native denied navigation never contacted owned denied peer",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "popup original fixture completed",
+      "passed": true,
+      "details": "[418048:1217/083622.656788:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[418048:1217/083622.656881:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[418048:1217/083622.656905:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[418048:1217/083622.656920:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[418048:1217/083622.686700:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[418048:1217/083622.695937:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[418048:1217/083622.696093:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[418048:1217/083622.698557:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n"
+    },
+    {
+      "name": "popup Source/native ok+status match",
+      "passed": true,
+      "details": [
+        {
+          "result": {
+            "ok": true,
+            "status": 200,
+            "title": "Owned proof fixture",
+            "errors": [
+              "fixture console (popup:1)"
+            ],
+            "shots": []
+          },
+          "profileRemoved": true
+        },
+        {
+          "ok": true,
+          "status": 200,
+          "title": "Owned proof fixture",
+          "errors": [
+            "fixture console (popup:1)"
+          ],
+          "shots": []
+        }
+      ]
+    },
+    {
+      "name": "download native fixture completed",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "download native private profile removed",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "download native denied navigation never contacted owned denied peer",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "download original fixture completed",
+      "passed": true,
+      "details": "[418872:1217/083625.346342:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[418872:1217/083625.346509:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[418872:1217/083625.418042:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[418872:1217/083625.418111:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[418872:1217/083625.441535:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[418872:1217/083625.447297:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[418872:1217/083625.447401:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[418872:1217/083625.457506:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n"
+    },
+    {
+      "name": "Source/native download policy creates no offered file",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "redirect native fixture completed",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "redirect native private profile removed",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "redirect native denied navigation never contacted owned denied peer",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "redirect original fixture completed",
+      "passed": true,
+      "details": "[419472:1217/083627.547212:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[419472:1217/083627.547406:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[419472:1217/083627.636235:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[419472:1217/083627.636340:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-system-bus: No such file or directory\n[419472:1217/083627.667118:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[419472:1217/083627.671689:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[419472:1217/083627.671818:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /tmp/scoria-proof-glimpse-p08ofdcr/no-session-bus: No such file or directory\n[419472:1217/083627.681675:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n"
+    },
+    {
+      "name": "cancel stops owned renderer promptly",
+      "passed": true,
+      "details": {
+        "error": "Plan proof cancelled",
+        "profileRemoved": true
+      }
+    }
+  ],
+  "results": {
+    "render": {
+      "native": {
+        "result": {
+          "ok": true,
+          "status": 200,
+          "title": "Owned proof fixture",
+          "errors": [
+            "fixture console (:1)"
+          ],
+          "shots": [
+            {
+              "label": "390 px wide, light",
+              "sha256": "8b1d861144ca2a25950fecc8612b01deac8113f58c99d8d67a04cccc6d784373"
+            },
+            {
+              "label": "390 px wide, dark",
+              "sha256": "517b1c89dec689f14528c98ffd8ba559f6e93718ef3d26c883cfae5005d561e9"
+            },
+            {
+              "label": "1440 px wide, light",
+              "sha256": "ca9b032e909d0fbafa972e50ef989c2f7b1d46a5dbd4aee0d2c91a7a93045f72"
+            },
+            {
+              "label": "1440 px wide, dark",
+              "sha256": "7f4762ed20770a07b2e223dd00a1a709067cf86214839f3eb55171992a1fa0b3"
+            }
+          ]
+        },
+        "profileRemoved": true
+      },
+      "source": {
+        "ok": true,
+        "status": 200,
+        "title": "Owned proof fixture",
+        "errors": [
+          "fixture console (:1)"
+        ],
+        "shots": [
+          {
+            "label": "390 px wide, light",
+            "sha256": "8b1d861144ca2a25950fecc8612b01deac8113f58c99d8d67a04cccc6d784373"
+          },
+          {
+            "label": "390 px wide, dark",
+            "sha256": "517b1c89dec689f14528c98ffd8ba559f6e93718ef3d26c883cfae5005d561e9"
+          },
+          {
+            "label": "1440 px wide, light",
+            "sha256": "ca9b032e909d0fbafa972e50ef989c2f7b1d46a5dbd4aee0d2c91a7a93045f72"
+          },
+          {
+            "label": "1440 px wide, dark",
+            "sha256": "7f4762ed20770a07b2e223dd00a1a709067cf86214839f3eb55171992a1fa0b3"
+          }
+        ]
+      }
+    },
+    "failure": {
+      "native": {
+        "result": {
+          "ok": false,
+          "status": 503,
+          "title": "",
+          "errors": [
+            "fixture console (failure:1)"
+          ],
+          "shots": [],
+          "error": "the server answered 503"
+        },
+        "profileRemoved": true
+      },
+      "source": {
+        "ok": false,
+        "status": 503,
+        "title": "",
+        "errors": [
+          "fixture console (failure:1)"
+        ],
+        "shots": [],
+        "error": "the server answered 503"
+      }
+    },
+    "popup": {
+      "native": {
+        "result": {
+          "ok": true,
+          "status": 200,
+          "title": "Owned proof fixture",
+          "errors": [
+            "fixture console (popup:1)"
+          ],
+          "shots": []
+        },
+        "profileRemoved": true
+      },
+      "source": {
+        "ok": true,
+        "status": 200,
+        "title": "Owned proof fixture",
+        "errors": [
+          "fixture console (popup:1)"
+        ],
+        "shots": []
+      }
+    },
+    "download": {
+      "native": {
+        "result": {
+          "ok": true,
+          "status": 200,
+          "title": "Owned proof fixture",
+          "errors": [
+            "fixture console (download:1)"
+          ],
+          "shots": []
+        },
+        "profileRemoved": true
+      },
+      "source": {
+        "ok": true,
+        "status": 200,
+        "title": "Owned proof fixture",
+        "errors": [
+          "fixture console (download:1)"
+        ],
+        "shots": []
+      }
+    },
+    "redirect": {
+      "native": {
+        "result": {
+          "ok": false,
+          "status": -1,
+          "title": "",
+          "errors": [],
+          "shots": [],
+          "error": "the page could not be looked at: Browser navigation failed: net::ERR_BLOCKED_BY_CLIENT"
+        },
+        "profileRemoved": true
+      },
+      "source": {
+        "ok": true,
+        "status": 200,
+        "title": "Owned proof fixture",
+        "errors": [
+          "fixture console (escape:1)"
+        ],
+        "shots": []
+      }
+    }
+  },
+  "nativeBinarySha256": "36ea760a95079604afb0e0e688ca1532a1c5824dcb96647de077148a8481a24a",
+  "sourceSha256": "648886419531c088c27c36221696e9497ddc26a3ea440261a5f857a4e7aa4c26",
+  "error": null
+}

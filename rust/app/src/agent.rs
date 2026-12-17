@@ -17,9 +17,11 @@ use std::{
     time::Duration,
 };
 pub mod mcp_catalog;
+pub mod plan;
 mod questions;
 mod routine_tools;
 mod rules;
+pub use plan::{PlanContext, PlanState, ProofHandler, ProofRequest};
 pub use questions::{QuestionHandler, QuestionReply, QuestionRequest};
 pub use routine_tools::RoutineContext;
 pub use rules::{RuleContext, apply_rule_prompt, started_rule_note};
@@ -55,6 +57,7 @@ pub enum AgentEvent {
     },
 }
 pub struct AgentContext {
+    pub plans: Option<PlanContext>,
     /// Optional main-composer bridge; helper/side contexts leave this absent.
     pub questions: Option<QuestionHandler>,
     /// App-owned background turn flag. Never derived from model/tool arguments.
@@ -259,6 +262,9 @@ fn run_loop(
     let initial = initial.as_slice();
     let mut registry = file_tools();
     registry.push(crate::ask_user::schema());
+    if scope.plans.is_some() {
+        registry.push(plan::schema());
+    }
     registry.extend(crate::commands::schemas());
     if scope.routines.is_some() {
         registry.push(routine_tools::schema());
@@ -309,6 +315,7 @@ fn run_loop(
         ..completion.clone()
     };
     let mut history = initial.to_vec();
+    let mut plans = plan::LoopPlan::new(scope, canonical_prefix.as_deref().unwrap_or(initial))?;
     // Persist a stable initial prefix and every new step, even when the provider wire history shrinks.
     let mut steps = Vec::new();
     let mut last_compacted_step = 0;
@@ -393,6 +400,15 @@ fn run_loop(
                 hooks.compacted(summary)?;
             }
         }
+        let plan_note = plans.reminder(&history);
+        if !plan_note.is_empty() {
+            let message = json!({"role":"user","content":plan_note,"nativeAgentNote":true});
+            history.push(message.clone());
+            steps.push(message);
+            event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                initial, &steps, 0,
+            )));
+        }
         let result = providers::complete_with_options(
             config,
             &history,
@@ -418,13 +434,38 @@ fn run_loop(
         )));
         if calls.is_empty() {
             if let Some(note) = hooks.stopping(content, event)? {
-                let message = json!({"role":"user","content":note,"text":note});
+                let message =
+                    json!({"role":"user","content":note,"text":note,"nativeAgentNote":true});
                 history.push(message.clone());
                 steps.push(message);
                 event(AgentEvent::Checkpoint(crate::compaction::append_steps(
                     initial, &steps, 0,
                 )));
                 continue;
+            }
+            if hooks.stopped.is_none() {
+                let audit_text = steps
+                    .iter()
+                    .filter(|m| m["role"] == "assistant")
+                    .filter_map(|m| m["content"].as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let note = plans.ending(
+                    content,
+                    &audit_text,
+                    result["finishReason"].as_str().unwrap_or_default(),
+                    scope.quiet,
+                    cancel,
+                )?;
+                if !note.is_empty() {
+                    let message = json!({"role":"user","content":note,"nativeAgentNote":true});
+                    history.push(message.clone());
+                    steps.push(message);
+                    event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                        initial, &steps, 0,
+                    )));
+                    continue;
+                }
             }
             let mut result = result;
             result["messages"] = json!(crate::compaction::append_steps(initial, &steps, 0));
@@ -435,6 +476,7 @@ fn run_loop(
             return Ok(result);
         }
         let mut rewritten = BTreeMap::new();
+        let mut plan_images = Vec::new();
         for call in &calls {
             if cancel.load(Ordering::Acquire) {
                 bail!("Request cancelled");
@@ -448,6 +490,28 @@ fn run_loop(
                     .and_then(Value::as_str)
                     .unwrap_or("{}"),
             )?;
+            if name == "plan" {
+                let (content, images) =
+                    match plans.use_plan(&args, &mut steps, &mut history, cancel, hooks, event) {
+                        Ok(value) => value,
+                        Err(error)
+                            if cancel.load(Ordering::Acquire)
+                                || error.downcast_ref::<rules::RuleError>().is_some() =>
+                        {
+                            return Err(error);
+                        }
+                        Err(error) => (format!("Error: {error}"), vec![]),
+                    };
+                plan_images.extend(images);
+                let message =
+                    json!({"role":"tool","tool_call_id":call["id"],"name":name,"content":content});
+                history.push(message.clone());
+                steps.push(message);
+                event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                    initial, &steps, 0,
+                )));
+                continue;
+            }
             if name == "ask_user" {
                 let (content, record) = match questions::run(&args, scope, cancel, hooks) {
                     Ok(result) => result,
@@ -459,6 +523,7 @@ fn run_loop(
                 if let Some(record) = record {
                     message["nativeAsked"] = serde_json::to_value(record)?;
                 }
+                plans.observe(name, &args, &json!(content), &content, &scope.cwd, true)?;
                 history.push(message.clone());
                 steps.push(message);
                 event(AgentEvent::Checkpoint(crate::compaction::append_steps(
@@ -608,11 +673,24 @@ fn run_loop(
             };
             let message =
                 json!({"role":"tool","tool_call_id":call["id"],"name":name,"content":content});
+            plans.observe(
+                name,
+                &args,
+                &output,
+                &content,
+                &scope.cwd,
+                allowed && !denied_by_rule,
+            )?;
             history.push(message.clone());
             steps.push(message);
             event(AgentEvent::Checkpoint(crate::compaction::append_steps(
                 initial, &steps, 0,
             )));
+        }
+        if !plan_images.is_empty() {
+            let message = plan::image_step(&plan_images)?;
+            history.push(message.clone());
+            steps.push(message);
         }
         hooks.batch(&calls, &rewritten, &mut steps, event)?;
         // PostToolBatch changes the last tool reply in the same wire history.
@@ -631,6 +709,15 @@ fn run_loop(
             return Ok(
                 json!({"content":"","messages":crate::compaction::append_steps(initial,&steps,0),"usage":total_usage,"nativeRuleStop":reason}),
             );
+        }
+        let nudge = plans.nudge();
+        if !nudge.is_empty() {
+            let message = json!({"role":"user","content":nudge,"nativeAgentNote":true});
+            history.push(message.clone());
+            steps.push(message);
+            event(AgentEvent::Checkpoint(crate::compaction::append_steps(
+                initial, &steps, 0,
+            )));
         }
     }
     bail!(

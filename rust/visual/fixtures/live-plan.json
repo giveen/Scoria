@@ -1,0 +1,14 @@
+{
+  "prompt": "Read the owned notes and check the result.",
+  "reply": "The first note is verified. The next check is ready.",
+  "plan": {
+    "id": "p-owned-plan",
+    "made": 1,
+    "steps": [
+      {"text":"Inspect the owned note","state":"done","proof":"Read the owned note back and verified every expected heading and result. The note includes the complete sequence, the original values, and the final confirmation. The additional proof remains available when this row is opened, without losing any of the original verification detail.","by":"observed","saw":[{"k":"read","file":"owned-note.txt"}]},
+      {"text":"Check the result","state":"open"},
+      {"text":"Publish externally","state":"dropped","reason":"The owned fixture has no external publication."}
+    ],
+    "wait":""
+  }
+}

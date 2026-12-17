@@ -1,0 +1,71 @@
+{
+  "sources": {
+    "schema": "28400380a240cca0d156a01d8ea8abc273b5c25a4ab2c8b86f16180bdc2bf96e",
+    "helpers": "d9901fa268c8e467a810757a45ae1c93b05017f8c61f3d35ac67784470c8722d"
+  },
+  "schema": {
+    "type": "function",
+    "function": {
+      "name": "plan",
+      "description": "Your plan for a task of several parts. The user sees it at the top of the chat, with the step under way. start: a new plan of 2 to 10 short steps, each a result that can be checked. done: close a step once you have seen it work, with the proof: what showed it, as you saw it. The app refuses a step closed when nothing was done since the last one, or when your last check (tests, a build, a linter) failed. drop: take a step out, with the reason. add: steps found along the way. wait: only the user can move the work on (a sign-in, a payment, a choice that is theirs alone): say what you need, then ask for it in your reply and end it there.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "done",
+              "drop",
+              "add",
+              "wait"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For start and add: the steps in order, each a few words in the user's language, like \"Menu in two columns\""
+          },
+          "step": {
+            "type": "integer",
+            "description": "For done and drop: the number of the step, from 1"
+          },
+          "proof": {
+            "type": "string",
+            "description": "For done: what you saw that shows the step works (the command and what it printed, the page and what it shows, the file read back), one line in the user's language"
+          },
+          "reason": {
+            "type": "string",
+            "description": "For drop and wait: why, one sentence in the user's language. For start while the plan has open steps: why the new plan replaces it"
+          },
+          "after": {
+            "type": "integer",
+            "description": "For add: put the new steps after this step; at the end by default"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  "text": {
+    "plan": "This note comes from the app, not from the user: your plan for the task under way, as it stands now. The user sees it at the top of the chat.",
+    "planNudge": "This note comes from the app, not from the user: this task has taken a good many steps, and there is no plan for it. If it has several parts, make the plan now with the plan tool, the parts already done included, check those again and close them with what you saw, then go on by it. If it is one small thing, go on without.",
+    "planBack": "This note comes from the app, not from the user: you ended your turn, but your plan still has open steps: {list}. Go on with them now. End only if the user's latest message put this work aside or the next step needs them: then call plan with action wait and say why, or drop the steps they no longer want, with the reason.",
+    "planAnswered": "This note comes from the app, not from the user: you gave your answer, and your plan still has open steps: {list}. Your answer counts as their work: close each step it completes with done and a line of what the answer shows, drop the ones it made unneeded, and do only what is truly left. Do not write the answer again.",
+    "images": "This message comes from the app, not from the user: the pictures your last tool calls returned, in order."
+  },
+  "idleContexts": 2,
+  "undone": [
+    "The user declined this action. Don't try it again another way: say what you wanted to do and why, or choose a different approach.",
+    "Cancelled: the user stopped the agent.",
+    "The user didn't approve this and sent a new message instead, read it next.",
+    "The user has taken control of the browser and sent you a message instead, read it next. The browser stays theirs until they press Hand back.",
+    "Stopped halfway: the user sent you a message and asked you to read it at once, so this action was cut short and may be half done. Read the message next, and check what this action left before you count on it.",
+    "Not done: the user sent you a message and asked you to read it at once, so this action was not started. Read the message next.",
+    "Still running, in the background now: the user sent you a message and asked you to read it at once, so this command goes on by itself while you read it. Read the message next. Do not run the command again, and do not wait or look for it: once it ends, a note from the app tells you how it ended, and if you have finished by then, the app brings you back to it."
+  ]
+}

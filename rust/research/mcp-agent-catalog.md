@@ -30,7 +30,7 @@ agent and compaction tests remain part of checkpoint validation.
 
 Discovery is currently refreshed for each agent run. Live catalogue changes
 within a running turn, source server ordering, independent recovery when one
-server's discovery fails, resource-template UI, OAuth and the complete
+server's discovery fails, resource-template UI and the complete
 settings/approval presentation remain open. Tool results remain data and cannot
 change the app's permission mode.
 

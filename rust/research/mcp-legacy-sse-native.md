@@ -41,6 +41,11 @@ Clippy with `-D warnings`, formatting, and Windows GNU all-target checking.
 The final timer-boundary follow-up passed the same focused transport tests and
 checks. No installed MCP server, real account or external model was used.
 
-This closes the legacy transport gap only. OAuth, automatic startup/discovery,
+This closes the legacy transport gap only. Automatic startup/discovery,
 shared service ownership across windows, live catalogue refresh during an agent
 turn and complete MCP settings presentation still require independent work.
+
+The original `McpManager.connect` configures HTTP headers for both transports.
+It supplies no SDK `authProvider`, and its settings expose no MCP OAuth sign-in
+flow. Configured headers are the original remote-authentication interface;
+the SDK's optional OAuth support is not an additional original app feature.

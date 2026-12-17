@@ -24,14 +24,20 @@ spec.loader.exec_module(package_native)
 
 
 class Archives(unittest.TestCase):
-    def test_reviewed_vendor_bytes_survive_windows_style_git_checkout(self):
-        """Git's Windows text conversion must not rewrite reviewed archive bytes."""
+    def test_reviewed_vendor_and_pdf_bytes_survive_windows_style_git_checkout(self):
+        """Git's Windows text conversion must preserve archives and PDF xref bytes."""
         repository = package_native.ROOT
         names = subprocess.check_output(
             ["git", "ls-files", "-z", "--", "rust/vendor"], cwd=repository
         ).decode("utf-8").split("\0")
         names = [name for name in names if name]
         self.assertTrue(names)
+        pdfs = sorted((repository / "rust/visual/native/plan-proof-pdf").glob("*.pdf"))
+        self.assertTrue(pdfs)
+        names.extend(path.relative_to(repository).as_posix() for path in pdfs)
+        expected = {name: subprocess.check_output(["git", "show", ":" + name], cwd=repository) for name in names}
+        for name in names:
+            self.assertEqual((repository / name).read_bytes(), expected[name], name)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, checkout = root / "source", root / "checkout"
@@ -43,10 +49,10 @@ class Archives(unittest.TestCase):
                 target = source / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes((repository / name).read_bytes())
-            subprocess.run(["git", "-c", "core.autocrlf=true", "add", "--", ".gitattributes", "rust/vendor"], cwd=source, check=True, capture_output=True)
+            subprocess.run(["git", "-c", "core.autocrlf=true", "add", "--", ".gitattributes", "rust"], cwd=source, check=True, capture_output=True)
             subprocess.run(["git", "-c", "core.autocrlf=true", "checkout-index", "--all", "--prefix=" + checkout.as_posix() + "/"], cwd=source, check=True, capture_output=True)
             for name in names:
-                self.assertEqual((checkout / name).read_bytes(), (repository / name).read_bytes(), name)
+                self.assertEqual((checkout / name).read_bytes(), expected[name], name)
 
     def reviewed_fixture(self, root):
         review = copy.deepcopy(next(review for review in package_native.distribution_reviews().values()

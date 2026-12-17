@@ -1,2 +1,4 @@
 # Preserve the exact reviewed crate, notice, manifest and patch bytes on every OS.
 rust/vendor/** -text
+# PDF cross-reference offsets require the original bytes, including on Windows.
+rust/visual/native/plan-proof-pdf/*.pdf binary

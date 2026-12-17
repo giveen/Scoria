@@ -33,6 +33,7 @@ impl Fixture {
         let mut context = RuleContext::new(runtime, "owned-chat", "en", cancel.clone());
         context.eligible = true;
         let scope = AgentContext {
+            plans: None,
             questions: None,
             quiet: false,
             rules: Some(context),

@@ -43,6 +43,7 @@ pub mod permissions;
 pub mod photo;
 pub mod plan;
 pub mod project_guide;
+pub mod proof_io;
 pub mod protection;
 pub mod provider_card;
 pub mod provider_catalog;

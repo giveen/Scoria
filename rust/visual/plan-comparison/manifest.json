@@ -1,0 +1,72 @@
+{
+  "binary_sha256": "5f1f0ac9966c65b1610c17fd02997a4933e7087708d4bd603c1ac14fc5067cd7",
+  "native_checks": 20,
+  "pairs": [
+    {
+      "screen": "active",
+      "source": "rust/visual/plan-original/electron-basalt-plan-active.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-active.png",
+      "source_sha256": "9e8687dd0073cb88f958f6b8cdce4bf51840eb14e96238c635cda8c5c46d9c43",
+      "native_sha256": "d8ecdeaf3c3e9cce6b2aa696e6b8c51f75ddb8a522fbed64848e7754a0e44959"
+    },
+    {
+      "screen": "panel",
+      "source": "rust/visual/plan-original/electron-basalt-plan-panel.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-panel.png",
+      "source_sha256": "7bb59e6f6a9d4408aa4c590e73c4cb91a9a311b04c8b9e28fbed56d7a8dd76b6",
+      "native_sha256": "8db9b04ed3e8d2d96e90b3d56f2cac30f715752c9f940fb9b199a9223afd310e"
+    },
+    {
+      "screen": "proof",
+      "source": "rust/visual/plan-original/electron-basalt-plan-proof.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-proof.png",
+      "source_sha256": "17698dc7c5c4a5d23be38e3c1979bab969b0c9205a2130d9971f6ca6028b79e5",
+      "native_sha256": "1eb68503fc1bde9648a72fd6380fce0bc05376fb41d0d896766a7c8ec1cac750"
+    },
+    {
+      "screen": "waiting",
+      "source": "rust/visual/plan-original/electron-basalt-plan-waiting.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-waiting.png",
+      "source_sha256": "4f7b93c4cdca79e6bc3ed977374c7fa1da003bc8c3f34ad696008ce563feb735",
+      "native_sha256": "aa96e4f1c93c0128421c2ffd10f7491c9adbb12e2fe92c8a4865929fafe67858"
+    },
+    {
+      "screen": "waiting-panel",
+      "source": "rust/visual/plan-original/electron-basalt-plan-waiting-panel.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-waiting-panel.png",
+      "source_sha256": "b13da71e4160cffb53e5c16b9e7a1a8a2224f93aab4d74dd940f6cffd9595920",
+      "native_sha256": "f0038e2d640488c422ce6cc7f264bcdd20db18f7da097a49172615e6f5298bcd"
+    },
+    {
+      "screen": "finished",
+      "source": "rust/visual/plan-original/electron-basalt-plan-finished.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-finished.png",
+      "source_sha256": "776cdf8481d0526a925d1451747415aaaa0fa1e17d0a1c2f5a1ad75946d80556",
+      "native_sha256": "0d094aed50e0749390a11221b5cb26d7a85777ab057daf0bebd23702c85f0993"
+    },
+    {
+      "screen": "finished-panel",
+      "source": "rust/visual/plan-original/electron-basalt-plan-finished-panel.png",
+      "native": "rust/visual/native/plan-smoke/gpui-state-plan-finished-panel.png",
+      "source_sha256": "d108d6a3ef59252b15093a62ea45e70342b224a320833ee7f17ee74b12d868af",
+      "native_sha256": "16845be56ef2eb512729bba8d3fac26ebde78b7dee2cf4a992f0777981c4de47"
+    }
+  ],
+  "notes": [
+    "Actual Source PlanIsland methods and native saved-plan UI use the identical owned fixture. PNGs are unmodified.",
+    "Actual native live-plan/provider/proof-reader/judge run is recorded separately in report.json and completed screenshots; those are not mislabeled as the static Source fixture.",
+    "Header/sidebar/transcript differences remain broader port work. Waiting-light phase may differ.",
+    "Source panel morph, word blur/slide, progress interpolation and proof-height transitions remain animation follow-up; endpoint pairs do not establish motion parity."
+  ],
+  "full_parity_attested": false,
+  "source_report_sha256": "63a81a53da1fec10725e37b1f2b082df6af0d36edb940d1cfc394fd2519f635c",
+  "native_report_sha256": "963b587f45c0adea35cd14a329a64791e41bfda14ee6931b4a3e1c283d90d712",
+  "source_hashes": {
+    "src/chat/chat.js": "44c360873e6d57686853fb34340a69ab270dc1b875fc9d2a6db43e8128cefc9f",
+    "src/agent/agent-plan.js": "2210a5cef4ea2410a00eaed65319892d5a0d7e1ed1f8c7322adca346e2077127",
+    "src/agent/plan-proof.js": "4f0b4c60125b94f11b807b04dffcf99e5e9c64a46725d1b26121d22879a17beb",
+    "src/agent/plan-island.js": "a41b16a99a5b1c983138bc1e091b85cf76ae2033f38b25751406c47fc0f22c18",
+    "rust/visual/fixtures/live-plan.json": "bc230a7de32b7db526d4279211b18e6d7745963741385cfa1f44cf66cae3b602",
+    "rust/scripts/capture-plan.cjs": "6259337929fe1196e1e59996339dce3de0c936050e993b09f4152037af18c5b6"
+  }
+}

@@ -50,6 +50,7 @@ mod notify_panel;
 mod opencode_panel;
 mod permission_panel;
 pub(crate) mod photo_panel;
+mod plan_panel;
 mod protection_panel;
 mod provider_cards;
 pub(crate) mod quick_panel;
@@ -222,6 +223,7 @@ enum StreamEvent {
 }
 
 pub struct Scoria {
+    plan_ui: plan_panel::PlanUi,
     ask: ask_panel::AskUi,
     rules_ui: rules_panel::RulesUi,
     settings_scroll: Entity<settings_scroll::SettingsScroll>,
@@ -513,6 +515,7 @@ impl Scoria {
         let model_picker = model_picker::ModelUi::new(&profile, fixture, screen.is_some());
         let sidebar_state = chat_list::SidebarUi::new(&prefs);
         let mut this = Self {
+            plan_ui: plan_panel::PlanUi::new(cx),
             ask: ask_panel::AskUi::new(cx),
             store,
             profile,
@@ -1398,6 +1401,10 @@ impl Scoria {
                 window.focus(&self.focus, cx);
             }
             Command::Close => {
+                if self.settings.is_none() && self.overlay.is_none() && self.close_plan(window, cx)
+                {
+                    return;
+                }
                 if self.settings.as_deref() == Some("rules")
                     && (self.rules_ui.editing.is_some()
                         || self.rules_ui.menu.is_some()
@@ -2141,6 +2148,7 @@ impl Scoria {
         self.sync_permission_mode();
         self.refresh_permission_grants();
         let mut scope = scoria::agent::AgentContext {
+            plans: None,
             questions: None,
             quiet: self.routine_worker,
             compaction: None,
@@ -2200,6 +2208,9 @@ impl Scoria {
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
         let ui_turn = cancel.clone();
+        if agent_mode && !self.routine_worker && !self.read_only {
+            scope.plans = self.plan_context();
+        }
         let canonical_model = resolved_model["id"]
             .as_str()
             .unwrap_or(&config.model)
@@ -2518,6 +2529,13 @@ impl Scoria {
                         completion.account =
                             Some(auth.credentials(&cancel)?.responses_credentials());
                     }
+                    plan_panel::prepare_reader(
+                        &mut scope,
+                        &config,
+                        &completion,
+                        &messages,
+                        cancel.clone(),
+                    )?;
                     if changed {
                         let _ = tx.send(StreamEvent::Checkpoint(messages.clone()));
                     }
@@ -3109,7 +3127,13 @@ impl Scoria {
     fn chat_view(&self, cx: &Context<Self>) -> AnyElement {
         let p = self.chat_palette();
         let empty = self.conversation.messages.is_empty();
-        let mut content = div().flex().flex_col().size_full().min_h_0().relative();
+        let mut content = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .min_h_0()
+            .relative()
+            .child(self.plan_measure(0, cx));
         if self.quick.is_quick {
             content = content.child(self.quick_header(cx));
         } else {
@@ -3125,6 +3149,8 @@ impl Scoria {
                         div()
                             .flex()
                             .items_center()
+                            .relative()
+                            .child(self.plan_measure(1, cx))
                             .when(!self.is_pane, |s| {
                                 s.child(self.button(
                                     "sidebar-toggle",
@@ -3140,6 +3166,8 @@ impl Scoria {
                     .child(
                         div()
                             .flex()
+                            .relative()
+                            .child(self.plan_measure(2, cx))
                             .when(self.ask.active(), |s| s.child(self.ask_stop_view(cx)))
                             .child(self.button(
                                 "split-chat",
@@ -3224,6 +3252,9 @@ impl Scoria {
         } else {
             let mut messages = Vec::new();
             for (at, message) in self.conversation.messages.iter().enumerate() {
+                if message["nativeAgentNote"] == true {
+                    continue;
+                }
                 if message["role"] == "fork" {
                     messages.push(self.fork_marker(at, message, cx));
                     continue;
@@ -3457,7 +3488,7 @@ impl Scoria {
                     .child(self.composer(cx)),
             );
         }
-        content.into_any_element()
+        content.child(self.plan_island(cx)).into_any_element()
     }
 
     fn step_settings_focus(&self, reverse: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -4499,6 +4530,7 @@ impl Scoria {
 impl Render for Scoria {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_ask(window, cx);
+        self.sync_plan(cx);
         let previous_zoom = self.size_state.zoom;
         self.size_state.sync(
             window,

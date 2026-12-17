@@ -123,6 +123,10 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+ if(process.argv.includes('--plan-screens')){
+  const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/live-plan.json'),'utf8'));
+  await require('./capture-plan.cjs')({js,wait,shot,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;
+ }
  if(process.argv.includes('--ask-screens')){
    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/ask-user.json'),'utf8'));
    await require('./capture-ask.cjs')({js,wait,shot,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;

@@ -1,0 +1,50 @@
+{
+  "native": {
+    "rounds": [
+      {
+        "refuse": "Step 1 is not closed yet: the app looked at the result itself before closing it. Read what it found. Fix what is wrong; if it is all as it should be, close the step again as it is, with nothing to add.\n\u2022 unreadable.pdf as it is now: its words could not be read by the app",
+        "images": []
+      },
+      {
+        "by": "seen",
+        "saw": [
+          {
+            "k": "shown",
+            "file": "unreadable.pdf"
+          }
+        ]
+      }
+    ],
+    "observed": []
+  },
+  "source": {
+    "study": {
+      "error": "unreadable.pdf is not a PDF, whatever its name says"
+    },
+    "facts": {
+      "exists": true,
+      "size": 30,
+      "unreadable": true
+    },
+    "pages": {
+      "error": "unreadable.pdf is not a PDF, whatever its name says"
+    },
+    "rounds": [
+      {
+        "refuse": "Step 1 is not closed yet: the app looked at the result itself before closing it. Read what it found. Fix what is wrong; if it is all as it should be, close the step again as it is, with nothing to add.\n\u2022 unreadable.pdf as it is now: its words could not be read by the app",
+        "images": []
+      },
+      {
+        "by": "seen",
+        "saw": [
+          {
+            "k": "shown",
+            "file": "unreadable.pdf"
+          }
+        ]
+      }
+    ],
+    "observed": []
+  },
+  "gateMatches": true
+}

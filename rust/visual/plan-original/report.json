@@ -1,0 +1,111 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-plan-active.png",
+    "electron-basalt-plan-panel.png",
+    "electron-basalt-plan-proof.png",
+    "electron-basalt-plan-waiting.png",
+    "electron-basalt-plan-waiting-panel.png",
+    "electron-basalt-plan-finished.png",
+    "electron-basalt-plan-finished-panel.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "(()=>{const out={};for(const selector of ['.plan-island','.plan-sheet','.plan-head','.plan-step','.plan-step-name','.plan-step-proof','.plan-step-seen']){const el=document.querySelector(selector);if(!el)continue;const s=getComputedStyle(el),r=el.getBoundingClientRect();out[selector]={font:s.font,color:s.color,padding:s.padding,rect:{x:r.x,y:r.y,width:r.width,height:r.height}};}return out})()",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "planStyles": {
+    ".plan-island": {
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(255, 255, 255)",
+      "padding": "0px",
+      "rect": {
+        "x": 536,
+        "y": 11,
+        "width": 440,
+        "height": 300
+      }
+    },
+    ".plan-sheet": {
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(255, 255, 255)",
+      "padding": "8px 16px 14px",
+      "rect": {
+        "x": 536,
+        "y": 11,
+        "width": 440,
+        "height": 300
+      }
+    },
+    ".plan-head": {
+      "font": "600 13.5px / 20.25px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(255, 255, 255, 0.62)",
+      "padding": "0px 4px",
+      "rect": {
+        "x": 548,
+        "y": 19,
+        "width": 416,
+        "height": 36
+      }
+    },
+    ".plan-step": {
+      "font": "15px / 22.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgb(255, 255, 255)",
+      "padding": "5px 6px",
+      "rect": {
+        "x": 546,
+        "y": 59,
+        "width": 420,
+        "height": 128
+      }
+    },
+    ".plan-step-name": {
+      "font": "500 13.5px / 18px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(255, 255, 255, 0.62)",
+      "padding": "0px",
+      "rect": {
+        "x": 579,
+        "y": 64,
+        "width": 381,
+        "height": 18
+      }
+    },
+    ".plan-step-proof": {
+      "font": "12px / 16px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(255, 255, 255, 0.55)",
+      "padding": "0px",
+      "rect": {
+        "x": 579,
+        "y": 84,
+        "width": 381,
+        "height": 80
+      }
+    },
+    ".plan-step-seen": {
+      "font": "11.5px / 15px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "color": "rgba(255, 255, 255, 0.34)",
+      "padding": "0px",
+      "rect": {
+        "x": 579,
+        "y": 167,
+        "width": 381,
+        "height": 15
+      }
+    }
+  },
+  "planScreens": "Actual Source PlanIsland sync/open/close/unfold with the same owned saved plan fixture. No model requests, proof IO or effects execute."
+}

@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'../..'),ctx={window:{}};vm.createContext(ctx);
+const schema=fs.readFileSync(path.join(root,'src/agent/agent-tool-schemas.js'),'utf8');
+const helpers=fs.readFileSync(path.join(root,'src/chat/chat-helpers.js'),'utf8');
+vm.runInContext(schema,ctx);vm.runInContext(helpers,ctx);
+const notes=ctx.window._ChatHelpers.TOOL_NOTES;
+const idleContexts=ctx.window._ChatHelpers.WARM_CHATS;
+const text={};for(const key of ['plan','planNudge','planBack','planAnswered','images'])text[key]=typeof notes[key]==='function'?notes[key]('{list}'):notes[key];
+fs.writeFileSync(path.join(root,'rust/assets/live-plan.json'),JSON.stringify({sources:{schema:crypto.createHash('sha256').update(schema).digest('hex'),helpers:crypto.createHash('sha256').update(helpers).digest('hex')},schema:ctx.window.AgentToolSchemas({SHELL:{tool:'owned_shell',about:'',command:''}}).SCHEMAS.find(s=>s.function.name==='plan'),text,idleContexts,undone:[...ctx.window._ChatHelpers.UNDONE]},null,2)+'\n');

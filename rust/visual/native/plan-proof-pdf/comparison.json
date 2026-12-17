@@ -1,0 +1,200 @@
+{
+  "fullParity": false,
+  "scope": "Actual unchanged Electron PDF viewer versus native Poppler proof reader on generated owned PDFs. Raw page JPEGs are unmodified.",
+  "nativeBinarySha256": "fe2830da06c1412e7a3dd497c8f2eb8c4523c6025b8910e66b6222aedd233547",
+  "sourcePdfSha256": "4aed84a0563583998d1a0a436fcd966c8de8c257ddee088550ce64564d59a4d5",
+  "sourceProofSha256": "648886419531c088c27c36221696e9497ddc26a3ea440261a5f857a4e7aa4c26",
+  "reportSha256": "d2771bd29b330a0b56a32efb0bf6e8b15a1681690c5c56d7ee2a7b7df4e283a1",
+  "checks": 50,
+  "pairs": [
+    {
+      "document": "text",
+      "page": 1,
+      "label": "Page 1 of text.pdf",
+      "source": {
+        "file": "text-source-1.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "724008dbd1c0da7852e86633bfff09ef0d19072cc7951cd86c987350222ae625",
+        "label": "Page 1 of text.pdf"
+      },
+      "native": {
+        "file": "text-native-1.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "c999bee3a44f38c50bd087f08575803818492bdc8f029822ec93cb689be594b2",
+        "label": "Page 1 of text.pdf"
+      }
+    },
+    {
+      "document": "text",
+      "page": 2,
+      "label": "Page 2 of text.pdf",
+      "source": {
+        "file": "text-source-2.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "bae21423ed0315857e36dd11ef01afb846de66a253e67ee6edba171a2b863a05",
+        "label": "Page 2 of text.pdf"
+      },
+      "native": {
+        "file": "text-native-2.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "9926933abca7aa95f0d1e8ec0464733be6ca36d495ce2f12b1df82f7ddaef1d8",
+        "label": "Page 2 of text.pdf"
+      }
+    },
+    {
+      "document": "paragraphs",
+      "page": 1,
+      "label": "Page 1 of paragraphs.pdf",
+      "source": {
+        "file": "paragraphs-source-1.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "f223d6c2e684623431c6b6824d271b47a89f317ecd89390dea54820fc3d9634f",
+        "label": "Page 1 of paragraphs.pdf"
+      },
+      "native": {
+        "file": "paragraphs-native-1.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "776086e899341b51f9a5bb868a7b34297d01f3df3ae99ba9f8479c71f1fba5e8",
+        "label": "Page 1 of paragraphs.pdf"
+      }
+    },
+    {
+      "document": "paragraphs",
+      "page": 2,
+      "label": "Page 2 of paragraphs.pdf",
+      "source": {
+        "file": "paragraphs-source-2.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "7b930452a452a9a47a04f9803657acb10e2b473bf411e5d922fc3351767d8264",
+        "label": "Page 2 of paragraphs.pdf"
+      },
+      "native": {
+        "file": "paragraphs-native-2.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "c1dc7fa826b6b300b531246dc059e06ff30fb9aa1ce36b137117063d74681aeb",
+        "label": "Page 2 of paragraphs.pdf"
+      }
+    },
+    {
+      "document": "blank-middle",
+      "page": 1,
+      "label": "Page 1 of blank-middle.pdf",
+      "source": {
+        "file": "blank-middle-source-1.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "724008dbd1c0da7852e86633bfff09ef0d19072cc7951cd86c987350222ae625",
+        "label": "Page 1 of blank-middle.pdf"
+      },
+      "native": {
+        "file": "blank-middle-native-1.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "c999bee3a44f38c50bd087f08575803818492bdc8f029822ec93cb689be594b2",
+        "label": "Page 1 of blank-middle.pdf"
+      }
+    },
+    {
+      "document": "blank-middle",
+      "page": 2,
+      "label": "Page 2 of blank-middle.pdf",
+      "source": {
+        "file": "blank-middle-source-2.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "d758fb5204719f0d74e61841cba23f1f628467e04333b0ca9862bc173919dbec",
+        "label": "Page 2 of blank-middle.pdf"
+      },
+      "native": {
+        "file": "blank-middle-native-2.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "57c292e52a73b350dab95949da4c31fd425602f1e02a2da2b9490a1cae0620d5",
+        "label": "Page 2 of blank-middle.pdf"
+      }
+    },
+    {
+      "document": "picture-only",
+      "page": 1,
+      "label": "Page 1 of picture-only.pdf",
+      "source": {
+        "file": "picture-only-source-1.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "0b92b4fa89e6748a7d315e8e3f5f6b3a87cf680f9c459128f86c1145213615f3",
+        "label": "Page 1 of picture-only.pdf"
+      },
+      "native": {
+        "file": "picture-only-native-1.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "3de14a6b0003bdd68341723c9f8237233f2c66b2c5d56ebc6a39b48eb73abe37",
+        "label": "Page 1 of picture-only.pdf"
+      }
+    },
+    {
+      "document": "picture-only",
+      "page": 2,
+      "label": "Page 2 of picture-only.pdf",
+      "source": {
+        "file": "picture-only-source-2.jpg",
+        "dimensions": [
+          1363,
+          906
+        ],
+        "sha256": "a687655c7a73e3ad662cba392b8c2dd0a2df506ec634c3db18c754c91d04b07d",
+        "label": "Page 2 of picture-only.pdf"
+      },
+      "native": {
+        "file": "picture-only-native-2.jpg",
+        "dimensions": [
+          1400,
+          934
+        ],
+        "sha256": "57c292e52a73b350dab95949da4c31fd425602f1e02a2da2b9490a1cae0620d5",
+        "label": "Page 2 of picture-only.pdf"
+      }
+    }
+  ],
+  "residuals": [
+    "Page rasterization/crop differs: Source captures1363\u00d7906 in these fixtures; native Poppler renders1400\u00d7934. Both respect the1400-side cap and preserve first-two-page labels.",
+    "Material font substitution remains: this standard /Helvetica fixture renders sans-serif in Source and serif in native Poppler under the isolated environment. The exact substituted native family is unconfirmed. This is an open appearance gap beyond crop/rasterization.",
+    "The fixture covers text, paragraphs, blank-middle, picture-only, and unreadable PDFs; it is not a universal claim about PDF font encodings, layout or renderer identity."
+  ]
+}

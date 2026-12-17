@@ -1,0 +1,93 @@
+{
+  "fullParity": false,
+  "scope": "Four viewport/theme captures of the owned project fixture using unchanged desktop/proof.js and actual native CDP renderer. No image edits.",
+  "nativeBinarySha256": "36ea760a95079604afb0e0e688ca1532a1c5824dcb96647de077148a8481a24a",
+  "sourceSha256": "648886419531c088c27c36221696e9497ddc26a3ea440261a5f857a4e7aa4c26",
+  "reportSha256": "4aadb1938e2ca28eabfb60b547cf1241ee27749a4b0902576abb9e11fcf3d13e",
+  "pairs": [
+    {
+      "label": "390 px wide, light",
+      "source": {
+        "file": "source-0.jpg",
+        "sha256": "8b1d861144ca2a25950fecc8612b01deac8113f58c99d8d67a04cccc6d784373",
+        "dimensions": [
+          390,
+          844
+        ]
+      },
+      "native": {
+        "file": "native-0.jpg",
+        "sha256": "8b1d861144ca2a25950fecc8612b01deac8113f58c99d8d67a04cccc6d784373",
+        "dimensions": [
+          390,
+          844
+        ]
+      },
+      "rawBytesEqual": true
+    },
+    {
+      "label": "390 px wide, dark",
+      "source": {
+        "file": "source-1.jpg",
+        "sha256": "517b1c89dec689f14528c98ffd8ba559f6e93718ef3d26c883cfae5005d561e9",
+        "dimensions": [
+          390,
+          844
+        ]
+      },
+      "native": {
+        "file": "native-1.jpg",
+        "sha256": "517b1c89dec689f14528c98ffd8ba559f6e93718ef3d26c883cfae5005d561e9",
+        "dimensions": [
+          390,
+          844
+        ]
+      },
+      "rawBytesEqual": true
+    },
+    {
+      "label": "1440 px wide, light",
+      "source": {
+        "file": "source-2.jpg",
+        "sha256": "ca9b032e909d0fbafa972e50ef989c2f7b1d46a5dbd4aee0d2c91a7a93045f72",
+        "dimensions": [
+          720,
+          450
+        ]
+      },
+      "native": {
+        "file": "native-2.jpg",
+        "sha256": "ca9b032e909d0fbafa972e50ef989c2f7b1d46a5dbd4aee0d2c91a7a93045f72",
+        "dimensions": [
+          720,
+          450
+        ]
+      },
+      "rawBytesEqual": true
+    },
+    {
+      "label": "1440 px wide, dark",
+      "source": {
+        "file": "source-3.jpg",
+        "sha256": "7f4762ed20770a07b2e223dd00a1a709067cf86214839f3eb55171992a1fa0b3",
+        "dimensions": [
+          720,
+          450
+        ]
+      },
+      "native": {
+        "file": "native-3.jpg",
+        "sha256": "7f4762ed20770a07b2e223dd00a1a709067cf86214839f3eb55171992a1fa0b3",
+        "dimensions": [
+          720,
+          450
+        ]
+      },
+      "rawBytesEqual": true
+    }
+  ],
+  "differences": [
+    "HTTP redirect safety: unchanged Electron will-navigate listener lets the owned 302 redirect reach the owned denied peer. Native Fetch main-document interception refuses it before contact.",
+    "This proves the fixed owned fixture, not every website, font/platform renderer, or complete application parity."
+  ]
+}

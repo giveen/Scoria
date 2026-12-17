@@ -20,6 +20,7 @@ use tungstenite::{Message, WebSocket};
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 const PROFILE_MARKER: &str = ".scoria-managed-browser";
 mod process;
+pub mod proof;
 use process::OwnedProcess;
 pub use process::{BrowserShutdown, prepare_shutdown};
 
@@ -74,6 +75,7 @@ struct Inner {
     events: VecDeque<Value>,
     width: u32,
     height: u32,
+    proof: Option<proof::Policy>,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -154,6 +156,15 @@ fn safe_url(given: &str) -> Result<String> {
 
 impl Browser {
     pub fn launch(options: BrowserOptions) -> Result<Self> {
+        Self::launch_controlled(options, None)
+    }
+    fn launch_controlled(
+        options: BrowserOptions,
+        control: Option<crate::proof_io::Control>,
+    ) -> Result<Self> {
+        if let Some(control) = &control {
+            control.check()?;
+        }
         dimensions(options.width, options.height)?;
         let executable = options
             .executable
@@ -187,6 +198,9 @@ impl Browser {
             Err(error) => return Err(error.into()),
         }
         let mut command = Command::new(&executable);
+        if control.is_some() {
+            command.arg("--mute-audio");
+        }
         command.env("XDG_CACHE_HOME", options.profile_dir.join("cache"));
         command
             .args([
@@ -229,6 +243,9 @@ impl Browser {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000);
         }
+        if let Some(control) = &control {
+            control.check()?;
+        }
         let child = OwnedProcess::spawn(&mut command)?;
         let logs = Arc::new(Mutex::new(VecDeque::new()));
         if let Some(stderr) = child.stderr() {
@@ -250,6 +267,9 @@ impl Browser {
         let mut guard = ChildGuard(Some(child));
         let started = Instant::now();
         let (port, path) = loop {
+            if let Some(control) = &control {
+                control.check()?;
+            }
             if let Some(status) = guard
                 .0
                 .as_ref()
@@ -286,11 +306,17 @@ impl Browser {
         };
         let address: SocketAddr = format!("127.0.0.1:{port}").parse()?;
         let stream = TcpStream::connect_timeout(&address, Duration::from_secs(5))?;
-        let socket = handshake_devtools(
+        let socket = handshake_devtools_controlled(
             stream,
             &format!("ws://127.0.0.1:{port}{path}"),
             Duration::from_secs(5),
+            control.as_ref(),
         )?;
+        if control.is_some() {
+            socket
+                .get_ref()
+                .set_read_timeout(Some(Duration::from_millis(25)))?;
+        }
         let mut inner = Inner {
             child: guard.0.take(),
             socket,
@@ -299,6 +325,7 @@ impl Browser {
             events: VecDeque::new(),
             width: options.width,
             height: options.height,
+            proof: control.map(proof::Policy::new),
         };
         inner.call(
             None,
@@ -847,12 +874,16 @@ impl Inner {
         }
     }
     fn event(&mut self, event: Value) {
+        self.proof_event(&event);
         while self.events.len() >= 512 {
             self.events.pop_front();
         }
         self.events.push_back(event);
     }
     fn read_message(&mut self) -> Result<Option<Value>> {
+        if let Some(policy) = &self.proof {
+            policy.check()?;
+        }
         match self.socket.read() {
             Ok(Message::Text(text)) => Ok(Some(
                 serde_json::from_str(&text).context("Chrome sent malformed DevTools JSON")?,
@@ -1020,10 +1051,19 @@ impl Inner {
     }
 }
 
+#[cfg(test)]
 fn handshake_devtools(
     stream: TcpStream,
     endpoint: &str,
     timeout: Duration,
+) -> Result<WebSocket<TcpStream>> {
+    handshake_devtools_controlled(stream, endpoint, timeout, None)
+}
+fn handshake_devtools_controlled(
+    stream: TcpStream,
+    endpoint: &str,
+    timeout: Duration,
+    control: Option<&crate::proof_io::Control>,
 ) -> Result<WebSocket<TcpStream>> {
     use tungstenite::HandshakeError;
     if timeout.is_zero() {
@@ -1034,6 +1074,9 @@ fn handshake_devtools(
     let started = Instant::now();
     let mut result = tungstenite::client(endpoint, stream);
     loop {
+        if let Some(control) = control {
+            control.check()?;
+        }
         match result {
             Ok((mut socket, _)) => {
                 socket

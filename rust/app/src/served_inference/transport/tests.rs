@@ -436,6 +436,7 @@ fn final_reply() -> Value {
 }
 fn scope(temp: &Temporary, full: bool) -> crate::agent::AgentContext {
     crate::agent::AgentContext {
+        plans: None,
         questions: None,
         quiet: false,
         rules: None,

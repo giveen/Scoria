@@ -1,0 +1,25 @@
+'use strict';
+const {app}=require('electron'),fs=require('fs'),path=require('path');
+const owned=process.argv[2];
+if(!owned||!path.isAbsolute(owned)||!fs.statSync(owned).isDirectory())throw Error('owned root missing');
+app.setPath('userData',path.join(owned,'source-profile'));
+app.setPath('sessionData',path.join(owned,'source-session'));
+app.setPath('home',process.env.HOME);
+fs.mkdirSync(path.join(owned,'source-downloads'),{recursive:true});
+app.setPath('downloads',path.join(owned,'source-downloads'));
+app.setPath('cache',path.join(owned,'source-cache'));
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-dev-shm-usage');
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-sync');
+app.commandLine.appendSwitch('mute-audio');
+if(process.env.SCORIA_PROOF_NO_SANDBOX==='1')app.commandLine.appendSwitch('no-sandbox');
+const source=require('../../desktop/proof');
+app.whenReady().then(async()=>{
+ const request=JSON.parse(fs.readFileSync(path.join(owned,'request.json'),'utf8'));
+ const result=await source.glimpse({...request,cwd:path.join(owned,'project')});
+ fs.writeFileSync(path.join(owned,'source-result.json'),JSON.stringify(result));
+ source.cancelAll();app.quit();
+}).catch(error=>{console.error(error);source.cancelAll();app.exit(1);});
