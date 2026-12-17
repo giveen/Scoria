@@ -131,3 +131,14 @@ skipped records. The record pills still have visible typography/baseline
 differences, including the Source header's 0.05em tracking; the original browser
 font probe records NotoSans-Regular for its 540-weight answer text. These
 presentation differences remain follow-up work rather than a parity claim.
+
+The subsequent answer-record review replaces layout-consuming borders with
+the original inset 1px rims and aligns the name/answer by their baseline.
+Skipped-record tooltips now omit empty fields, as the original does.
+The isolated build over `5dd7964` has SHA-256
+`6043f5b97192b3b07ac720b3ffc80a82a2269f0123050ae882855d87cccec79c`;
+all 36 physical question checks passed, as did all-target Clippy, formatting
+and Windows GNU binary checking. The seven-pair gallery now references
+`ask-record-rims` and retains raw full-frame images. Header letter spacing and
+the original browser's regular answer face remain open; neither is hidden by
+the corrected pill geometry.

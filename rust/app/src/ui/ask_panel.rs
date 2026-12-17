@@ -819,8 +819,13 @@ impl Scoria {
                     .size(design(30.))
                     .flex_shrink_0()
                     .rounded_full()
-                    .border(design(1.))
-                    .border_color(rgba((p.text << 8) | 31))
+                    .shadow(vec![BoxShadow {
+                        color: rgba((p.text << 8) | 31).into(),
+                        offset: point(px(0.), px(0.)),
+                        blur_radius: px(0.),
+                        spread_radius: px(self.size_state.zoom),
+                        inset: true,
+                    }])
                     .flex()
                     .items_center()
                     .justify_center()
@@ -833,7 +838,12 @@ impl Scoria {
             );
         if let Ok(records) = serde_json::from_value::<Vec<scoria::ask_user::Record>>(raw.clone()) {
             for (index, item) in records.into_iter().enumerate() {
-                let title = format!("{}\n{}", item.question, item.answer);
+                let title = [&item.question, &item.answer]
+                    .into_iter()
+                    .filter(|text| !text.is_empty())
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join("\n");
                 let header = if item.header.is_empty() {
                     item.question
                 } else {
@@ -850,7 +860,7 @@ impl Scoria {
                         .id(SharedString::from(format!("asked-{at}-{index}")))
                         .tooltip(move |_, cx| cx.new(|_| AskTooltip(title.clone())).into())
                         .flex()
-                        .items_center()
+                        .items_baseline()
                         .gap(design(7.))
                         .rounded_full()
                         .h(design(30.))
@@ -858,8 +868,13 @@ impl Scoria {
                         .pt(design(4.))
                         .pb(design(6.))
                         .max_w(design(360.))
-                        .border(design(1.))
-                        .border_color(rgba((p.text << 8) | 31))
+                        .shadow(vec![BoxShadow {
+                            color: rgba((p.text << 8) | 31).into(),
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(0.),
+                            spread_radius: px(self.size_state.zoom),
+                            inset: true,
+                        }])
                         .child(
                             div()
                                 .relative()
