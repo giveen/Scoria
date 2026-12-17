@@ -629,14 +629,30 @@ fn run_loop(
                         }
                     })()
                 } else if name == crate::commands::shell_name() || name == "git" {
-                    crate::commands::run(
-                        name,
-                        &args,
-                        &scope.cwd,
-                        &scope.private_root,
-                        allowed,
-                        cancel,
-                    )
+                    if let Some(owner) = scope
+                        .plans
+                        .as_ref()
+                        .and_then(|context| context.command_owner.get())
+                    {
+                        crate::commands::run_owned(
+                            owner,
+                            name,
+                            &args,
+                            &scope.cwd,
+                            &scope.private_root,
+                            allowed,
+                            cancel,
+                        )
+                    } else {
+                        crate::commands::run(
+                            name,
+                            &args,
+                            &scope.cwd,
+                            &scope.private_root,
+                            allowed,
+                            cancel,
+                        )
+                    }
                 } else if let Some((id, tool, _)) = external {
                     scope
                         .mcp
@@ -656,6 +672,47 @@ fn run_loop(
             } else {
                 serde_json::to_string(&output)?
             };
+            // Only our own command executor can supply listener observations;
+            // never interpret a model/MCP result's similarly named metadata.
+            let ports = if external.is_none()
+                && name == crate::commands::shell_name()
+                && allowed
+                && !denied_by_rule
+                && scope
+                    .plans
+                    .as_ref()
+                    .and_then(|context| context.command_owner.get())
+                    .is_some()
+            {
+                output["nativeServerPorts"]
+                    .as_array()
+                    .map(|ports| {
+                        ports
+                            .iter()
+                            .filter_map(|port| {
+                                port.as_u64()
+                                    .and_then(|port| u16::try_from(port).ok())
+                                    .filter(|port| *port > 0)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default()
+            } else {
+                vec![]
+            };
+            let content = if ports.is_empty() {
+                content
+            } else {
+                format!(
+                    "{content}\n\nNote from the app: this computer now listens on port {}, which this command opened.",
+                    ports
+                        .iter()
+                        .map(u16::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            };
+            plans.servers(&ports)?;
             let content = if tracked && (allowed || denied_by_rule) {
                 hooks.after(
                     name,

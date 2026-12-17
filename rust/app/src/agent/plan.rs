@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use std::{
     path::Path,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, Instant},
@@ -41,6 +41,9 @@ pub struct ProofRequest<'a> {
 pub type ProofHandler = Arc<dyn for<'a> Fn(ProofRequest<'a>) -> Result<Value> + Send + Sync>;
 #[derive(Clone)]
 pub struct PlanContext {
+    /// Validated application conversation identity, never tool arguments.
+    pub chat: String,
+    pub command_owner: Arc<OnceLock<crate::commands::servers::Owner>>,
     pub state: Arc<Mutex<PlanState>>,
     pub proof: Option<ProofHandler>,
     pub vision: bool,
@@ -48,12 +51,47 @@ pub struct PlanContext {
 impl Default for PlanContext {
     fn default() -> Self {
         Self {
+            chat: String::new(),
+            command_owner: Arc::new(OnceLock::new()),
             state: Arc::new(Mutex::new(PlanState {
                 work: json!({}),
                 ..Default::default()
             })),
             proof: None,
             vision: true,
+        }
+    }
+}
+impl PlanContext {
+    /// Initializes one opaque command principal across this conversation's turns.
+    /// Only admitted listeners pin state; this cell lives outside the journal
+    /// so the registry cannot form a strong ownership cycle through that state.
+    pub fn bind_commands(&self) -> Result<Option<crate::commands::servers::Owner>> {
+        if self.chat.is_empty() {
+            return Ok(None);
+        }
+        let _guard = self
+            .state
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Plan state is unavailable"))?;
+        if self.command_owner.get().is_none() {
+            let erased: Arc<dyn crate::commands::servers::KeepAlive> = self.state.clone();
+            let owner = crate::commands::shared()
+                .server_owner_with_pin(self.chat.clone(), Arc::downgrade(&erased))?;
+            let _ = self.command_owner.set(owner);
+        }
+        let owner = self.command_owner.get().cloned();
+        ensure!(
+            owner
+                .as_ref()
+                .is_some_and(|owner| owner.chat() == self.chat && owner.active()),
+            "Conversation command owner is stale"
+        );
+        Ok(owner)
+    }
+    pub fn revoke_commands(&self) {
+        if let Some(owner) = self.command_owner.get() {
+            owner.revoke();
         }
     }
 }
@@ -377,6 +415,24 @@ impl<'a> LoopPlan<'a> {
             state.journal.closed();
         }
         Ok((got["text"].as_str().unwrap_or_default().into(), vec![]))
+    }
+    pub fn servers(&mut self, ports: &[u16]) -> Result<()> {
+        if !ports.is_empty()
+            && !plan::open(&self.current).is_empty()
+            && let Some(mut state) = self.state()?
+        {
+            if !state.watching {
+                state.journal.begin();
+                state.watching = true;
+            }
+            state.journal.note(
+                &ports
+                    .iter()
+                    .map(|port| json!({"kind":"server","port":port}))
+                    .collect::<Vec<_>>(),
+            );
+        }
+        Ok(())
     }
     pub fn observe(
         &mut self,

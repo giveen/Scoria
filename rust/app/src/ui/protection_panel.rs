@@ -17,6 +17,7 @@ impl Scoria {
         self.password_first = None;
         self.password_step = 1;
         if let Some(id) = self.active.take() {
+            self.revoke_plan_context(&id);
             self.unlocked.remove(&id);
         }
         self.conversation = Conversation::default();

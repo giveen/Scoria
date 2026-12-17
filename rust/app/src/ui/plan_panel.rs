@@ -14,7 +14,17 @@ pub(super) fn prepare_reader(
         return Ok(());
     };
     context.vision = completion.vision.unwrap_or(true);
+    let server_owner = context.bind_commands()?;
     let callbacks = scoria::proof_io::Callbacks {
+        servers: server_owner.map(|owner| {
+            Arc::new(move |_: Value, control: scoria::proof_io::Control| {
+                let owner = owner.clone();
+                Box::pin(async move {
+                    control.check()?;
+                    Ok(json!(owner.ports(&control.cancel, control.deadline)?))
+                }) as scoria::proof_io::ReadFuture
+            }) as scoria::proof_io::ReadCallback
+        }),
         glimpse: Some(scoria::browser::proof::callback(
             scope.private_root.clone(),
             None,
@@ -26,7 +36,6 @@ pub(super) fn prepare_reader(
             completion.clone(),
             plan::judge_request(messages),
         )),
-        ..Default::default()
     };
     context.proof = Some(
         match scoria::proof_io::handler(
@@ -203,16 +212,26 @@ fn trim_contexts(
         .cloned()
         .collect::<Vec<_>>();
     for id in stale {
-        contexts.remove(&id);
+        if let Some(context) = contexts.remove(&id) {
+            context.revoke_commands();
+        }
     }
     used.retain(|id| contexts.contains_key(id));
 }
 impl Scoria {
+    pub(super) fn revoke_plan_context(&mut self, id: &str) {
+        if let Some(context) = self.plan_ui.contexts.remove(id) {
+            context.revoke_commands();
+        }
+        self.plan_ui.used.retain(|old| old != id);
+    }
     pub(super) fn plan_context(&mut self) -> Option<PlanContext> {
         let id = self.active.clone()?;
         self.plan_ui.used.retain(|old| old != &id);
         self.plan_ui.used.push_back(id.clone());
-        Some(self.plan_ui.contexts.entry(id).or_default().clone())
+        let context = self.plan_ui.contexts.entry(id.clone()).or_default();
+        context.chat = id;
+        Some(context.clone())
     }
     fn plan_current_view(&self) -> Option<Value> {
         if self.plain_chat()
@@ -291,15 +310,19 @@ impl Scoria {
         }
     }
     pub(super) fn sync_plan(&mut self, cx: &mut Context<Self>) {
-        self.plan_ui.contexts.retain(|id, _| {
-            self.library.chats.iter().any(|chat| {
+        self.plan_ui.contexts.retain(|id, context| {
+            let keep = self.library.chats.iter().any(|chat| {
                 &chat.id == id
                     && (!chat
                         .extra
                         .get("lock")
                         .is_some_and(scoria::localization::js_truthy)
                         || self.unlocked.contains_key(id))
-            })
+            });
+            if !keep {
+                context.revoke_commands();
+            }
+            keep
         });
         let owner = self.plan_owner();
         if owner != self.plan_ui.owner {

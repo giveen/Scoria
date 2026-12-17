@@ -1,0 +1,6 @@
+{
+  "source_sha256": "d9901fa268c8e467a810757a45ae1c93b05017f8c61f3d35ac67784470c8722d",
+  "pattern": "Start-Process|\\bnohup\\b|&\\s*$|\\b(npm|pnpm|yarn|bun)\\s+(run\\s+)?(dev|start|serve|preview)\\b|\\bnpx\\s+(vite|serve|http-server|next|live-server)\\b|\\b(vite|next\\s+(dev|start)|http-server|live-server|webpack\\s+serve|uvicorn|gunicorn|flask\\s+run|php\\s+-S|rails\\s+s(erver)?)\\b|http\\.server|manage\\.py\\s+runserver",
+  "flags": "im",
+  "settle": 2500
+}

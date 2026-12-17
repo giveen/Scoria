@@ -1,4 +1,5 @@
 //! Approved, non-interactive shell/Git execution. A cwd check is not an OS sandbox.
+pub mod servers;
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use std::{
@@ -488,6 +489,7 @@ struct State {
     jobs: Mutex<BTreeMap<uuid::Uuid, Arc<Group>>>,
     stopping: AtomicBool,
     environment: Option<BTreeMap<OsString, OsString>>,
+    servers: servers::Registry,
     #[cfg(windows)]
     shell: std::sync::OnceLock<PathBuf>,
 }
@@ -515,14 +517,16 @@ struct Group {
     pid: u32,
     active: Mutex<bool>,
     contained: bool,
+    anchored: bool,
 }
 #[cfg(unix)]
 impl Group {
-    fn new(child: &Child, contained: bool) -> Result<Self> {
+    fn new(child: &Child, contained: bool, anchored: bool) -> Result<Self> {
         Ok(Self {
             pid: child.id().context("Command has no process id")?,
             active: Mutex::new(true),
             contained,
+            anchored,
         })
     }
     fn kill(&self) -> std::io::Result<()> {
@@ -542,66 +546,76 @@ impl Group {
         Ok(())
     }
     fn poll(&self, child: &mut Child) -> std::io::Result<Option<std::process::ExitStatus>> {
-        if self.contained {
-            #[cfg(not(target_vendor = "apple"))]
-            {
-                use nix::sys::wait::{Id, WaitPidFlag, WaitStatus, waitid};
-                use std::os::unix::process::ExitStatusExt;
-                return match waitid(
-                    Id::Pid(nix::unistd::Pid::from_raw(self.pid as i32)),
-                    WaitPidFlag::WEXITED | WaitPidFlag::WNOHANG | WaitPidFlag::WNOWAIT,
-                )
-                .map_err(std::io::Error::from)
+        if self.contained || self.anchored {
+            let mut active = self
+                .active
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let status = {
+                #[cfg(not(target_vendor = "apple"))]
                 {
-                    Ok(WaitStatus::Exited(_, code)) => {
-                        Ok(Some(std::process::ExitStatus::from_raw(code << 8)))
-                    }
-                    Ok(WaitStatus::Signaled(_, signal, core)) => {
-                        Ok(Some(std::process::ExitStatus::from_raw(
-                            signal as i32 | if core { 0x80 } else { 0 },
-                        )))
-                    }
-                    Ok(_) => Ok(None),
-                    Err(error) => Err(error),
-                };
-            }
-            #[cfg(target_vendor = "apple")]
-            {
-                use std::os::unix::process::ExitStatusExt;
-                let mut info: nix::libc::siginfo_t = unsafe { std::mem::zeroed() };
-                // Darwin exposes POSIX waitid, but nix does not wrap it on Apple targets.
-                if unsafe {
-                    nix::libc::waitid(
-                        nix::libc::P_PID,
-                        self.pid,
-                        &mut info,
-                        nix::libc::WEXITED | nix::libc::WNOHANG | nix::libc::WNOWAIT,
+                    use nix::sys::wait::{Id, WaitPidFlag, WaitStatus, waitid};
+                    use std::os::unix::process::ExitStatusExt;
+                    match waitid(
+                        Id::Pid(nix::unistd::Pid::from_raw(self.pid as i32)),
+                        WaitPidFlag::WEXITED | WaitPidFlag::WNOHANG | WaitPidFlag::WNOWAIT,
                     )
-                } != 0
-                {
-                    return Err(std::io::Error::last_os_error());
-                }
-                return Ok(if info.si_pid == 0 {
-                    None
-                } else {
-                    match info.si_code {
-                        nix::libc::CLD_EXITED => {
-                            Some(std::process::ExitStatus::from_raw(info.si_status << 8))
+                    .map_err(std::io::Error::from)
+                    {
+                        Ok(WaitStatus::Exited(_, code)) => {
+                            Ok(Some(std::process::ExitStatus::from_raw(code << 8)))
                         }
-                        nix::libc::CLD_KILLED | nix::libc::CLD_DUMPED => {
-                            Some(std::process::ExitStatus::from_raw(
-                                info.si_status
-                                    | if info.si_code == nix::libc::CLD_DUMPED {
-                                        0x80
-                                    } else {
-                                        0
-                                    },
-                            ))
+                        Ok(WaitStatus::Signaled(_, signal, core)) => {
+                            Ok(Some(std::process::ExitStatus::from_raw(
+                                signal as i32 | if core { 0x80 } else { 0 },
+                            )))
                         }
-                        _ => None,
+                        Ok(_) => Ok(None),
+                        Err(error) => Err(error),
                     }
-                });
+                }
+                #[cfg(target_vendor = "apple")]
+                {
+                    use std::os::unix::process::ExitStatusExt;
+                    let mut info: nix::libc::siginfo_t = unsafe { std::mem::zeroed() };
+                    // Darwin exposes POSIX waitid, but nix does not wrap it on Apple targets.
+                    if unsafe {
+                        nix::libc::waitid(
+                            nix::libc::P_PID,
+                            self.pid,
+                            &mut info,
+                            nix::libc::WEXITED | nix::libc::WNOHANG | nix::libc::WNOWAIT,
+                        )
+                    } != 0
+                    {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    Ok(if info.si_pid == 0 {
+                        None
+                    } else {
+                        match info.si_code {
+                            nix::libc::CLD_EXITED => {
+                                Some(std::process::ExitStatus::from_raw(info.si_status << 8))
+                            }
+                            nix::libc::CLD_KILLED | nix::libc::CLD_DUMPED => {
+                                Some(std::process::ExitStatus::from_raw(
+                                    info.si_status
+                                        | if info.si_code == nix::libc::CLD_DUMPED {
+                                            0x80
+                                        } else {
+                                            0
+                                        },
+                                ))
+                            }
+                            _ => None,
+                        }
+                    })
+                }
+            };
+            if !self.contained && status.as_ref().is_ok_and(|status| status.is_some()) {
+                *active = false;
             }
+            return status;
         }
         let mut active = self
             .active
@@ -631,6 +645,16 @@ impl Group {
 type Group = windows::Group;
 
 impl Commands {
+    pub fn server_owner(&self, chat: impl Into<String>) -> Result<servers::Owner> {
+        self.state.servers.owner(chat)
+    }
+    pub fn server_owner_with_pin(
+        &self,
+        chat: impl Into<String>,
+        pin: std::sync::Weak<dyn servers::KeepAlive>,
+    ) -> Result<servers::Owner> {
+        self.state.servers.owner_with_pin(chat, Some(pin))
+    }
     pub async fn capture(
         &self,
         request: RawProcess,
@@ -661,6 +685,7 @@ impl Commands {
             cancel,
             None,
             Some(RawConfig { environment, input }),
+            None,
         )
         .await
     }
@@ -726,6 +751,38 @@ impl Commands {
         approved: bool,
         cancel: &AtomicBool,
     ) -> Result<Value> {
+        self.execute_inner(name, args, cwd, private, approved, cancel, None)
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub async fn execute_owned(
+        &self,
+        owner: &servers::Owner,
+        name: &str,
+        args: &Value,
+        cwd: &Path,
+        private: &Path,
+        approved: bool,
+        cancel: &AtomicBool,
+    ) -> Result<Value> {
+        ensure!(
+            self.state.servers.owns(owner) && owner.active(),
+            "Command listener owner is stale or belongs to another manager"
+        );
+        self.execute_inner(name, args, cwd, private, approved, cancel, Some(owner))
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    async fn execute_inner(
+        &self,
+        name: &str,
+        args: &Value,
+        cwd: &Path,
+        private: &Path,
+        approved: bool,
+        cancel: &AtomicBool,
+        owner: Option<&servers::Owner>,
+    ) -> Result<Value> {
         ensure!(approved, "This command requires explicit approval");
         ensure!(
             !self.state.stopping.load(Ordering::Acquire),
@@ -760,6 +817,29 @@ impl Commands {
                         "C.UTF-8"
                     }
                 );
+                let observes_server = owner.is_some()
+                    && servers::server_command(
+                        name,
+                        args,
+                        cancel,
+                        Instant::now() + Duration::from_secs(1),
+                    )?;
+                #[cfg(target_os = "linux")]
+                let capture = if observes_server {
+                    Some(servers::Capture::new(
+                        owner.expect("validated command owner").clone(),
+                        cancel,
+                        Instant::now() + Duration::from_secs(1),
+                    )?)
+                } else {
+                    None
+                };
+                #[cfg(target_os = "linux")]
+                let body = if let Some(capture) = &capture {
+                    capture.script(&body)
+                } else {
+                    body
+                };
                 let file = scripts.write(&body)?;
                 #[cfg(windows)]
                 let argv = vec![
@@ -773,6 +853,20 @@ impl Commands {
                 ];
                 #[cfg(not(windows))]
                 let argv = vec![file.into_os_string()];
+                #[cfg(target_os = "linux")]
+                let mut result = self
+                    .process_mode(
+                        exe.as_os_str(),
+                        &argv,
+                        &cwd,
+                        seconds,
+                        cancel,
+                        Some(&scripts),
+                        None,
+                        capture,
+                    )
+                    .await?;
+                #[cfg(not(target_os = "linux"))]
                 let mut result = self
                     .process(
                         exe.as_os_str(),
@@ -783,6 +877,11 @@ impl Commands {
                         Some(&scripts),
                     )
                     .await?;
+                #[cfg(not(target_os = "linux"))]
+                if observes_server {
+                    result["nativeServerObservationError"] =
+                        json!("Owned listener observation is not implemented on this platform");
+                }
                 if result["error"].is_string() && result["code"].is_null() {
                     return Ok(json!({"error":result["error"]}));
                 }
@@ -886,7 +985,7 @@ impl Commands {
         cancel: &AtomicBool,
         _scripts: Option<&Scripts>,
     ) -> Result<Value> {
-        self.process_mode(exe, args, cwd, seconds, cancel, _scripts, None)
+        self.process_mode(exe, args, cwd, seconds, cancel, _scripts, None, None)
             .await
     }
     #[allow(clippy::too_many_arguments)]
@@ -899,8 +998,11 @@ impl Commands {
         cancel: &AtomicBool,
         _scripts: Option<&Scripts>,
         mut raw: Option<RawConfig>,
+        mut observation: Option<servers::Capture>,
     ) -> Result<Value> {
         let contained = raw.is_some();
+        let anchored = observation.is_some();
+        let _ = &mut observation;
         ensure!(
             !cancel.load(Ordering::Acquire) && !self.state.stopping.load(Ordering::Acquire),
             "Request cancelled"
@@ -942,14 +1044,21 @@ impl Commands {
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
+            #[cfg(target_os = "linux")]
+            let ownership_fd = observation.as_ref().map(servers::Capture::fd);
             // Match detached source commands: no controlling terminal, with an
             // owned process group for cancellation while the parent is alive.
             // SAFETY: setsid is async-signal-safe; this hook calls no allocator.
             unsafe {
-                command.as_std_mut().pre_exec(|| {
-                    nix::unistd::setsid()
-                        .map(|_| ())
-                        .map_err(std::io::Error::from)
+                command.as_std_mut().pre_exec(move || {
+                    nix::unistd::setsid().map_err(std::io::Error::from)?;
+                    #[cfg(target_os = "linux")]
+                    if let Some(fd) = ownership_fd
+                        && nix::libc::fcntl(fd, nix::libc::F_SETFD, 0) == -1
+                    {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    Ok(())
                 });
             }
         }
@@ -958,7 +1067,14 @@ impl Commands {
             command.creation_flags(0x08000000 | if contained { 0x00000004 } else { 0 });
         }
         let started = Instant::now();
+        #[cfg(target_os = "linux")]
+        let mut anchor = None;
         let (mut child, group, id) = {
+            #[cfg(target_os = "linux")]
+            let _admission = observation
+                .as_ref()
+                .map(|capture| capture.owner.admit())
+                .transpose()?;
             let mut jobs = self
                 .state
                 .jobs
@@ -986,13 +1102,19 @@ impl Commands {
                     );
                 }
             };
-            let group = match Group::new(&child, contained) {
+            let group = match Group::new(&child, contained, anchored) {
                 Ok(group) => Arc::new(group),
                 Err(error) => {
                     let _ = child.start_kill();
                     return Err(error);
                 }
             };
+            #[cfg(target_os = "linux")]
+            if anchored {
+                anchor = Some(servers::linux::Anchor::new(
+                    child.id().context("Owned command has no process ID")?,
+                )?);
+            }
             let id = uuid::Uuid::new_v4();
             jobs.insert(id, group.clone());
             (child, group, id)
@@ -1002,6 +1124,15 @@ impl Commands {
             group: group.clone(),
             state: self.state.clone(),
         };
+        #[cfg(target_os = "linux")]
+        let mut ownership_reader: Option<servers::Reader> = observation
+            .as_mut()
+            .map(servers::Capture::spawned)
+            .transpose()?;
+        #[cfg(not(target_os = "linux"))]
+        let mut ownership_reader: Option<servers::Reader> = None;
+        let mut ownership_buffer = [0; 1024];
+        let mut ownership_done = false;
         let input = if let Some(config) = raw.take() {
             let mut stdin = child.stdin.take().context("Handler stdin unavailable")?;
             Some(tokio::spawn(async move {
@@ -1033,10 +1164,15 @@ impl Commands {
         let mut exited = None;
         let mut tick = tokio::time::interval(Duration::from_millis(20));
         loop {
-            if exit.is_some() && stdout_done && stderr_done {
+            if exit.is_some()
+                && stdout_done
+                && stderr_done
+                && (observation.is_none() || ownership_done)
+            {
                 break;
             }
             tokio::select! {
+                read=async{ownership_reader.as_mut().expect("owned metadata reader").read(&mut ownership_buffer).await},if ownership_reader.is_some()&&!ownership_done=>{let n=read.context("Read owned command metadata")?;if let Some(capture)=&mut observation{capture.add(&ownership_buffer[..n]);ownership_done=n==0||capture.pids().is_ok();}},
                 read=stdout.read(&mut a),if !stdout_done=>{let n=read.context("Read command stdout")?;stdout_done=n==0;if contained{first_out.add(&a[..n],stdout_done);}else{out.add(&a[..n],stdout_done,&mut output);}},
                 read=stderr.read(&mut b),if !stderr_done=>{let n=read.context("Read command stderr")?;stderr_done=n==0;if contained{first_err.add(&b[..n],stderr_done);}else{err.add(&b[..n],stderr_done,&mut output);}},
                 _=tick.tick()=>{
@@ -1056,6 +1192,63 @@ impl Commands {
         group
             .kill()
             .context("Clean up owned command process tree")?;
+        #[cfg(target_os = "linux")]
+        let observed = if let Some(capture) = &observation {
+            let mut result = (|| -> Result<Vec<u16>> {
+                ensure!(
+                    !cancelled && !timed_out,
+                    "Command was cancelled or timed out before listener adoption"
+                );
+                let pids = capture.pids()?;
+                self.state.servers.adopt(
+                    &capture.owner,
+                    anchor.as_ref().context("Owned command anchor is absent")?,
+                    &pids,
+                    cancel,
+                    Instant::now() + Duration::from_secs(1),
+                )?;
+                capture
+                    .owner
+                    .ports(cancel, Instant::now() + Duration::from_secs(1))
+                    .map(|ports| {
+                        ports
+                            .into_iter()
+                            .filter(|port| !capture.before.contains(port))
+                            .collect()
+                    })
+            })();
+            group
+                .reap(&mut child)
+                .context("Reap observed command leader")?;
+            if result.as_ref().is_ok_and(Vec::is_empty)
+                && capture.pids().is_ok_and(|pids| !pids.is_empty())
+            {
+                result = async {
+                    let until = Instant::now() + servers::settle();
+                    while Instant::now() < until {
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        ensure!(
+                            !cancel.load(Ordering::Acquire),
+                            "Listener observation cancelled"
+                        );
+                        let ports = capture
+                            .owner
+                            .ports(cancel, Instant::now() + Duration::from_secs(1))?
+                            .into_iter()
+                            .filter(|port| !capture.before.contains(port))
+                            .collect::<Vec<_>>();
+                        if !ports.is_empty() {
+                            return Ok(ports);
+                        }
+                    }
+                    Ok(vec![])
+                }
+                .await;
+            }
+            Some(result)
+        } else {
+            None
+        };
         if contained {
             #[cfg(unix)]
             let status = group.reap(&mut child).context("Reap contained handler")?;
@@ -1077,12 +1270,23 @@ impl Commands {
         let status = exit.context("Command did not exit")?;
         out.add(&[], true, &mut output);
         err.add(&[], true, &mut output);
-        Ok(
-            json!({"code":status.code(),"output":output.text(),"timedOut":timed_out,"cancelled":cancelled,"seconds":started.elapsed().as_secs_f64()}),
-        )
+        let result = json!({"code":status.code(),"output":output.text(),"timedOut":timed_out,"cancelled":cancelled,"seconds":started.elapsed().as_secs_f64()});
+        #[cfg(target_os = "linux")]
+        let result = {
+            let mut result = result;
+            if let Some(observed) = observed {
+                match observed {
+                    Ok(ports) => result["nativeServerPorts"] = json!(ports),
+                    Err(error) => result["nativeServerObservationError"] = json!(error.to_string()),
+                }
+            }
+            result
+        };
+        Ok(result)
     }
     pub async fn shutdown(&self) {
         self.state.stopping.store(true, Ordering::Release);
+        self.state.servers.close();
         for group in self
             .state
             .jobs
@@ -1129,6 +1333,18 @@ pub fn run(
     cancel: &AtomicBool,
 ) -> Result<Value> {
     RUNTIME.block_on(SHARED.execute(name, args, cwd, private, approved, cancel))
+}
+#[allow(clippy::too_many_arguments)]
+pub fn run_owned(
+    owner: &servers::Owner,
+    name: &str,
+    args: &Value,
+    cwd: &Path,
+    private: &Path,
+    approved: bool,
+    cancel: &AtomicBool,
+) -> Result<Value> {
+    RUNTIME.block_on(SHARED.execute_owned(owner, name, args, cwd, private, approved, cancel))
 }
 pub fn shutdown() {
     RUNTIME.block_on(SHARED.shutdown());

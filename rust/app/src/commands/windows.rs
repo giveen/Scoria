@@ -19,7 +19,7 @@ pub(super) struct Group {
     contained: bool,
 }
 impl Group {
-    pub(super) fn new(child: &Child, contained: bool) -> Result<Self> {
+    pub(super) fn new(child: &Child, contained: bool, _anchored: bool) -> Result<Self> {
         let process = child
             .raw_handle()
             .context("Command process handle unavailable")?;
