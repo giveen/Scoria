@@ -977,6 +977,7 @@ impl Scoria {
         for message in &self.conversation.messages {
             items.extend(message_items(message));
         }
+        items.extend(self.fork_photo_items());
         items
     }
     fn photo_placeholder(&self, item: &Item) -> String {

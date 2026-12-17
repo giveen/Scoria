@@ -36,6 +36,7 @@ mod effort_panel;
 mod mcp_panel;
 mod message_actions;
 mod message_edit;
+mod message_fork;
 mod note_render;
 mod notes_panel;
 mod notify_panel;
@@ -255,6 +256,8 @@ pub struct Scoria {
     usage: usage_panel::UsageUi,
     workspace_mode: workspace_panel::WorkspaceUi,
     message_edit: Option<message_edit::Editing>,
+    forking: bool,
+    pending_fork: Option<(String, Value)>,
 }
 
 impl Scoria {
@@ -525,6 +528,8 @@ impl Scoria {
             usage: usage_panel::UsageUi::new(fixture),
             workspace_mode,
             message_edit: None,
+            forking: false,
+            pending_fork: None,
         };
         this.subscriptions
             .push(cx.subscribe(&composer, |this, _, event, cx| {
@@ -1753,11 +1758,26 @@ impl Scoria {
             .as_ref()
             .map(|plan| plan.entry["text"].as_str().unwrap_or_default().to_owned())
             .unwrap_or_else(|| self.composer.read(cx).text().trim().to_string());
+        let fork_entry = if resend.is_none() {
+            match self.prepared_fork_prompt(&text) {
+                Ok(entry) => entry,
+                Err(error) => {
+                    self.status = error.to_string();
+                    return;
+                }
+            }
+        } else {
+            None
+        };
         if resend.is_none() && self.attachments_loading {
             self.status = "Wait for the selected files to finish loading.".into();
             return;
         }
-        if resend.is_none() && text.is_empty() && self.attachments.is_empty() {
+        if resend.is_none()
+            && text.is_empty()
+            && self.attachments.is_empty()
+            && fork_entry.is_none()
+        {
             return;
         }
         let config = match self.shared_providers.lock() {
@@ -1931,7 +1951,7 @@ impl Scoria {
             self.conversation.messages[resend.at]["nativeAttachmentAgent"] = json!(agent_mode);
             self.cancel_message_edit(window, cx);
         } else {
-            self.conversation.messages.push(json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode}));
+            self.conversation.messages.push(fork_entry.unwrap_or_else(||json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode})));
             self.clear_attachments();
         }
         let messages = self.conversation.messages.clone();
@@ -1973,7 +1993,12 @@ impl Scoria {
         match self.persist_checked() {
             Ok(()) => {
                 if let Some(id) = submitted_draft {
-                    self.clear_submitted_draft(&id);
+                    if let Err(error) = self.finish_fork_prompt(&id) {
+                        self.status =
+                            format!("Question saved, but fork draft cleanup failed: {error}");
+                    } else {
+                        self.clear_submitted_draft(&id);
+                    }
                 }
             }
             Err(error) => self.status = error.to_string(),
@@ -2688,6 +2713,7 @@ impl Scoria {
                     .when(!self.attachments.is_empty(), |s| {
                         s.child(self.attachment_chips(cx))
                     })
+                    .children(self.fork_prompt_preview(cx))
                     .children(commands)
                     .child(
                         div()
@@ -2864,6 +2890,10 @@ impl Scoria {
         } else {
             let mut messages = Vec::new();
             for (at, message) in self.conversation.messages.iter().enumerate() {
+                if message["role"] == "fork" {
+                    messages.push(self.fork_marker(at, message, cx));
+                    continue;
+                }
                 if message["role"] == "compact" {
                     let count = message["count"].as_u64().unwrap_or(0);
                     let category = scoria::localization::Locale::from_code(&self.prefs.language)
@@ -3769,6 +3799,14 @@ impl Scoria {
                     children.push(self.button("relock-chat", "Lock chat", Command::Relock, cx));
                 }
                 children.extend(self.chat_export_actions(cx));
+                if !self.quick.is_quick && !self.temporary_chat() && self.active.is_some() {
+                    children.push(self.button(
+                        "fork-chat",
+                        self.t("chat.fork"),
+                        Command::Message(message_actions::MessageAction::ForkChat),
+                        cx,
+                    ));
+                }
             }
             "search" => {
                 children.push(self.field("search", 52.));

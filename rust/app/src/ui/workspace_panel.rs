@@ -198,6 +198,7 @@ impl Scoria {
         }
     }
     pub(super) fn restore_workspace_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pending_fork = None;
         if !self.owns_workspace_draft() || self.temporary_chat() {
             return;
         }
@@ -215,6 +216,7 @@ impl Scoria {
                     .unwrap_or(draft.attachments);
                 self.composer
                     .update(cx, |input, cx| input.set_text(draft.text, window, cx));
+                self.restore_fork_prompt(&id);
             }
             Err(error) => {
                 self.workspace_mode.draft_error = Some(id);

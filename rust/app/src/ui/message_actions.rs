@@ -7,6 +7,9 @@ pub enum MessageAction {
     ExportChat(Format),
     Edit(usize),
     Regenerate(usize),
+    Fork(usize),
+    ForkChat,
+    RemoveForkImage(usize),
     SaveEdit,
     CancelEdit,
 }
@@ -24,6 +27,21 @@ impl Scoria {
             .flex()
             .items_center()
             .gap(px(2.))
+            .when(
+                matches!(
+                    message["role"].as_str(),
+                    Some("user" | "assistant" | "multi")
+                ) && !self.quick.is_quick
+                    && !self.temporary_chat(),
+                |row| {
+                    row.child(self.button(
+                        format!("fork-message-{at}"),
+                        self.t("message.fork"),
+                        Command::Message(MessageAction::Fork(at)),
+                        cx,
+                    ))
+                },
+            )
             .when(
                 message["role"] == "user" && scoria::message_edit::resendable(message),
                 |s| {

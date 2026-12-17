@@ -1,0 +1,57 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-fork-initial.png",
+    "electron-basalt-fork-user-question.png",
+    "electron-basalt-fork-assistant.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({id:chat.activeId,kind:chat.active.record.kind,messages:chat.active.messages.map(entry=>({role:entry.role,forked:entry.forked,content:entry.content}))})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "forkUser": {
+    "id": "mxr8y1w661fqgx",
+    "kind": "chat",
+    "messages": [
+      {
+        "role": "fork"
+      }
+    ],
+    "draft": "FORK_QUESTION"
+  },
+  "forkAssistant": {
+    "id": "mxr8y2eum7tzl4",
+    "kind": "chat",
+    "messages": [
+      {
+        "role": "user",
+        "forked": true,
+        "content": "<file name=\"saved.txt\">\nCACHED_FORK_DOCUMENT\n</file>\n\nFORK_QUESTION"
+      },
+      {
+        "role": "assistant",
+        "forked": true,
+        "content": "FORK_ORIGINAL_ANSWER\n\n![picture](ogpic://chat/mxr8y2eum7tzl4/0123456789abcdef0123.webp)"
+      },
+      {
+        "role": "fork"
+      }
+    ]
+  },
+  "forkScreens": "Actual source Chat.forkAt and Library.fork in an isolated profile; original user fork restores only text/data-images, while native also retains opaque cached-file/video metadata until submission."
+}

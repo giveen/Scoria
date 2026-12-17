@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Original source history",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 14.739105282738095
+  },
+  {
+    "name": "Fork before the user question",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 5.292056361607142
+  },
+  {
+    "name": "Fork after the assistant turn",
+    "source_size": [
+      1280,
+      840
+    ],
+    "native_size": [
+      1280,
+      840
+    ],
+    "mean_absolute_rgb_difference": 14.203565848214287
+  }
+]

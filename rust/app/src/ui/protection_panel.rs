@@ -9,6 +9,7 @@ impl Drop for Changing {
 
 impl Scoria {
     pub(super) fn clear_locked_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pending_fork = None;
         self.retain_workspace_record();
         self.invalidate_photo_media(window, cx);
         self.cancel_message_edit(window, cx);

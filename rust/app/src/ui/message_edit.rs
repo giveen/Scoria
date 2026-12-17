@@ -9,7 +9,7 @@ pub(super) struct Editing {
 }
 
 impl Scoria {
-    fn message_changes_allowed(&mut self) -> bool {
+    pub(super) fn message_changes_allowed(&mut self) -> bool {
         if self.read_only || self.quick.deleting || self.protection_changing.load(Ordering::Acquire)
         {
             self.status = "This chat cannot be changed while its data is unavailable or protection is changing.".into();
@@ -48,6 +48,11 @@ impl Scoria {
         cx: &mut Context<Self>,
     ) {
         match action {
+            MessageAction::RemoveForkImage(at) => self.remove_fork_image(at, window, cx),
+            MessageAction::ForkChat => {
+                self.fork_message(self.conversation.messages.len(), window, cx)
+            }
+            MessageAction::Fork(at) => self.fork_message(at, window, cx),
             MessageAction::Download(_) | MessageAction::ExportChat(_) => {
                 self.export_action(action, cx)
             }

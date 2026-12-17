@@ -123,6 +123,19 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
+   if (process.argv.includes('--fork-screens')) {
+    const user={role:'user',text:'FORK_QUESTION',content:'<file name="saved.txt">\nCACHED_FORK_DOCUMENT\n</file>\n\nFORK_QUESTION',attachments:[{name:'saved.txt',size:20,image:false,opaqueProviderMetadata:{signature:'keep'}},{name:'video.mp4',size:123,video:{path:'/never/reopen',duration:3}}],native:{opaque:'retain'},at:9};
+    const origin=await js(`(async()=>{await Theme.set('basalt');workspaceMode.set('chat',{animate:false});settings.models=[{id:'fork-fixture',api:'fork-fixture',provider:'custom',name:'Owned fork peer',context:128000,tools:true}];settings.model='fork-fixture';const item=library.create({text:'ForkOrigin',attachments:[],kind:'chat'});library.update(item.id,{model:'fork-fixture',title:'ForkOrigin',named:true});window.fork_origin=item.id;return item.id})()`);
+    const pictureDir=path.join(app.getPath('userData'),'pictures',origin);fs.mkdirSync(pictureDir,{recursive:true});fs.copyFileSync(path.join(root,'rust/visual/photo-fixtures/photo-one.png'),path.join(pictureDir,'0123456789abcdef0123.webp'));
+    await js(`(async()=>{await ChatStore.write('chats/'+fork_origin,{version:1,messages:[${JSON.stringify(user)},{role:'assistant',content:${JSON.stringify('FORK_ORIGINAL_ANSWER\n\n![picture](ogpic://chat/'+origin+'/0123456789abcdef0123.webp)')}}],tokens:99});await chat.open(fork_origin);syncAll();return null})()`);
+    await wait(`chat.activeId===fork_origin&&chat.nodes.get(chat.active.messages[0])?.isConnected`);await shot('basalt-fork-initial');
+    await js(`chat.forkAt(chat.nodes.get(chat.active.messages[0]));void 0`);await wait(`chat.activeId!==fork_origin&&!chat.forking`);await shot('basalt-fork-user-question');
+    report.forkUser=await js(`({id:chat.activeId,kind:chat.active.record.kind,messages:chat.active.messages.map(entry=>({role:entry.role,text:entry.text})),draft:composerText.text()})`);
+    await js(`(async()=>{await chat.open(fork_origin);chat.forkAt(chat.nodes.get(chat.active.messages[1]));return null})()`);await wait(`chat.activeId!==fork_origin&&!chat.forking`);await shot('basalt-fork-assistant');
+    report.forkAssistant=await js(`({id:chat.activeId,kind:chat.active.record.kind,messages:chat.active.messages.map(entry=>({role:entry.role,forked:entry.forked,content:entry.content}))})`);
+    assert.equal(report.forkUser.draft,'FORK_QUESTION');assert.equal(report.forkAssistant.messages.length,3);
+    report.forkScreens='Actual source Chat.forkAt and Library.fork in an isolated profile; original user fork restores only text/data-images, while native also retains opaque cached-file/video metadata until submission.';finish();return;
+   }
   if (process.argv.includes('--workspace-screens')) {
    const project=path.join(sandbox,'owned-project');fs.mkdirSync(project);
    const pictureBytes=fs.readFileSync(path.join(root,'rust/visual/photo-fixtures/photo-one.png'));const pictureUrl='data:image/png;base64,'+pictureBytes.toString('base64');

@@ -1,0 +1,329 @@
+{
+  "checks": [
+    {
+      "stage": "fork",
+      "name": "User fork restores its unsent question",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "User fork cuts before its selected question and preserves exact pending raw snapshot",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Fork keeps source kind, private placement/session semantics and original history",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Edited fork sends cached document bytes without reopening original paths",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Successful fork submission consumes only its pending snapshot",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Fork marker returns to the source",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Assistant fork preserves complete turn and independently copies generated pictures",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Fork copies rich notes and opaque mini metadata/context tokens",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Whole chat menu fork retains the full turn and collapses adjacent branch markers",
+      "passed": true
+    },
+    {
+      "stage": "fork",
+      "name": "Busy source cannot fork or transfer its running turn",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Locked fork source requires its original password",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Locked fork source exposes no message fork action",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Original WebCrypto source unlocks before fork",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Owning protected fork transfers its unlocked question",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Protected fork stores only sealed bodies and pending raw prompt compatible with original WebCrypto",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Protected fork remains locked after restart",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Durable protected raw fork prompt restores after restart and unlock",
+      "passed": true
+    },
+    {
+      "stage": "protected-fork",
+      "name": "Protected fork submission retains ciphertext and no private question in plaintext profile JSON",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Owned generated image is visible before protection",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Actual protection UI accepts the first fork-media password",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Source picture locks before forking",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Actual protection UI creates OGPS1 source picture bytes",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Actual source unlock decrypts its owned image",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Protected generated-media fork retains original key envelope and copies opaque OGPS1 bytes",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Protected media fork stays locked after restart",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Fork image survives removal of its original owned picture file",
+      "passed": true
+    },
+    {
+      "stage": "protected-media-fork",
+      "name": "Independent protected fork image decrypts in memory and remains sealed on disk",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Fork image tray restores embedded source image bytes",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Pending fork image viewer identifies its first image",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Opening pending photo never removes a saved image",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Fork image viewer navigation retains both owned pending attachments",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Closing fork photo viewer retains the pending image tray",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Explicit fork-image removal preserves the other image bytes and opaque metadata",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Edited fork-image snapshot survives restart",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Restored image fork tray displays decoded cached image pixels",
+      "passed": true
+    },
+    {
+      "stage": "image-fork",
+      "name": "Image fork sends only the retained cached image and preserves original source history",
+      "passed": true
+    },
+    {
+      "stage": "ambiguous-fork",
+      "name": "Ambiguous cached provider body refuses a lossy edit",
+      "passed": true
+    },
+    {
+      "stage": "ambiguous-fork",
+      "name": "Ambiguous fork edit makes no provider request or history mutation and retains its raw snapshot",
+      "passed": true
+    }
+  ],
+  "error": null,
+  "binary_sha256": "b16c020580d0b20e2ed39e4557d0e949bc7f10947f42a6b5853b099967e5d592",
+  "image_viewer_point": [
+    480,
+    626
+  ],
+  "requests": [
+    {
+      "model": "fork-fixture",
+      "instructions": "",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<file name=\"saved.txt\">\nCACHED_FORK_DOCUMENT\n</file>\n\nEDITED_FORK_QUESTION"
+            }
+          ]
+        }
+      ],
+      "store": false,
+      "stream": true,
+      "include": [
+        "reasoning.encrypted_content"
+      ],
+      "reasoning": {
+        "effort": "high",
+        "summary": "auto"
+      },
+      "prompt_cache_key": "c8e4b985-7003-49c5-8c08-3c328b4548f3"
+    },
+    {
+      "model": "fork-fixture",
+      "instructions": "",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<file name=\"saved.txt\">\nCACHED_FORK_DOCUMENT\n</file>\n\nFORK_QUESTION"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "FORK_ORIGINAL_ANSWER\n\n![picture](ogpic://chat/0e9e8391-367e-4793-927f-d44c001e5316/0123456789abcdef0123.webp)"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "HELD_FORK_BUSY"
+            }
+          ]
+        }
+      ],
+      "store": false,
+      "stream": true,
+      "include": [
+        "reasoning.encrypted_content"
+      ],
+      "reasoning": {
+        "effort": "high",
+        "summary": "auto"
+      },
+      "prompt_cache_key": "0e9e8391-367e-4793-927f-d44c001e5316"
+    },
+    {
+      "model": "fork-fixture",
+      "instructions": "",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "Original protected body"
+            }
+          ]
+        }
+      ],
+      "store": false,
+      "stream": true,
+      "include": [
+        "reasoning.encrypted_content"
+      ],
+      "reasoning": {
+        "effort": "high",
+        "summary": "auto"
+      },
+      "prompt_cache_key": "7e23af1b-5e78-4068-9b1c-8040fde87cb4"
+    },
+    {
+      "model": "fork-fixture",
+      "instructions": "",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "Image own-two.png"
+            },
+            {
+              "type": "input_image",
+              "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAFoCAIAAABIUN0GAAAJR0lEQVR4nO3bf6jVdx3H8c851+t2PXqvzExdi9qFWIkt3QJvF/rh9odlqzkQtqARrGi4nFgQmBTWjPVL2BomFFsREQjB5mw1ZNvdFrhU2oZbjWRxh1O82vLH1Xuv9+ruPf1x5Rb3eq9azpetx+OPy+FzPt/PffP958n3nHsrs9tfKgDAxVVNDwAA/48EGAACBBgAAgQYAAIEGAACBBgAAgQYAAIEGAACBBgAAs4vwLu3zj3rnrtvn/lfbgCAt70L/wS84vNn6etZNwDA296kCd7bvXXur7ccuX5eU71eVq7b93rXyVLK6jtnLby2Nr254YcPHnz82WPvnDHpvjVX1ZqqvSeGvnrvvi/cMqM2pbrp/qtXrtv77+t/P/Tm8Jlf/9Ks4Q3vnt1466rX9h04tem+q1/dM/Ct+/e3L6jdvvSKtQ90nfHCscPs3jr3Fw8fWnhtrXlqw/qfH3z82WMzr5i0fvW7pk9r2Nt16oa2aXOXvPJW3z4A+M9M9AR82eTqrr/23by881ePHv7OyjnDK4ePDt7ylc4vrnn9u6uuLKWsXTHnkSeOLr2r85Enjq5dMedHDx7s7Ru6bdVro9ZHzhzZ0LG9p21+rVotlUqZ977LSylt82sd23vGu3DsMJMbK8PD3PGNPSPDPPpk983LOx97prs2xdfbAFy6JqpUvV7//R+OlVJ+29F9/bwppZRKpWz63ZFSSufegWm1hlJK+3W1LU91l1K2PNXdfl1t5NpR66u/POvhDa2f+njzyIantx9vm197f+vlf371xMDJ+tQp1bb5tWd2HB/vwLHDVKuV4WH27D95epgFtcee7i6lPLnt+OBg/ULdIwC44Cb6CHqoXoYGT78+eao+/PNYz+mler1eSqlUKme8dtT69392cNSG517sXbN89ofnndi5q69/oN6+YOplkytvHH5zvAPPZZjGxtPXVqplnGMA4JIw0RPwpIbKjR+ZVkr5zA0t217oKaUMDY1+rNz2fM9Ni1pKKTctannuhd5SSrVaqVbPsP6vX1mtVKulf2DojUOnlnyiZefLvTt39d75uXf88cXesQfWmqrnPsyfXu775EebSylLPtY8XsgB4FIwUYD7B4Y+vah588bWz97Ycs+GA2fcs+4nB5Ytnr55Y+uyxdPv2dBVStmxq/eXP3jv2PURwxtKKR07eubMbDzSPfj8X/oWfmhKx/aesQc+9L33nPswax/oumPZjM0bWz94TVPfiaHzvhkAcLFUZre/NN57u7fOvWbxpfKHxOcyzI+/edVPN/3jlb/1z/9A07fvnrP0rs6LMxsAnK+JvgP+n/PQbw7d+7Ur+wfqjY2V1ev3p8cBgHFN9AQMALxF/LMsAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABPwTeF2vSddbAF8AAAAASUVORK5CYII=",
+              "detail": "auto"
+            },
+            {
+              "type": "input_text",
+              "text": "FORK_IMAGE_QUESTION"
+            }
+          ]
+        }
+      ],
+      "store": false,
+      "stream": true,
+      "include": [
+        "reasoning.encrypted_content"
+      ],
+      "reasoning": {
+        "effort": "high",
+        "summary": "auto"
+      },
+      "prompt_cache_key": "ba9a7944-ffdc-4d71-9a0d-0cf1752c1f7e"
+    }
+  ]
+}
