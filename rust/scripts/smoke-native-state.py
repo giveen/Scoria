@@ -36,6 +36,7 @@ class Flow:
 
     def start(self, screen="empty", profile=None):
         self.process, self.window, self.log, self.profile = self.ui.open("basalt", screen, profile)
+        self.shot("ready")
         return self
 
     def close(self):
@@ -275,7 +276,9 @@ def protected_flow(ui, report, probe):
     profile = ui.temporary / "protected-profile"
     (profile / "store/chats").mkdir(parents=True)
     chat_id = "protected-native-smoke"
-    index = {"version":1,"folders":[],"chats":[{"id":chat_id,"title":"Protected chat","folder":"","created":0,"updated":0,"lock":fixture["lock"]}],"home":{"collapsed":False}}
+    workspace = ui.temporary / "protected-workspace"
+    workspace.mkdir()
+    index = {"version":1,"folders":[],"chats":[{"id":chat_id,"title":"Protected chat","folder":str(workspace),"created":0,"updated":0,"lock":fixture["lock"]}],"home":{"collapsed":False}}
     (profile / "store/index.json").write_text(json.dumps(index))
     chat_file = profile / f"store/chats/{chat_id}.json"
     chat_file.write_text(json.dumps(fixture["chat"]))
@@ -283,7 +286,11 @@ def protected_flow(ui, report, probe):
     f = Flow(ui, report, "protected").start("empty", profile)
     decrypt = lambda file: json.loads(capture.run(["node",str(script),str(original),"open",str(fixture_file),str(file)],ui.env).stdout)
     try:
-        f.click(120, 260)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("protected_controls", Path(__file__).with_name("smoke-native-controls.py"))
+        controls = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(controls)
+        controls.open_saved_chat(f, chat_id)
         f.shot("unlock-prompt")
         if probe:
             return
@@ -307,14 +314,14 @@ def protected_flow(ui, report, probe):
         f.check("Protected native note is sealed and original WebCrypto decrypts it", True)
         f.shot("sealed-note")
         f.keys("Escape")
-        f.click(1204, 32)
-        f.shot("relock-menu")
         # Menu height changes as native message actions are ported; locate the
         # actual action instead of relying on its former screen coordinate.
         import importlib.util
         spec = importlib.util.spec_from_file_location("relock_controls", Path(__file__).with_name("smoke-native-controls.py"))
         controls = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(controls)
+        controls.open_chat_menu(f, chat_id, row_word="Private")
+        f.shot("relock-menu")
         controls.click_word(f, "Lock", last=True, min_x=300)
         f.expect_text("Ask anything", "Physical Lock chat returns to empty conversation")
         wait(lambda: chat_file.read_bytes() != initial, "Relock did not write native encrypted conversation")
@@ -323,7 +330,7 @@ def protected_flow(ui, report, probe):
         f.check("Original WebCrypto decrypts native re-sealed conversation", decrypt(chat_file)["messages"] == fixture["value"]["messages"])
         f.check("Public private body is absent from sealed files", b"Original protected body" not in chat_file.read_bytes() and b"Protected note from physical keyboard" not in note_file.read_bytes())
         f.shot("relocked")
-        f.click(120, 260)
+        controls.open_saved_chat(f, chat_id)
         f.expect_text("Unlock chat", "Relocked chat asks for password again")
         f.shot("requires-password-again")
         f.replace(600, 435, fixture["password"])
@@ -334,7 +341,7 @@ def protected_flow(ui, report, probe):
         f.shot("note-reloaded-after-relock")
         f.close()
         f.start("empty", profile)
-        f.click(120, 260)
+        controls.open_saved_chat(f, chat_id)
         f.expect_text("Unlock chat", "Application restart drops protected chat unlock key")
         f.check("Password is absent from every isolated profile JSON file", all(fixture["password"].encode() not in file.read_bytes() for file in profile.rglob("*.json")))
         f.shot("password-required-after-restart")

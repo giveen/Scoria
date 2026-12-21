@@ -179,7 +179,7 @@ impl Scoria {
                 .into_any_element(),
         ];
         if self.skills.loading {
-            body.push(self.hint("Loading…"));
+            body.push(self.hint(self.t("skills.loading")));
         }
         if !self.skills.error.is_empty() {
             body.push(self.hint(self.skills.error.clone()));
@@ -212,14 +212,18 @@ impl Scoria {
             if let Some(scripts) = prepared.skill["scripts"].as_array()
                 && !scripts.is_empty()
             {
-                body.push(self.hint(format!(
-                        "Includes programs: {}",
-                        scripts
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    )));
+                body.push(
+                    self.hint(
+                        self.t("skills.programs").replace(
+                            "{items}",
+                            &scripts
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        ),
+                    ),
+                );
             }
             body.push(crate::markdown::render(
                 prepared.skill["body"].as_str().unwrap_or_default(),
@@ -233,16 +237,16 @@ impl Scoria {
                     .justify_end()
                     .child(self.button(
                         "discard-skill",
-                        "Discard",
+                        self.t("rules.discard"),
                         Command::Skill(SkillCommand::Discard),
                         cx,
                     ))
                     .child(self.button(
                         "install-skill",
                         if prepared.skill["updated"] == true {
-                            "Update skill"
+                            self.t("skill.card.replace")
                         } else {
-                            "Add skill"
+                            self.t("skill.card.add")
                         },
                         Command::Skill(SkillCommand::Commit),
                         cx,
@@ -259,20 +263,25 @@ impl Scoria {
                 self.size_state.zoom,
             ));
             if !document.files.is_empty() {
-                body.push(self.hint(format!("Resources: {}", document.files.join(", "))));
+                body.push(
+                    self.hint(
+                        self.t("skills.resources")
+                            .replace("{items}", &document.files.join(", ")),
+                    ),
+                );
             }
             body.push(
                 div()
                     .flex()
                     .child(self.button(
                         "skill-back",
-                        "Back",
+                        self.t("routine.back"),
                         Command::Skill(SkillCommand::Back),
                         cx,
                     ))
                     .child(self.button(
                         "use-skill",
-                        "Use in chat",
+                        self.t("skills.use"),
                         Command::Skill(SkillCommand::Use(document.skill.name.clone())),
                         cx,
                     ))
@@ -307,24 +316,24 @@ impl Scoria {
             }
             if !any {
                 body.push(self.hint(if query.is_empty() {
-                    "No skills yet. Add a link to a skill below."
+                    self.t("skills.none")
                 } else {
-                    "No matching skills."
+                    self.t("skills.noMatch")
                 }));
             }
             body.push(self.button(
                 "refresh-skills",
-                "Refresh",
+                self.t("skills.refresh"),
                 Command::Skill(SkillCommand::Refresh),
                 cx,
             ));
-            body.push(self.label("Add from a link"));
+            body.push(self.label(self.t("skills.addLink")));
             body.push(self.field("skill-url", 40.));
-            body.push(self.hint("If the link contains several skills, enter the name to add."));
+            body.push(self.hint(self.t("skills.addLinkHint")));
             body.push(self.field("skill-name", 40.));
             body.push(self.button(
                 "review-skill",
-                "Review skill",
+                self.t("skills.review"),
                 Command::Skill(SkillCommand::Prepare),
                 cx,
             ));

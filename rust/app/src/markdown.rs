@@ -8,7 +8,35 @@ use gpui::{
 use pulldown_cmark::{
     Alignment, BlockQuoteKind, CodeBlockKind, Event, Options, Parser, Tag, TagEnd,
 };
-use std::{collections::VecDeque, ops::Range};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    ops::Range,
+    sync::{Mutex, OnceLock},
+};
+
+fn slide_index_map() -> &'static Mutex<BTreeMap<String, usize>> {
+    static MAP: OnceLock<Mutex<BTreeMap<String, usize>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(BTreeMap::new()))
+}
+
+fn get_slide_index(id: &str) -> usize {
+    slide_index_map()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(id).copied())
+        .unwrap_or(0)
+}
+
+fn step_slide_index(id: &str, delta: isize, total: usize) {
+    if total == 0 {
+        return;
+    }
+    if let Ok(mut map) = slide_index_map().lock() {
+        let cur = map.get(id).copied().unwrap_or(0) as isize;
+        let next = (cur + delta).rem_euclid(total as isize) as usize;
+        map.insert(id.to_owned(), next);
+    }
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Span {
@@ -50,6 +78,7 @@ fn parse(source: &str) -> Vec<Block> {
     let options = Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TABLES
         | Options::ENABLE_TASKLISTS
+        | Options::ENABLE_MATH
         | Options::ENABLE_GFM;
     parse_blocks(
         &mut Parser::new_ext(source.trim_start_matches('\u{feff}'), options)
@@ -273,7 +302,7 @@ fn inlines(events: &mut VecDeque<Event<'_>>, stop: Option<TagEnd>) -> Vec<Span> 
                 append_span(&mut spans, span);
             }
             Event::InlineMath(text) => {
-                span.text = format!("\\({text}\\)");
+                span.text = scoria::tex::render_unicode(&text);
                 append_span(&mut spans, span);
             }
             Event::FootnoteReference(text) => {
@@ -454,6 +483,222 @@ fn inline_element(spans: &[Span], paint: Paint, id: String, completed: bool) -> 
             .into_any_element()
     }
 }
+#[allow(clippy::too_many_arguments)]
+fn rich_deck_card(
+    id: String,
+    label: &str,
+    clipboard: String,
+    svg: String,
+    width: f32,
+    height: f32,
+    active_idx: usize,
+    total_slides: usize,
+    paint: Paint,
+) -> AnyElement {
+    let w = (width.max(40.) * paint.zoom).ceil();
+    let h = (height.max(24.) * paint.zoom).ceil();
+    let zoom = paint.zoom;
+    let prev_id = id.clone();
+    let next_id = id.clone();
+    div()
+        .rounded(design(14.))
+        .border(design(1.))
+        .border_color(rgb(paint.palette.border))
+        .bg(rgb(paint.palette.raised))
+        .overflow_hidden()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .h(design(34.))
+                .pl(design(14.))
+                .pr(design(6.))
+                .text_size(design(12.5))
+                .font_weight(FontWeight::BOLD)
+                .text_color(rgb(paint.palette.muted))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(8.))
+                        .child(div().size(design(7.)).rounded_full().bg(rgb(paint.tone)))
+                        .child(format!("{label} · {}/{total_slides}", active_idx + 1)),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(4.))
+                        .child(
+                            div()
+                                .id(format!("{id}-prev"))
+                                .px(design(8.))
+                                .h(design(24.))
+                                .flex()
+                                .items_center()
+                                .rounded(design(8.))
+                                .cursor_pointer()
+                                .child("‹")
+                                .on_click(move |_, window, _| {
+                                    step_slide_index(&prev_id, -1, total_slides);
+                                    window.refresh();
+                                }),
+                        )
+                        .child(
+                            div()
+                                .id(format!("{id}-next"))
+                                .px(design(8.))
+                                .h(design(24.))
+                                .flex()
+                                .items_center()
+                                .rounded(design(8.))
+                                .cursor_pointer()
+                                .child("›")
+                                .on_click(move |_, window, _| {
+                                    step_slide_index(&next_id, 1, total_slides);
+                                    window.refresh();
+                                }),
+                        )
+                        .child(
+                            div()
+                                .id(format!("{id}-copy"))
+                                .px(design(8.))
+                                .h(design(24.))
+                                .flex()
+                                .items_center()
+                                .rounded(design(8.))
+                                .cursor_pointer()
+                                .child("Copy")
+                                .on_click(move |_, _, cx| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(
+                                        clipboard.clone(),
+                                    ))
+                                }),
+                        ),
+                ),
+        )
+        .child(
+            div()
+                .id(format!("{id}-svg-scroll"))
+                .overflow_x_scroll()
+                .p(design(12.))
+                .child(
+                    gpui::canvas(
+                        move |_, _, cx| {
+                            cx.svg_renderer()
+                                .render_single_frame(svg.as_bytes(), zoom)
+                                .ok()
+                        },
+                        move |bounds, image, window, _| {
+                            if let Some(image) = image {
+                                let _ = window.paint_image(
+                                    bounds,
+                                    bounds,
+                                    gpui::Corners::default(),
+                                    image,
+                                    0,
+                                    false,
+                                );
+                            }
+                        },
+                    )
+                    .w(px(w))
+                    .h(px(h)),
+                ),
+        )
+        .into_any_element()
+}
+
+fn rich_svg_card(
+    id: String,
+    label: &str,
+    clipboard: String,
+    svg: String,
+    width: f32,
+    height: f32,
+    paint: Paint,
+) -> AnyElement {
+    let w = (width.max(40.) * paint.zoom).ceil();
+    let h = (height.max(24.) * paint.zoom).ceil();
+    let zoom = paint.zoom;
+    div()
+        .rounded(design(14.))
+        .border(design(1.))
+        .border_color(rgb(paint.palette.border))
+        .bg(rgb(paint.palette.raised))
+        .overflow_hidden()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .h(design(34.))
+                .pl(design(14.))
+                .pr(design(6.))
+                .text_size(design(12.5))
+                .font_weight(FontWeight::BOLD)
+                .text_color(rgb(paint.palette.muted))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(8.))
+                        .child(div().size(design(7.)).rounded_full().bg(rgb(paint.tone)))
+                        .child(label.to_owned()),
+                )
+                .child(
+                    div()
+                        .id(format!("{id}-copy"))
+                        .px(design(8.))
+                        .h(design(24.))
+                        .flex()
+                        .items_center()
+                        .rounded(design(8.))
+                        .cursor_pointer()
+                        .hover(|style| {
+                            style
+                                .bg(rgb(paint.palette.surface))
+                                .text_color(rgb(paint.palette.text))
+                        })
+                        .child("Copy")
+                        .on_click(move |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(clipboard.clone()))
+                        }),
+                ),
+        )
+        .child(
+            div()
+                .id(format!("{id}-svg-scroll"))
+                .overflow_x_scroll()
+                .p(design(12.))
+                .child(
+                    gpui::canvas(
+                        move |_, _, cx| {
+                            cx.svg_renderer()
+                                .render_single_frame(svg.as_bytes(), zoom)
+                                .ok()
+                        },
+                        move |bounds, image, window, _| {
+                            if let Some(image) = image {
+                                let _ = window.paint_image(
+                                    bounds,
+                                    bounds,
+                                    gpui::Corners::default(),
+                                    image,
+                                    0,
+                                    false,
+                                );
+                            }
+                        },
+                    )
+                    .w(px(w))
+                    .h(px(h)),
+                ),
+        )
+        .into_any_element()
+}
+
 fn render_blocks(
     blocks: &[Block],
     mut paint: Paint,
@@ -517,75 +762,126 @@ fn render_blocks(
                     .into_any_element()
             }
             Block::Code { language, body } => {
-                let clipboard = body.clone();
-                div()
-                    .rounded(design(14.))
-                    .border(design(1.))
-                    .border_color(rgb(paint.palette.border))
-                    .bg(rgb(paint.palette.raised))
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .h(design(38.))
-                            .pl(design(14.))
-                            .pr(design(6.))
-                            .text_size(design(12.5))
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(paint.palette.muted))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(design(8.))
-                                    .child(
-                                        div().size(design(7.)).rounded_full().bg(rgb(paint.tone)),
-                                    )
-                                    .child(if language.is_empty() {
-                                        "code".to_owned()
-                                    } else {
-                                        language.clone()
-                                    }),
-                            )
-                            .child(
-                                div()
-                                    .id(format!("{id}-copy"))
-                                    .px(design(8.))
-                                    .h(design(28.))
-                                    .flex()
-                                    .items_center()
-                                    .rounded(design(8.))
-                                    .cursor_pointer()
-                                    .hover(|style| {
-                                        style
-                                            .bg(rgb(paint.palette.surface))
-                                            .text_color(rgb(paint.palette.text))
-                                    })
-                                    .child("Copy")
-                                    .on_click(move |_, _, cx| {
-                                        cx.write_to_clipboard(ClipboardItem::new_string(
-                                            clipboard.clone(),
-                                        ))
-                                    }),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .id(format!("{id}-scroll"))
-                            .overflow_x_scroll()
-                            .px(design(16.))
-                            .pb(design(14.))
-                            .font_family("DejaVu Sans Mono")
-                            .when(paint.message, |s| s.font_weight(FontWeight::NORMAL))
-                            .text_size(design(13.5))
-                            .line_height(design(21.6))
-                            .text_color(rgb(paint.palette.text))
-                            .whitespace_nowrap()
-                            .child(code_text(body, language, paint.palette)),
-                    )
-                    .into_any_element()
+                let lower_lang = language.to_ascii_lowercase();
+                if matches!(lower_lang.as_str(), "math" | "latex" | "tex") {
+                    let (svg, w, h) = scoria::tex::render_svg(body, true, paint.palette.text, 16.);
+                    rich_svg_card(id, "math", body.clone(), svg, w, h, paint)
+                } else if let Some(rich) =
+                    scoria::diagram_blocks::parse_fenced_block(language, body)
+                {
+                    let block_theme = scoria::diagram_blocks::BlockTheme {
+                        raised: paint.palette.raised,
+                        surface: paint.palette.surface,
+                        border: paint.palette.border,
+                        text: paint.palette.text,
+                        muted: paint.palette.muted,
+                        accent: paint.tone,
+                        light: light(paint.palette),
+                    };
+                    let slide_count = match &rich {
+                        scoria::diagram_blocks::RichBlock::PitchDeck(deck) => deck.slides.len(),
+                        _ => 0,
+                    };
+                    let active_idx = if slide_count > 0 {
+                        get_slide_index(&id).min(slide_count.saturating_sub(1))
+                    } else {
+                        0
+                    };
+                    let (svg, w, h) = rich.render_svg(active_idx, &block_theme);
+                    let label = if language.is_empty() {
+                        "diagram"
+                    } else {
+                        language.as_str()
+                    };
+                    if slide_count > 1 {
+                        rich_deck_card(
+                            id,
+                            label,
+                            body.clone(),
+                            svg,
+                            w,
+                            h,
+                            active_idx,
+                            slide_count,
+                            paint,
+                        )
+                    } else {
+                        rich_svg_card(id, label, body.clone(), svg, w, h, paint)
+                    }
+                } else {
+                    let clipboard = body.clone();
+                    div()
+                        .rounded(design(14.))
+                        .border(design(1.))
+                        .border_color(rgb(paint.palette.border))
+                        .bg(rgb(paint.palette.raised))
+                        .overflow_hidden()
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .h(design(38.))
+                                .pl(design(14.))
+                                .pr(design(6.))
+                                .text_size(design(12.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(rgb(paint.palette.muted))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(8.))
+                                        .child(
+                                            div()
+                                                .size(design(7.))
+                                                .rounded_full()
+                                                .bg(rgb(paint.tone)),
+                                        )
+                                        .child(if language.is_empty() {
+                                            "code".to_owned()
+                                        } else {
+                                            language.clone()
+                                        }),
+                                )
+                                .child(
+                                    div()
+                                        .id(format!("{id}-copy"))
+                                        .px(design(8.))
+                                        .h(design(28.))
+                                        .flex()
+                                        .items_center()
+                                        .rounded(design(8.))
+                                        .cursor_pointer()
+                                        .hover(|style| {
+                                            style
+                                                .bg(rgb(paint.palette.surface))
+                                                .text_color(rgb(paint.palette.text))
+                                        })
+                                        .child("Copy")
+                                        .on_click(move |_, _, cx| {
+                                            cx.write_to_clipboard(ClipboardItem::new_string(
+                                                clipboard.clone(),
+                                            ))
+                                        }),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .id(format!("{id}-scroll"))
+                                .overflow_x_scroll()
+                                .px(design(16.))
+                                .pb(design(14.))
+                                .font_family("DejaVu Sans Mono")
+                                .when(paint.message, |s| s.font_weight(FontWeight::NORMAL))
+                                .text_size(design(13.5))
+                                .line_height(design(21.6))
+                                .text_color(rgb(paint.palette.text))
+                                .whitespace_nowrap()
+                                .child(code_text(body, language, paint.palette)),
+                        )
+                        .into_any_element()
+                }
             }
             Block::Quote(kind, children) => {
                 let (title, tone_index) = match kind {
@@ -1278,6 +1574,140 @@ fn render_with_profile(
             0,
             false,
         ))
+        .when(!user, |s| {
+            let media = scoria::media_blocks::extract_media_blocks(source);
+            s.children(
+                media
+                    .into_iter()
+                    .enumerate()
+                    .map(|(mi, block)| match block {
+                        scoria::media_blocks::MediaBlock::Video(v) => {
+                            let url = v.url.clone();
+                            div()
+                                .mt(design(8.))
+                                .p(design(10.))
+                                .rounded(design(12.))
+                                .border(design(1.))
+                                .border_color(rgb(palette.border))
+                                .bg(rgb(palette.raised))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(design(10.))
+                                .child(
+                                    div()
+                                        .text_size(design(13.))
+                                        .text_color(rgb(palette.text))
+                                        .child(format!(
+                                            "▶ {}",
+                                            if v.title.is_empty() { &v.url } else { &v.title }
+                                        )),
+                                )
+                                .child(
+                                    div()
+                                        .id(format!("media-video-{mi}"))
+                                        .px(design(8.))
+                                        .py(design(4.))
+                                        .rounded(design(8.))
+                                        .cursor_pointer()
+                                        .text_size(design(12.))
+                                        .text_color(rgb(palette.muted))
+                                        .child("Open")
+                                        .on_click(move |_, _, cx| {
+                                            if safe_link(&url) {
+                                                cx.open_url(&url);
+                                            }
+                                        }),
+                                )
+                                .into_any_element()
+                        }
+                        scoria::media_blocks::MediaBlock::Slider(slider) => {
+                            let total = slider.items.len();
+                            let slider_id = format!("media-slider-{mi}");
+                            let idx = get_slide_index(&slider_id).min(total.saturating_sub(1));
+                            let item = slider.items.get(idx).cloned();
+                            let prev_id = slider_id.clone();
+                            let next_id = slider_id.clone();
+                            let open_url = item
+                                .as_ref()
+                                .map(|i| i.page_url.clone().unwrap_or_else(|| i.image_url.clone()))
+                                .unwrap_or_default();
+                            div()
+                                .mt(design(8.))
+                                .p(design(10.))
+                                .rounded(design(12.))
+                                .border(design(1.))
+                                .border_color(rgb(palette.border))
+                                .bg(rgb(palette.raised))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(design(8.))
+                                .child(
+                                    div()
+                                        .text_size(design(13.))
+                                        .text_color(rgb(palette.text))
+                                        .child(format!(
+                                            "Slide {}/{total}: {}",
+                                            idx + 1,
+                                            item.and_then(|i| {
+                                                (!i.caption.is_empty()).then_some(i.caption)
+                                            })
+                                            .unwrap_or_else(|| open_url.clone())
+                                        )),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(4.))
+                                        .when(total > 1, |r| {
+                                            r.child(
+                                                div()
+                                                    .id(format!("{slider_id}-prev"))
+                                                    .px(design(8.))
+                                                    .py(design(3.))
+                                                    .cursor_pointer()
+                                                    .child("‹")
+                                                    .on_click(move |_, window, _| {
+                                                        step_slide_index(&prev_id, -1, total);
+                                                        window.refresh();
+                                                    }),
+                                            )
+                                            .child(
+                                                div()
+                                                    .id(format!("{slider_id}-next"))
+                                                    .px(design(8.))
+                                                    .py(design(3.))
+                                                    .cursor_pointer()
+                                                    .child("›")
+                                                    .on_click(move |_, window, _| {
+                                                        step_slide_index(&next_id, 1, total);
+                                                        window.refresh();
+                                                    }),
+                                            )
+                                        })
+                                        .child(
+                                            div()
+                                                .id(format!("{slider_id}-open"))
+                                                .px(design(8.))
+                                                .py(design(3.))
+                                                .cursor_pointer()
+                                                .text_size(design(12.))
+                                                .text_color(rgb(palette.muted))
+                                                .child("Open")
+                                                .on_click(move |_, _, cx| {
+                                                    if safe_link(&open_url) {
+                                                        cx.open_url(&open_url);
+                                                    }
+                                                }),
+                                        ),
+                                )
+                                .into_any_element()
+                        }
+                    }),
+            )
+        })
         .into_any_element()
 }
 

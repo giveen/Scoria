@@ -1,5 +1,7 @@
 use super::*;
 use scoria::mcp::{McpClient, McpConfig, manager::Manager};
+#[path = "mcp_cards.rs"]
+mod cards;
 
 #[derive(Clone)]
 pub enum McpCommand {
@@ -12,12 +14,15 @@ pub enum McpCommand {
     Save,
     Connect(String),
     Refresh(String),
-    Disconnect(String),
     Remove(String),
     Inspect(String),
-    Call(String, String),
+    Tab(String, String),
+    Enabled(String, bool),
+    ToolEnabled(String, String, bool),
+    CancelRemove,
+    Discover,
+    Discovered(usize),
     Read(String, String),
-    Prompt(String, String),
 }
 
 #[derive(Clone)]
@@ -52,6 +57,16 @@ pub(super) struct McpUi {
     confirm_remove: Option<String>,
     selected: Option<String>,
     result: Option<Value>,
+    expanded: std::collections::BTreeSet<String>,
+    tabs: BTreeMap<String, String>,
+    previews: BTreeMap<String, String>,
+    discover_open: bool,
+    discover_busy: bool,
+    discover_epoch: u64,
+    discover_cancel: Option<Arc<AtomicBool>>,
+    discovered: Vec<Value>,
+    controls: BTreeMap<String, FocusHandle>,
+    mono: SharedString,
 }
 impl McpUi {
     pub(super) fn connection_statuses(&self) -> Vec<Value> {
@@ -125,7 +140,7 @@ impl Scoria {
             {
                 if runtime["status"] == "connected" {
                     self.mcp.operation = None;
-                    self.status = "Connected".into();
+                    self.status = self.t("settings.mcp.status.connected");
                 } else if runtime["status"] == "error" {
                     self.mcp.operation = None;
                     self.status = runtime["error"]
@@ -148,6 +163,7 @@ impl Scoria {
     }
     pub(super) fn sync_mcp_service(&mut self, cx: &mut Context<Self>) {
         self.pull_mcp_cache();
+        self.sync_mcp_controls(cx);
         if self.mcp.polling {
             return;
         }
@@ -187,6 +203,11 @@ impl Scoria {
         .detach();
     }
     fn open_mcp_form(&mut self, id: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(cancel) = self.mcp.discover_cancel.take() {
+            cancel.store(true, Ordering::Release);
+        }
+        self.mcp.discover_open = false;
+        self.mcp.discover_epoch = self.mcp.discover_epoch.wrapping_add(1);
         let config = id
             .as_ref()
             .and_then(|id| self.mcp.configs.iter().find(|config| &config.id == id))
@@ -297,18 +318,52 @@ impl Scoria {
                     | McpCommand::Connect(_)
                     | McpCommand::Refresh(_)
                     | McpCommand::Remove(_)
+                    | McpCommand::Enabled(_, _)
+                    | McpCommand::ToolEnabled(_, _, _)
+                    | McpCommand::Discovered(_)
             )
         {
             self.status =
                 "This profile is read-only because a data file could not be loaded.".into();
             return;
         }
-        let request_kind = match &command {
-            McpCommand::Read(_, _) => "read",
-            McpCommand::Prompt(_, _) => "prompt",
-            _ => "tool",
-        };
+        let request_kind = "read";
         match command {
+            McpCommand::Discover => self.mcp_discover(cx),
+            McpCommand::Discovered(index) => {
+                if let Some(item) = self.mcp.discovered.get(index).cloned()
+                    && item["alreadyAdded"] != true
+                {
+                    let config = scoria::mcp_config::normalize(&item, None);
+                    match self
+                        .mcp_service()
+                        .and_then(|service| service.import(vec![config]))
+                    {
+                        Ok(()) => self.mcp.discovered[index]["alreadyAdded"] = json!(true),
+                        Err(error) => self.status = error.to_string(),
+                    }
+                }
+            }
+            McpCommand::Enabled(id, enabled) => {
+                if let Err(error) = self
+                    .mcp_service()
+                    .and_then(|service| service.set_enabled(&id, enabled))
+                {
+                    self.status = error.to_string();
+                }
+            }
+            McpCommand::ToolEnabled(id, name, enabled) => {
+                if let Err(error) = self
+                    .mcp_service()
+                    .and_then(|service| service.set_tool_enabled(&id, &name, enabled))
+                {
+                    self.status = error.to_string();
+                }
+            }
+            McpCommand::Tab(id, tab) => {
+                self.mcp.tabs.insert(id, tab);
+            }
+            McpCommand::CancelRemove => self.mcp.confirm_remove = None,
             McpCommand::Add => self.open_mcp_form(None, window, cx),
             McpCommand::EditServer(id) => self.open_mcp_form(Some(id), window, cx),
             McpCommand::Transport(transport) => {
@@ -374,7 +429,7 @@ impl Scoria {
                         self.mcp.form_error.clear();
                         self.mcp.selected = Some(config.id.clone());
                         self.mcp.operation = Some(config.id);
-                        self.status = "Saving and connecting…".into();
+                        self.status = self.t("settings.mcp.saving");
                         self.focus_main(window, cx);
                     }
                     Err(error) => self.mcp.form_error = error.to_string(),
@@ -382,6 +437,11 @@ impl Scoria {
             }
 
             McpCommand::Edit => {
+                if let Some(cancel) = self.mcp.discover_cancel.take() {
+                    cancel.store(true, Ordering::Release);
+                }
+                self.mcp.discover_open = false;
+                self.mcp.discover_epoch = self.mcp.discover_epoch.wrapping_add(1);
                 self.mcp.form = None;
                 self.mcp.form_error.clear();
                 self.mcp.editor = true;
@@ -420,7 +480,7 @@ impl Scoria {
                         self.mcp.operation = Some(id.clone());
                         self.mcp.selected = Some(id);
                         self.mcp.result = None;
-                        self.status = "Connecting…".into();
+                        self.status = self.t("settings.mcp.status.connecting");
                     }
                     Err(error) => self.status = error.to_string(),
                 }
@@ -428,23 +488,6 @@ impl Scoria {
             McpCommand::Refresh(id) => {
                 if let Err(error) = self.mcp_service().and_then(|service| service.refresh(&id)) {
                     self.status = error.to_string();
-                }
-            }
-            McpCommand::Disconnect(id) => {
-                match self
-                    .mcp_service()
-                    .and_then(|service| service.disconnect(&id))
-                {
-                    Ok(()) => {
-                        self.mcp.clients.remove(&id);
-                        self.mcp.snapshots.remove(&id);
-                        self.mcp.operation = None;
-                        self.status.clear();
-                        if self.mcp.selected.as_ref() == Some(&id) {
-                            self.mcp.result = None;
-                        }
-                    }
-                    Err(error) => self.status = error.to_string(),
                 }
             }
             McpCommand::Remove(id) => {
@@ -471,25 +514,15 @@ impl Scoria {
                 if self.mcp.selected.as_ref() != Some(&id) {
                     self.mcp.result = None;
                 }
+                if !self.mcp.expanded.remove(&id) {
+                    self.mcp.expanded.insert(id.clone());
+                }
                 self.mcp.selected = Some(id);
             }
-            McpCommand::Call(id, name)
-            | McpCommand::Read(id, name)
-            | McpCommand::Prompt(id, name) => {
+            McpCommand::Read(id, name) => {
+                self.mcp.selected = Some(id.clone());
                 let Some(client) = self.mcp.clients.get(&id).cloned() else {
                     return;
-                };
-                let input = self.input_text("mcp-arguments", cx);
-                let args = if input.trim().is_empty() {
-                    json!({})
-                } else {
-                    match serde_json::from_str(&input) {
-                        Ok(value) => value,
-                        Err(e) => {
-                            self.status = e.to_string();
-                            return;
-                        }
-                    }
                 };
                 self.status = "Requesting server…".into();
                 if client.is_closed() {
@@ -503,12 +536,9 @@ impl Scoria {
                 let (tx, rx) = mpsc::channel();
                 std::thread::spawn(move || {
                     let cancel = cancelled;
-                    let result = match request_kind {
-                        "read" => client.read_resource(&name, &cancel),
-                        "prompt" => client.get_prompt(&name, args, &cancel),
-                        _ => client.call_tool(&name, args, &cancel),
-                    }
-                    .map_err(|e| e.to_string());
+                    let result = client
+                        .read_resource(&name, &cancel)
+                        .map_err(|e| scoria::mcp::settings::failure_text(&e));
                     let _ = tx.send(result);
                 });
                 cx.spawn(async move |this, cx| {
@@ -535,10 +565,48 @@ impl Scoria {
                                     }
                                     match result {
                                         Ok(value) => {
+                                            if request_kind == "read" {
+                                                let text = value["contents"]
+                                                    .as_array()
+                                                    .into_iter()
+                                                    .flatten()
+                                                    .map(|item| {
+                                                        item["text"]
+                                                            .as_str()
+                                                            .filter(|s| !s.is_empty())
+                                                            .map(str::to_owned)
+                                                            .unwrap_or_else(|| {
+                                                                format!(
+                                                                    "[{} blob]",
+                                                                    item["mimeType"]
+                                                                        .as_str()
+                                                                        .filter(|s| !s.is_empty())
+                                                                        .unwrap_or("binary")
+                                                                )
+                                                            })
+                                                    })
+                                                    .collect::<Vec<_>>()
+                                                    .join("\n\n");
+                                                this.mcp.previews.insert(
+                                                    id.clone(),
+                                                    if text.is_empty() {
+                                                        "(empty)".into()
+                                                    } else {
+                                                        text
+                                                    },
+                                                );
+                                            }
                                             this.mcp.result = Some(value);
                                             this.status.clear();
                                         }
-                                        Err(e) => this.status = e,
+                                        Err(e) => {
+                                            if request_kind == "read" {
+                                                this.mcp
+                                                    .previews
+                                                    .insert(id.clone(), format!("Error: {e}"));
+                                            }
+                                            this.status = e;
+                                        }
                                     };
                                     cx.notify();
                                 });
@@ -555,25 +623,7 @@ impl Scoria {
         cx.notify();
     }
     pub(super) fn mcp_settings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let mut rows = vec![
-            self.hint(self.t("settings.mcp.lead")),
-            div()
-                .flex()
-                .gap(design(8.))
-                .child(self.button(
-                    "mcp-add",
-                    self.t("settings.mcp.add"),
-                    Command::Mcp(McpCommand::Add),
-                    cx,
-                ))
-                .child(self.button(
-                    "mcp-import",
-                    self.t("settings.mcp.import"),
-                    Command::Mcp(McpCommand::Edit),
-                    cx,
-                ))
-                .into_any_element(),
-        ];
+        let mut rows = vec![self.mcp_lead(), self.mcp_toolbar(cx)];
         if let Some(form) = &self.mcp.form {
             let mut fields = vec![
                 self.label(self.t(if form.id.is_some() {
@@ -674,132 +724,32 @@ impl Scoria {
                 ),
             ]));
         }
+        if self.mcp.discover_open {
+            rows.push(self.mcp_discovery_view(cx));
+        }
         for config in self.mcp.configs.iter() {
-            let connected = self.mcp.clients.contains_key(&config.id);
-            let runtime = self.mcp.snapshots.get(&config.id);
-            let state = runtime
-                .and_then(|value| value["status"].as_str())
-                .unwrap_or("disconnected");
-            let failure = runtime
-                .and_then(|value| value["error"].as_str())
-                .unwrap_or("");
-            rows.push(self.block(vec![
-                    self.label(config.name.clone()),
-                    self.hint(if failure.is_empty() {
-                        self.t(&format!("settings.mcp.status.{state}"))
-                    } else {
-                        format!(
-                            "{} · {failure}",
-                            self.t(&format!("settings.mcp.status.{state}"))
-                        )
-                    }),
-                    self.hint(if config.transport == "stdio" {
-                        format!("{} {}", config.command, config.args.join(" "))
-                    } else {
-                        config.url.clone()
-                    }),
-                    div()
-                        .flex()
-                        .gap(design(6.))
-                        .child(self.button(
-                            format!("mcp-edit-{}", config.id),
-                            self.t("settings.mcp.edit"),
-                            Command::Mcp(McpCommand::EditServer(config.id.clone())),
-                            cx,
-                        ))
-                        .child(self.button(
-                            format!("mcp-connect-{}", config.id),
-                            if connected {
-                                "Disconnect"
-                            } else {
-                                "Trust and connect"
-                            },
-                            Command::Mcp(if connected {
-                                McpCommand::Disconnect(config.id.clone())
-                            } else {
-                                McpCommand::Connect(config.id.clone())
-                            }),
-                            cx,
-                        ))
-                        .child(self.button(
-                            format!("mcp-inspect-{}", config.id),
-                            "Inspect",
-                            Command::Mcp(McpCommand::Inspect(config.id.clone())),
-                            cx,
-                        ))
-                        .when(connected, |row| {
-                            row.child(self.button(
-                                format!("mcp-refresh-{}", config.id),
-                                self.t("settings.mcp.refresh"),
-                                Command::Mcp(McpCommand::Refresh(config.id.clone())),
-                                cx,
-                            ))
-                        })
-                        .child(self.button(
-                            format!("mcp-remove-{}", config.id),
-                            self.t(if self.mcp.confirm_remove.as_ref() == Some(&config.id) {
-                                "settings.mcp.removeYes"
-                            } else {
-                                "settings.mcp.remove"
-                            }),
-                            Command::Mcp(McpCommand::Remove(config.id.clone())),
-                            cx,
-                        ))
-                        .into_any_element(),
-                ]));
+            rows.push(self.mcp_server_card(config, cx));
         }
         if self.mcp.configs.is_empty() {
-            rows.push(self.block(vec![self.hint(self.t("settings.mcp.empty"))]));
+            rows.push(self.hint(self.t("settings.mcp.empty")));
         }
-        if let Some(id) = &self.mcp.selected
-            && let Some(snapshot) = self.mcp.snapshots.get(id)
+        if let Some(result) = &self.mcp.result
+            && self
+                .mcp
+                .selected
+                .as_ref()
+                .is_none_or(|id| !self.mcp.previews.contains_key(id))
         {
-            rows.push(self.label("Tool arguments · JSON"));
-            rows.push(self.field("mcp-arguments", 100.));
-            for tool in snapshot["tools"].as_array().into_iter().flatten() {
-                if let Some(name) = tool["name"].as_str() {
-                    rows.push(self.block(vec![
-                        self.label(name.to_owned()),
-                        self.hint(tool["description"].as_str().unwrap_or("").to_owned()),
-                        self.button(
-                            format!("mcp-tool-{name}"),
-                            "Run tool",
-                            Command::Mcp(McpCommand::Call(id.clone(), name.into())),
-                            cx,
-                        ),
-                    ]));
-                }
-            }
-            for resource in snapshot["resources"].as_array().into_iter().flatten() {
-                if let Some(uri) = resource["uri"].as_str() {
-                    rows.push(self.button(
-                        format!("mcp-resource-{uri}"),
-                        format!("Preview {uri}"),
-                        Command::Mcp(McpCommand::Read(id.clone(), uri.into())),
-                        cx,
-                    ));
-                }
-            }
-            for prompt in snapshot["prompts"].as_array().into_iter().flatten() {
-                if let Some(name) = prompt["name"].as_str() {
-                    rows.push(self.button(
-                        format!("mcp-prompt-{name}"),
-                        format!("Prompt: {name}"),
-                        Command::Mcp(McpCommand::Prompt(id.clone(), name.into())),
-                        cx,
-                    ));
-                }
-            }
-            rows.push(
-                self.hint(serde_json::to_string_pretty(snapshot.as_ref()).unwrap_or_default()),
-            );
-        }
-        if let Some(result) = &self.mcp.result {
             let text = serde_json::to_string_pretty(result).unwrap_or_default();
             rows.push(self.block(vec![
-                self.label("Result"),
+                self.label(self.t("settings.mcp.result")),
                 self.hint(text.clone()),
-                self.button("mcp-copy-result", "Copy result", Command::Copy(text), cx),
+                self.button(
+                    "mcp-copy-result",
+                    self.t("settings.mcp.copyResult"),
+                    Command::Copy(text),
+                    cx,
+                ),
             ]));
         }
         rows

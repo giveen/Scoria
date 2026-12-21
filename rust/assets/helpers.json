@@ -1,0 +1,213 @@
+{
+  "source_sha256": "c4bf1adeba8581a66c1b7b2d5503c5d39dc26dbe537b286e34d1925c4bf23a31",
+  "schema_sha256": "28400380a240cca0d156a01d8ea8abc273b5c25a4ab2c8b86f16180bdc2bf96e",
+  "limits": {
+    "most": 4,
+    "wait": 600,
+    "longest": 1800,
+    "log": 6,
+    "compact": 0.82,
+    "full": 0.94,
+    "title": 40,
+    "save": 800,
+    "think": 2500
+  },
+  "tones": [
+    "120, 178, 255",
+    "186, 150, 255",
+    "110, 214, 168",
+    "240, 188, 110"
+  ],
+  "own": [
+    "spawn_agent",
+    "wait_agent",
+    "send_message",
+    "interrupt_agent",
+    "list_agents"
+  ],
+  "kept": [
+    "spawn_agent",
+    "wait_agent",
+    "send_message",
+    "interrupt_agent",
+    "list_agents",
+    "ask_user",
+    "plan",
+    "notepad",
+    "routine",
+    "calendar",
+    "memory",
+    "record",
+    "show_pictures"
+  ],
+  "by_user": [
+    "user",
+    "restart"
+  ],
+  "markers": {
+    "task": "__SCORIA_TASK_63d13__",
+    "title": "__SCORIA_TITLE_63d13__",
+    "text": "__SCORIA_TEXT_63d13__",
+    "still": "__SCORIA_STILL_63d13__"
+  },
+  "notes": {
+    "role": "This message comes from the app, not from the user. You are a helper of the main agent of this chat: it gave you one part of the user's task, named “__SCORIA_TITLE_63d13__”, and works on other parts meanwhile, as other helpers may. Everyone works in the same folder at the same time, so change only the files your part needs, and leave the others' files to them. You cannot ask the user anything and nobody sees your work while you do it: when something only the user can decide comes up, take the safest reasonable choice, or stop there, and say so in your report. Check your work as the instructions say before you call it done. When you are done, end your turn with your report to the main agent: what you did, which files you changed, how you checked it and what you saw, and what is left or uncertain. Short and plain. Your report goes to the main agent, not to the user.\n\nYour part of the task:\n__SCORIA_TASK_63d13__",
+    "fromAgent": "A message from the main agent:\n__SCORIA_TEXT_63d13__",
+    "fromUser": "This message comes from the app: the user wrote to you directly, in the window where they watch the helpers. Take it into account from now on:\n__SCORIA_TEXT_63d13__",
+    "finish": "This note comes from the app: your conversation is nearly as long as this model can hold. Finish now: end your turn with your report of what is done and what is left.",
+    "resumed": {
+      "restart": "This note comes from the app: you were stopped before you finished, when the app was closed. Your conversation above is as you left it; the files are as they are now, and others may have changed some since. Go on with your part from where you stopped: look again at what you were doing, without starting over and without redoing what is done.",
+      "agent": "This note comes from the app: you were stopped before you finished, by the main agent. Your conversation above is as you left it; the files are as they are now, and others may have changed some since. Go on with your part from where you stopped: look again at what you were doing, without starting over and without redoing what is done.",
+      "user": "This note comes from the app: you were stopped before you finished, by the user. Your conversation above is as you left it; the files are as they are now, and others may have changed some since. Go on with your part from where you stopped: look again at what you were doing, without starting over and without redoing what is done.",
+      "": "This note comes from the app: you were stopped before you finished, by the user. Your conversation above is as you left it; the files are as they are now, and others may have changed some since. Go on with your part from where you stopped: look again at what you were doing, without starting over and without redoing what is done."
+    },
+    "reports": "This note comes from the app, not from the user: news of your helpers.\n\n__SCORIA_TEXT_63d13__\n\nStill at work:\n__SCORIA_STILL_63d13__\n\nRead this before you go on. Look at what they made yourself before you build on it or tell the user: their work is yours to answer for.",
+    "reportsIdle": "This note comes from the app, not from the user: news of your helpers.\n\n__SCORIA_TEXT_63d13__\n\nRead this before you go on. Look at what they made yourself before you build on it or tell the user: their work is yours to answer for.",
+    "ultra": "This note comes from the app, not from the user: the user chose the highest effort, Ultra. Hand work out to helpers whenever parts of the task can go on at the same time, or whenever a helper would make the result better: this is what Ultra is for. A small or single-file task still stays with you.",
+    "notUltra": "This note comes from the app, not from the user: the effort is no longer Ultra. Decide about helpers as the instructions say."
+  },
+  "schemas": [
+    {
+      "type": "function",
+      "function": {
+        "name": "spawn_agent",
+        "description": "Start a helper: another agent like you, with your model and your tools (except asking the user, the plan, the notepad, routines, the calendar, memory, the record, pictures in the reply and starting helpers), working at the same time as you in the same folder, with a browser tab of its own. It knows nothing but your message, so the message holds everything it needs: the goal, the files and places, what done looks like and how to check it, what not to touch. It goes on after your turn ends. It ends with a report that comes to you by itself: at your next step, or in a new turn the app starts for you once all your helpers have finished. The user sees your helpers at work and can write to them or stop them. See the instructions on helpers for when to start one.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "task_name": {
+              "type": "string",
+              "description": "The part in one to four words of the user's language, the name the user sees, e.g. \"Меню и цены\""
+            },
+            "message": {
+              "type": "string",
+              "description": "The whole task for the helper, in the user's language: what to do, where, what done looks like, how to check it, which files are its own and which to leave alone"
+            }
+          },
+          "required": [
+            "task_name",
+            "message"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "wait_agent",
+        "description": "Wait until one of your helpers finishes, then get the reports of all that have finished since you were last told, and how the others stand. Use it only when your next step needs a helper's result now: reports also come to you by themselves. It also returns when the user writes to you or when the time is up. Prefer long waits: minutes, not seconds.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "timeout_seconds": {
+              "type": "integer",
+              "description": "How long to wait at most, in seconds; 600 by default, 1800 at most"
+            }
+          },
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "send_message",
+        "description": "Send a helper more to do or a correction. A helper at work reads it after its current step; one that has finished starts again on it, with its conversation as it was; one that was stopped goes on from where it stopped. Its new report comes to you as the first did.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "description": "The helper's task_name"
+            },
+            "message": {
+              "type": "string",
+              "description": "What to tell it, in the user's language"
+            }
+          },
+          "required": [
+            "target",
+            "message"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "interrupt_agent",
+        "description": "Stop a helper whose work is no longer needed or went wrong. What it changed stays, and so does its conversation: send_message sends it on again.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "description": "The helper's task_name"
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_agents",
+        "description": "How your helpers stand: at work and on what, done, stopped or failed.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    }
+  ],
+  "tool_notes": {
+    "goal": "[GOAL] The user set a goal for this chat with /goal. Work until it is verifiably complete: plan it, do it in steps, and prove it yourself (build it, run it, test it) before you call it done. A partial result, a summary or a first attempt is not done. The goal:",
+    "goalVerify": "This note comes from the app, not from the user: you are about to finish, but the goal is not verified complete yet. Check it against reality first: run the build, tests or commands that prove it and inspect the result yourself. If — and only if — the goal is verifiably complete, reply with exactly GOAL DONE and nothing else. Otherwise keep working on what is missing now; do not explain or wrap up.",
+    "goalContinue": "This note comes from the app, not from the user: that reply did not verify the goal complete, so the goal is still open. Keep going now: do the next missing piece, then verify the same way — only an exact GOAL DONE ends it.",
+    "declined": "The user declined this action. Don't try it again another way: say what you wanted to do and why, or choose a different approach.",
+    "message": "The user didn't approve this and sent a new message instead, read it next.",
+    "withdrawn": "This note comes from the app, not from the user: the user took that message back before you could read it, so there is no new message. The step it stood in for was not done: ask the user how to go on before you try it again.",
+    "cut": "Stopped halfway: the user sent you a message and asked you to read it at once, so this action was cut short and may be half done. Read the message next, and check what this action left before you count on it.",
+    "notDone": "Not done: the user sent you a message and asked you to read it at once, so this action was not started. Read the message next.",
+    "cutReply": "This note comes from the app, not from the user: the user sent you a message and asked you to read it at once, so your answer was stopped before you wrote it. Read the message next.",
+    "background": "Still running, in the background now: the user sent you a message and asked you to read it at once, so this command goes on by itself while you read it. Read the message next. Do not run the command again, and do not wait or look for it: once it ends, a note from the app tells you how it ended, and if you have finished by then, the app brings you back to it.",
+    "backgroundDone": "This note comes from the app, not from the user: a command you left running in the background has ended. The command:",
+    "backgroundStopped": "This note comes from the app, not from the user: the user pressed End, which also stopped a command you had left running in the background. It did not finish. The command:",
+    "cancelled": "Cancelled: the user stopped the agent.",
+    "reconnect": "This note comes from the app, not from the user: the last response was interrupted by a temporary provider failure. Continue the user's task from the saved progress, without restarting or repeating text already shown. Completed tool calls and their results above remain valid: do not run them again just because the response was interrupted. Incomplete tool calls from the failed response were discarded and were not executed; request them afresh only if still needed. Continue working without asking the user to press Retry.",
+    "images": "This message comes from the app, not from the user: the pictures your last tool calls returned, in order.",
+    "browserMessage": "The user has taken control of the browser and sent you a message instead, read it next. The browser stays theirs until they press Hand back.",
+    "handedBack": "The user took control of the browser for a while and has handed it back. The page may have changed, so this action was not done. This is the page now:",
+    "cutShort": "The user took control of the browser while this action was running, so it was cut short and may be half done. They have handed the browser back. This is the page now:",
+    "browserHandback": "This note comes from the app, not from the user: the user took control of the browser for a while and has now handed control back to you. Previous element refs may be stale — take a fresh browser_snapshot before acting on the page unless a fresh snapshot follows below.",
+    "browserResumed": "This note comes from the app, not from the user: the user took control of the browser and has now handed control back to you. Continue the user's task from the current page state below.",
+    "browser": "This note comes from the app, not from the user: what the built-in browser holds right now.",
+    "browserEmpty": "- The browser panel is closed and no pages are open in it.",
+    "state": "This note comes from the app, not from the user: the day and the permission mode, as they stand from here on.",
+    "memory": "This note comes from the app, not from the user: what you remember about the user from all their chats, as it stands now.",
+    "memoryEmpty": "- Nothing is remembered now.",
+    "memoryOff": "- The user has switched the memory off: nothing is remembered and nothing can be saved until they switch it on again.",
+    "pad": "This note comes from the app, not from the user: the user's notepad, as it stands now.",
+    "padEmpty": "- The notepad is empty.",
+    "ids": "The ids in brackets are for the tools alone: the user never sees them, so never write them to the user.",
+    "routines": "This note comes from the app, not from the user: the routines of this chat, as they stand now.",
+    "routinesNone": "- This chat has no routines now.",
+    "peers": "This note comes from the app, not from the user: who else is at work in this folder right now.",
+    "peersRule": "Leave their files and their tasks to them: do not do the same work twice. While one of them works, a change to a file it is changing is refused, whether by the file tools or by a command that names the file, and so are git commands that would move or sweep up its work: switching branches, reset, stash, clean, restore, merge, rebase, pull, add -A and commit -a. Stage and commit only the files of your own task, by name. Installs and builds in this folder run one at a time: yours waits until theirs is done.",
+    "peersNone": "- Nobody else is at work here now.",
+    "servers": "This note comes from the app, not from the user: servers that other agents started on this computer and that are still running. Their ports are taken: give yours another one.",
+    "serversNone": "- No other agent runs a server now.",
+    "record": "This note comes from the app, not from the user: this chat's private record, as it stands now. No other chat can see it.",
+    "recordEmpty": "- The record is empty.",
+    "skills": "This note comes from the app, not from the user: the skills you can use, as they stand now. Load one with the skill tool when a task fits it.",
+    "skillsNone": "- No skills are set up now.",
+    "picked": "This comes from the app, not from the user: the user picked these skills for this message with /name, and their instructions follow. They are the user's choice for this task: work by them alone and load no other skill for it.",
+    "pickedAgain": "The user picked a skill whose instructions are already above in this conversation; use it for this message:",
+    "plan": "This note comes from the app, not from the user: your plan for the task under way, as it stands now. The user sees it at the top of the chat.",
+    "planNudge": "This note comes from the app, not from the user: this task has taken a good many steps, and there is no plan for it. If it has several parts, make the plan now with the plan tool, the parts already done included, check those again and close them with what you saw, then go on by it. If it is one small thing, go on without."
+  }
+}

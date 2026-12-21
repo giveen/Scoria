@@ -26,6 +26,11 @@ Do not treat Linux visual fixtures as proof of Windows snapping, OS themes,
 nonclient accessibility, drag, native hit tests or busy-close behavior. Existing
 Windows/macOS tray/Quick lifecycle gaps remain independently required.
 
+Source also enables transparent acrylic on Windows build 22000+ and sidebar
+vibrancy on macOS (`desktop/main.js`48–52). The current opaque caption covers the
+non-glass path. Those native materials and transparent caption/background
+composition remain required; the Linux fixture is not evidence of Windows 11 glass.
+
 `smoke-caption-renderer.py` captures the real caption renderer in an isolated
 example under private Xvfb/lavapipe.12 frames cover80/100/125/200% across dark,
 light and Basalt. Pixel checks require exact background/height and all3 visible

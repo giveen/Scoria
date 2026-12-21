@@ -182,12 +182,12 @@ impl Scoria {
         cx.notify();
     }
     pub(super) fn antigravity_settings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let mut out=vec![self.hint("Antigravity uses your installed official agy CLI. Its sign-in and harness tools stay in the CLI.")];
+        let mut out=vec![self.hint(self.t("settings.antigravity.hint"))];
         if self.antigravity.view["connected"] == true {
-            out.push(self.label("Connected to Antigravity CLI"));
+            out.push(self.label(self.t("settings.antigravity.connected")));
             out.push(self.button(
                 "agy-disconnect",
-                "Disconnect",
+                self.t("settings.antigravity.disconnect"),
                 Command::Antigravity(AntigravityCommand::Disconnect),
                 cx,
             ));
@@ -244,7 +244,7 @@ impl Scoria {
             }
         }
         if self.antigravity.busy {
-            out.push(self.hint("Waiting for the official Antigravity CLI…"));
+            out.push(self.hint(self.t("settings.antigravity.waiting")));
             out.push(self.button(
                 "agy-cancel",
                 "Cancel check",

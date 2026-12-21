@@ -60,3 +60,26 @@ fn source_routine_phrases_match_all_locales_and_schedule_kinds() {
         );
     }
 }
+
+#[test]
+fn routine_pill_say_and_when_use_locale_words_and_today() {
+    let rule: RoutineRule = serde_json::from_value(json!({"kind":"daily","time":"09:00"})).unwrap();
+    assert_eq!(
+        routine_words::pill_say(&rule, "en", 1_800_000_000_000),
+        "Every day at 9:00 AM"
+    );
+    let now = chrono::Local::now();
+    let stamp = now.timestamp_millis();
+    let clock = scoria::sidebar_model::clock(
+        "en",
+        chrono::Timelike::hour(&now),
+        chrono::Timelike::minute(&now),
+    );
+    let when = routine_words::when(stamp, "en", stamp, true).unwrap();
+    assert_eq!(when, format!("today {clock}"));
+    assert_eq!(
+        routine_words::when(stamp, "en", stamp, false).unwrap(),
+        clock
+    );
+    assert_eq!(routine_words::when(0, "en", stamp, true).unwrap(), "");
+}

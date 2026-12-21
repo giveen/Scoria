@@ -10,8 +10,8 @@ pub enum MessageAction {
     Fork(usize),
     ForkChat,
     RemoveForkImage(usize),
-    SaveEdit,
-    CancelEdit,
+    SaveEdit(usize),
+    CancelEdit(usize),
 }
 
 impl Scoria {

@@ -2,7 +2,11 @@
 use super::rules_panel::{Pick, RulesCommand as RC};
 use super::*;
 use scoria::rules::editor as ed;
-use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    rc::Rc,
+};
 
 #[derive(Default)]
 pub(super) struct RulesViewState {
@@ -12,6 +16,8 @@ pub(super) struct RulesViewState {
     menu_key: RefCell<String>,
     pointed: RefCell<usize>,
     gesture: RefCell<Option<RuleGesture>>,
+    settle: RefCell<Option<RuleDropSettle>>,
+    settle_serial: Cell<u64>,
     targets: Rc<RefCell<RuleTargetBounds>>,
     snapshots: RefCell<BTreeMap<String, Rc<str>>>,
 }
@@ -23,7 +29,6 @@ struct RuleBlockDrag {
     part: String,
     index: usize,
     snapshot: Rc<str>,
-    label: String,
 }
 struct RuleGesture {
     payload: RuleBlockDrag,
@@ -33,6 +38,14 @@ struct RuleGesture {
     lifted: bool,
     boxes: Vec<(usize, Bounds<Pixels>)>,
     to: usize,
+    shift: Pixels,
+}
+#[derive(Clone)]
+struct RuleDropSettle {
+    part: String,
+    index: usize,
+    offset: Pixels,
+    token: u64,
 }
 fn rules_drag_ready(dy: Pixels, threshold: Pixels) -> bool {
     dy.abs() >= threshold
@@ -52,6 +65,90 @@ fn rules_drag_destination(from: usize, boxes: &[(usize, Bounds<Pixels>)], dy: Pi
         }
     }
     to
+}
+/// Source moves every crossed sibling by the dragged block's original height plus
+/// its 14px gap. The dragged block itself stays under the pointer clone.
+fn rules_drag_shift(shift: Pixels, from: usize, to: usize, index: usize) -> Pixels {
+    if index == from {
+        return px(0.);
+    }
+    if from < to && index > from && index <= to {
+        -shift
+    } else if from > to && index >= to && index < from {
+        shift
+    } else {
+        px(0.)
+    }
+}
+/// The final top of the moved block after the frozen source list is reordered;
+/// used to start Source's 420ms settle animation at the exact drop point.
+fn rules_drag_placed_top(
+    boxes: &[(usize, Bounds<Pixels>)],
+    from: usize,
+    to: usize,
+    gap: Pixels,
+) -> Option<Pixels> {
+    let mut sorted: Vec<(usize, Bounds<Pixels>)> = boxes.to_vec();
+    sorted.sort_by_key(|(index, _)| *index);
+    let first_top = sorted.first()?.1.top();
+    let moved = sorted.iter().find(|(index, _)| *index == from)?.1;
+    let mut order: Vec<usize> = sorted.iter().map(|(index, _)| *index).collect();
+    let at = order.iter().position(|index| *index == from)?;
+    order.remove(at);
+    let destination = to.min(order.len());
+    order.insert(destination, from);
+    let mut top = first_top;
+    for (position, index) in order.into_iter().enumerate() {
+        if position == to {
+            return Some(top);
+        }
+        let bounds = if index == from {
+            moved
+        } else {
+            sorted.iter().find(|(item, _)| *item == index)?.1
+        };
+        top += bounds.size.height + gap;
+    }
+    None
+}
+/// Source translates the lifted block only along Y and keeps its grab offset.
+/// The overlay is clamped to the Rules page because it sits above the scroll view.
+fn rules_drag_preview_origin(
+    original: Bounds<Pixels>,
+    dy: Pixels,
+    page: Bounds<Pixels>,
+) -> Point<Pixels> {
+    let max_top = (page.bottom() - original.size.height).max(page.top());
+    let max_left = (page.right() - original.size.width).max(page.left());
+    point(
+        original.left().max(page.left()).min(max_left),
+        (original.top() + dy).max(page.top()).min(max_top),
+    )
+}
+/// Source `cubic-bezier(0.34, 1.32, 0.64, 1)` for the drop settle.
+fn rules_spring(t: f32) -> f32 {
+    if t <= 0. {
+        return 0.;
+    }
+    if t >= 1. {
+        return 1.;
+    }
+    let point_at = |s: f32| {
+        let u = 1. - s;
+        let x = 3. * u * u * s * 0.34 + 3. * u * s * s * 0.64 + s * s * s;
+        let y = 3. * u * u * s * 1.32 + 3. * u * s * s + s * s * s;
+        (x, y)
+    };
+    let (mut low, mut high) = (0., 1.);
+    for _ in 0..20 {
+        let mid = (low + high) / 2.;
+        if point_at(mid).0 < t {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    point_at((low + high) / 2.).1
 }
 fn rules_drag_bounds(window: &Window) -> Bounds<Pixels> {
     let area = window.viewport_size();
@@ -238,7 +335,9 @@ fn short_model(text: &str) -> String {
 
 impl Scoria {
     pub(super) fn cancel_rules_drag(&mut self, cx: &mut Context<Self>) {
-        if self.rules_ui.view.gesture.borrow_mut().take().is_some() {
+        let gesture = self.rules_ui.view.gesture.borrow_mut().take().is_some();
+        let settle = self.rules_ui.view.settle.borrow_mut().take().is_some();
+        if gesture || settle {
             cx.notify();
         }
     }
@@ -300,6 +399,12 @@ impl Scoria {
         if !gesture.lifted || self.settings.as_deref() != Some("rules") {
             return;
         }
+        let dy = gesture.at.y - gesture.down.y;
+        let original = gesture
+            .boxes
+            .iter()
+            .find(|(index, _)| *index == gesture.payload.index)
+            .map(|(_, bounds)| *bounds);
         let drag = gesture.payload;
         let Some(edit) = &self.rules_ui.editing else {
             return;
@@ -311,8 +416,66 @@ impl Scoria {
             return;
         }
         let to = gesture.to;
-        if to != drag.index {
-            self.rules_command(RC::Move(drag.part, drag.index, to), window, cx);
+        let lifted_top = original
+            .map(|bounds| rules_drag_preview_origin(bounds, dy, rules_drag_bounds(window)).y);
+        let moved = to != drag.index;
+        let snapshot = drag.snapshot.clone();
+        let mut placed_top = None;
+        if moved {
+            self.rules_command(RC::Move(drag.part.clone(), drag.index, to), window, cx);
+            let changed = self
+                .rules_ui
+                .editing
+                .as_ref()
+                .is_some_and(|edit| ed::serialize(&edit.rule[&drag.part]) != snapshot.as_ref());
+            if changed {
+                placed_top = rules_drag_placed_top(
+                    &gesture.boxes,
+                    drag.index,
+                    to,
+                    crate::size_ui::pixels(14., window),
+                );
+            }
+        } else {
+            placed_top = original.map(|bounds| bounds.top());
+        }
+        // Source settles the placed block from the lifted point with the original
+        // 420ms spring. The copied clone is replaced by the real block at drop.
+        if let (Some(lifted_top), Some(placed_top)) = (lifted_top, placed_top)
+            && !cx.reduce_motion()
+            && self.rules_ui.editing.is_some()
+        {
+            let token = self.rules_ui.view.settle_serial.get().wrapping_add(1);
+            self.rules_ui.view.settle_serial.set(token);
+            *self.rules_ui.view.settle.borrow_mut() = Some(RuleDropSettle {
+                part: drag.part.clone(),
+                index: to,
+                offset: lifted_top - placed_top,
+                token,
+            });
+            let part = drag.part.clone();
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(440))
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    let clear = {
+                        let mut settle = this.rules_ui.view.settle.borrow_mut();
+                        if settle.as_ref().is_some_and(|settle| {
+                            settle.token == token && settle.part == part && settle.index == to
+                        }) {
+                            settle.take();
+                            true
+                        } else {
+                            false
+                        }
+                    };
+                    if clear {
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
         }
         window.prevent_default();
         cx.stop_propagation();
@@ -1145,7 +1308,15 @@ impl Scoria {
                 ));
             }
         }
-        chain = chain.child(self.rule_block("when", 0, icon, (words, None, Vec::new()), false, cx));
+        chain = chain.child(self.rule_block(
+            "when",
+            0,
+            icon,
+            (words, None, Vec::new()),
+            false,
+            window,
+            cx,
+        ));
         if !s(&rule["ccIf"]).is_empty() {
             chain = chain.child(self.rule_block(
                 "ccif",
@@ -1167,6 +1338,7 @@ impl Scoria {
                     Vec::new(),
                 ),
                 false,
+                window,
                 cx,
             ));
         }
@@ -1201,6 +1373,7 @@ impl Scoria {
                 "if",
                 (words, None, Vec::new()),
                 false,
+                window,
                 cx,
             ));
         }
@@ -1379,6 +1552,7 @@ impl Scoria {
         }
         text
     }
+    #[allow(clippy::too_many_arguments)]
     fn rule_block(
         &self,
         part: &str,
@@ -1386,18 +1560,44 @@ impl Scoria {
         icon: &str,
         content: (Vec<AnyElement>, Option<String>, Vec<AnyElement>),
         inside: bool,
+        window: &Window,
         cx: &Context<Self>,
     ) -> AnyElement {
         let (words, sub, extra) = content;
         let ink = self.rules_ink();
         let removable = matches!(part, "if" | "then");
         let group = SharedString::from(format!("rules-block-{part}-{index}"));
+        let (drag_hidden, drag_shift, settle) = {
+            let gesture = self.rules_ui.view.gesture.borrow();
+            let active = gesture.as_ref().filter(|gesture| {
+                gesture.lifted
+                    && gesture.payload.part == part
+                    && gesture.payload.epoch == self.rules_ui.edit_epoch
+            });
+            let hidden = active.is_some_and(|gesture| gesture.payload.index == index);
+            let shift = active.map_or(px(0.), |gesture| {
+                rules_drag_shift(gesture.shift, gesture.payload.index, gesture.to, index)
+            });
+            drop(gesture);
+            let settle = self
+                .rules_ui
+                .view
+                .settle
+                .borrow()
+                .as_ref()
+                .filter(|settle| settle.part == part && settle.index == index)
+                .map(|settle| (settle.offset, settle.token));
+            (hidden, shift, settle)
+        };
         let mut block = div()
             .id(group.clone())
             .group(group.clone())
             .relative()
             .mt(design(if part == "when" { 0. } else { 14. }))
             .when(inside, |s| s.ml(design(28.)))
+            .when(removable, |s| s.cursor(CursorStyle::OpenHand))
+            .when(drag_shift != px(0.), |s| s.top(drag_shift))
+            .when(drag_hidden, |s| s.opacity(0.))
             .px(design(13.))
             .py(design(11.))
             .rounded(design(16.))
@@ -1471,11 +1671,6 @@ impl Scoria {
                     .get(&part)
                     .cloned()
                     .unwrap_or_else(|| Rc::from("null")),
-                label: self.rule_t(if part == "if" {
-                    "conditions"
-                } else {
-                    "actions"
-                }),
             };
             let targets = self.rules_ui.view.targets.clone();
             let target = (part.clone(), index);
@@ -1496,6 +1691,12 @@ impl Scoria {
                         if boxes.len() < 2 {
                             return;
                         }
+                        let dragged = boxes
+                            .iter()
+                            .find(|(index, _)| *index == drag.index)
+                            .map(|(_, bounds)| bounds.size.height)
+                            .unwrap_or(px(0.));
+                        let shift = dragged + crate::size_ui::pixels(14., window);
                         *this.rules_ui.view.gesture.borrow_mut() = Some(RuleGesture {
                             payload: drag.clone(),
                             down: event.position,
@@ -1504,6 +1705,7 @@ impl Scoria {
                             lifted: false,
                             boxes,
                             to: drag.index,
+                            shift,
                         });
                     }),
                 )
@@ -1538,7 +1740,30 @@ impl Scoria {
                     .child(glyph("cross", 12.).text_color(ink.fg(0.4))),
                 );
         }
-        block.into_any_element()
+        if let Some((offset, token)) = settle {
+            let shadow_y = crate::size_ui::pixels(12., window);
+            let shadow_blur = crate::size_ui::pixels(30., window);
+            block
+                .with_animation(
+                    SharedString::from(format!("rules-settle-{part}-{index}-{token}")),
+                    Animation::new(Duration::from_millis(420)).with_easing(rules_spring),
+                    move |block, t| {
+                        let rest = (1. - t).clamp(0., 1.);
+                        block
+                            .top(px(f32::from(offset) * (1. - t)))
+                            .shadow(vec![BoxShadow {
+                                color: black().opacity(0.25 * rest),
+                                offset: point(px(0.), px(f32::from(shadow_y) * rest)),
+                                blur_radius: px(f32::from(shadow_blur) * rest),
+                                spread_radius: px(0.),
+                                inset: false,
+                            }])
+                    },
+                )
+                .into_any_element()
+        } else {
+            block.into_any_element()
+        }
     }
     fn rule_action(
         &self,
@@ -1643,7 +1868,404 @@ impl Scoria {
                 cx,
             ));
         }
-        self.rule_block("then", index, kind, (words, sub, extra), inside, cx)
+        self.rule_block("then", index, kind, (words, sub, extra), inside, window, cx)
+    }
+    fn rule_clone_text(&self, text: String) -> AnyElement {
+        div().child(text).into_any_element()
+    }
+    fn rule_clone_token(&self, text: String) -> AnyElement {
+        let ink = self.rules_ink();
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(design(7.))
+            .h(design(28.))
+            .min_h(design(28.))
+            .px(design(10.))
+            .rounded(design(8.))
+            .text_size(design(14.))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(ink.fg(0.66))
+            .bg(ink.fg(0.08))
+            .child(text)
+            .child(glyph("arrows", 8.).h(design(12.)).text_color(ink.fg(0.45)))
+            .into_any_element()
+    }
+    fn rule_clone_input(
+        &self,
+        key: &str,
+        fallback: &str,
+        code: bool,
+        wide: bool,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let ink = self.rules_ink();
+        let live = self.inputs.get(key);
+        let text = match live {
+            Some(input) => input.read(cx).text().to_owned(),
+            None if fallback.is_empty() => String::new(),
+            None => ed::display(&json!(fallback)),
+        };
+        let width = if wide {
+            48.
+        } else {
+            live.map(|input| f32::from(input.read(cx).design_ink_width(window)).ceil() + 23.)
+                .unwrap_or(48.)
+                .max(48.)
+        };
+        let family = if code {
+            if cfg!(target_os = "linux") {
+                "DejaVu Sans Mono"
+            } else if cfg!(target_os = "windows") {
+                "Consolas"
+            } else {
+                "Menlo"
+            }
+        } else if cfg!(target_os = "linux") {
+            "Noto Sans"
+        } else if cfg!(target_os = "windows") {
+            "Segoe UI"
+        } else {
+            ".SystemUIFont"
+        };
+        let size = if code {
+            if wide { 12.5 } else { 13. }
+        } else if wide {
+            13.5
+        } else {
+            14.
+        };
+        let line = if code && wide { 1.6 } else { 1.5 };
+        let mut field = div()
+            .when(!wide, |s| {
+                s.w(design(width))
+                    .max_w_full()
+                    .h(design(28.))
+                    .rounded(design(8.))
+                    .px(design(10.))
+                    .py(design(if code { 4.25 } else { 3.5 }))
+                    .bg(ink.fg(0.08))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+            })
+            .when(wide, |s| {
+                s.w_full()
+                    .min_h(design(if code { 42. } else { 64. }))
+                    .mt(design(10.))
+                    .mb(design(2.))
+                    .px(design(13.))
+                    .py(design(11.))
+                    .rounded(design(10.))
+                    .bg(if ink.light {
+                        rgba(0x141e3c0d).into()
+                    } else {
+                        black().opacity(0.28)
+                    })
+                    .whitespace_normal()
+            })
+            .text_size(design(size))
+            .line_height(relative(line))
+            .font_family(family)
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(ink.fg(ink.primary));
+        if wide {
+            field = field.child(div().child(text));
+        } else {
+            field = field
+                .flex()
+                .items_center()
+                .child(div().whitespace_nowrap().child(text));
+        }
+        field.into_any_element()
+    }
+    fn rule_clone_condition_parts(
+        &self,
+        index: usize,
+        condition: &Value,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
+        let field = s(&condition["field"]);
+        let mut words = vec![
+            self.rule_clone_text(self.rule_t("if")),
+            self.rule_clone_token(self.rule_t(&format!("field.{field}"))),
+        ];
+        if field != "risky" {
+            words.push(self.rule_clone_token(self.rule_t(&format!("op.{}", s(&condition["op"])))));
+            let fallback = if scoria::localization::js_truthy(&condition["value"]) {
+                ed::display(&condition["value"])
+            } else {
+                String::new()
+            };
+            words.push(self.rule_clone_input(
+                &format!("rules-if-{index}-value"),
+                &fallback,
+                false,
+                false,
+                window,
+                cx,
+            ));
+        }
+        words
+    }
+    fn rule_clone_action_parts(
+        &self,
+        index: usize,
+        action: &Value,
+        event: &str,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> (String, Vec<AnyElement>, Option<String>, Vec<AnyElement>) {
+        let kind = s(&action["type"]).to_owned();
+        let mut words = Vec::new();
+        let mut extra = Vec::new();
+        let mut sub = None;
+        let label = if kind == "deny" && event == "UserPromptSubmit" {
+            "denyMessage"
+        } else if kind == "mcp_tool" {
+            "mcp"
+        } else {
+            kind.as_str()
+        };
+        words.push(self.rule_clone_text(self.rule_t(&format!("act.{label}"))));
+        let part = match kind.as_str() {
+            "deny" | "stop" | "keepGoing" => Some("reason"),
+            "context" | "notify" => Some("text"),
+            "check" => Some("command"),
+            "http" => Some("url"),
+            "mcp_tool" => Some("mcpTool"),
+            _ => None,
+        };
+        if matches!(kind.as_str(), "deny" | "stop") {
+            words.push(self.rule_clone_text(self.rule_t("saying")));
+        }
+        if let Some(part) = part {
+            let fallback = if part == "mcpTool" {
+                let label = [&action["server"], &action["tool"]]
+                    .into_iter()
+                    .filter(|value| scoria::localization::js_truthy(value))
+                    .map(ed::display)
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                if label.is_empty() {
+                    "MCP".to_owned()
+                } else {
+                    label
+                }
+            } else if scoria::localization::js_truthy(&action[part]) {
+                ed::display(&action[part])
+            } else {
+                String::new()
+            };
+            words.push(self.rule_clone_input(
+                &format!("rules-then-{index}-{part}"),
+                &fallback,
+                matches!(part, "command" | "url" | "mcpTool"),
+                false,
+                window,
+                cx,
+            ));
+        }
+        if kind == "ask" {
+            sub = Some(self.rule_t("act.askSub"));
+        }
+        if kind == "check" {
+            sub = Some(self.rule_t(if matches!(event, "Stop" | "SubagentStop") {
+                "act.checkStop"
+            } else if event == "PreToolUse" {
+                "act.checkBefore"
+            } else {
+                "act.checkAfter"
+            }));
+        }
+        if kind == "command" {
+            let shell = if action["shell"] == "powershell" {
+                "PowerShell"
+            } else if action["shell"] == "bash" {
+                "Bash"
+            } else if cfg!(windows) {
+                "PowerShell"
+            } else {
+                "Bash"
+            };
+            words.push(self.rule_clone_token(shell.to_owned()));
+            let fallback = if scoria::localization::js_truthy(&action["command"]) {
+                ed::display(&action["command"])
+            } else {
+                String::new()
+            };
+            extra.push(self.rule_clone_input(
+                &format!("rules-then-{index}-command"),
+                &fallback,
+                true,
+                true,
+                window,
+                cx,
+            ));
+            let ink = self.rules_ink();
+            extra.push(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(design(5.))
+                    .mt(design(8.))
+                    .children(["gets", "zero", "two"].into_iter().map(|key| {
+                        div()
+                            .px(design(7.))
+                            .py(design(3.))
+                            .rounded(design(5.))
+                            .bg(ink.fg(0.05))
+                            .text_color(ink.fg(0.45))
+                            .text_size(design(12.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(self.rule_t(&format!("io.{key}")))
+                    }))
+                    .into_any_element(),
+            );
+        } else if kind == "prompt" || kind == "agent" && !s(&action["prompt"]).is_empty() {
+            let fallback = if scoria::localization::js_truthy(&action["prompt"]) {
+                ed::display(&action["prompt"])
+            } else {
+                String::new()
+            };
+            extra.push(self.rule_clone_input(
+                &format!("rules-then-{index}-prompt"),
+                &fallback,
+                false,
+                true,
+                window,
+                cx,
+            ));
+        }
+        (kind, words, sub, extra)
+    }
+    fn rule_drag_clone(
+        &self,
+        gesture: &RuleGesture,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let rule = &self.rules_ui.editing.as_ref()?.rule;
+        let original = gesture
+            .boxes
+            .iter()
+            .find(|(index, _)| *index == gesture.payload.index)?
+            .1;
+        let part = gesture.payload.part.as_str();
+        let index = gesture.payload.index;
+        let event = s(&rule["event"]);
+        let (icon, kind, words, sub, extra) = match part {
+            "if" => {
+                let condition = list(&rule["if"]).nth(index)?;
+                let words = self.rule_clone_condition_parts(index, condition, window, cx);
+                ("if".to_owned(), "if".to_owned(), words, None, Vec::new())
+            }
+            "then" => {
+                let action = list(&rule["then"]).nth(index)?;
+                let (kind, words, sub, extra) =
+                    self.rule_clone_action_parts(index, action, event, window, cx);
+                (kind.clone(), kind, words, sub, extra)
+            }
+            _ => return None,
+        };
+        let ink = self.rules_ink();
+        let dy = gesture.at.y - gesture.down.y;
+        let origin = rules_drag_preview_origin(original, dy, rules_drag_bounds(window));
+        let shadow_y = crate::size_ui::pixels(14., window);
+        let shadow_blur = crate::size_ui::pixels(34., window);
+        Some(
+            div()
+                .id("rules-drag-clone")
+                .absolute()
+                .left(origin.x)
+                .top(origin.y)
+                .w(original.size.width)
+                .min_h(original.size.height)
+                .px(design(13.))
+                .py(design(11.))
+                .rounded(design(16.))
+                .bg(if ink.light { white() } else { ink.fg(0.055) })
+                .border_1()
+                .border_color(if ink.light {
+                    rgba(0x141e3c14).into()
+                } else {
+                    ink.fg(0.06)
+                })
+                .shadow(vec![
+                    BoxShadow {
+                        color: ink.fg(0.1),
+                        offset: point(px(0.), px(0.)),
+                        blur_radius: px(0.),
+                        spread_radius: crate::size_ui::pixels(1., window),
+                        inset: true,
+                    },
+                    BoxShadow {
+                        color: black().opacity(0.28),
+                        offset: point(px(0.), shadow_y),
+                        blur_radius: shadow_blur,
+                        spread_radius: px(0.),
+                        inset: false,
+                    },
+                ])
+                .cursor(CursorStyle::ClosedHand)
+                .occlude()
+                .text_color(ink.fg(ink.primary))
+                .child(
+                    div()
+                        .absolute()
+                        .top(design(-15.))
+                        .left(relative(0.5))
+                        .ml(design(-1.))
+                        .w(design(2.))
+                        .h(design(14.))
+                        .bg(ink.fg(0.14)),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(design(6.))
+                        .min_h(design(28.))
+                        .pr(design(19.))
+                        .text_size(design(14.5))
+                        .line_height(relative(1.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(icon_box(
+                            icon.as_str(),
+                            if part == "then" { kind.as_str() } else { "if" },
+                            24.,
+                        ))
+                        .children(words),
+                )
+                .when_some(sub, |s, text| {
+                    s.child(
+                        div()
+                            .mt(design(6.))
+                            .min_h(design(28.))
+                            .text_size(design(13.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(ink.fg(0.55))
+                            .child(text),
+                    )
+                })
+                .children(extra)
+                .child(
+                    div()
+                        .absolute()
+                        .top(design(14.))
+                        .right(design(10.))
+                        .size(design(24.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded_full()
+                        .child(glyph("cross", 12.).text_color(ink.fg(0.4))),
+                )
+                .into_any_element(),
+        )
     }
     fn rule_library(&self, rule: &Value, conditions: bool, cx: &Context<Self>) -> AnyElement {
         let ink = self.rules_ink();
@@ -1788,28 +2410,7 @@ impl Scoria {
             .as_ref()
             .filter(|gesture| gesture.lifted)
         {
-            let bounds = rules_drag_bounds(window);
-            let x = (gesture.at.x + px(12.))
-                .max(bounds.left())
-                .min((bounds.right() - crate::size_ui::pixels(200., window)).max(bounds.left()));
-            let y = (gesture.at.y + px(8.))
-                .max(bounds.top())
-                .min(bounds.bottom() - crate::size_ui::pixels(42., window));
-            return Some(
-                div()
-                    .absolute()
-                    .left(x)
-                    .top(y)
-                    .w(design(200.))
-                    .px(design(14.))
-                    .py(design(10.))
-                    .rounded(design(16.))
-                    .bg(rgb(0x34343a))
-                    .text_color(white())
-                    .text_size(design(14.))
-                    .child(gesture.payload.label.clone())
-                    .into_any_element(),
-            );
+            return self.rule_drag_clone(gesture, window, cx);
         }
         let Some(pick) = self.rules_ui.menu.clone() else {
             self.rules_ui.view.menu_key.borrow_mut().clear();
@@ -2303,5 +2904,88 @@ mod tests {
     fn menu_capitalization_keeps_the_rest() {
         assert_eq!(capital("ßeta choice".into()), "SSeta choice");
         assert_eq!(capital(String::new()), "");
+    }
+    #[core::prelude::v1::test]
+    fn drag_sibling_shifts_match_source_translate_and_gap() {
+        use gpui::{Bounds, point, px, size};
+        let boxes = [52., 86., 52.]
+            .into_iter()
+            .enumerate()
+            .scan(0., |top, (index, height)| {
+                let bounds = Bounds::new(point(px(0.), px(*top)), size(px(544.), px(height)));
+                *top += height + 14.;
+                Some((index, bounds))
+            })
+            .collect::<Vec<_>>();
+        let shift = boxes[0].1.size.height + px(14.);
+        assert_eq!(super::rules_drag_shift(shift, 0, 1, 0), px(0.));
+        assert_eq!(super::rules_drag_shift(shift, 0, 1, 1), px(-66.));
+        assert_eq!(super::rules_drag_shift(shift, 0, 1, 2), px(0.));
+        assert_eq!(super::rules_drag_shift(shift, 2, 0, 0), px(66.));
+        assert_eq!(super::rules_drag_shift(shift, 2, 0, 1), px(66.));
+        assert_eq!(super::rules_drag_shift(shift, 2, 0, 2), px(0.));
+        let shift = boxes[1].1.size.height + px(14.);
+        assert_eq!(super::rules_drag_shift(shift, 1, 2, 2), px(-100.));
+        assert_eq!(super::rules_drag_shift(shift, 1, 2, 0), px(0.));
+        assert_eq!(super::rules_drag_shift(shift, 1, 2, 1), px(0.));
+    }
+    #[core::prelude::v1::test]
+    fn drag_placed_top_matches_source_reordered_dom_geometry() {
+        use gpui::{Bounds, point, px, size};
+        let boxes = [52., 86., 52.]
+            .into_iter()
+            .enumerate()
+            .scan(0., |top, (index, height)| {
+                let bounds = Bounds::new(point(px(0.), px(*top)), size(px(544.), px(height)));
+                *top += height + 14.;
+                Some((index, bounds))
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            super::rules_drag_placed_top(&boxes, 1, 1, px(14.)),
+            Some(px(66.))
+        );
+        assert_eq!(
+            super::rules_drag_placed_top(&boxes, 1, 0, px(14.)),
+            Some(px(0.))
+        );
+        assert_eq!(
+            super::rules_drag_placed_top(&boxes, 1, 2, px(14.)),
+            Some(px(132.))
+        );
+        assert_eq!(
+            super::rules_drag_placed_top(&boxes, 0, 2, px(14.)),
+            Some(px(166.))
+        );
+        assert_eq!(
+            super::rules_drag_placed_top(&boxes, 2, 0, px(14.)),
+            Some(px(0.))
+        );
+    }
+    #[core::prelude::v1::test]
+    fn drag_preview_is_bounded_to_the_rules_page_and_keeps_grab_offset() {
+        use gpui::{Bounds, point, px, size};
+        let page = Bounds::new(point(px(10.), px(20.)), size(px(300.), px(200.)));
+        let original = Bounds::new(point(px(100.), px(-50.)), size(px(200.), px(100.)));
+        assert_eq!(
+            super::rules_drag_preview_origin(original, px(-100.), page),
+            point(px(100.), px(20.))
+        );
+        assert_eq!(
+            super::rules_drag_preview_origin(original, px(400.), page),
+            point(px(100.), px(120.))
+        );
+        let wide = Bounds::new(point(px(100.), px(30.)), size(px(500.), px(40.)));
+        assert_eq!(
+            super::rules_drag_preview_origin(wide, px(5.), page),
+            point(px(10.), px(35.))
+        );
+    }
+    #[core::prelude::v1::test]
+    fn source_drop_spring_overshoots_before_resting() {
+        assert_eq!(super::rules_spring(0.), 0.);
+        assert_eq!(super::rules_spring(1.), 1.);
+        assert!(super::rules_spring(0.7) > 1.02);
+        assert!((super::rules_spring(0.5) - 1.0).abs() < 0.01);
     }
 }

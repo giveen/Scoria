@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "gate": "scoria-gpui-release",
+  "complete": true,
+  "partial": false,
+  "pinned_binary": {
+    "path": "rust/app/target/debug/scoria",
+    "sha256": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b"
+  },
+  "fixtures": [
+    {
+      "path": "rust/app/target/debug/examples/account-waiting-fixture",
+      "sha256": "16410ce9561b5859f9afbb24a2650f9c3ff2a3a7a83e06e05f008f8c5b5bfa10"
+    },
+    {
+      "path": "rust/app/target/debug/examples/caption-fixture",
+      "sha256": "086d499836e0f0391cbf93b52b6359d52e1f75d9deb62a1ba976f62321a71b0b"
+    },
+    {
+      "path": "rust/app/target/debug/examples/hotkey-fixture",
+      "sha256": "940714b584616061710b4f9f390e44346d040ee665895bdf4f7f532c0c98c6b8"
+    },
+    {
+      "path": "rust/app/target/debug/examples/inhibit-fixture",
+      "sha256": "6526b0ff735ab1f3cb9906ee9591989af0b8ec883403d3f608971fd4ff0e9d33"
+    },
+    {
+      "path": "rust/app/target/debug/examples/notification-fixture",
+      "sha256": "e8254b627cbe7e44df13b939e4d6429d41f667e6072839268ae07385c219558f"
+    },
+    {
+      "path": "rust/app/target/debug/examples/proof-glimpse-fixture",
+      "sha256": "d04a164a815a6d17fa695bdb84bc6815a9a265b27768d679f77a50b3c3650462"
+    },
+    {
+      "path": "rust/app/target/debug/examples/proof-pdf-fixture",
+      "sha256": "1b406094375a398df1b664b8e24d2be526448ced6650f90a12f7a90d9d70ac98"
+    },
+    {
+      "path": "rust/app/target/debug/examples/tray-fixture",
+      "sha256": "f4a9ec99435958929169844a3ed88985fba00e19ce5c675603954abaed781347"
+    },
+    {
+      "path": "rust/app/target/debug/examples/x11-close-request",
+      "sha256": "c14305561da85d3fc3c3528372fc997343269ea84038a91923d6db11f8be29bf"
+    }
+  ],
+  "manual_suites": [
+    "smoke-native-package.py",
+    "smoke-native-wayland-size.py"
+  ],
+  "commands": [
+    {
+      "name": "rust-fmt",
+      "command": [
+        "cargo",
+        "+1.100.1",
+        "fmt",
+        "--manifest-path",
+        "rust/app/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 1.853,
+      "reports": []
+    },
+    {
+      "name": "rust-clippy",
+      "command": [
+        "bash",
+        "rust/scripts/native.sh",
+        "clippy",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 0.375,
+      "reports": []
+    },
+    {
+      "name": "rust-test",
+      "command": [
+        "bash",
+        "rust/scripts/native.sh",
+        "test"
+      ],
+      "exit": 0,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 54.907,
+      "reports": []
+    },
+    {
+      "name": "build",
+      "command": [
+        "bash",
+        "rust/scripts/native.sh",
+        "build",
+        "--bins",
+        "--examples"
+      ],
+      "exit": 0,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 0.313,
+      "reports": []
+    },
+    {
+      "name": "smoke-native-about.py",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/storage/Projects/Scoria/rust/scripts/smoke-native-about.py"
+      ],
+      "exit": 0,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 20.304,
+      "reports": [
+        {
+          "path": "rust/visual/native/about-smoke/capture-report.json",
+          "binary_sha256": [
+            "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b"
+          ]
+        },
+        {
+          "path": "rust/visual/native/about-smoke/report.json",
+          "binary_sha256": [
+            "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b"
+          ]
+        }
+      ],
+      "kind": "smoke"
+    },
+    {
+      "name": "smoke-native-account-waiting.py",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/storage/Projects/Scoria/rust/scripts/smoke-native-account-waiting.py"
+      ],
+      "exit": 0,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 7.841,
+      "reports": [
+        {
+          "path": "rust/visual/native/account-waiting-smoke/report.json",
+          "binary_sha256": [
+            "16410ce9561b5859f9afbb24a2650f9c3ff2a3a7a83e06e05f008f8c5b5bfa10"
+          ]
+        }
+      ],
+      "kind": "smoke"
+    },
+    {
+      "name": "smoke-native-agent-compaction.py",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/storage/Projects/Scoria/rust/scripts/smoke-native-agent-compaction.py"
+      ],
+      "exit": 1,
+      "binary_before": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "binary_after": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
+      "duration_seconds": 17.667,
+      "reports": [
+        {
+          "path": "rust/visual/native/agent-compaction-smoke/report.json",
+          "binary_sha256": [
+            "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b"
+          ]
+        }
+      ],
+      "kind": "smoke"
+    }
+  ],
+  "generated_at": "2026-12-21T03:34:24Z"
+}

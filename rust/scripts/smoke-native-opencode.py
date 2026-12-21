@@ -69,7 +69,7 @@ def main():
                 f.click(840,371);f.keys('ctrl+a','BackSpace');f.expect_text('Not connected','Clearing the key removes the accepted connection badge');time.sleep(.5)
                 f.check('Clearing the key retains catalogue metadata and sends no unauthenticated check',(store/'native-models.json').read_bytes()==before_models and len(Peer.seen)==before_calls)
                 f.shot('key-cleared');f.click(840,371);f.text('owned-physical-fixture');state.wait(lambda:sum(row['path']=='/inference/v1/models' for row in Peer.seen)>=3,'Restored-key catalogue did not load');f.expect_text('4 models','A replacement key restores the verified model badge')
-                f.shot('models-loaded');f.keys('Escape');f.click(650,500);f.text('Use this advertised OpenCode route');f.keys('Return')
+                f.shot('models-loaded');f.keys('Escape');f.click(650,482);f.text('Use this advertised OpenCode route');f.keys('Return')
                 f.expect_text('OpenCode native route completed','A real native send completes over the advertised OpenCode protocol')
                 posts=[row for row in Peer.seen if row['body'] is not None]
                 f.check('Inference goes to the advertised route rather than the old Zen endpoint',len(posts)==1 and posts[0]['path']=='/advertised/v1/chat/completions')

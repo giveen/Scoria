@@ -1,6 +1,6 @@
 use super::*;
 use scoria::notifications::{
-    Config, Notifications,
+    Config, Notifications, Target,
     native::{Event, Native},
 };
 
@@ -178,20 +178,32 @@ impl Scoria {
                             }
                             for event in this.notifications.native.drain() {
                                 match event {
-                                    Event::Open(key) => {
-                                        if let Some(id) = key.strip_prefix("chat:")
-                                            && this.library.chats.iter().any(|chat| chat.id == id)
+                                    Event::Open(key) => match scoria::notifications::target(&key) {
+                                        Some(Target::Calendar { .. }) => {
+                                            if this.open_calendar_reminder(&key, window, cx) {
+                                                window.activate_window();
+                                                cx.activate(true);
+                                            }
+                                        }
+                                        Some(Target::Chat(id) | Target::Mini(id))
+                                            if this
+                                                .library
+                                                .chats
+                                                .iter()
+                                                .any(|chat| chat.id == id) =>
                                         {
-                                            if this.claim_quick_owner(id, cx).unwrap_or(true) {
+                                            if this.claim_quick_owner(&id, cx).unwrap_or(true) {
                                                 continue;
                                             }
                                             this.settings = None;
                                             this.overlay = None;
-                                            this.command(Command::Open(id.to_owned()), window, cx);
+                                            this.command(Command::Open(id), window, cx);
                                             window.activate_window();
                                             cx.activate(true);
                                         }
-                                    }
+                                        Some(Target::Chat(_) | Target::Mini(_)) => {}
+                                        None => {}
+                                    },
                                     Event::Error(error) => {
                                         this.notifications.error = error;
                                         cx.notify();

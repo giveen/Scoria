@@ -92,49 +92,33 @@
     }
   ],
   "error": null,
-  "binary_sha256": "fabd7d2a2d570a2712190c65aa48db0eef601a4946584aaf320813a11cadbb5b",
+  "binary_sha256": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
   "diagnostics": "Scoria 1.6.2 beta\nLinux (7.3.0-15-generic, x64)\nGPUI 0.3.0 \u00b7 Rust \u00b7 Native GPU renderer\nLanguage: en\nBasalt: stopped\nMCP servers: 0/2 connected",
   "keyboard_observation": {
     "count_before": 4,
     "events_after": [
       [
-        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "/tmp/scoria-native-visual-bc9lx5v9/openers/xdg-open",
         "https://github.com/giveen/Scoria/releases"
       ],
       [
-        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "/tmp/scoria-native-visual-bc9lx5v9/openers/xdg-open",
         "https://github.com/giveen/Scoria"
       ],
       [
-        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "/tmp/scoria-native-visual-bc9lx5v9/openers/xdg-open",
         "https://github.com/giveen/Scoria/issues/new"
       ],
       [
-        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "/tmp/scoria-native-visual-bc9lx5v9/openers/xdg-open",
         "https://github.com/sponsors/ANDRETRIPOL"
       ],
       [
-        "/tmp/scoria-native-visual-_e_norf2/openers/xdg-open",
+        "/tmp/scoria-native-visual-bc9lx5v9/openers/xdg-open",
         "https://github.com/sponsors/ANDRETRIPOL"
       ]
     ],
     "index_unchanged": true
   },
-  "limits": "Private X11 clipboard and executable opener shims; no real browser/network or desktop folder service. Windows/macOS GUI runtime remains separate.",
-  "captures": [
-    "gpui-basalt-settings-about.png",
-    "gpui-dark-settings-about.png",
-    "gpui-light-settings-about.png",
-    "gpui-state-about-actions-completed.png",
-    "gpui-state-about-copied.png",
-    "gpui-state-about-find-Copy.png",
-    "gpui-state-about-find-General.png",
-    "gpui-state-about-find-Report.png",
-    "gpui-state-about-find-Source.png",
-    "gpui-state-about-find-Support.png",
-    "gpui-state-about-find-folder.png",
-    "gpui-state-about-find-new.png",
-    "gpui-state-about-initial.png",
-    "gpui-state-about-wait.png"
-  ]
+  "limits": "Private X11 clipboard and executable opener shims; no real browser/network or desktop folder service. Windows/macOS GUI runtime remains separate."
 }

@@ -58,3 +58,8 @@ without modifying production source or enabling unsafe eval. Run
 selector presentation and animation differ. These screenshots do not prove
 cross-platform dialog interaction or real hardware/service behavior. App-size
 scaling of the two shared card modules is coordinated with the separate Size unit.
+
+Review follow-up: the selected native configuration caption currently shows
+`Alpha.json`; the original select shows `Alpha.json (33037)` with its actual port.
+The native expanded option list includes the port. Restoring it on the selected
+caption remains required; the Size worker currently owns the shared panel.

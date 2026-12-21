@@ -18,7 +18,8 @@ with tempfile.TemporaryDirectory(prefix='scoria-wayland-owned-')as temporary:
  env=os.environ.copy();env.pop('DISPLAY',None);env.pop('WAYLAND_DISPLAY',None)
  env.update(XDG_RUNTIME_DIR=str(runtime),LD_LIBRARY_PATH=str(libs)+':'+str(libs/'weston'),LIBGL_ALWAYS_SOFTWARE='1',VK_ICD_FILENAMES='/usr/share/vulkan/icd.d/lvp_icd.json',DBUS_SESSION_BUS_ADDRESS='unix:path='+str(runtime/'no-host-bus'),DBUS_SYSTEM_BUS_ADDRESS='unix:path='+str(runtime/'no-host-system-bus'))
  if not Path(env['VK_ICD_FILENAMES']).is_file():raise RuntimeError('A software Vulkan ICD is required')
- env['WESTON_MODULE_MAP']='x11-backend.so='+str(libs/'libweston-13/x11-backend.so')+';kiosk-shell.so='+str(libs/'weston/kiosk-shell.so')
+ backend_dir=next((d for d in ['libweston-16','libweston-15','libweston-14','libweston-13'] if (libs/d/'x11-backend.so').exists()),'libweston-13')
+ env['WESTON_MODULE_MAP']='x11-backend.so='+str(libs/backend_dir/'x11-backend.so')+';kiosk-shell.so='+str(libs/'weston/kiosk-shell.so')
  xserver=compositor=None;readfd=writefd=None
  with (args.output/'xvfb.log').open('w')as xlog,(args.output/'weston.log').open('w')as log:
   try:

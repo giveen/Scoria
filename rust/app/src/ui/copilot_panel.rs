@@ -131,7 +131,7 @@ impl Scoria {
         cx.notify();
     }
     pub(super) fn copilot_settings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let mut out = vec![self.hint("Copilot uses your installed official GitHub Copilot CLI. Sign in with copilot login in a terminal, or supply a GitHub token with Copilot Requests permission.")];
+        let mut out = vec![self.hint(self.t("settings.copilot.hint"))];
         if self.copilot.view["connected"] == true {
             out.push(self.label(format!(
                     "Connected as {}",
@@ -174,7 +174,7 @@ impl Scoria {
             cx,
         ));
         if self.copilot.busy {
-            out.push(self.hint("Checking the official Copilot CLI…"));
+            out.push(self.hint(self.t("settings.copilot.waiting")));
             out.push(self.button(
                 "copilot-cancel",
                 "Cancel check",

@@ -141,6 +141,7 @@ fn mcp_resource_only_server_is_exposed_routes_names_and_respects_approval() {
                 .collect(),
             skills: None,
             routines: None,
+            helpers: None,
         };
         let config = ProviderConfig {
             id: "custom".into(),
@@ -271,6 +272,7 @@ fn mcp_readonly_annotation_cannot_bypass_ask_mode() {
             mcp: [("readonly".into(), client.clone())].into_iter().collect(),
             skills: None,
             routines: None,
+            helpers: None,
         };
         let config = ProviderConfig {
             id: "custom".into(),
@@ -344,6 +346,7 @@ fn project_guide_is_current_project_only_and_cannot_grant_tool_permission() {
             mcp: Default::default(),
             skills: None,
             routines: None,
+            helpers: None,
         };
         let mut approvals = 0;
         agent::run(
@@ -424,6 +427,7 @@ fn agent_routine_tool_requires_approval_and_cannot_edit_another_chats_schedule()
                 chat: "own-chat".into(),
                 effort: "low".into(),
             }),
+            helpers: None,
         };
         let mut approvals = 0;
         agent::run(
@@ -523,6 +527,7 @@ fn agent_reads_declared_skill_instructions_and_scoped_resources() {
         mcp: Default::default(),
         skills: Some(skills),
         routines: None,
+        helpers: None,
     };
     let result = agent::run(
         &config,
@@ -577,6 +582,7 @@ fn agent_waits_for_real_approval_before_writing_and_sanitizes_wire_history() {
             mcp: Default::default(),
             skills: None,
             routines: None,
+            helpers: None,
         };
         let mut approvals = 0;
         let mut checkpoints = Vec::new();
@@ -645,6 +651,7 @@ fn truncated_tool_calls_never_execute() {
         mcp: Default::default(),
         skills: None,
         routines: None,
+        helpers: None,
     };
     let result = agent::run(
         &config,
@@ -684,6 +691,7 @@ fn cancellation_while_waiting_for_approval_never_runs_the_effect() {
         mcp: Default::default(),
         skills: None,
         routines: None,
+        helpers: None,
     };
     let cancel = Arc::new(AtomicBool::new(false));
     let mut pending = None;

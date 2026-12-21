@@ -7,12 +7,27 @@
     },
     {
       "stage": "routines",
+      "name": "Routine set pill renders in its chat after manual creation",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Manual routine creation keeps its set pill and transcript",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Routine pill opens the routine editor",
+      "passed": true
+    },
+    {
+      "stage": "routines",
       "name": "Pausing preserves its saved schedule",
       "passed": true
     },
     {
       "stage": "routines",
-      "name": "Manual run uses its existing chat history",
+      "name": "Manual run uses the routine chat with its own task history",
       "passed": true
     },
     {
@@ -37,7 +52,17 @@
     },
     {
       "stage": "routines",
+      "name": "Manual routine removal pill is kept in the chat",
+      "passed": true
+    },
+    {
+      "stage": "routines",
       "name": "Due routine runs without a manual click",
+      "passed": true
+    },
+    {
+      "stage": "routines",
+      "name": "Scheduled routine entry renders as a running pill in its chat",
       "passed": true
     },
     {
@@ -47,5 +72,5 @@
     }
   ],
   "error": null,
-  "binary_sha256": "9c274425a3fdb4970771a8e15052c216cc969e125dd8ab1aee172f145a2a5851"
+  "binary_sha256": "d74e1e1c0df6e4bfa1be8bae5c696af3f1731c837ef375421ce4a49701b8c05c"
 }

@@ -186,8 +186,6 @@ class NativeCapture:
             elif screen in ["notes", "model-picker", "search", "temporary", "chat-menu"]:
                 point = {"notes": (328, 32), "model-picker": (943, 786), "search": (26, 29), "temporary": (213, 29), "chat-menu": (1204,32)}[screen]
                 run(["xdotool", "mousemove", "--window", window, str(point[0]), str(point[1]), "click", "1"], self.env)
-            elif screen == "routine":
-                run(["xdotool", "mousemove", "--window", window, "1180", "56", "click", "1"], self.env)
             time.sleep(0.4)
             return {"theme": theme, "screen": screen, "file": self.shot(window, f"{theme}-{screen}"), "status": "captured"}
         finally:
@@ -294,7 +292,7 @@ def main():
     parser.add_argument("--fonts-only", action="store_true", help="Probe original Electron platform fonts via CDP")
     parser.add_argument("--interactions", action="store_true", help="Exercise actual native keyboard, clipboard, page clicks and persistence")
     parser.add_argument("--instruction-point", default="650,580")
-    parser.add_argument("--composer-point", default="650,500")
+    parser.add_argument("--composer-point", default="650,482")
     parser.add_argument("--baseline-matrix",action="store_true",help="Capture the exact Electron reference matrix and report unsupported screens")
     args = parser.parse_args()
     report = {"source": "real GPUI native X11 window", "viewport": {"width": 1280, "height": 840}, "captures": [], "missing": []}

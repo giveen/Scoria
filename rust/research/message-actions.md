@@ -9,11 +9,15 @@ The edit/regeneration core is wired into native message controls and a
 selected-text inline editor. Planning preserves timestamp and unknown/native metadata, reconstructs images
 from embedded saved bytes, refuses nonimage files, and does not reopen paths.
 Blank or unchanged edits cancel. Plans bind to the expected original entry;
-changed history is rejected before truncation. The UI binds the editor to
-its owning chat and checks busy/routine/read-only/protection/provider
-readiness before applying a plan through the existing send pipeline. Resend
-preserves the unsent composer draft and attachments. Relock/clear removes the
-private editor state. No additional user entry is appended for a resend.
+changed history is rejected before truncation. Editors are stored per
+`(chat id, message index)` with unique input keys, so several chats can keep an
+unsaved editor open at once; SaveEdit/CancelEdit carry the message index. The
+UI checks busy/routine/read-only/protection/provider readiness before applying a
+plan through the existing send pipeline. Resend preserves the unsent composer
+draft and attachments. Relock/Close/clear removes only active-chat editor state,
+and fork/new-chat guards ignore editors in other chats. Returning to a chat
+focuses its existing editor; cancelling one leaves other editors open. No
+additional user entry is appended for a resend.
 
 The actual original regeneration methods have a proven indexing defect.
 For `[user, assistant]`, `regenerable` starts at the assistant's index, tests
@@ -48,6 +52,11 @@ preservation, metadata/timestamps, unsent drafts, held-response busy ownership,
 original-WebCrypto protected edits and relock cleanup, file eligibility,
 source-format saved images with missing original paths, and a read-only profile
 that rejects both actions without changing any stored byte or making a call.
+`smoke-native-multi-chat-edit.py` records 12 physical checks in
+`visual/native/multi-chat-edit-smoke/report.json`: two chats keep separate
+unsaved editors open across sidebar switches, one cancel leaves the other open,
+neither pending edit is saved, and each chat restores its original message.
+
 Missing provider/model/credentials and empty/invalid HTTP addresses reject both
 regeneration and editing before cutting history, leave the token count and
 unsent draft intact, and make no provider request. Required API credentials

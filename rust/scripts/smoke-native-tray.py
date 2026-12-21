@@ -73,7 +73,7 @@ def main():
                 f.check('A live routine registers a native tray with a real desktop host',True)
                 quick=next(item for item in state.read(events)['menu'] if item['id']==2)
                 f.check('Quick chat is not advertised before its real window is integrated',quick['visible'] is False)
-                f.click(650,500);f.text('Complete this request while the main window is hidden');f.keys('Return')
+                f.click(650,482);f.text('Complete this request while the main window is hidden');f.keys('Return')
                 state.wait(Peer.started.is_set,'The owned model request did not start')
                 state.capture.run([str(ROOT/'rust/app/target/debug/examples/x11-close-request'),f.window],ui.env)
                 state.wait(lambda:not mapped(),'Closing a live-routine window did not hide it')

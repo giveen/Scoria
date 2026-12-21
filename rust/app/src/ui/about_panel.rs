@@ -1,11 +1,27 @@
 use super::*;
 use scoria::about::{ENGINE, Info, LINKS};
+use scoria::updater::{self, InstallHost, InstallOutcome, InstallPlan, Offer};
 
 #[derive(Clone)]
 pub enum AboutCommand {
     Copy,
     Folder,
     Link(usize),
+    CheckUpdate,
+    InstallUpdate,
+}
+
+#[derive(Clone, Default)]
+enum UpdateUi {
+    #[default]
+    Idle,
+    Busy,
+    UpToDate,
+    Failed(String),
+    Ready(Offer),
+    After(Offer),
+    Installing(Offer),
+    Going(Offer),
 }
 
 #[derive(Default)]
@@ -14,6 +30,8 @@ pub(super) struct AboutUi {
     copying: bool,
     copied: bool,
     epoch: u64,
+    update: UpdateUi,
+    update_epoch: u64,
     link_focus: Vec<FocusHandle>,
 }
 
@@ -26,7 +44,96 @@ impl AboutUi {
     }
 }
 
+struct AboutInstallHost<'a> {
+    app: &'a App,
+}
+impl InstallHost for AboutInstallHost<'_> {
+    fn run_file(&mut self, path: &std::path::Path, args: &[&str]) -> anyhow::Result<()> {
+        std::process::Command::new(path)
+            .args(args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| anyhow::anyhow!("Could not start {}: {error}", path.display()))
+    }
+    fn open_file(&mut self, path: &std::path::Path) -> std::result::Result<(), String> {
+        let status = std::process::Command::new("open")
+            .arg(path)
+            .status()
+            .map_err(|error| format!("Could not open {}: {error}", path.display()))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("open exited with {status}"))
+        }
+    }
+    fn browse(&mut self, url: &str) {
+        self.app.open_url(url);
+    }
+    fn quit(&mut self) {
+        self.app.quit();
+    }
+}
+
 impl Scoria {
+    fn about_busy(&self, cx: &App) -> bool {
+        let quick_busy = self.quick.registry.upgrade().is_some_and(|registry| {
+            registry.borrow().quick.is_some_and(|shell| {
+                shell
+                    .read_with(cx, |shell, cx| shell.busy(cx))
+                    .unwrap_or(true)
+            })
+        });
+        self.busy
+            || !self.parked.is_empty()
+            || self.split.as_ref().is_some_and(|pane| pane.read(cx).busy)
+            || quick_busy
+    }
+
+    fn begin_about_install(&mut self, offer: Offer, cx: &mut Context<Self>) {
+        self.about.update_epoch = self.about.update_epoch.wrapping_add(1);
+        let epoch = self.about.update_epoch;
+        self.about.update = UpdateUi::Installing(offer.clone());
+        let platform = updater::platform();
+        let dir = updater::update_dir();
+        let requested = offer.clone();
+        let task = cx.background_executor().spawn(async move {
+            updater::prepare_install(&platform, &requested, &dir, false)
+                .map_err(|error| error.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                if this.about.update_epoch != epoch {
+                    return;
+                }
+                match result {
+                    Err(error) => this.about.update = UpdateUi::Failed(error),
+                    Ok(InstallPlan::AfterAgent) => {
+                        this.about.update = UpdateUi::After(offer.clone())
+                    }
+                    Ok(plan) => {
+                        let outcome = {
+                            let app: &App = cx;
+                            let mut host = AboutInstallHost { app };
+                            updater::complete_install(&plan, &mut host)
+                        };
+                        this.about.update = match outcome {
+                            Ok(InstallOutcome::Ready) => UpdateUi::Ready(offer.clone()),
+                            Ok(InstallOutcome::Going) => UpdateUi::Going(offer.clone()),
+                            Ok(InstallOutcome::AfterAgent) => UpdateUi::After(offer.clone()),
+                            Err(error) => UpdateUi::Failed(error.to_string()),
+                        };
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(super) fn start_about(&mut self, cx: &mut Context<Self>) {
         let task = cx.background_executor().spawn(async { Info::current() });
         cx.spawn(async move |this, cx| {
@@ -63,6 +170,92 @@ impl Scoria {
                     });
                 })
                 .detach();
+            }
+            AboutCommand::CheckUpdate => {
+                if matches!(&self.about.update, UpdateUi::Busy | UpdateUi::Installing(_)) {
+                    return;
+                }
+                self.about.update_epoch = self.about.update_epoch.wrapping_add(1);
+                let epoch = self.about.update_epoch;
+                self.about.update = UpdateUi::Busy;
+                let platform = updater::platform();
+                let version = env!("CARGO_PKG_VERSION").to_owned();
+                let task = cx.background_executor().spawn(async move {
+                    let transport =
+                        updater::HttpTransport::new(&version).map_err(|error| error.to_string())?;
+                    let found = updater::check_for_update(&transport, &platform, &version)
+                        .map_err(|error| error.to_string())?;
+                    let Some(offer) = found else {
+                        return Ok::<Option<Offer>, String>(None);
+                    };
+                    if platform != "linux" {
+                        let cancel = std::sync::atomic::AtomicBool::new(false);
+                        updater::stage_update(
+                            &offer,
+                            &updater::update_dir(),
+                            &transport,
+                            &cancel,
+                            &mut |_, _| {},
+                        )
+                        .map_err(|error| error.to_string())?;
+                    }
+                    Ok(Some(offer))
+                });
+                cx.spawn(async move |this, cx| {
+                    let result = task.await;
+                    let _ = this.update(cx, |this, cx| {
+                        if this.about.update_epoch != epoch {
+                            return;
+                        }
+                        this.about.update = match result {
+                            Ok(None) => UpdateUi::UpToDate,
+                            Ok(Some(offer)) => UpdateUi::Ready(offer),
+                            Err(error) => UpdateUi::Failed(error),
+                        };
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            AboutCommand::InstallUpdate => {
+                // Pressing the button while waiting cancels the pending install, as Source does.
+                if let UpdateUi::After(offer) = self.about.update.clone() {
+                    self.about.update_epoch = self.about.update_epoch.wrapping_add(1);
+                    self.about.update = UpdateUi::Ready(offer);
+                    cx.notify();
+                    return;
+                }
+                if let UpdateUi::Ready(offer) = self.about.update.clone() {
+                    if self.about_busy(cx) {
+                        self.about.update = UpdateUi::After(offer.clone());
+                        self.about.update_epoch = self.about.update_epoch.wrapping_add(1);
+                        let epoch = self.about.update_epoch;
+                        cx.spawn(async move |this, cx| {
+                            loop {
+                                cx.background_executor().timer(updater::WAIT_INTERVAL).await;
+                                let waiting = this.update(cx, |this, cx| {
+                                    if this.about.update_epoch != epoch {
+                                        return false;
+                                    }
+                                    let UpdateUi::After(offer) = this.about.update.clone() else {
+                                        return false;
+                                    };
+                                    if this.about_busy(cx) {
+                                        return true;
+                                    }
+                                    this.begin_about_install(offer, cx);
+                                    false
+                                });
+                                if !matches!(waiting, Ok(true)) {
+                                    break;
+                                }
+                            }
+                        })
+                        .detach();
+                    } else {
+                        self.begin_about_install(offer, cx);
+                    }
+                }
             }
             AboutCommand::Copy => {
                 let Some(info) = self.about.info.clone().filter(|_| !self.about.copying) else {
@@ -150,6 +343,11 @@ impl Scoria {
                 )
                 .into_any_element(),
             self.hint(self.t("about.text")),
+            div()
+                .flex()
+                .gap(design(8.))
+                .child(self.button("open-whats-new", "What's New", Command::OpenWhatsNew, cx))
+                .into_any_element(),
         ];
         let fact = |label: String, value: String| {
             div()
@@ -207,6 +405,7 @@ impl Scoria {
                 )),
         );
         rows.push(actions.into_any_element());
+        rows.push(self.about_update_section(cx));
         rows.push(
             div()
                 .flex()
@@ -286,5 +485,97 @@ impl Scoria {
                 .into_any_element(),
         );
         rows
+    }
+
+    fn about_update_section(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let check_label = if self.dictionaries.contains_key("update.check") {
+            self.t("update.check")
+        } else {
+            "Check for updates".to_owned()
+        };
+        let wrapped = |id: &'static str, label: String, command: AboutCommand| {
+            div()
+                .rounded(design(10.))
+                .bg(rgba((p.text << 8) | 20))
+                .child(self.button_colored(id, label, Command::About(command), p.text, cx))
+                .into_any_element()
+        };
+        let mut message: Option<String> = None;
+        let mut buttons = div().flex().flex_wrap().gap(design(8.));
+        match &self.about.update {
+            UpdateUi::Idle => {
+                buttons = buttons.child(wrapped(
+                    "check-update",
+                    check_label,
+                    AboutCommand::CheckUpdate,
+                ));
+            }
+            UpdateUi::Busy => {
+                message = Some(if self.dictionaries.contains_key("update.checking") {
+                    self.t("update.checking")
+                } else {
+                    "Checking for updates…".to_owned()
+                });
+            }
+            UpdateUi::UpToDate => {
+                message = Some(if self.dictionaries.contains_key("update.latest") {
+                    self.t("update.latest")
+                } else {
+                    "Scoria is up to date.".to_owned()
+                });
+                buttons = buttons.child(wrapped(
+                    "check-update",
+                    check_label,
+                    AboutCommand::CheckUpdate,
+                ));
+            }
+            UpdateUi::Failed(error) => {
+                let prefix = if self.dictionaries.contains_key("update.failed") {
+                    self.t("update.failed")
+                } else {
+                    "Update check failed:".to_owned()
+                };
+                message = Some(format!("{prefix} {error}"));
+                buttons = buttons.child(wrapped(
+                    "check-update",
+                    check_label,
+                    AboutCommand::CheckUpdate,
+                ));
+            }
+            UpdateUi::Ready(offer) => {
+                let platform = updater::platform();
+                let key = match platform.as_str() {
+                    "darwin" => "update.ready.mac",
+                    "linux" => "update.ready.linux",
+                    _ => "update.ready.win",
+                };
+                message = Some(self.t(key).replace("{version}", &offer.version));
+                buttons = buttons.child(wrapped(
+                    "install-update",
+                    self.t("update.ready"),
+                    AboutCommand::InstallUpdate,
+                ));
+            }
+            UpdateUi::After(_) => {
+                message = Some(self.t("update.after.hint"));
+                buttons = buttons.child(wrapped(
+                    "install-update",
+                    self.t("update.after"),
+                    AboutCommand::InstallUpdate,
+                ));
+            }
+            UpdateUi::Installing(offer) | UpdateUi::Going(offer) => {
+                message = Some(self.t("update.going").replace("{version}", &offer.version));
+            }
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(design(6.))
+            .my(design(8.))
+            .when_some(message, |section, text| section.child(self.hint(text)))
+            .child(buttons)
+            .into_any_element()
     }
 }

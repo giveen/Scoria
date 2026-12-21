@@ -343,6 +343,7 @@ impl QuickShell {
             } else {
                 scoria::model::delete_permanently(&pane.store, &id, || Ok(()))?
             };
+            pane.revoke_helpers(&id);
             if let Some(chat) = deleted {
                 scoria::model::release_chat_folder(&chat.chat, &scoria::model::chats_home());
                 return Ok(chat.cleanup_error);

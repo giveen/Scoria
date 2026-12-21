@@ -40,7 +40,7 @@ def main():
                 prefs=store/'native-preferences.json';prefs.write_text(json.dumps({'provider':'custom','model':'permission-fixture','workspace':str(workspace),'mode':'ask'}));(store/'providers/custom.json').write_text(json.dumps({'id':'custom','name':'Owned permission peer','kind':'openai','base_url':f'http://127.0.0.1:{server.server_port}','model':'permission-fixture'}))
                 f=state.Flow(ui,report,'permissions').start('empty',profile)
                 def send(text,first=False):
-                    if first:f.click(650,500)
+                    if first:f.click(650,482)
                     else:controls.click_word(f,'anything',min_x=400)
                     f.text(text);f.keys('Return')
                 def mode(current,target):

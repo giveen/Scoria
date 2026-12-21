@@ -78,7 +78,7 @@ def main():
 
                 def send(text):
                     before = len(a.Peer.requests)
-                    f.click(650, 500)
+                    f.click(650, 482)
                     f.text(text)
                     f.key('Return')
                     a.wait(lambda: len(a.Peer.requests) > before, 'Global context send did not reach model')

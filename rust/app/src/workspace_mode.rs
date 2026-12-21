@@ -57,6 +57,114 @@ pub fn memory_off(value: Option<&serde_json::Value>) -> bool {
     value.is_some_and(crate::localization::js_truthy)
 }
 
+/// Saved split pairs (Source `SplitPairs`, `openghost.split.pairs` semantics).
+/// A pair is workspace metadata only; messages and chat records stay separate.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct SplitPair {
+    pub left: String,
+    pub right: String,
+    #[serde(default = "split_ratio_default")]
+    pub ratio: f32,
+}
+fn split_ratio_default() -> f32 {
+    0.5
+}
+impl SplitPair {
+    pub fn contains(&self, id: &str) -> bool {
+        self.left == id || self.right == id
+    }
+}
+/// Validate saved pairs in order, matching Source `SplitPairs`: both sides are
+/// nonempty, different, and used by one pair at most.
+pub fn clean_pairs(values: Vec<SplitPair>) -> Vec<SplitPair> {
+    let mut used = std::collections::BTreeSet::new();
+    values
+        .into_iter()
+        .filter(|pair| {
+            !pair.left.is_empty()
+                && !pair.right.is_empty()
+                && pair.left != pair.right
+                && used.insert(pair.left.clone())
+                && used.insert(pair.right.clone())
+        })
+        .map(|pair| SplitPair {
+            ratio: pair.ratio.clamp(0.0, 1.0),
+            ..pair
+        })
+        .collect()
+}
+pub fn pair_for<'a>(pairs: &'a [SplitPair], id: &str) -> Option<&'a SplitPair> {
+    pairs.iter().find(|pair| pair.contains(id))
+}
+/// Source `SplitPairs.set`: replace any pairs that share either chat, put the new
+/// pair first, and keep an unchanged pair's ratio unless it differs.
+pub fn set_pair(
+    pairs: &mut Vec<SplitPair>,
+    left: &str,
+    right: &str,
+    ratio: f32,
+) -> Option<SplitPair> {
+    if left.is_empty() || right.is_empty() || left == right {
+        return None;
+    }
+    let ratio = if ratio.is_finite() {
+        ratio.clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
+    if let Some(existing) = pairs
+        .iter_mut()
+        .find(|pair| pair.left == left && pair.right == right)
+    {
+        existing.ratio = ratio;
+        return Some(existing.clone());
+    }
+    pairs.retain(|pair| !pair.contains(left) && !pair.contains(right));
+    let pair = SplitPair {
+        left: left.to_owned(),
+        right: right.to_owned(),
+        ratio,
+    };
+    pairs.insert(0, pair.clone());
+    Some(pair)
+}
+/// Source `SplitPairs.remove`: drop the pair that holds this chat.
+pub fn remove_pair_for(pairs: &mut Vec<SplitPair>, id: &str) -> bool {
+    let before = pairs.len();
+    pairs.retain(|pair| !pair.contains(id));
+    pairs.len() != before
+}
+/// Source `SplitPairs.prune`: drop pairs whose chats are both not present.
+pub fn prune_pairs(pairs: &mut Vec<SplitPair>, mut exists: impl FnMut(&str) -> bool) -> bool {
+    let before = pairs.len();
+    pairs.retain(|pair| exists(&pair.left) && exists(&pair.right));
+    pairs.len() != before
+}
+
+/// Remembered split-pane state for one workspace (mode.saved() key).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SplitMemory {
+    pub open: bool,
+    pub chat: Option<String>,
+    pub ratio: Option<f32>,
+}
+impl SplitMemory {
+    /// Restore only an open split whose secondary chat still exists in the
+    /// target workspace and is not already the primary chat.
+    pub fn restore_chat(
+        &self,
+        exists: impl Fn(&str) -> bool,
+        primary: Option<&str>,
+    ) -> Option<String> {
+        if !self.open {
+            return None;
+        }
+        self.chat
+            .clone()
+            .filter(|id| Some(id.as_str()) != primary && exists(id))
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct Draft {
     pub text: String,

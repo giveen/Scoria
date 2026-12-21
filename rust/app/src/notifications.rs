@@ -2,6 +2,80 @@
 use crate::store::Store;
 pub mod native;
 use anyhow::Result;
+
+/// A notification destination parsed from the delivered notification key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Target {
+    Chat(String),
+    Mini(String),
+    Calendar { id: String, occurrence: String },
+}
+
+fn valid_occurrence(value: &str) -> bool {
+    if crate::calendar::parse_day(value).is_some() {
+        return true;
+    }
+    if value.len() != 16 || value.as_bytes()[10] != b'T' {
+        return false;
+    }
+    if crate::calendar::parse_day(&value[..10]).is_none() {
+        return false;
+    }
+    let bytes = value.as_bytes();
+    let hour = std::str::from_utf8(&bytes[11..13])
+        .ok()
+        .and_then(|value| value.parse::<u32>().ok());
+    let minute = std::str::from_utf8(&bytes[14..16])
+        .ok()
+        .and_then(|value| value.parse::<u32>().ok());
+    bytes[13] == b':'
+        && bytes[11..13].iter().all(u8::is_ascii_digit)
+        && bytes[14..16].iter().all(u8::is_ascii_digit)
+        && hour.is_some_and(|hour| hour < 24)
+        && minute.is_some_and(|minute| minute < 60)
+}
+
+/// Parse `calendar:<entry id>:<occurrence>` into its routing fields. The id may
+/// itself contain colons; the occurrence is the validated trailing date/time.
+pub fn calendar_target(key: &str) -> Option<(String, String)> {
+    let rest = key.strip_prefix("calendar:")?;
+    if rest.len() > 17 {
+        let at = rest.len() - 17;
+        if rest.as_bytes()[at] == b':' {
+            let occurrence = &rest[at + 1..];
+            let id = &rest[..at];
+            if !id.is_empty() && valid_occurrence(occurrence) {
+                return Some((id.to_owned(), occurrence.to_owned()));
+            }
+        }
+    }
+    if rest.len() > 11 {
+        let at = rest.len() - 11;
+        if rest.as_bytes()[at] == b':' {
+            let occurrence = &rest[at + 1..];
+            let id = &rest[..at];
+            if !id.is_empty() && valid_occurrence(occurrence) {
+                return Some((id.to_owned(), occurrence.to_owned()));
+            }
+        }
+    }
+    None
+}
+
+/// Route any delivered notification key. Unknown forms return `None` so the
+/// caller can keep its existing fallback behavior.
+pub fn target(key: &str) -> Option<Target> {
+    if let Some((id, occurrence)) = calendar_target(key) {
+        return Some(Target::Calendar { id, occurrence });
+    }
+    if let Some(id) = key.strip_prefix("chat:") {
+        return Some(Target::Chat(id.to_owned()));
+    }
+    if let Some(id) = key.strip_prefix("mini:") {
+        return Some(Target::Mini(id.to_owned()));
+    }
+    None
+}
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::{

@@ -89,7 +89,7 @@ impl Scoria {
     fn workspace_tab(&self, label: &str, mode: Mode, cx: &Context<Self>) -> AnyElement {
         let active = mode == self.workspace_mode.state.mode;
         let foreground = self.chrome_ink();
-        div()
+        let mut tab = div()
             .id(SharedString::from(format!("{}-workspace", mode.saved())))
             .track_focus(&self.chrome_workspace_focus(usize::from(mode == Mode::Scoria), cx))
             .tab_index(0)
@@ -155,8 +155,32 @@ impl Scoria {
                     );
                 }
             }))
-            .child(label.to_owned())
-            .child(self.chrome_workspace_tab(usize::from(mode == Mode::Scoria), cx))
+            .child(label.to_owned());
+        if !active && self.workspace_has_activity(mode, cx) {
+            let dot = div()
+                .absolute()
+                .top(design(4.))
+                .right(design(-6.))
+                .w(design(4.5))
+                .h(design(4.5))
+                .rounded_full()
+                .bg(rgb(0x30d158));
+            let dot = if cx.reduce_motion() {
+                dot.into_any_element()
+            } else {
+                dot.with_animation(
+                    SharedString::from(format!("workspace-activity-{}", mode.saved())),
+                    Animation::new(Duration::from_millis(1800)).repeat(),
+                    |element, t| {
+                        let pulse = 0.5 - 0.5 * (std::f32::consts::TAU * t).cos();
+                        element.opacity(0.45 + 0.55 * pulse)
+                    },
+                )
+                .into_any_element()
+            };
+            tab = tab.child(dot);
+        }
+        tab.child(self.chrome_workspace_tab(usize::from(mode == Mode::Scoria), cx))
             .into_any_element()
     }
     pub(super) fn plain_chat(&self) -> bool {
@@ -177,6 +201,57 @@ impl Scoria {
     pub(super) fn workspace_matches(&self, chat: &Chat) -> bool {
         Mode::for_kind(chat.extra.get("kind").and_then(Value::as_str))
             == self.workspace_mode.state.mode
+    }
+    fn workspace_mode_of(&self, id: &str) -> Option<Mode> {
+        self.library
+            .chats
+            .iter()
+            .find(|chat| chat.id == id)
+            .map(|chat| Mode::for_kind(chat.extra.get("kind").and_then(Value::as_str)))
+    }
+    /// Source WorkspaceMode.sync marks the inactive tab while a chat there is at work.
+    fn workspace_has_activity(&self, mode: Mode, cx: &Context<Self>) -> bool {
+        if mode == self.workspace_mode.state.mode {
+            return false;
+        }
+        if self.busy
+            && self
+                .active
+                .as_deref()
+                .is_some_and(|id| self.workspace_mode_of(id) == Some(mode))
+        {
+            return true;
+        }
+        if self.split_open
+            && let Some(pane) = &self.split
+        {
+            let pane = pane.read(cx);
+            if pane.busy
+                && pane
+                    .active
+                    .as_deref()
+                    .is_some_and(|id| self.workspace_mode_of(id) == Some(mode))
+            {
+                return true;
+            }
+        }
+        if self
+            .parked
+            .keys()
+            .any(|id| self.workspace_mode_of(id) == Some(mode))
+        {
+            return true;
+        }
+        if self.routines.busy.lock().is_ok_and(|busy| {
+            busy.iter()
+                .any(|id| self.workspace_mode_of(id) == Some(mode))
+        }) {
+            return true;
+        }
+        self.library.chats.iter().any(|chat| {
+            Mode::for_kind(chat.extra.get("kind").and_then(Value::as_str)) == mode
+                && self.helper_working(&chat.id)
+        })
     }
     pub(super) fn retain_workspace_record(&mut self) {
         self.workspace_mode.pending = self.active.clone();
@@ -307,6 +382,44 @@ impl Scoria {
             }
         }
     }
+    /// Start a new draft in the current workspace without touching a previously
+    /// saved draft (used after the old turn has been parked by a workspace switch).
+    pub(super) fn start_new_workspace_chat(
+        &mut self,
+        temporary: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.save_scroll_memory(cx);
+        self.reset_thread_scroll();
+        self.reset_pill_motion();
+        self.routines.dismiss_panel();
+        if self.active.as_ref().is_some_and(|id| {
+            self.library
+                .chats
+                .iter()
+                .any(|chat| &chat.id == id && chat.extra.contains_key("lock"))
+        }) {
+            self.clear_locked_chat(window, cx);
+        }
+        self.active = None;
+        self.browser.reset(uuid::Uuid::new_v4().to_string());
+        self.chrome.peek = false;
+        self.status.clear();
+        self.clear_attachments();
+        self.reset_pane_settings();
+        self.conversation = Conversation::default();
+        self.notes = notes_panel::NotesUi::default();
+        self.password_target = None;
+        self.temporary = temporary;
+        self.workspace_mode.pending = None;
+        self.view = self.workspace_mode.state.mode.view().into();
+        self.overlay = None;
+        self.composer.update(cx, |i, cx| i.clear(window, cx));
+        self.restore_workspace_draft(window, cx);
+        window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+    }
+
     pub(super) fn switch_workspace(
         &mut self,
         next: Mode,
@@ -321,34 +434,67 @@ impl Scoria {
             self.overlay = None;
             return;
         }
-        if self.busy
-            || self.pending_approval.is_some()
-            || self
-                .split
-                .as_ref()
-                .is_some_and(|pane| pane.read(cx).busy || pane.read(cx).pending_approval.is_some())
+        if self
+            .split
+            .as_ref()
+            .is_some_and(|pane| pane.read(cx).busy || pane.read(cx).pending_approval.is_some())
             || self
                 .active
                 .as_ref()
                 .is_some_and(|id| self.routines.chat_busy(id))
+            || self
+                .parked
+                .values()
+                .any(|turn| self.routines.chat_busy(&turn.chat))
         {
             self.status = "End the current reply or routine before switching workspaces.".into();
-            return;
-        }
-        if self.message_edit.is_some() {
-            self.status = "Save or cancel the message edit before switching workspaces.".into();
             return;
         }
         if let Err(error) = self.save_workspace_draft(cx) {
             self.status = error.to_string();
             return;
         }
-        let current = self.current_workspace_id().map(str::to_owned);
+        let previous = self.current_workspace_id().map(str::to_owned);
+        let previous_mode = self.workspace_mode.state.mode;
+        self.save_scroll_memory(cx);
+        // Remember and close an idle split pane for this workspace; Source closes
+        // the split view on switch while keeping the workspace pair available.
+        if let Some(pane) = self.split.clone() {
+            let split_chat = pane.read(cx).active.clone();
+            let split_ratio = self.split_ratio;
+            let saved = pane.update(cx, |pane, cx| {
+                pane.save_scroll_memory(cx);
+                pane.save_workspace_draft(cx)
+                    .and_then(|()| pane.persist_checked())
+            });
+            if let Err(error) = saved {
+                self.status = error.to_string();
+                return;
+            }
+            self.split_memory.insert(
+                previous_mode.saved().to_owned(),
+                scoria::workspace_mode::SplitMemory {
+                    open: self.split_open,
+                    chat: split_chat,
+                    ratio: Some(split_ratio),
+                },
+            );
+            self.split = None;
+        }
+        self.split_open = false;
+        if let Some(wanted) = self.sidebar_state.split_sidebar.take() {
+            self.sidebar = wanted;
+        }
+        let parked = self.busy;
+        if parked && !self.park_active_turn(cx) {
+            self.status = "End the current reply or routine before switching workspaces.".into();
+            return;
+        }
         let library = &self.library;
         let action = self
             .workspace_mode
             .state
-            .switch(next, current.as_deref(), |id| {
+            .switch(next, previous.as_deref(), |id| {
                 library
                     .chats
                     .iter()
@@ -363,13 +509,46 @@ impl Scoria {
             .extra
             .insert("nativeWorkspaceMode".into(), json!(next.saved()));
         self.save_preferences();
-        self.split_open = false;
         self.view = next.view().into();
         self.overlay = None;
         match action {
-            Switch::Restore(id) => self.open_chat(id, window, cx),
-            Switch::NewDraft => self.command(Command::New(false), window, cx),
+            Switch::Restore(id) => {
+                self.restoring_pair = true;
+                self.open_chat_mode(id, window, cx, !parked);
+                self.restoring_pair = false;
+            }
+            Switch::NewDraft => self.start_new_workspace_chat(false, window, cx),
             Switch::Unchanged => {}
+        }
+        // Restore this workspace's remembered split pane when its chat still exists.
+        if let Some(memory) = self.split_memory.get(next.saved()).cloned() {
+            let active = self.active.clone();
+            let exists = |id: &str| {
+                self.library.chats.iter().any(|chat| {
+                    chat.id == id
+                        && !chat.temporary
+                        && Mode::for_kind(chat.extra.get("kind").and_then(Value::as_str)) == next
+                })
+            };
+            if let Some(chat_id) = memory.restore_chat(exists, active.as_deref()) {
+                self.ensure_split_pane(window, cx);
+                if let Some(pane) = self.split.clone() {
+                    pane.update(cx, |pane, cx| {
+                        pane.open_chat_mode(chat_id.clone(), window, cx, false)
+                    });
+                    if pane.read(cx).active.as_deref() == Some(chat_id.as_str()) {
+                        self.split_open = true;
+                        if let Some(ratio) = memory.ratio {
+                            self.split_ratio = ratio.clamp(0.25, 0.75);
+                        }
+                        self.remember_split_pair(cx);
+                        window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                    } else {
+                        self.split = None;
+                        self.split_open = false;
+                    }
+                }
+            }
         }
         cx.notify();
     }

@@ -41,7 +41,8 @@ def main():
                 for name in ["quick","awake","notify"]:(profile/(name+".json")).write_text('{"on":false}')
                 f=state.Flow(ui,report,"mcp-settings").start("settings-mcp",profile)
                 try:
-                    controls.click_word(f,"Add",min_x=430)
+                    f.click(500,219) # Source toolbar .mcp-btn-add: x454..559, y202..236.
+                    f.expect_text("Add MCP server","Add toolbar opens the server form")
                     f.shot("stdio-form")
                     scroll(f,"down",6);controls.click_word(f,"Save",min_x=430)
                     f.expect_text("Enter a command","Empty stdio command is rejected before any process starts")
@@ -67,7 +68,7 @@ def main():
                     controls.click_word(f,"Save",min_x=430)
                     state.wait(lambda:state.read(store/"native-mcp.json")[0]["name"]=="Edited MCP form","Edited MCP name did not persist")
                     f.check("Edit preserves the server identity instead of adding a duplicate",len(state.read(store/"native-mcp.json"))==1 and state.read(store/"native-mcp.json")[0]["id"]==identifier)
-                    controls.click_word(f,"Add",min_x=430);f.text("Cancelled form");scroll(f,"down",6);controls.click_word(f,"Cancel",min_x=430)
+                    f.click(500,219);f.text("Cancelled form");scroll(f,"down",6);controls.click_word(f,"Cancel",min_x=430)
                     f.check("Cancel leaves existing configuration unchanged",len(state.read(store/"native-mcp.json"))==1)
                     scroll(f,"up",40);controls.click_word(f,"Import",min_x=430)
                     imported={"servers":{"Disabled CLI":{"command":["python3","-u","never-start-this-fixture.py"],"args":"--name 'two words'","disabled":True,"environment":{"FIXTURE":"only"}}}}
@@ -82,14 +83,14 @@ def main():
                     slow=subprocess.Popen([sys.executable,str(ROOT/"rust/app/tests/fixtures/mcp_server.py"),"--http",str(slow_port)],env={**env,"SCORIA_MCP_TEST_LOG":str(slow_events),"SCORIA_MCP_TEST_INITIALIZE_DELAY":"4"},stdout=server_log,stderr=subprocess.STDOUT)
                     try:
                         state.wait(slow_port.exists,"Delayed owned MCP peer did not start")
-                        scroll(f,"up",40);controls.click_word(f,"Add",min_x=430);f.text("Pending MCP form")
+                        scroll(f,"up",40);f.click(500,219);f.text("Pending MCP form")
                         controls.click_word(f,"HTTP",min_x=430)
                         field(f,"URL","http://127.0.0.1:"+slow_port.read_text()+"/mcp")
                         controls.click_word(f,"Save",min_x=430)
                         state.wait(lambda:slow_events.exists() and '"initialize"' in slow_events.read_text(),"Delayed connection did not begin")
-                        controls.click_word(f,"Remove",last=True,min_x=430)
+                        remove_point=controls.click_word(f,"Remove",last=True,min_x=430)
                         f.check("Removing a server requires the original second confirmation",len(state.read(store/"native-mcp.json"))==3)
-                        controls.click_word(f,"Remove",last=True,min_x=430)
+                        f.click(*remove_point) # Same button position becomes Source's wider "Remove server" confirmation.
                         state.wait(lambda:len(state.read(store/"native-mcp.json"))==2,"Pending server was not removed")
                         time.sleep(4.5)
                         f.check("Removing a connecting server cannot reinsert it on late completion",len(state.read(store/"native-mcp.json"))==2 and "Pending MCP form" not in f.ocr("cancelled-connection"))

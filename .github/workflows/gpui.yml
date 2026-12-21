@@ -37,11 +37,15 @@ jobs:
         with:
           python-version: '3.13'
       - run: python rust/scripts/test-package-native.py
+      - run: cargo test --locked --manifest-path rust/app/Cargo.toml --test updater
+      - run: python rust/scripts/test_release_gate.py
+      - run: python rust/scripts/release-gate.py check
       - name: Build and package native Linux preview
         run: |
           cargo build --locked --release --manifest-path rust/app/Cargo.toml
           cargo fetch --locked --manifest-path rust/app/Cargo.toml
           python rust/scripts/package-native.py --binary rust/app/target/release/scoria
+          python rust/scripts/package-native.py --verify-release rust/dist/Scoria-GPUI-*-linux-*.release.json
           rust/app/target/release/scoria --help
       - uses: actions/upload-artifact@v4
         with:
@@ -90,9 +94,11 @@ jobs:
           cargo fetch --locked --manifest-path rust/app/Cargo.toml
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             python rust/scripts/package-native.py --binary rust/app/target/release/scoria.exe
+            python rust/scripts/package-native.py --verify-release rust/dist/Scoria-GPUI-*-windows-*.release.json
             rust/app/target/release/scoria.exe --help
           else
             python rust/scripts/package-native.py --binary rust/app/target/release/scoria
+            python rust/scripts/package-native.py --verify-release rust/dist/Scoria-GPUI-*-macos-*.release.json
             rust/app/target/release/scoria --help
           fi
       - uses: actions/upload-artifact@v4

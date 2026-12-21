@@ -1,5 +1,57 @@
 use super::*;
+use scoria::pill_motion::{PillFrame, PillKind, PillTimeline};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+use std::time::Instant;
+
+#[derive(Default)]
+pub(super) struct PillMotionState {
+    seen: BTreeSet<(usize, PillKind)>,
+    active: BTreeMap<(usize, PillKind), Instant>,
+}
+
+impl PillMotionState {
+    pub fn reset(&mut self, messages: &[Value]) {
+        self.seen.clear();
+        self.active.clear();
+        for (at, message) in messages.iter().enumerate() {
+            let role = if message["role"] == "user" && message["routine"].is_object() {
+                "routine"
+            } else {
+                message["role"].as_str().unwrap_or("")
+            };
+            if let Some(kind) = PillKind::from_role(role) {
+                self.seen.insert((at, kind));
+            }
+        }
+    }
+
+    pub fn timeline(&mut self, at: usize, role: &str) -> Option<PillTimeline> {
+        let kind = PillKind::from_role(role)?;
+        let now = Instant::now();
+        let expired: Vec<_> = self
+            .active
+            .iter()
+            .filter(|(key, started)| {
+                now.duration_since(**started).as_secs_f64() * 1000.
+                    > PillTimeline::new(key.1).total_ms()
+            })
+            .map(|(key, _)| *key)
+            .collect();
+        for key in expired {
+            self.active.remove(&key);
+        }
+        let key = (at, kind);
+        if !self.seen.contains(&key) {
+            self.seen.insert(key);
+            self.active.insert(key, now);
+            return Some(PillTimeline::new(kind));
+        }
+        self.active
+            .contains_key(&key)
+            .then(|| PillTimeline::new(kind))
+    }
+}
 
 #[derive(Clone)]
 pub enum NoteCommand {
@@ -109,6 +161,36 @@ impl Scoria {
             .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
             .and_then(|chat| chat.extra.get("lock"))
     }
+    pub(super) fn sync_note_done(&mut self) {
+        self.note_done = self.notes.data["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|note| {
+                Some((
+                    note["id"].as_str()?.to_owned(),
+                    note["done"].as_bool().unwrap_or(false),
+                ))
+            })
+            .collect();
+    }
+    pub(super) fn load_note_done(&mut self) {
+        self.note_done.clear();
+        let Some(id) = self.active.clone() else {
+            return;
+        };
+        if let Ok(body) = self.notes_body(&id) {
+            for note in body["items"].as_array().into_iter().flatten() {
+                if let Some(note_id) = note["id"].as_str() {
+                    self.note_done
+                        .insert(note_id.to_owned(), note["done"].as_bool().unwrap_or(false));
+                }
+            }
+        }
+    }
+    fn note_is_done(&self, id: &str) -> bool {
+        self.note_done.get(id).copied().unwrap_or(false)
+    }
     pub(super) fn notes_visible(&self) -> bool {
         self.active.as_ref().is_some_and(|id| {
             self.library.chats.iter().any(|chat| {
@@ -122,6 +204,568 @@ impl Scoria {
             self.active.as_deref(),
             self.notes_lock(),
             self.notes_visible() && !self.protection_changing.load(Ordering::Acquire),
+        )
+    }
+    fn thread_pill_chrome(&self) -> (u32, Vec<BoxShadow>) {
+        let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let basalt = self.prefs.theme == "basalt";
+        let zoom = self.size_state.zoom;
+        let bg = if light {
+            0x0c0c0d
+        } else if basalt {
+            0x0b0e11
+        } else {
+            0x060607
+        };
+        let shadows = if light {
+            vec![BoxShadow {
+                color: rgba(0x141e3c73).into(),
+                offset: point(px(0.), px(6. * zoom)),
+                blur_radius: px(16. * zoom),
+                spread_radius: px(-8. * zoom),
+                inset: false,
+            }]
+        } else {
+            vec![
+                BoxShadow {
+                    color: rgba((0xffffff << 8) | 23).into(),
+                    offset: point(px(0.), px(0.)),
+                    blur_radius: px(0.),
+                    spread_radius: px(zoom),
+                    inset: true,
+                },
+                BoxShadow {
+                    color: rgba(if basalt { 0x000000bf } else { 0x000000b3 }).into(),
+                    offset: point(px(0.), px(4. * zoom)),
+                    blur_radius: px(14. * zoom),
+                    spread_radius: px(-6. * zoom),
+                    inset: false,
+                },
+            ]
+        };
+        (bg, shadows)
+    }
+    fn thread_pill_tail(&self, label: impl Into<SharedString>) -> gpui::Div {
+        div()
+            .flex_none()
+            .h(design(26.))
+            .ml(design(4.))
+            .px(design(12.))
+            .rounded(design(13.))
+            .bg(rgb(0xffffff))
+            .text_color(rgb(0x0c0c0d))
+            .text_size(design(13.5))
+            .font_weight(FontWeight(600.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(label.into())
+    }
+    pub(super) fn reset_pill_motion(&self) {
+        self.pill_motion
+            .borrow_mut()
+            .reset(&self.conversation.messages);
+    }
+    fn pill_timeline(&self, at: usize, role: &str) -> Option<PillTimeline> {
+        self.pill_motion.borrow_mut().timeline(at, role)
+    }
+    fn pill_scope(&self) -> String {
+        self.active.clone().unwrap_or_else(|| "draft".to_owned())
+    }
+    fn pill_part<E>(
+        &self,
+        element: E,
+        id: String,
+        timeline: Option<PillTimeline>,
+        style: impl Fn(E, PillFrame) -> E + 'static,
+    ) -> AnyElement
+    where
+        E: gpui::Styled + IntoElement + 'static,
+    {
+        if let Some(timeline) = timeline {
+            let total = timeline.total_ms();
+            element
+                .with_animation(
+                    SharedString::from(id),
+                    Animation::new(Duration::from_millis(total.round() as u64)),
+                    move |element, t| style(element, timeline.frame(f64::from(t) * total)),
+                )
+                .into_any_element()
+        } else {
+            element.into_any_element()
+        }
+    }
+    pub(super) fn note_pill(&self, at: usize, entry: &Value, cx: &Context<Self>) -> AnyElement {
+        let (bg, shadows) = self.thread_pill_chrome();
+        let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let basalt = self.prefs.theme == "basalt";
+        let success = if light {
+            0x168a46
+        } else if basalt {
+            0xa3b84b
+        } else {
+            0x6ecd8c
+        };
+        let role = entry["role"].as_str().unwrap_or("reminder");
+        let note = entry["note"].as_str().unwrap_or("").to_owned();
+        let reminder = role == "reminder";
+        let done = reminder && self.note_is_done(&note);
+        let label = if done {
+            self.t("notes.reminder.done")
+        } else if reminder {
+            self.t("notes.reminder")
+        } else if entry["edited"] == true {
+            self.t("notes.edited")
+        } else {
+            self.t("notes.noted")
+        };
+        let text = entry["text"].as_str().unwrap_or("").to_owned();
+        let aria = format!("{label}: {text}");
+        let tooltip = (!text.is_empty()).then(|| text.clone());
+        let sign_color = if done { success } else { 0xffffff };
+        let sign = div()
+            .size(design(17.))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(
+                svg()
+                    .path(if done {
+                        "ask-tick.svg"
+                    } else {
+                        "notes-compose.svg"
+                    })
+                    .size(design(17.))
+                    .text_color(rgb(sign_color)),
+            );
+        let foreground = if done { 115 } else { 255 };
+        let timeline = self.pill_timeline(at, role);
+        let scope = self.pill_scope();
+        let label_part = self.pill_part(
+            div()
+                .flex_none()
+                .text_color(rgba((0xffffff << 8) | foreground))
+                .child(label),
+            format!("pill-{scope}-note-{at}-label"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.label_opacity)
+                    .ml(design(frame.label_shift_x))
+            },
+        );
+        let text_part = self.pill_part(
+            div()
+                .min_w_0()
+                .truncate()
+                .font_weight(FontWeight(500.))
+                .text_color(rgba((0xffffff << 8) | if done { 115 } else { 140 }))
+                .child(text),
+            format!("pill-{scope}-note-{at}-text"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.text_opacity)
+                    .ml(design(frame.text_shift_x))
+            },
+        );
+        let tail_part = self.pill_part(
+            self.thread_pill_tail(self.t("notes.pill.open")),
+            format!("pill-{scope}-note-{at}-go"),
+            timeline,
+            |el, frame| el.opacity(frame.go_opacity).h(design(26. * frame.go_scale)),
+        );
+        let pill = div()
+            .id(SharedString::from(format!("note-pill-{at}")))
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(aria)
+            .flex()
+            .items_center()
+            .gap(design(8.))
+            .h(design(38.))
+            .max_w_full()
+            .min_w_0()
+            .pl(design(13.))
+            .pr(design(6.))
+            .rounded(design(19.))
+            .bg(rgb(bg))
+            .shadow(shadows)
+            .text_size(design(14.5))
+            .line_height(design(20.))
+            .font_weight(FontWeight(600.))
+            .text_color(rgb(0xffffff))
+            .cursor_pointer()
+            .when_some(tooltip, |s, tooltip| {
+                s.tooltip(move |_, cx| {
+                    cx.new(|_| super::ask_panel::AskTooltip(tooltip.clone()))
+                        .into()
+                })
+            })
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.command(Command::OpenNoteFromPill(note.clone()), window, cx)
+            }))
+            .child(sign)
+            .child(label_part)
+            .child(text_part)
+            .child(tail_part);
+        let pill = self.pill_part(
+            pill,
+            format!("pill-{scope}-note-{at}-settle"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.pill_opacity)
+                    .h(design(38. * frame.pill_scale))
+            },
+        );
+        self.pill_part(
+            div().w_full().flex().py(design(14.)).child(pill),
+            format!("pill-{scope}-note-{at}-room"),
+            timeline,
+            |el, frame| el.h(design(66. * frame.room)).overflow_hidden(),
+        )
+    }
+    pub(super) fn memory_pill(&self, at: usize, entry: &Value, cx: &Context<Self>) -> AnyElement {
+        let (bg, shadows) = self.thread_pill_chrome();
+        let label = self.t("memory.pill");
+        let changes = entry["text"].as_str().unwrap_or("");
+        let aria = if changes.is_empty() {
+            label.clone()
+        } else {
+            format!("{label}: {}", changes.replace('\n', " · "))
+        };
+        let tooltip = (!changes.is_empty()).then(|| changes.to_owned());
+        let timeline = self.pill_timeline(at, "memory");
+        let scope = self.pill_scope();
+        let label_part = self.pill_part(
+            div().flex_none().text_color(rgb(0xffffff)).child(label),
+            format!("pill-{scope}-memory-{at}-text"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.label_opacity)
+                    .ml(design(frame.label_shift_x))
+            },
+        );
+        let tail_part = self.pill_part(
+            self.thread_pill_tail(self.t("memory.pill.open")),
+            format!("pill-{scope}-memory-{at}-go"),
+            timeline,
+            |el, frame| el.opacity(frame.go_opacity).h(design(26. * frame.go_scale)),
+        );
+        let pill = div()
+            .id(SharedString::from(format!("memory-pill-{at}")))
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(aria)
+            .flex()
+            .items_center()
+            .gap(design(8.))
+            .h(design(38.))
+            .max_w_full()
+            .min_w_0()
+            .pl(design(13.))
+            .pr(design(6.))
+            .rounded(design(19.))
+            .bg(rgb(bg))
+            .shadow(shadows)
+            .text_size(design(14.5))
+            .line_height(design(20.))
+            .font_weight(FontWeight(600.))
+            .text_color(rgb(0xffffff))
+            .cursor_pointer()
+            .when_some(tooltip, |s, tooltip| {
+                s.tooltip(move |_, cx| {
+                    cx.new(|_| super::ask_panel::AskTooltip(tooltip.clone()))
+                        .into()
+                })
+            })
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.command(Command::OpenMemoryFromPill, window, cx)
+            }))
+            .child(
+                div()
+                    .size(design(17.))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        svg()
+                            .path("memory.svg")
+                            .size(design(17.))
+                            .text_color(rgb(0xffffff)),
+                    ),
+            )
+            .child(label_part)
+            .child(tail_part);
+        let pill = self.pill_part(
+            pill,
+            format!("pill-{scope}-memory-{at}-settle"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.pill_opacity)
+                    .h(design(38. * frame.pill_scale))
+            },
+        );
+        self.pill_part(
+            div().w_full().flex().py(design(14.)).child(pill),
+            format!("pill-{scope}-memory-{at}-room"),
+            timeline,
+            |el, frame| el.h(design(66. * frame.room)).overflow_hidden(),
+        )
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn action_pill(
+        &self,
+        at: usize,
+        id_prefix: &str,
+        icon: &'static str,
+        icon_color: u32,
+        label: String,
+        chip: String,
+        text: String,
+        dim_chip: bool,
+        dim_text: bool,
+        strike_text: bool,
+        aria: String,
+        tooltip: Option<String>,
+        command: Command,
+        role: &'static str,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let (bg, shadows) = self.thread_pill_chrome();
+        let timeline = self.pill_timeline(at, role);
+        let scope = self.pill_scope();
+        let chip_part = if chip.is_empty() {
+            None
+        } else {
+            Some(
+                self.pill_part(
+                    div()
+                        .flex_none()
+                        .h(design(24.))
+                        .px(design(10.))
+                        .rounded(design(12.))
+                        .bg(rgba((0xffffff << 8) | if dim_chip { 20 } else { 36 }))
+                        .text_size(design(13.))
+                        .line_height(design(24.))
+                        .font_weight(FontWeight(600.))
+                        .whitespace_nowrap()
+                        .text_color(rgba((0xffffff << 8) | if dim_chip { 140 } else { 255 }))
+                        .child(chip),
+                    format!("pill-{scope}-{role}-{at}-chip"),
+                    timeline,
+                    |el, frame| {
+                        el.opacity(frame.chip_opacity)
+                            .h(design(24. * frame.chip_scale))
+                    },
+                ),
+            )
+        };
+        let text_part = self.pill_part(
+            div()
+                .min_w_0()
+                .truncate()
+                .font_weight(FontWeight(500.))
+                .text_color(rgba((0xffffff << 8) | if dim_text { 77 } else { 140 }))
+                .when(strike_text, |s| s.line_through())
+                .child(text),
+            format!("pill-{scope}-{role}-{at}-text"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.text_opacity)
+                    .ml(design(frame.text_shift_x))
+            },
+        );
+        let label_part = self.pill_part(
+            div().flex_none().text_color(rgb(0xffffff)).child(label),
+            format!("pill-{scope}-{role}-{at}-label"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.label_opacity)
+                    .ml(design(frame.label_shift_x))
+            },
+        );
+        let tail_part = self.pill_part(
+            self.thread_pill_tail(self.t("notes.pill.open")),
+            format!("pill-{scope}-{role}-{at}-go"),
+            timeline,
+            |el, frame| el.opacity(frame.go_opacity).h(design(26. * frame.go_scale)),
+        );
+        let middle = div()
+            .flex()
+            .items_center()
+            .gap(design(8.))
+            .min_w_0()
+            .overflow_hidden()
+            .when_some(chip_part, |row, chip| row.child(chip))
+            .child(text_part);
+        let pill = div()
+            .id(SharedString::from(format!("{id_prefix}-{at}")))
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(aria)
+            .flex()
+            .items_center()
+            .gap(design(8.))
+            .h(design(38.))
+            .max_w_full()
+            .min_w_0()
+            .pl(design(13.))
+            .pr(design(6.))
+            .rounded(design(19.))
+            .bg(rgb(bg))
+            .shadow(shadows)
+            .text_size(design(14.5))
+            .line_height(design(20.))
+            .font_weight(FontWeight(600.))
+            .text_color(rgb(0xffffff))
+            .cursor_pointer()
+            .when_some(tooltip, |s, tooltip| {
+                s.tooltip(move |_, cx| {
+                    cx.new(|_| super::ask_panel::AskTooltip(tooltip.clone()))
+                        .into()
+                })
+            })
+            .on_click(
+                cx.listener(move |this, _, window, cx| this.command(command.clone(), window, cx)),
+            )
+            .child(
+                div()
+                    .size(design(17.))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        svg()
+                            .path(icon)
+                            .size(design(17.))
+                            .text_color(rgb(icon_color)),
+                    ),
+            )
+            .child(label_part)
+            .child(middle)
+            .child(tail_part);
+        let pill = self.pill_part(
+            pill,
+            format!("pill-{scope}-{role}-{at}-settle"),
+            timeline,
+            |el, frame| {
+                el.opacity(frame.pill_opacity)
+                    .h(design(38. * frame.pill_scale))
+            },
+        );
+        self.pill_part(
+            div().w_full().flex().py(design(14.)).child(pill),
+            format!("pill-{scope}-{role}-{at}-room"),
+            timeline,
+            |el, frame| el.h(design(66. * frame.room)).overflow_hidden(),
+        )
+    }
+    pub(super) fn routine_pill(&self, at: usize, entry: &Value, cx: &Context<Self>) -> AnyElement {
+        let kind = entry["kind"].as_str().unwrap_or("set");
+        let kind = match kind {
+            "set" | "changed" | "paused" | "resumed" | "removed" | "ran" => kind,
+            _ => "set",
+        };
+        let label = self.t(&format!("routine.pill.{kind}"));
+        let chip = if kind == "ran" {
+            let stamp = entry["routine"]
+                .get("at")
+                .and_then(Value::as_i64)
+                .or_else(|| entry["at"].as_i64())
+                .unwrap_or(0);
+            scoria::routine_words::when(
+                stamp,
+                &self.prefs.language,
+                chrono::Utc::now().timestamp_millis(),
+                false,
+            )
+            .unwrap_or_default()
+        } else {
+            entry["say"].as_str().unwrap_or("").to_owned()
+        };
+        let text = entry["text"].as_str().unwrap_or("").to_owned();
+        let id = if kind == "ran" {
+            entry["routine"]["id"].as_str().unwrap_or("").to_owned()
+        } else {
+            entry["routine"].as_str().unwrap_or("").to_owned()
+        };
+        let aria = [label.as_str(), chip.as_str(), text.as_str()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(": ");
+        let tooltip = (!text.is_empty()).then(|| text.clone());
+        let dim_chip = matches!(kind, "paused" | "removed");
+        let dim_text = kind == "removed";
+        self.action_pill(
+            at,
+            "routine-pill",
+            "routine.svg",
+            0xffffff,
+            label,
+            chip,
+            text,
+            dim_chip,
+            dim_text,
+            kind == "removed",
+            aria,
+            tooltip,
+            Command::OpenRoutineFromPill(id),
+            "routine",
+            cx,
+        )
+    }
+    pub(super) fn calendar_pill(&self, at: usize, entry: &Value, cx: &Context<Self>) -> AnyElement {
+        let kind = entry["kind"].as_str().unwrap_or("added");
+        let kind = match kind {
+            "added" | "moved" | "changed" | "done" | "undone" | "removed" => kind,
+            _ => "added",
+        };
+        let label = self.t(&format!("cal.pill.{kind}"));
+        let chip = entry["when"].as_str().unwrap_or("").to_owned();
+        let text = entry["title"].as_str().unwrap_or("").to_owned();
+        let id = entry["item"].as_str().unwrap_or("").to_owned();
+        let key = entry["key"].as_str().unwrap_or("").to_owned();
+        let aria = [label.as_str(), chip.as_str(), text.as_str()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(": ");
+        let tooltip = (!text.is_empty()).then(|| text.clone());
+        let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let basalt = self.prefs.theme == "basalt";
+        let icon_color = if light {
+            0xd63028
+        } else if basalt {
+            0xd93a5b
+        } else {
+            0xff7369
+        };
+        let removed = kind == "removed";
+        self.action_pill(
+            at,
+            "calendar-pill",
+            "calendar.svg",
+            icon_color,
+            label,
+            chip,
+            text,
+            removed,
+            removed,
+            false,
+            aria,
+            tooltip,
+            Command::OpenCalendarFromPill(id, key),
+            "calendar",
+            cx,
         )
     }
     fn notes_body(&self, id: &str) -> anyhow::Result<Value> {
@@ -139,6 +783,11 @@ impl Scoria {
             Ok(value)
         }
     }
+    pub(super) fn note_exists(&self, id: &str) -> bool {
+        self.notes.data["items"]
+            .as_array()
+            .is_some_and(|items| items.iter().any(|note| note["id"].as_str() == Some(id)))
+    }
     pub(super) fn open_notes(&mut self) {
         self.notes = NotesUi::default();
         if let Some(id) = &self.active {
@@ -151,6 +800,7 @@ impl Scoria {
                         scoria::header_chrome::unfinished_notes(&body),
                     );
                     self.notes.data = body;
+                    self.sync_note_done();
                 }
                 Err(e) => self.status = e.to_string(),
             }
@@ -195,6 +845,7 @@ impl Scoria {
                 lock,
                 scoria::header_chrome::unfinished_notes(&self.notes.data),
             );
+            self.sync_note_done();
         }
     }
     pub(super) fn update_note_text(&mut self, text: String) {
@@ -439,7 +1090,7 @@ impl Scoria {
                     self.rich_note_page(&document, false, id, cx),
                     self.button(
                         "note-edit-text",
-                        "Edit text",
+                        self.t("notes.editText"),
                         Command::Note(NoteCommand::EditText),
                         cx,
                     ),
@@ -452,7 +1103,7 @@ impl Scoria {
                     .and_then(|note| note["html"].as_str())
                     .is_some_and(|html| !html.is_empty())
                 {
-                    rows.push(self.hint("Text edits remove formatting."));
+                    rows.push(self.hint(self.t("notes.plainHint")));
                 }
                 rows
             };
@@ -462,23 +1113,23 @@ impl Scoria {
                     .children([
                         self.button(
                             "note-done",
-                            "Toggle done",
+                            self.t("notes.done"),
                             Command::Note(NoteCommand::Done(id.clone())),
                             cx,
                         ),
                         self.button(
                             "note-pin",
-                            "Pin",
+                            self.t("notes.pin"),
                             Command::Note(NoteCommand::Pin(id.clone())),
                             cx,
                         ),
                         self.button(
                             "note-delete",
-                            if self.notes.confirm.as_ref() == Some(id) {
-                                "Delete permanently"
+                            self.t(if self.notes.confirm.as_ref() == Some(id) {
+                                "notes.deleteForever"
                             } else {
-                                "Delete"
-                            },
+                                "notes.delete"
+                            }),
                             Command::Note(NoteCommand::Delete(id.clone())),
                             cx,
                         ),

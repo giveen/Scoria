@@ -1,5 +1,5 @@
 use scoria::{
-    notifications::{Notifications, clip, plain},
+    notifications::{Notifications, Target, calendar_target, clip, plain, target},
     store::Store,
 };
 use serde_json::{Value, json};
@@ -120,4 +120,42 @@ fn notification_settings_preserve_unknown_fields_and_unread_is_transient() {
     assert_eq!(service.count().unwrap(), 0);
     assert_eq!(plain("[title](https://example.test)\n```hidden"), "title");
     assert_eq!(clip("  a   b  ", 60), "a b");
+}
+
+#[test]
+fn notification_targets_route_chat_mini_and_calendar_keys() {
+    assert_eq!(target("chat:abc"), Some(Target::Chat("abc".into())));
+    assert_eq!(target("mini:small"), Some(Target::Mini("small".into())));
+    assert_eq!(
+        calendar_target("calendar:e1:2026-12-20T10:00"),
+        Some(("e1".into(), "2026-12-20T10:00".into()))
+    );
+    assert_eq!(
+        calendar_target("calendar:e1:2026-12-20"),
+        Some(("e1".into(), "2026-12-20".into()))
+    );
+    // Entry ids may contain colons; the validated occurrence is the suffix.
+    assert_eq!(
+        calendar_target("calendar:some:entry:2026-12-20T23:59"),
+        Some(("some:entry".into(), "2026-12-20T23:59".into()))
+    );
+    assert_eq!(
+        target("calendar:e1:2026-12-20"),
+        Some(Target::Calendar {
+            id: "e1".into(),
+            occurrence: "2026-12-20".into()
+        })
+    );
+    for invalid in [
+        "calendar:e1",
+        "calendar::2026-12-20",
+        "calendar:e1:2026-02-30",
+        "calendar:e1:2026-12-20T24:00",
+        "calendar:e1:2026-12-20T10:60",
+        "calendar:e1:not-a-date",
+        "other:key",
+    ] {
+        assert_eq!(calendar_target(invalid), None, "{invalid}");
+        assert_eq!(target(invalid), None, "{invalid}");
+    }
 }

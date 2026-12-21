@@ -21,6 +21,39 @@ struct Pending {
     motion: u64,
     reply: mpsc::Sender<QuestionReply>,
 }
+/// A question card that belongs to a chat whose turn is not on screen.
+/// The waiting worker keeps its reply channel; reopening the chat restores
+/// the same questions, answers and input position.
+pub(super) struct ParkedQuestion {
+    pub(super) questions: Vec<Question>,
+    pub(super) answers: Vec<Answer>,
+    pub(super) index: usize,
+    pub(super) owner: Arc<AtomicBool>,
+    pub(super) reply: mpsc::Sender<QuestionReply>,
+}
+impl ParkedQuestion {
+    pub(super) fn new(
+        questions: Vec<Question>,
+        reply: mpsc::Sender<QuestionReply>,
+        owner: Arc<AtomicBool>,
+    ) -> Self {
+        let answers = vec![Answer::default(); questions.len()];
+        Self {
+            questions,
+            answers,
+            index: 0,
+            owner,
+            reply,
+        }
+    }
+}
+pub(super) fn valid_questions(questions: &[Question]) -> bool {
+    !questions.is_empty()
+        && questions.len() <= 4
+        && questions
+            .iter()
+            .all(|question| (2..=4).contains(&question.options.len()))
+}
 impl Pending {
     fn owned_by(&self, owner: &Arc<AtomicBool>) -> bool {
         Arc::ptr_eq(&self.owner, owner)
@@ -224,6 +257,78 @@ impl Scoria {
             input.set_colors(p.text, p.muted, cx);
         });
     }
+    /// Move the active chat's question card into a parked turn without
+    /// interrupting the model worker that is waiting on it.
+    pub(super) fn park_question(&mut self, cx: &mut Context<Self>) -> Option<ParkedQuestion> {
+        if !self.ask_valid() {
+            if self.ask.pending.is_some() {
+                self.cancel_ask(scoria::ask_user::error("cancelled").unwrap(), cx);
+            }
+            return None;
+        }
+        let pending = self.ask.pending.take()?;
+        self.clear_ask_input(cx);
+        Some(ParkedQuestion {
+            questions: pending.questions,
+            answers: pending.answers,
+            index: pending.index,
+            owner: pending.owner,
+            reply: pending.reply,
+        })
+    }
+    /// Put a parked question back on screen after its chat is restored.
+    pub(super) fn restore_parked_question(
+        &mut self,
+        parked: ParkedQuestion,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let incoming_valid =
+            self.ask_owner_valid(&parked.owner) && valid_questions(&parked.questions);
+        if !incoming_valid {
+            let reason = if parked.owner.load(Ordering::Acquire) {
+                "cancelled"
+            } else {
+                "side"
+            };
+            let _ = parked.reply.send(QuestionReply::Interrupted(
+                scoria::ask_user::error(reason).unwrap().into(),
+            ));
+            return;
+        }
+        if self.ask.pending.is_some() {
+            self.cancel_ask(scoria::ask_user::error("cancelled").unwrap(), cx);
+        }
+        let count = parked.questions.len();
+        let answers = if parked.answers.len() == count {
+            parked.answers
+        } else {
+            vec![Answer::default(); count]
+        };
+        let index = parked.index.min(count - 1);
+        let text = answers[index].text.clone();
+        let note = self
+            .t("notify.asks")
+            .replace("{text}", &parked.questions[0].question);
+        self.ask.pending = Some(Pending {
+            id: uuid::Uuid::new_v4(),
+            chat: self.active.clone(),
+            owner: parked.owner,
+            questions: parked.questions,
+            answers,
+            index,
+            busy: false,
+            motion: 0,
+            reply: parked.reply,
+        });
+        self.ask.input.update(cx, |input, cx| {
+            input.set_external_text(text, cx);
+        });
+        self.ask.focus_pending = true;
+        self.sync_ask(window, cx);
+        self.notify_reply(&note, window, cx);
+        cx.notify();
+    }
     pub(super) fn accept_question(
         &mut self,
         questions: Vec<Question>,
@@ -232,12 +337,7 @@ impl Scoria {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let incoming_valid = self.ask_owner_valid(&owner)
-            && !questions.is_empty()
-            && questions.len() <= 4
-            && questions
-                .iter()
-                .all(|question| (2..=4).contains(&question.options.len()));
+        let incoming_valid = self.ask_owner_valid(&owner) && valid_questions(&questions);
         let decision = admission(incoming_valid, self.ask.pending.is_some(), self.ask_valid());
         if decision == Admission::Reject {
             let _ = reply.send(QuestionReply::Interrupted(
@@ -902,7 +1002,7 @@ impl Scoria {
         row.into_any_element()
     }
 }
-struct AskTooltip(String);
+pub(super) struct AskTooltip(pub(super) String);
 impl Render for AskTooltip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
@@ -995,6 +1095,26 @@ mod ownership_tests {
         assert!(
             matches!(reply.recv().unwrap(), QuestionReply::Interrupted(reason) if reason == "owned stop")
         );
+    }
+    #[::core::prelude::v1::test]
+    fn parked_question_shape_validation_matches_accept_rules() {
+        let choice = |label: &str| scoria::ask_user::Choice {
+            label: label.into(),
+            description: String::new(),
+            recommended: false,
+        };
+        let question = |options: usize| Question {
+            question: "Which one?".into(),
+            header: "Choice".into(),
+            options: (0..options).map(|n| choice(&n.to_string())).collect(),
+            multi: false,
+        };
+        assert!(!valid_questions(&[]));
+        assert!(!valid_questions(&[question(1)]));
+        assert!(valid_questions(&[question(2)]));
+        assert!(valid_questions(&[question(4)]));
+        assert!(!valid_questions(&[question(5)]));
+        assert!(!valid_questions(&vec![question(2); 5]));
     }
     #[::core::prelude::v1::test]
     fn current_request_replaces_stale_card_before_render_but_invalid_request_does_not() {

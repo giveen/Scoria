@@ -78,3 +78,12 @@ These are interaction checks of live modes and effects, not an original/native
 purpose-card appearance comparison. Linux all-target Clippy and Windows GNU
 all-target compilation pass; Windows/macOS runtime approval interactions remain
 required.
+
+## Update 2026-12-19: external file scope
+
+File tools now expand `~`, resolve physical symlink targets, allow approved/Auto
+outside-workspace reads/writes when allowed by the active policy, and deny
+private-profile and escaping symlink paths; approval display uses normalized symlink
+targets. Evidence: `tests/external_scope.rs` 4/4 plus existing approval/permission
+suites. Attachment media exceptions, saved Always Allow grant persistence and
+approval-card presentation parity remain open.

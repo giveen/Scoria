@@ -2,6 +2,11 @@
   "checks": [
     {
       "stage": "passwords",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
       "name": "First entry advances to the original confirmation stage",
       "passed": true
     },
@@ -17,6 +22,11 @@
     },
     {
       "stage": "passwords",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
       "name": "Setting a password locks the chat immediately, matching Electron",
       "passed": true
     },
@@ -28,7 +38,66 @@
     {
       "stage": "passwords",
       "name": "Native protection encrypts all six chat-side stores",
-      "passed": true
+      "passed": true,
+      "evidence": {
+        "mini": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_mini_VALUE",
+            "unknown": 17
+          }
+        },
+        "notes": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_notes_VALUE",
+            "unknown": 17,
+            "items": [
+              {
+                "id": "n1",
+                "text": "Private original note",
+                "done": false
+              }
+            ],
+            "next": 2
+          }
+        },
+        "drafts": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_drafts_VALUE",
+            "unknown": 17,
+            "text": ""
+          }
+        },
+        "record": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_record_VALUE",
+            "unknown": 17
+          }
+        },
+        "permissions": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_permissions_VALUE",
+            "unknown": 17
+          }
+        },
+        "helpers": {
+          "sealed": true,
+          "decoded": {
+            "version": 1,
+            "privateField": "PRIVATE_helpers_VALUE",
+            "unknown": 17
+          }
+        }
+      }
     },
     {
       "stage": "passwords",
@@ -63,6 +132,11 @@
     {
       "stage": "passwords",
       "name": "Native-created password unlocks after restart",
+      "passed": true
+    },
+    {
+      "stage": "passwords",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
       "passed": true
     },
     {
@@ -102,5 +176,64 @@
     }
   ],
   "error": null,
-  "binary_sha256": "1ef5b871b2a731bcd4e988026ce9c6f721f3dc6e56a2b64215cbca581082d945"
+  "binary_sha256": "03c5a92347ee536d8a412601c142d5aca4f5344834b903c4037d55b983bd05d8",
+  "side_results": {
+    "mini": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_mini_VALUE",
+        "unknown": 17
+      }
+    },
+    "notes": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_notes_VALUE",
+        "unknown": 17,
+        "items": [
+          {
+            "id": "n1",
+            "text": "Private original note",
+            "done": false
+          }
+        ],
+        "next": 2
+      }
+    },
+    "drafts": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_drafts_VALUE",
+        "unknown": 17,
+        "text": ""
+      }
+    },
+    "record": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_record_VALUE",
+        "unknown": 17
+      }
+    },
+    "permissions": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_permissions_VALUE",
+        "unknown": 17
+      }
+    },
+    "helpers": {
+      "sealed": true,
+      "decoded": {
+        "version": 1,
+        "privateField": "PRIVATE_helpers_VALUE",
+        "unknown": 17
+      }
+    }
+  }
 }

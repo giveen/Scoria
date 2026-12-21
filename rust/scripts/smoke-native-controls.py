@@ -32,7 +32,7 @@ def word_point(flow,text,last=False,min_x=0,max_x=None,ordinal=0):
     for path,mode in [(screenshot,'11'),(observed,'6'),(observed,'11')]:
         tsv=subprocess.run(['tesseract',str(path),'stdout','--psm',mode,'tsv'],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True).stdout
         words.extend(csv.DictReader(io.StringIO(tsv),delimiter='\t',quoting=csv.QUOTE_NONE))
-        matches=[word for word in words if word['text'].strip().casefold()==text.casefold() and int(word['left'])>=min_x and (max_x is None or int(word['left'])<max_x)]
+        matches=[word for word in words if word['text'].strip().strip('.,:;!?').casefold()==text.casefold().strip('.,:;!?') and int(word['left'])>=min_x and (max_x is None or int(word['left'])<max_x)]
         unique=[]
         for word in sorted(matches,key=lambda word:int(word['top'])):
             if not any(abs(int(word['top'])-int(old['top']))<5 and abs(int(word['left'])-int(old['left']))<8 for old in unique):unique.append(word)
@@ -48,8 +48,29 @@ def click_word(flow,text,last=False,min_x=0,max_x=None,ordinal=0):
 
 def open_saved_chat(flow,chat_id,ordinal=0):
     chat=next(chat for chat in state.read(flow.profile/'store/index.json')['chats'] if chat['id']==chat_id)
-    word='Protected' if chat.get('lock') else chat['title'].split()[0]
-    return click_word(flow,word,max_x=240,ordinal=ordinal)
+    if chat.get('lock'):
+        # Locked rows show a blurred veiled title and aria/tooltip "Locked chat";
+        # OCR cannot read the title, so anchor on its folder group or Chats header
+        # and use the fixed 50px row pitch.
+        anchor=(Path(chat.get('folder') or '').name,) if chat.get('folder') else ()
+        for label in (*anchor,'Chats'):
+            try:
+                _,header_y=word_point(flow,label,max_x=360)
+            except AssertionError:
+                continue
+            first_y=header_y+43
+            if label=='Chats':
+                try:
+                    _,draft_y=word_point(flow,'New',max_x=240)
+                    if draft_y>header_y:
+                        first_y=draft_y+45
+                except AssertionError:
+                    pass
+            point=(120,int(first_y+ordinal*50))
+            flow.click(*point)
+            return point
+        raise AssertionError(f'No locked-row anchor for {chat_id}')
+    return click_word(flow,chat['title'].split()[0],max_x=240,ordinal=ordinal)
 
 def open_chat_menu(flow,chat_id,row_word=None):
     """Context-click the explicit fixture owner; refuse ambiguous row labels."""
@@ -96,7 +117,7 @@ def main():
             try:
                 click_word(f,'high');f.click(875,736);f.keys('Escape')
                 state.wait(lambda:state.read(profile/'store/native-preferences.json',{}).get('effort')=='low','Effort selection did not persist')
-                f.click(650,500);f.text('Verify selected effort');f.shot('typed-request');f.keys('Return')
+                f.click(650,482);f.text('Verify selected effort');f.shot('typed-request');f.keys('Return')
                 state.wait(lambda:bool(Peer.requests),'Native effort turn never reached Responses')
                 f.check('Selected native effort reaches the Responses reasoning options',Peer.requests[0].get('reasoning',{}).get('effort')=='low')
                 state.wait(lambda:any('Selected effort reached Responses' in path.read_text() for path in (profile/'store/chats').glob('*.json')),'Responses answer was not persisted')

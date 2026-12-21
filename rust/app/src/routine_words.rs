@@ -3,6 +3,51 @@ use crate::{localization::Localizer, routines::RoutineRule, sidebar_model};
 use chrono::{Datelike, Timelike};
 use serde_json::json;
 
+/// Source `Routines.say(rule)`: a phrase of its own, from a capital letter.
+pub fn pill_say(rule: &RoutineRule, locale: &str, now: i64) -> String {
+    let words = say(rule, locale, now).unwrap_or_default();
+    let mut chars = words.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => words,
+    }
+}
+
+/// Source `RoutineRule.when(time, t, lang, now, today)`.
+pub fn when(time: i64, locale: &str, now: i64, today: bool) -> anyhow::Result<String> {
+    let localizer = Localizer::new(locale)?;
+    let locale = localizer.locale().code();
+    if time == 0 {
+        return Ok(String::new());
+    }
+    let Some(stamp) = chrono::DateTime::from_timestamp_millis(time) else {
+        return Ok(String::new());
+    };
+    let stamp = stamp.with_timezone(&chrono::Local);
+    let now = chrono::DateTime::from_timestamp_millis(now)
+        .map(|now| now.with_timezone(&chrono::Local))
+        .unwrap_or_else(chrono::Local::now);
+    let clock = sidebar_model::clock(locale, stamp.hour(), stamp.minute());
+    let days = stamp
+        .date_naive()
+        .signed_duration_since(now.date_naive())
+        .num_days();
+    Ok(match days {
+        0 if today => localizer.format("routine.when.today", &json!({"time":clock})),
+        0 => clock,
+        1 => localizer.format("routine.when.tomorrow", &json!({"time":clock})),
+        -1 => localizer.format("routine.when.yesterday", &json!({"time":clock})),
+        2..=6 => format!(
+            "{} {clock}",
+            sidebar_model::weekday(locale, stamp.weekday().num_days_from_sunday())
+        ),
+        _ => format!(
+            "{} {clock}",
+            sidebar_model::month_day(locale, stamp.month(), stamp.day())
+        ),
+    })
+}
+
 pub fn say(rule: &RoutineRule, locale: &str, now: i64) -> anyhow::Result<String> {
     let localizer = Localizer::new(locale)?;
     let locale = localizer.locale().code();

@@ -1,0 +1,171 @@
+{
+  "source": "Electron desktop/main.js and index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 840
+  },
+  "screenshots": [
+    "electron-basalt-mcp-cards.png",
+    "electron-basalt-mcp-tools.png",
+    "electron-basalt-mcp-resources.png",
+    "electron-basalt-mcp-prompts.png",
+    "electron-basalt-mcp-discovery.png",
+    "electron-basalt-mcp-disabled.png",
+    "electron-basalt-mcp-connecting.png",
+    "electron-basalt-mcp-error.png"
+  ],
+  "errors": [],
+  "blockedRequests": [],
+  "settings": {},
+  "screens": {},
+  "lastScript": "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,zoom:visualViewport.scale})",
+  "actualCaptureSize": {
+    "width": 1280,
+    "height": 840
+  },
+  "actualViewport": {
+    "width": 1280,
+    "height": 840,
+    "dpr": 1,
+    "zoom": 1
+  },
+  "mcpComputed": {
+    ".mcp-toolbar": {
+      "rect": {
+        "x": 454,
+        "y": 202,
+        "width": 544,
+        "height": 34
+      },
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "padding": "0px",
+      "margin": "0px 0px 14px",
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px"
+    },
+    ".mcp-server": {
+      "rect": {
+        "x": 454,
+        "y": 250,
+        "width": 544,
+        "height": 125.796875
+      },
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "padding": "20px 0px 18px",
+      "margin": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px"
+    },
+    ".mcp-server-head": {
+      "rect": {
+        "x": 454,
+        "y": 270,
+        "width": 544,
+        "height": 24
+      },
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "padding": "0px",
+      "margin": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px"
+    },
+    ".mcp-server-name": {
+      "rect": {
+        "x": 470,
+        "y": 270.75,
+        "width": 134.28125,
+        "height": 22.5
+      },
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "600",
+      "lineHeight": "22.5px",
+      "padding": "0px",
+      "margin": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px"
+    },
+    ".mcp-server-target": {
+      "rect": {
+        "x": 454,
+        "y": 299,
+        "width": 544,
+        "height": 16.796875
+      },
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "16.8px",
+      "padding": "0px",
+      "margin": "5px 0px 0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgba(233, 236, 238, 0.65)",
+      "borderRadius": "0px"
+    },
+    ".mcp-server-actions": {
+      "rect": {
+        "x": 454,
+        "y": 327.796875,
+        "width": 544,
+        "height": 30
+      },
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "400",
+      "lineHeight": "22.5px",
+      "padding": "0px",
+      "margin": "12px 0px 0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgba(233, 236, 238, 0.92)",
+      "borderRadius": "0px"
+    },
+    ".mcp-toggle": {
+      "rect": {
+        "x": 958,
+        "y": 270,
+        "width": 40,
+        "height": 24
+      },
+      "fontFamily": "Arial",
+      "fontSize": "13.3333px",
+      "fontWeight": "400",
+      "lineHeight": "normal",
+      "padding": "0px",
+      "margin": "0px 0px 0px 184.75px",
+      "background": "rgb(255, 122, 61)",
+      "border": "0px none rgb(255, 255, 255)",
+      "borderRadius": "12px"
+    },
+    ".mcp-pill": {
+      "rect": {
+        "x": 612.28125,
+        "y": 272,
+        "width": 44.625,
+        "height": 20
+      },
+      "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontSize": "11.5px",
+      "fontWeight": "600",
+      "lineHeight": "11.5px",
+      "padding": "0px 8px",
+      "margin": "0px",
+      "background": "rgba(233, 236, 238, 0.06)",
+      "border": "0px none rgba(233, 236, 238, 0.65)",
+      "borderRadius": "10px"
+    }
+  },
+  "mcpCards": "Actual Source settings renderer and manager snapshots supplied from an owned native fixture; no source server started, external requests blocked. Native trust approval intentionally retained."
+}

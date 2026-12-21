@@ -34,7 +34,7 @@ def main():
             (profile/'store/providers/custom.json').write_text(json.dumps({'id':'custom','name':'Economy mock','kind':'openai','base_url':f'http://127.0.0.1:{server.server_port}','model':'economy-fixture'}))
             f=state.Flow(ui,report,'economy').start('empty',profile)
             try:
-                f.click(650,500);f.text('Preserve original conversation');f.keys('Return')
+                f.click(650,482);f.text('Preserve original conversation');f.keys('Return')
                 state.wait(lambda:len(Peer.requests)==1,'Initial model turn not sent')
                 state.wait(lambda:any('Completed native task' in p.read_text() for p in (profile/'store/chats').glob('*.json')),'Initial model turn not saved')
                 chat=next((profile/'store/chats').glob('*.json'));before=state.read(chat)['messages']

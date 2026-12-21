@@ -202,7 +202,7 @@ impl Scoria {
         {
             return;
         }
-        if self.message_edit.is_some() {
+        if self.active_message_edit_exists() {
             self.status = "Save or cancel the message edit before forking.".into();
             return;
         }
@@ -247,7 +247,7 @@ impl Scoria {
                     Err(error)=>this.status=format!("Could not fork the chat: {error}"),
                     Ok(fork)=>{
                         match Library::load(&this.store){Ok(library)=>this.library=library,Err(error)=>{this.status=format!("Fork was saved; could not refresh the chat list: {error}");cx.notify();return;}}
-                        let same_owner=this.active.as_deref()==Some(&owner)&&!this.busy&&this.message_edit.is_none()&&this.pending_approval.is_none()&&!this.routines.chat_busy(&owner)&&!this.protection_changing.load(Ordering::Acquire)&&this.library.chats.iter().find(|chat|chat.id==owner).is_some_and(|chat|chat.extra.get("lock")==lock.as_ref())&& (lock.is_none()||this.unlocked.contains_key(&owner));
+                        let same_owner=this.active.as_deref()==Some(&owner)&&!this.busy&&!this.active_message_edit_exists()&&this.pending_approval.is_none()&&!this.routines.chat_busy(&owner)&&!this.protection_changing.load(Ordering::Acquire)&&this.library.chats.iter().find(|chat|chat.id==owner).is_some_and(|chat|chat.extra.get("lock")==lock.as_ref())&& (lock.is_none()||this.unlocked.contains_key(&owner));
                         if same_owner {
                             if let Some(key)=transfer_key {this.unlocked.insert(fork.chat.id.clone(),(key,fork.title.clone()));}
                             this.open_chat(fork.chat.id,window,cx);

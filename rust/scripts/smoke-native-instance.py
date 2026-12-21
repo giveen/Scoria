@@ -34,7 +34,7 @@ def main():
                     if "Native window is blank" not in str(error):raise
                     return False
             try:
-                f.click(650,500);f.text("INSTANCE_DRAFT_SENTINEL")
+                f.click(650,482);f.text("INSTANCE_DRAFT_SENTINEL")
                 second=launch(profile)
                 f.check("A duplicate launch exits successfully without creating another writer",second.returncode==0 and f.process.poll() is None)
                 f.expect_text("INSTANCE_DRAFT_SENTINEL","Duplicate activation preserves the original composer")

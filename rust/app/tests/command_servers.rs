@@ -59,6 +59,7 @@ fn agent_owned_command_records_actual_server_evidence_and_exact_source_note() {
         mcp: Default::default(),
         skills: None,
         routines: None,
+        helpers: None,
     };
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();

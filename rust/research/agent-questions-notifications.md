@@ -101,12 +101,12 @@ normalizes its unknown reason to stop, including a separate final usage event.
 Thirty complete parallel agent_rules process runs (870 tests) passed after the
 fix; exact Notification count/order assertions remain intact.
 
-The worker run passed 36/36 checks with no error on binary SHA-256
+Final owned native run: 36/36 checks, no error, binary SHA-256
 `d134ed672aba298f260dc8ee37631ebaff57db2390d348dfeadbc34c79add1bf`.
 It covers actual password protection/unlock/relock, ciphertext without answer
 metadata in plaintext, imported Source records, application Quit during the
 wait, Settings occlusion/focus restoration, sorted multi-select, numeric input,
-Back preservation, explicit Skip, Stop and stale-click rejection. Seven paired
+Back preservation, explicit Skip, Stop and stale-click rejection. Five paired
 1280×840 Source/native captures record the same question fixture. The native
 single card now starts at y=485 and ends at y=816, matching the Source frame.
 Focused final tests pass: agent 8, compaction 5, agent_rules 29, ask_user 4,
@@ -115,30 +115,24 @@ all-target check pass (Windows retains the pre-existing manifest warning about
 sysinfo). All GUI and network work uses disposable profiles and owned loopback
 peers; no account or model service was contacted.
 
-Independent review found and corrected two request-ownership races. A stale
-poller cancels only its own pending card, leaving a replacement owner's reply,
-input and focus untouched. Valid current arrivals clear an invalid older slot
-before admission; invalid/stale arrivals and duplicate valid arrivals preserve
-the current card. Two deterministic ownership tests exercise those cases.
+## Update 2026-12-19: calendar reminders
 
-The isolated review snapshot passed the full Rust suite, all-target Clippy,
-formatting and Windows GNU compilation. Its binary
-`0bc78c7da99372ff087d1677eccbaf6c2b13b336afc1df7b15ba9274e4fe1c0f`
-also passed all 36 physical checks. The retained `ask-checkpoint` report and
-seven-pair gallery identify this exact snapshot. Two added original captures
-exercise actual `AskRecord.build` through `Chat.entryView`, including multi and
-skipped records. The record pills still have visible typography/baseline
-differences, including the Source header's 0.05em tracking; the original browser
-font probe records NotoSans-Regular for its 540-weight answer text. These
-presentation differences remain follow-up work rather than a parity claim.
+`calendar.rs` now computes due reminders, snooze state, next reminder time and
+localized reminder wording, and `calendar_panel.rs::calendar_reminder_tick` fires due
+notifications from the routine panel's 1-second tick (`tests/calendar_reminders.rs`,
+9 passing). The native calendar agent tool (`agent/calendar_tools.rs`) adds the
+Source calendar schema and coming-week note, asks approval only for user-entry edits,
+is suppressed for helpers, and reloads calendar state; `tests/calendar_agent.rs`
+passes 5 cases. Remaining: notification click routing for `calendar:` keys, snooze
+UI, reminder sound and tray policy.
 
-The subsequent answer-record review replaces layout-consuming borders with
-the original inset 1px rims and aligns the name/answer by their baseline.
-Skipped-record tooltips now omit empty fields, as the original does.
-The isolated build over `5dd7964` has SHA-256
-`6043f5b97192b3b07ac720b3ffc80a82a2269f0123050ae882855d87cccec79c`;
-all 36 physical question checks passed, as did all-target Clippy, formatting
-and Windows GNU binary checking. The seven-pair gallery now references
-`ask-record-rims` and retains raw full-frame images. Header letter spacing and
-the original browser's regular answer face remain open; neither is hidden by
-the corrected pill geometry.
+## Update 2026-12-19: calendar feeds, reminder cards and routing
+
+Calendar feed subscriptions/refresh/copy/import and restore now live in
+`calendar.rs`, with a feed panel and background refresh in `calendar_panel.rs`.
+Reminder notifications are non-silent and open-page cards offer 5/10/30/60
+minute snooze, task Done, Show and Close actions. `notifications::target` and
+`calendar_target` parse `calendar:<id>:<occurrence>` keys, and
+`Scoria::open_calendar_reminder` is ready for the ui.rs notification drain to
+call; the drain itself still routes only `chat:` keys. See
+[calendar-native.md](calendar-native.md) for details and limits.

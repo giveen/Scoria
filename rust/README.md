@@ -34,6 +34,35 @@ The archives include dependency notices, launch metadata and checksums; the macO
 contains an app bundle. [Packaging details and isolated Linux launch evidence](research/native-packaging.md)
 record the remaining installer, signing and runtime gaps.
 
+## Parity checklist and release gate
+
+[The parity checklist](parity-checklist.md) gives every `MAP.md` unit one row with six
+gates: implementation, tests, persistence, visual pairs, localization and platform
+checks. A feature unit can close only when every gate is checked or marked not applicable
+and its evidence paths exist.
+
+`release-gate.py` is the single-binary release gate. It validates the checklist against
+`MAP.md` (unit names and states), builds one pinned binary, runs preflight checks and
+smoke scripts, records each report's binary hash and rejects binary drift, missing
+reports or changed report hashes. A full manifest passes only when every automatic smoke
+script passed on the pinned binary with a recorded report and the checklist has no open
+feature unit. Two manual suites are excluded from the automatic run and stay run
+separately: `smoke-native-package.py` needs a release archive from `package-native.py`,
+and `smoke-native-wayland-size.py` needs a nested Wayland compositor and `--output`.
+Alternate binaries work only for scripts that read their binary environment variable;
+use the default debug binary for the full suite.
+
+```sh
+python3 rust/scripts/test_release_gate.py
+python3 rust/scripts/release-gate.py check
+python3 rust/scripts/release-gate.py run
+python3 rust/scripts/release-gate.py verify
+```
+
+For a development slice, pass `--only <script-substring> --skip-preflight
+--allow-incomplete` to `run`; that manifest is marked partial and cannot pass `verify`
+as a release.
+
 ## Verify
 
 ```sh
@@ -62,6 +91,8 @@ python3 rust/scripts/smoke-native-picture-controls.py
 python3 rust/scripts/smoke-native-provider-cards.py
 python3 rust/scripts/smoke-native-served.py
 python3 rust/scripts/smoke-native-model-fallback.py
+python3 rust/scripts/smoke-native-mcp-cards.py
+python3 rust/scripts/compare-mcp-cards.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example inhibit-fixture
 python3 rust/scripts/smoke-native-awake.py
 cargo +1.100.1 build --manifest-path rust/app/Cargo.toml --example notification-fixture
@@ -253,8 +284,19 @@ still need work. [Chat forks](research/chat-fork.md) preserve cached attachments
 protected media and durable pending questions, with 38 physical checks;
 branch/sidebar presentation remains a separate task.
 [MCP configuration forms](research/mcp-settings.md) include 15 physical checks,
-41 original-parser cases and three original/native form comparisons; OAuth, SSE,
-discovery and automatic connection ownership remain open.
+41 original-parser cases and three original/native form comparisons; OAuth and remote
+authentication remain open. [MCP server cards](research/mcp-cards-native.md) add source
+captions, tool annotations/switches, server switches, catalogue tabs/preview and explicit
+six-source discovery with 21 physical checks, three settings tests and eight paired frames;
+generic form visual parity and switch motion remain open.
+
+[Helper agents](research/helpers-native.md) provide the owned state, runtime and Desk
+foundation, agent-loop registration and execution, a per-chat real provider-agent runner,
+`store/helpers/<chat>.json` persistence, a top-center helper island with stop/tell
+controls, automatic helper-report notes, main-agent wake after helpers finish, and
+lock/delete helper cleanup. Focused Rust tests and physical loopback checks cover spawn,
+stop, restore, report injection, wake and persistence; helper approval/Rules parity, Desk
+tool integration and full UI/visual parity remain open.
 [Markdown photo promotion](research/photo-markdown.md) records 40 original-renderer
 comparisons and the remaining transcript/media differences.
 
@@ -262,6 +304,8 @@ Native skills support discovery, reviewed installation and agent resource tools.
 support persisted schedules and native agent dispatch; their UI and system integration
 still need parity work. ChatGPT sign-in uses PKCE and the system keyring; it has been
 tested against isolated OAuth fixtures, not a real account.
+
+[Remote web access](research/web-access-native.md) serves the original browser frontend over the Source-compatible LAN HTTP/WebSocket protocol with packaged assets, Origin/Host checks, uploads and native store/quick/notify/awake/routines/calendar/skills handlers, with loopback tests and 21 physical checks; LLM/browser/MCP/auth/rules channels and a real browser session remain open.
 
 Large gaps remain: interactive blocks, math/diagrams and media UI;
 multi-model slots and the full agent harness; remaining account/CLI adapters; native system services,

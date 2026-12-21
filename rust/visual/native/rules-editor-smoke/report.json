@@ -65,6 +65,6 @@
   },
   "error": null,
   "source_fixture": "rust/visual/fixtures/rules-editor.json",
-  "binary_sha256": "4ad4a834a308b424e567ff9d21036c129fceb993836931f37fb879f61387e143",
+  "binary_sha256": "b3deb9f82ec56f77c83c01c54cf955bc34c9293db605dc627e674f39ae49fb41",
   "limits": "Private X11/software GPU. Raw frames and persisted effects are distinct evidence. Source spring/deck animation and backdrop blur remain explicit presentation gaps."
 }

@@ -67,6 +67,9 @@ fn main() -> anyhow::Result<()> {
     if fixture && !explicit_profile {
         anyhow::bail!("--fixture requires an explicit disposable --profile path");
     }
+    if !explicit_profile && let Some(home) = dirs::home_dir() {
+        let _ = scoria::migration::migrate_openghost_home(&home);
+    }
     std::fs::create_dir_all(&profile)?;
     profile = profile.canonicalize()?;
     let rules = rule_app::RuleApp::new(

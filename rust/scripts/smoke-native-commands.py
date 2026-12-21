@@ -53,7 +53,7 @@ def main():
                 (store/'providers/custom.json').write_text(json.dumps({'id':'custom','name':'Owned command peer','kind':'openai','base_url':f'http://127.0.0.1:{server.server_port}','model':'command-fixture'}))
                 f=state.Flow(ui,report,'commands').start('empty',profile)
                 try:
-                    f.click(650,500);f.text('Write an owned shell fixture');f.keys('Return');f.expect_text('Always allow','A native shell request opens the Ask approval card')
+                    f.click(650,482);f.text('Write an owned shell fixture');f.keys('Return');f.expect_text('Always allow','A native shell request opens the Ask approval card')
                     index=state.read(store/'index.json')['chats'][0];cwd=Path(index['folder'])/(index.get('space') or '');report['cwd_is_owned']=cwd.is_relative_to(workspace)
                     f.check('Shell effects wait for native approval',not (cwd/'approved.txt').exists() and report['cwd_is_owned']);f.shot('shell-awaiting-approval')
                     allow_once(f);state.wait(lambda:(cwd/'approved.txt').exists(),'Approved shell did not run');f.check('Approved shell executes inside the actual chat project',(cwd/'approved.txt').read_text()=='Native shell fixture')

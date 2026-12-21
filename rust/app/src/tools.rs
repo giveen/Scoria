@@ -75,6 +75,102 @@ pub fn resolve(cwd: &Path, private_root: &Path, given: &str) -> Result<PathBuf> 
     Ok(path)
 }
 
+fn expand_home(given: &str, home: Option<&Path>) -> Result<String> {
+    let raw = given.trim();
+    if raw == "~" || raw.starts_with("~/") || raw.starts_with("~\\") {
+        let home = home.context("Home folder is unavailable")?;
+        if raw == "~" {
+            return Ok(home.to_string_lossy().into_owned());
+        }
+        return Ok(home.join(&raw[2..]).to_string_lossy().into_owned());
+    }
+    Ok(raw.to_owned())
+}
+
+fn in_chats(chats: &Path, path: &Path) -> Option<PathBuf> {
+    let relative = path.strip_prefix(chats).ok()?;
+    if relative.as_os_str().is_empty() {
+        return None;
+    }
+    Some(relative.to_path_buf())
+}
+
+fn own_chat_in(chats: &Path, cwd: &Path, path: &Path) -> Result<()> {
+    let Some(cwd_relative) = in_chats(chats, cwd) else {
+        return Ok(());
+    };
+    if in_chats(chats, path).is_none() {
+        return Ok(());
+    }
+    let Some(own) = cwd_relative
+        .components()
+        .next()
+        .map(|part| chats.join(part.as_os_str()))
+    else {
+        return Ok(());
+    };
+    if !path.starts_with(&own) {
+        bail!(
+            "That folder belongs to another chat. A chat without a project folder works only in its own folder."
+        );
+    }
+    Ok(())
+}
+
+/// Source `resolvePath` for the file tools: the chat's project folder or an
+/// outside path (which the classifier asks about or allows by mode), except the
+/// private application store and another projectless chat's folder. A symlink
+/// inside the project that points outside it is rejected; the agent loop turns
+/// such a path into its explicit real target before approval instead.
+pub fn resolve_file(cwd: &Path, private_root: &Path, given: &str) -> Result<PathBuf> {
+    resolve_file_inner(cwd, private_root, given, true)
+}
+
+/// Resolve a file tool path without the symlink-escape refusal, for the agent
+/// loop's approval normalization of a link that escapes the workspace.
+pub fn resolve_file_physical(cwd: &Path, private_root: &Path, given: &str) -> Result<PathBuf> {
+    resolve_file_inner(cwd, private_root, given, false)
+}
+
+fn resolve_file_inner(
+    cwd: &Path,
+    private_root: &Path,
+    given: &str,
+    reject_escape: bool,
+) -> Result<PathBuf> {
+    if given.trim().is_empty() {
+        bail!("path is empty");
+    }
+    let root = fs::canonicalize(cwd).context("This chat's project folder does not exist")?;
+    if !root.is_dir() {
+        bail!("The project folder is not a directory");
+    }
+    let raw = expand_home(given, dirs::home_dir().as_deref())?;
+    let raw_path = Path::new(&raw);
+    let joined = if raw_path.is_absolute() {
+        raw_path.to_path_buf()
+    } else {
+        root.join(raw_path)
+    };
+    let clean = lexical(&joined);
+    let path = physical(&clean)?;
+    let private = physical(private_root)?;
+    let private_lexical = if private_root.is_absolute() {
+        lexical(private_root)
+    } else {
+        lexical(&root.join(private_root))
+    };
+    if path.starts_with(&private) || clean.starts_with(&private_lexical) {
+        bail!("Application data is private and cannot be opened from a folder.");
+    }
+    let chats = physical(&crate::model::chats_home())?;
+    own_chat_in(&chats, &root, &path)?;
+    if reject_escape && clean.starts_with(&root) && !path.starts_with(&root) {
+        bail!("A symbolic link points outside this chat's project folder");
+    }
+    Ok(path)
+}
+
 fn argument<'a>(args: &'a Value, name: &str) -> Result<&'a str> {
     args.get(name)
         .and_then(Value::as_str)
@@ -121,7 +217,7 @@ pub fn run(
         .unwrap_or(if name == "list_files" { "." } else { "" });
     match name {
         "read_file" => {
-            let path = resolve(cwd, private_root, given)?;
+            let path = resolve_file(cwd, private_root, given)?;
             let (text, _, _) = text_file(&path)?;
             let lines: Vec<_> = text
                 .split('\n')
@@ -153,7 +249,7 @@ pub fn run(
             if content.len() as u64 > MAX_FILE {
                 bail!("Content is larger than 20 MB");
             }
-            let path = resolve(cwd, private_root, given)?;
+            let path = resolve_file(cwd, private_root, given)?;
             let existed = path.exists();
             let (_, bom, crlf) = if existed {
                 text_file(&path)?
@@ -181,7 +277,7 @@ pub fn run(
             if before == after {
                 bail!("old_string and new_string are the same");
             }
-            let path = resolve(cwd, private_root, given)?;
+            let path = resolve_file(cwd, private_root, given)?;
             let (text, bom, crlf) = text_file(&path)?;
             let find = newlines(before, crlf);
             let put = newlines(after, crlf);
@@ -212,7 +308,7 @@ pub fn run(
             Ok(json!({"path":path,"replaced":if all {count} else {1}}))
         }
         "list_files" => {
-            let path = resolve(cwd, private_root, given)?;
+            let path = resolve_file(cwd, private_root, given)?;
             let depth = args
                 .get("depth")
                 .and_then(Value::as_u64)
@@ -292,4 +388,37 @@ fn list(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn home_expansion_matches_source_prefix_rules() {
+        let home = Path::new("/home/fixture");
+        assert_eq!(
+            expand_home("~/notes/a.txt", Some(home)).unwrap(),
+            "/home/fixture/notes/a.txt"
+        );
+        assert_eq!(expand_home("~", Some(home)).unwrap(), "/home/fixture");
+        assert_eq!(expand_home("~other/a", Some(home)).unwrap(), "~other/a");
+        assert_eq!(
+            expand_home("  ~/a  ", Some(home)).unwrap(),
+            "/home/fixture/a"
+        );
+        assert!(expand_home("~/a", None).is_err());
+    }
+
+    #[test]
+    fn projectless_chat_folders_stay_isolated() {
+        let chats = Path::new("/home/fixture/Scoria/Chats");
+        let first = chats.join("chat-one");
+        let second = chats.join("chat-two");
+        assert!(own_chat_in(chats, &first, &first.join("notes.txt")).is_ok());
+        assert!(own_chat_in(chats, &first, &second.join("notes.txt")).is_err());
+        assert!(own_chat_in(chats, &first, chats).is_ok());
+        assert!(own_chat_in(chats, &first, Path::new("/tmp/outside.txt")).is_ok());
+        assert!(own_chat_in(Path::new("/project"), &first, &second.join("a")).is_ok());
+    }
 }

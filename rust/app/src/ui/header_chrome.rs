@@ -105,6 +105,7 @@ pub(super) struct ChromeUi {
     scheduled: bool,
     pub(super) sidebar_width: Cell<f32>,
     pub(super) peek: bool,
+    pub(super) routines_anchor: std::rc::Rc<Cell<Option<Bounds<Pixels>>>>,
     toggle_bounds: Cell<Bounds<Pixels>>,
     workspace: RefCell<WorkspaceVisual>,
     rows: RefCell<BTreeMap<String, FocusHandle>>,
@@ -120,6 +121,7 @@ impl Default for ChromeUi {
             scheduled: false,
             sidebar_width: Cell::new(240.),
             peek: false,
+            routines_anchor: std::rc::Rc::new(Cell::new(None)),
             toggle_bounds: Cell::new(Bounds::default()),
             workspace: RefCell::new(WorkspaceVisual::default()),
             rows: RefCell::new(BTreeMap::new()),
@@ -389,6 +391,9 @@ impl Scoria {
             .h(design(30.))
             .child(self.plan_measure(2, cx))
             .when(self.ask.active(), |s| s.child(self.ask_stop_view(cx)))
+            .when(!self.is_pane && self.routine_pill_visible(), |s| {
+                s.child(self.chrome_routines(cx))
+            })
             .when(count > 0, |s| {
                 s.child(
                     self.chrome_glass(
@@ -475,6 +480,135 @@ impl Scoria {
                 )
             })
             .into_any_element()
+    }
+    fn active_routine_items(&self) -> Vec<scoria::routines::Routine> {
+        let Some(id) = self.active.as_deref() else {
+            return Vec::new();
+        };
+        if self.quick.is_quick {
+            return Vec::new();
+        }
+        let Some(chat) = self
+            .library
+            .chats
+            .iter()
+            .find(|chat| chat.id == id && !chat.temporary)
+        else {
+            return Vec::new();
+        };
+        if chat.extra.contains_key("lock") && !self.unlocked.contains_key(id) {
+            return Vec::new();
+        }
+        self.routine_items_for(id)
+    }
+    fn routine_pill_visible(&self) -> bool {
+        !self.active_routine_items().is_empty()
+    }
+    fn chrome_routines(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let light = self.chrome_theme() == "light";
+        let items = self.active_routine_items();
+        let live = items.iter().filter(|item| item.live()).count();
+        let aria = if live > 0 {
+            self.t("routine.open.count")
+                .replace("{n}", &live.to_string())
+        } else {
+            self.t("routine.open")
+        };
+        let anchor = self.chrome.routines_anchor.clone();
+        let away = self.overlay.as_deref() == Some("routines");
+        div()
+            .id("routines-pill")
+            .role(Role::Button)
+            .aria_label(aria)
+            .relative()
+            .when(away, |s| s.opacity(0.))
+            .h(design(30.))
+            .flex()
+            .items_center()
+            .gap(design(6.))
+            .pl(design(9.))
+            .pr(design(if live > 0 { 5. } else { 13. }))
+            .rounded_full()
+            .bg(if light {
+                rgba(0xffffffd9)
+            } else {
+                rgba(0xffffff29)
+            })
+            .border(design(0.6))
+            .border_color(if light {
+                rgba(0x141e3c1f)
+            } else {
+                rgba(0xffffff24)
+            })
+            .text_size(design(14.))
+            .line_height(design(18.))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(rgb(p.text))
+            .when(!away, |s| {
+                s.focusable()
+                    .tab_index(0)
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(rgba((p.text << 8) | 16)))
+                    .focus_visible(|s| s.border(design(2.)).border_color(rgba(0xffffff59)))
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.toggle_routine_pill(window, cx);
+                    }))
+                    .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                        if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                            this.toggle_routine_pill(window, cx);
+                            window.prevent_default();
+                            cx.stop_propagation();
+                        }
+                    }))
+            })
+            .child(
+                canvas(
+                    move |bounds, _, _| anchor.set(Some(bounds)),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .inset_0(),
+            )
+            .child(
+                svg()
+                    .path("routine.svg")
+                    .size(design(20.))
+                    .text_color(rgb(p.text).opacity(0.85)),
+            )
+            .child(self.t("routine.title"))
+            .when(live > 0, |s| {
+                s.child(
+                    div()
+                        .ml(design(2.))
+                        .min_w(design(20.))
+                        .h(design(20.))
+                        .px(design(6.))
+                        .pb(design(1.5))
+                        .rounded_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_size(design(12.))
+                        .line_height(design(12.))
+                        .font_weight(FontWeight(650.))
+                        .bg(rgb(p.text))
+                        .text_color(rgb(if light { 0xffffff } else { 0x141416 }))
+                        .child(live.to_string()),
+                )
+            })
+            .into_any_element()
+    }
+    fn toggle_routine_pill(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.overlay.as_deref() == Some("routines") {
+            self.close_routine_panel(window, cx);
+        } else if self.active.is_some() {
+            self.settings = None;
+            self.overlay = Some("routines".into());
+            self.routines.open_list(self.active.clone());
+            cx.notify();
+        }
     }
     fn chrome_notes(&self, cx: &Context<Self>) -> AnyElement {
         let count = self.notes_count();

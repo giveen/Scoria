@@ -1,0 +1,56 @@
+{
+  "before_rule": {
+    "freq": "weekly",
+    "interval": 2,
+    "count": 6,
+    "byday": [
+      {
+        "n": 0,
+        "day": 0
+      }
+    ]
+  },
+  "after_rule": {
+    "freq": "weekly",
+    "interval": 2,
+    "count": 6,
+    "byday": [
+      {
+        "n": 0,
+        "day": 0
+      }
+    ]
+  },
+  "before_zone": {
+    "id": "Public custom zone",
+    "observances": [
+      {
+        "start": {
+          "y": 2020,
+          "m": 1,
+          "d": 1,
+          "h": 0,
+          "mi": 0
+        },
+        "from": 0,
+        "to": 90
+      }
+    ]
+  },
+  "after_zone": {
+    "id": "Public custom zone",
+    "observances": [
+      {
+        "start": {
+          "y": 2020,
+          "m": 1,
+          "d": 1,
+          "h": 0,
+          "mi": 0
+        },
+        "from": 0,
+        "to": 90
+      }
+    ]
+  }
+}

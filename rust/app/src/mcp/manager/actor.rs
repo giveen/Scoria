@@ -236,7 +236,10 @@ impl Actor {
                                         row.runtime[key] = snapshot[key].clone();
                                     }
                                 }
-                                Err(error) => row.runtime["error"] = json!(error.to_string()),
+                                Err(error) => {
+                                    row.runtime["error"] =
+                                        json!(super::super::settings::failure_text(&error))
+                                }
                             }
                             row.client = Some(connected.clone());
                             revisions = connected.catalogue_revisions();
@@ -247,7 +250,8 @@ impl Actor {
                         Err(error) => {
                             if self.current(generation) {
                                 row.runtime["status"] = json!("error");
-                                row.runtime["error"] = json!(error.to_string());
+                                row.runtime["error"] =
+                                    json!(super::super::settings::failure_text(&error));
                                 self.publish(generation, row.clone());
                             }
                         }
@@ -353,7 +357,7 @@ fn refresh(client: &McpClient, cancel: &AtomicBool, row: &mut Row, scopes: [bool
             Err(error) => {
                 row.runtime[key] = json!([]);
                 if failure.is_none() {
-                    failure = Some(error.to_string());
+                    failure = Some(super::super::settings::failure_text(&error));
                 }
             }
         }

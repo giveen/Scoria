@@ -79,6 +79,6 @@
   ],
   "error": null,
   "scale": 1,
-  "binary_sha256": "2e2795e5443d5890bb75147c15ab8a8341d3b119c84fc30a47f89ac98d5362b2",
+  "binary_sha256": "8965774b6555383b24b71983e5c6cae3c489163956a6d0efec17515de87ccecc",
   "scope": "Real Scoria public Wayland size integration on private Weston16/Xvfb with Lavapipe-only driver environment, private HOME/profile/cache/D-Bus and strict owned-CLI admission. No tray, Quick placement or full visual-parity claim."
 }

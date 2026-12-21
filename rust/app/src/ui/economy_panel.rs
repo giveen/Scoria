@@ -206,14 +206,14 @@ impl Scoria {
             div()
                 .flex()
                 .justify_between()
-                .child(self.label("Economy"))
+                .child(self.label(self.t("economy")))
                 .child(self.button("close-economy", "×", Command::Close, cx))
                 .into_any_element(),
         ];
         match values {
             Err(error) => body.push(self.hint(error.to_string())),
             Ok((economy, value, ghost)) => {
-                body.push(self.hint("Keep less of the distant past in context. The complete conversation stays saved."));
+                body.push(self.hint(self.t("economy.lead")));
                 for (index, size) in scoria::economy::STOPS.into_iter().enumerate() {
                     body.push(self.button_colored(
                         format!("economy-size-{index}"),
@@ -231,17 +231,16 @@ impl Scoria {
                         cx,
                     ));
                 }
-                body.push(self.label("Ghost Max"));
-                body.push(
-                    self.hint("Keep a fuller memory and more recent turns after compaction."),
-                );
+                body.push(self.label(self.t("economy.ghost")));
+                body.push(self.hint(self.t("economy.ghostLead")));
                 body.push(
                     div()
                         .flex()
                         .children([1, 2].map(|level| {
                             self.button_colored(
                                 format!("ghost-{level}"),
-                                format!("Level {level}"),
+                                self.t("economy.level")
+                                    .replace("{level}", &level.to_string()),
                                 Command::EconomySize(0, level),
                                 if ghost == level { p.accent } else { p.text },
                                 cx,
@@ -262,12 +261,12 @@ impl Scoria {
                         )));
                     }
                     if economy.compact_at == 0. {
-                        body.push(self.hint("Automatic compaction is off."));
+                        body.push(self.hint(self.t("economy.autoOff")));
                     }
                 }
                 body.push(self.button(
                     "compact-now",
-                    "Compact conversation now",
+                    self.t("economy.compactNow"),
                     Command::CompactNow,
                     cx,
                 ));

@@ -258,6 +258,55 @@ fn metadata_does_not_reconnect_and_disconnect_revokes_old_client_before_teardown
     manager.shutdown();
 }
 #[test]
+fn settings_switches_preserve_trust_and_identity_and_update_tool_admission() {
+    let fixture = Fixture::new();
+    let approved = fixture.config("approved");
+    let mut untrusted = fixture.config("untrusted");
+    untrusted.trusted = false;
+    let manager = fixture.manager(vec![approved.clone(), untrusted]);
+    manager.startup().unwrap();
+    let snapshot = fixture.wait(&manager, |s| s.clients.contains_key("approved"));
+    let client = snapshot.clients["approved"].clone();
+    manager.set_enabled("untrusted", true).unwrap();
+    manager.set_tool_enabled("approved", "echo", false).unwrap();
+    fixture.wait(&manager, |s| {
+        s.configs[0].disabled_tools.contains(&"echo".into())
+            && s.value["tools"].as_array().unwrap().len() == 1
+    });
+    assert!(
+        client
+            .call_tool("echo", json!({}), &AtomicBool::new(false))
+            .is_err()
+    );
+    manager.set_tool_enabled("approved", "echo", true).unwrap();
+    fixture.wait(&manager, |s| {
+        s.configs[0].disabled_tools.is_empty() && s.value["tools"].as_array().unwrap().len() == 2
+    });
+    assert!(
+        client
+            .call_tool("echo", json!({}), &AtomicBool::new(false))
+            .is_ok()
+    );
+    manager.set_enabled("approved", false).unwrap();
+    assert!(client.is_closed());
+    fixture.wait(&manager, |s| {
+        !s.configs[0].enabled && s.value["servers"][0]["status"] == "disconnected"
+    });
+    manager.set_enabled("approved", true).unwrap();
+    let snapshot = fixture.wait(&manager, |s| s.clients.contains_key("approved"));
+    assert!(!Arc::ptr_eq(&client, &snapshot.clients["approved"]));
+    assert!(!snapshot.configs[1].trusted);
+    assert_eq!(snapshot.configs[0].command, approved.command);
+    assert_eq!(snapshot.configs[0].env, approved.env);
+    assert!(
+        fixture
+            .events()
+            .iter()
+            .all(|event| event["server"] != "untrusted")
+    );
+    manager.shutdown();
+}
+#[test]
 fn stale_connect_generation_is_cancelled_before_replacement_and_remove_stays_removed() {
     let fixture = Fixture::new();
     let mut config = fixture.config("one");

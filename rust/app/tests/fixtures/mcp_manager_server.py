@@ -22,12 +22,24 @@ for line in sys.stdin:
     message=json.loads(line);method=message.get('method');params=message.get('params',{});record({'method':method})
     if 'id' not in message:continue
     if method=='initialize':
+        if os.environ.get('SCORIA_MCP_MANAGER_FAIL'):
+            send({'id':message['id'],'error':{'code':-32001,'message':'Owned fixture refused initialization'}});continue
         time.sleep(float(os.environ.get('SCORIA_MCP_MANAGER_DELAY','0')))
         result={'protocolVersion':'2025-06-18','serverInfo':{'name':'owned-manager','version':os.environ.get('SCORIA_MCP_MANAGER_VERSION','1')},'capabilities':{'tools':{'listChanged':True},'resources':{'listChanged':True},'prompts':{'listChanged':True}}}
-    elif method=='tools/list':result={'tools':[{'name':'echo','inputSchema':{'type':'object'},'description':'Owned echo'},{'name':'blocked','inputSchema':{'type':'object'}}]}
-    elif method=='resources/list':result={'resources':[{'uri':'fixture://note','name':'Note'}]}
+    elif method=='tools/list':
+        result={'tools':[{'name':'echo','inputSchema':{'type':'object'},'description':'Owned echo'},{'name':'blocked','inputSchema':{'type':'object'}}]}
+        if os.environ.get('SCORIA_MCP_MANAGER_RICH_CATALOGUE'):
+            result['tools'][0]['annotations']={'readOnlyHint':True}
+            result['tools'][1]['annotations']={'destructiveHint':True}
+    elif method=='resources/list':
+        result={'resources':[{'uri':'fixture://note','name':'Note'}]}
+        if os.environ.get('SCORIA_MCP_MANAGER_DUPLICATE_RESOURCES'):result['resources'].append({'uri':'fixture://other-note','name':'Note'})
+        if os.environ.get('SCORIA_MCP_MANAGER_RICH_CATALOGUE'):
+            for resource in result['resources']:resource['mimeType']='text/plain'
     elif method=='resources/templates/list':result={'resourceTemplates':[{'uriTemplate':'fixture://note/{id}','name':'Note'}]}
-    elif method=='prompts/list':result={'prompts':[{'name':'hello','description':'Owned prompt'}]}
+    elif method=='prompts/list':
+        result={'prompts':[{'name':'hello','description':'Owned prompt'}]}
+        if os.environ.get('SCORIA_MCP_MANAGER_RICH_CATALOGUE'):result['prompts'][0]['arguments']=[{'name':'name','required':True},{'name':'detail'}]
     elif method=='tools/call':
         if params.get('name')=='hang':continue
         if params.get('name')=='notify':send({'method':'notifications/tools/list_changed'});send({'method':'notifications/resources/list_changed'});send({'method':'notifications/prompts/list_changed'})

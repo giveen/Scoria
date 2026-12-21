@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'../..');
+const source=fs.readFileSync(path.join(root,'src/core/helpers.js'),'utf8');
+const schema=fs.readFileSync(path.join(root,'src/agent/agent-tool-schemas.js'),'utf8');
+class Chat{};Chat.internals={};
+const context={Chat,window:{},Date,Map,Set};vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root,'src/chat/chat-helpers.js'),'utf8'),context);
+const marker='Chat.HELPERS = HELPERS;';if(!source.includes(marker))throw Error('Source helper export moved');
+vm.runInContext(source.replace(marker,'window.__Core={NOTE,OWN,KEPT,BY_USER};'+marker),context);
+vm.runInContext(schema,context);
+const task='__SCORIA_TASK_63d13__',title='__SCORIA_TITLE_63d13__',text='__SCORIA_TEXT_63d13__',still='__SCORIA_STILL_63d13__';
+const core=context.window.__Core,note=core.NOTE;
+const asset={source_sha256:crypto.createHash('sha256').update(source).digest('hex'),schema_sha256:crypto.createHash('sha256').update(schema).digest('hex'),limits:context.Chat.HELPERS,tones:context.window.Helpers.TONES,own:[...core.OWN],kept:[...core.KEPT],by_user:[...core.BY_USER],markers:{task,title,text,still},notes:{role:note.role(task,title),fromAgent:note.fromAgent(text),fromUser:note.fromUser(text),finish:note.finish,resumed:Object.fromEntries(['restart','agent','user',''].map(by=>[by,note.resumed(by)])),reports:note.reports(text,still),reportsIdle:note.reports(text,''),ultra:note.ultra,notUltra:note.notUltra},schemas:context.window.AgentToolSchemas({SHELL:'run_bash'}).SCHEMAS.filter(tool=>core.OWN.has(tool.function.name))};
+asset.tool_notes=context.window._ChatHelpers.TOOL_NOTES;
+fs.writeFileSync(path.join(root,'rust/assets/helpers.json'),JSON.stringify(asset,null,2)+'\n');

@@ -40,7 +40,7 @@ def main():
                 f.expect_text('@fixture-user','A new account check works after a refusal')
                 f.check('Copilot account checks never write API credentials to the profile',all('fixture-copilot-secret' not in p.read_text() for p in profile.rglob('*.json')))
                 options.write_text(json.dumps({'v2':True,'tool_name':'write_file','tool_arguments':{'path':'approved.txt','content':'Native physical Copilot fixture'}}))
-                f.keys('Escape');f.click(650,500);f.text('Write the fixture file');f.keys('Return')
+                f.keys('Escape');f.click(650,482);f.text('Write the fixture file');f.keys('Return')
                 f.expect_text('Always allow','A Copilot CLI tool request opens the native approval card')
                 index=state.read(profile/'store/index.json')['chats'][0];cwd=Path(index['folder'])/(index.get('space') or '')
                 f.check('Copilot cannot write a file before native approval',not (cwd/'approved.txt').exists())

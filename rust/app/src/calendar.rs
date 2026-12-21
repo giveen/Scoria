@@ -9,9 +9,25 @@ use chrono::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Read;
+use std::path::Path;
+use std::time::Duration as StdDuration;
 
 const MINUTE: i64 = 60_000;
+const HOUR: i64 = 60 * MINUTE;
 const DAY: i64 = 86_400_000;
+const REMINDER_LATE: i64 = 10 * MINUTE;
+pub const FEED_MOST: usize = 12;
+pub const FEED_BYTES: usize = 8 * 1024 * 1024;
+pub const FEED_TONES: [&str; 7] = [
+    "blue",
+    "lilac",
+    "green",
+    "pink",
+    "orange",
+    "turquoise",
+    "yellow",
+];
 const CODES: [&str; 7] = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 fn local_zone() -> Value {
     Value::String("local".into())
@@ -165,6 +181,142 @@ pub struct ImportReport {
     pub warnings: Vec<String>,
 }
 
+/// Source `fetchFeed` / `Ics.address` failure codes. `Fetch` carries the
+/// short detail stored in `feed.error`; the others map to Source result codes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FeedError {
+    Address,
+    Fetch(String),
+    Full,
+    Same,
+    None,
+    Big,
+    Read(String),
+}
+impl FeedError {
+    pub fn value(&self) -> Value {
+        match self {
+            Self::Address => json!({"error": "address"}),
+            Self::Fetch(detail) => json!({"error": "fetch", "detail": clip_feed_detail(detail)}),
+            Self::Full => json!({"error": "full"}),
+            Self::Same => json!({"error": "same"}),
+            Self::None => json!({"error": "none"}),
+            Self::Big => json!({"error": "big"}),
+            Self::Read(detail) => {
+                json!({"error": "read", "detail": clip_feed_detail(detail)})
+            }
+        }
+    }
+}
+
+fn clip_feed_detail(text: &str) -> String {
+    text.chars().take(120).collect()
+}
+
+/// Source `Ics.address`: trim, treat webcal/webcals as HTTPS, and accept only
+/// absolute HTTP(S) URLs. The returned form is normalized like `new URL().href`.
+pub fn normalize_feed_address(text: &str) -> Option<String> {
+    let value = text.trim();
+    let rewritten = if value
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("webcals:"))
+    {
+        format!("https:{}", &value[8..])
+    } else if value
+        .get(..7)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("webcal:"))
+    {
+        format!("https:{}", &value[7..])
+    } else {
+        value.to_owned()
+    };
+    let url = reqwest::Url::parse(&rewritten).ok()?;
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+        return None;
+    }
+    Some(url.to_string())
+}
+
+fn feed_client() -> &'static reqwest::blocking::Client {
+    static CLIENT: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::blocking::Client::builder()
+            .timeout(StdDuration::from_secs(25))
+            .connect_timeout(StdDuration::from_secs(10))
+            .redirect(reqwest::redirect::Policy::custom(|attempt| {
+                if attempt.previous().len() >= 5 {
+                    attempt.error("too many redirects")
+                } else if !matches!(attempt.url().scheme(), "http" | "https") {
+                    attempt.error("refusing non-HTTP redirect")
+                } else {
+                    attempt.follow()
+                }
+            }))
+            .user_agent("Scoria")
+            .build()
+            .unwrap_or_else(|_| reqwest::blocking::Client::new())
+    })
+}
+
+/// Fetch and parse a subscribed calendar with Source's Accept header, 25-second
+/// timeout, bounded redirects and 8 MiB size cap. Error text stays short and
+/// omits the secret feed URL.
+pub fn fetch_feed(text: &str) -> std::result::Result<ParsedCalendar, FeedError> {
+    let Some(address) = normalize_feed_address(text) else {
+        return Err(FeedError::Address);
+    };
+    let mut response = feed_client()
+        .get(&address)
+        .header(reqwest::header::ACCEPT, "text/calendar, */*")
+        .send()
+        .map_err(|error| {
+            let message = if error.is_timeout() {
+                "timed out".to_owned()
+            } else if error.is_connect() {
+                "connection failed".to_owned()
+            } else if error.is_redirect() {
+                "too many redirects".to_owned()
+            } else {
+                error.without_url().to_string()
+            };
+            FeedError::Fetch(clip_feed_detail(&message))
+        })?;
+    if !response.status().is_success() {
+        return Err(FeedError::Fetch(format!(
+            "HTTP {}",
+            response.status().as_u16()
+        )));
+    }
+    if response
+        .content_length()
+        .is_some_and(|length| length > FEED_BYTES as u64)
+    {
+        return Err(FeedError::Fetch("too big".into()));
+    }
+    let mut bytes = Vec::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = response.read(&mut buffer).map_err(|error| {
+            FeedError::Fetch(clip_feed_detail(&format!("read failed: {error}")))
+        })?;
+        if read == 0 {
+            break;
+        }
+        if bytes.len().saturating_add(read) > FEED_BYTES {
+            return Err(FeedError::Fetch("too big".into()));
+        }
+        bytes.extend_from_slice(&buffer[..read]);
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    if text.len() > FEED_BYTES {
+        return Err(FeedError::Fetch("too big".into()));
+    }
+    if !text.to_ascii_lowercase().contains("begin:vcalendar") {
+        return Err(FeedError::Fetch("not a calendar".into()));
+    }
+    parse_ics(&text).map_err(|error| FeedError::Fetch(clip_feed_detail(&error.to_string())))
+}
+
 impl Calendar {
     pub fn load(store: &Store) -> Result<Self> {
         let mut calendar: Self = store
@@ -212,6 +364,368 @@ impl Calendar {
         self.snoozed
             .retain(|item| item.get("id").and_then(Value::as_str) != Some(id));
         before != self.items.len()
+    }
+    /// Source `restore`: put back a removed entry under its own id, keeping
+    /// its creation metadata, sidebar/agent origin and unknown stored fields.
+    pub fn restore(&mut self, data: &Value) -> Result<CalendarItem> {
+        let id = data
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .context("Calendar entry needs an id")?
+            .to_owned();
+        let created = data
+            .get("created")
+            .and_then(|value| value.as_i64().or_else(|| value.as_f64().map(|n| n as i64)))
+            .unwrap_or_else(|| Utc::now().timestamp_millis());
+        let before = CalendarItem {
+            id: id.clone(),
+            kind: "task".into(),
+            created,
+            by: data
+                .get("by")
+                .and_then(Value::as_str)
+                .filter(|by| !by.is_empty())
+                .unwrap_or("user")
+                .to_owned(),
+            chat: data.get("chat").and_then(Value::as_str).map(str::to_owned),
+            zone: data
+                .get("zone")
+                .and_then(Value::as_str)
+                .filter(|zone| known_zone(zone))
+                .map(|zone| json!(zone))
+                .unwrap_or_else(local_zone),
+            ..Default::default()
+        };
+        let item = clean_item(data, Some(&before), &self.tags)?;
+        if let Some(index) = self.items.iter().position(|entry| entry.id == id) {
+            self.items[index] = item.clone();
+        } else {
+            self.items.push(item.clone());
+        }
+        Ok(item)
+    }
+    /// Stored feed entries, including their source UID/alarms metadata.
+    pub fn feed_entries(&self, id: &str) -> &[CalendarItem] {
+        self.feed_cache.get(id).map_or(&[], Vec::as_slice)
+    }
+    /// Source `snapshot()`: feeds carry their cached entries only while enabled.
+    pub fn feed_snapshot(&self) -> Value {
+        let feeds: Vec<Value> = self
+            .feeds
+            .iter()
+            .map(|feed| {
+                let mut value = feed.clone();
+                let on = feed.get("on").and_then(Value::as_bool) == Some(true);
+                let id = feed.get("id").and_then(Value::as_str).unwrap_or("");
+                value["entries"] = if on {
+                    serde_json::to_value(self.feed_entries(id)).unwrap_or_else(|_| json!([]))
+                } else {
+                    json!([])
+                };
+                value
+            })
+            .collect();
+        json!({
+            "items": self.items,
+            "tags": self.tags,
+            "feeds": feeds,
+            "zone": "local",
+        })
+    }
+    /// Enabled feeds as `(id, normalized url)` for bounded background refresh.
+    pub fn enabled_feeds(&self) -> Vec<(String, String)> {
+        self.feeds
+            .iter()
+            .filter(|feed| feed.get("on").and_then(Value::as_bool) == Some(true))
+            .filter_map(|feed| {
+                Some((
+                    feed.get("id")?.as_str()?.to_owned(),
+                    feed.get("url")?.as_str()?.to_owned(),
+                ))
+            })
+            .collect()
+    }
+    /// Source `adopt(entries)`: copy parsed entries into user entries once by UID.
+    pub fn adopt_entries(&mut self, entries: Vec<CalendarItem>) -> usize {
+        let mut added = 0;
+        for mut entry in entries {
+            if self.items.len() >= 5000 {
+                break;
+            }
+            if entry.title.is_empty() {
+                continue;
+            }
+            let source = entry
+                .extra
+                .get("uid")
+                .and_then(Value::as_str)
+                .filter(|uid| !uid.is_empty())
+                .map(str::to_owned);
+            if source.as_ref().is_some_and(|uid| {
+                self.items
+                    .iter()
+                    .any(|item| item.source.as_ref() == Some(uid))
+            }) {
+                continue;
+            }
+            if entry.zone.is_object()
+                && entry.time.is_some()
+                && let Ok(Some(wall)) = entry_wall(&entry)
+                && let Ok(moment) = to_moment(&wall, &entry.zone)
+                && let Ok(local) = to_wall(moment, &local_zone())
+            {
+                entry.date = Some(local.day());
+                entry.time = Some(local.time());
+                entry.zone = local_zone();
+            }
+            let mut data = serde_json::to_value(&entry).unwrap_or(Value::Null);
+            if let Some(object) = data.as_object_mut() {
+                object.insert("by".into(), json!("import"));
+                object.insert(
+                    "remind".into(),
+                    entry
+                        .extra
+                        .get("alarms")
+                        .and_then(Value::as_array)
+                        .and_then(|alarms| alarms.first())
+                        .cloned()
+                        .unwrap_or(Value::Null),
+                );
+            }
+            let mut adopted = match clean_item(&data, None, &self.tags) {
+                Ok(item) => item,
+                Err(_) => continue,
+            };
+            adopted.source = source;
+            if !entry.moved.is_empty() {
+                adopted.moved = entry.moved;
+            }
+            if !entry.exdates.is_empty() {
+                adopted.exdates = entry.exdates;
+            }
+            self.items.push(adopted);
+            added += 1;
+        }
+        added
+    }
+    /// Source `feed`: subscribe to a remote calendar, or copy its entries once.
+    pub fn add_feed(&mut self, data: &Value) -> Value {
+        let fetched = data
+            .get("url")
+            .and_then(Value::as_str)
+            .map_or(Err(FeedError::Address), fetch_feed);
+        self.add_feed_with(data, fetched)
+    }
+    /// Apply an already fetched result (so callers can keep the network off the UI thread).
+    pub fn add_feed_with(
+        &mut self,
+        data: &Value,
+        fetched: std::result::Result<ParsedCalendar, FeedError>,
+    ) -> Value {
+        let Some(object) = data.as_object() else {
+            return FeedError::Address.value();
+        };
+        let Some(address) = object
+            .get("url")
+            .and_then(Value::as_str)
+            .and_then(normalize_feed_address)
+        else {
+            return FeedError::Address.value();
+        };
+        let read = match fetched {
+            Ok(read) => read,
+            Err(error) => return error.value(),
+        };
+        if object
+            .get("copy")
+            .is_some_and(crate::localization::js_truthy)
+        {
+            let added = self.adopt_entries(read.entries);
+            return json!({"added": added, "name": read.name});
+        }
+        if self.feeds.len() >= FEED_MOST {
+            return FeedError::Full.value();
+        }
+        if self
+            .feeds
+            .iter()
+            .any(|feed| feed.get("url").and_then(Value::as_str) == Some(address.as_str()))
+        {
+            return FeedError::Same.value();
+        }
+        let now = Utc::now().timestamp_millis();
+        let requested = object
+            .get("name")
+            .and_then(Value::as_str)
+            .map(|name| clean_text(&Value::String(name.to_owned()), 80))
+            .unwrap_or_default();
+        let parsed_name = clean_text(&Value::String(read.name.clone()), 80);
+        let host = reqwest::Url::parse(&address)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned))
+            .unwrap_or_default();
+        let name = if !requested.is_empty() {
+            requested
+        } else if !parsed_name.is_empty() {
+            parsed_name
+        } else {
+            host
+        };
+        let tone = object
+            .get("tone")
+            .and_then(Value::as_str)
+            .filter(|tone| FEED_TONES.contains(tone))
+            .map(str::to_owned)
+            .unwrap_or_else(|| FEED_TONES[self.feeds.len() % FEED_TONES.len()].to_owned());
+        let id = format!("f{}", uuid::Uuid::new_v4().simple());
+        let feed = json!({
+            "id": id,
+            "name": name,
+            "url": address,
+            "tone": tone,
+            "on": true,
+            "fetched": now,
+            "error": "",
+        });
+        self.feed_cache.insert(id.clone(), read.entries.clone());
+        self.feeds.push(feed.clone());
+        let mut result = feed;
+        result["entries"] =
+            serde_json::to_value(self.feed_entries(&id)).unwrap_or_else(|_| json!([]));
+        json!({"feed": result})
+    }
+    /// Source `feed-update`: rename, recolor or enable/disable one feed.
+    pub fn update_feed(&mut self, id: &str, changes: &Value) -> Value {
+        let Some(feed) = self
+            .feeds
+            .iter_mut()
+            .find(|feed| feed.get("id").and_then(Value::as_str) == Some(id))
+        else {
+            return FeedError::None.value();
+        };
+        if let Some(name) = changes.get("name") {
+            let name = clean_text(name, 80);
+            if !name.is_empty() {
+                feed["name"] = json!(name);
+            }
+        }
+        if let Some(tone) = changes
+            .get("tone")
+            .and_then(Value::as_str)
+            .filter(|tone| FEED_TONES.contains(tone))
+        {
+            feed["tone"] = json!(tone);
+        }
+        if changes.get("on").is_some() {
+            feed["on"] = json!(crate::localization::js_truthy(&changes["on"]));
+        }
+        let result = feed.clone();
+        json!({"feed": result})
+    }
+    /// Source `feed-remove`: drop the subscription and its cached entries.
+    pub fn remove_feed(&mut self, id: &str) -> Value {
+        self.feeds
+            .retain(|feed| feed.get("id").and_then(Value::as_str) != Some(id));
+        self.feed_cache.remove(id);
+        json!({"ok": true})
+    }
+    /// Source `refresh(feed)`: fetch anew, keep old entries on failure, store a
+    /// short error text and update `fetched`/`name` on success.
+    pub fn refresh_feed_with(
+        &mut self,
+        id: &str,
+        fetched: std::result::Result<ParsedCalendar, FeedError>,
+    ) -> Value {
+        let Some(index) = self
+            .feeds
+            .iter()
+            .position(|feed| feed.get("id").and_then(Value::as_str) == Some(id))
+        else {
+            return FeedError::None.value();
+        };
+        match fetched {
+            Ok(read) => {
+                self.feed_cache.insert(id.to_owned(), read.entries);
+                let feed = &mut self.feeds[index];
+                if feed
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .is_none_or(str::is_empty)
+                    && !read.name.is_empty()
+                {
+                    feed["name"] = json!(clean_text(&Value::String(read.name), 80));
+                }
+                feed["fetched"] = json!(Utc::now().timestamp_millis());
+                feed["error"] = json!("");
+            }
+            Err(error) => {
+                let detail = match &error {
+                    FeedError::Address => "not a calendar address".to_owned(),
+                    FeedError::Fetch(detail) | FeedError::Read(detail) => detail.clone(),
+                    FeedError::Big => "too big".into(),
+                    _ => error.value().to_string(),
+                };
+                self.feeds[index]["error"] = json!(clip_feed_detail(&detail));
+            }
+        }
+        let result = self.feeds[index].clone();
+        json!({"feed": result})
+    }
+    pub fn refresh_feed(&mut self, id: &str) -> Value {
+        let Some(url) = self
+            .feeds
+            .iter()
+            .find(|feed| feed.get("id").and_then(Value::as_str) == Some(id))
+            .and_then(|feed| feed.get("url"))
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+        else {
+            return FeedError::None.value();
+        };
+        let fetched = fetch_feed(&url);
+        self.refresh_feed_with(id, fetched)
+    }
+    /// Refresh every enabled feed in order (used by tests and sync callers).
+    pub fn refresh_enabled_feeds(&mut self) -> usize {
+        let feeds = self.enabled_feeds();
+        let count = feeds.len();
+        for (id, url) in feeds {
+            let fetched = fetch_feed(&url);
+            self.refresh_feed_with(&id, fetched);
+        }
+        count
+    }
+    /// Source `calendar:import` file branch: read an `.ics` file up to 8 MiB,
+    /// adopt its entries once and return `{added, name}` or Source error codes.
+    pub fn import_ics_file(&mut self, path: &Path) -> Value {
+        let metadata = match std::fs::metadata(path) {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                return FeedError::Read(clip_feed_detail(&error.to_string())).value();
+            }
+        };
+        if metadata.len() > FEED_BYTES as u64 {
+            return FeedError::Big.value();
+        }
+        let bytes = match std::fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                return FeedError::Read(clip_feed_detail(&error.to_string())).value();
+            }
+        };
+        if bytes.len() > FEED_BYTES {
+            return FeedError::Big.value();
+        }
+        let text = String::from_utf8_lossy(&bytes);
+        let parsed = match parse_ics(&text) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                return FeedError::Read(clip_feed_detail(&error.to_string())).value();
+            }
+        };
+        let added = self.adopt_entries(parsed.entries);
+        json!({"added": added, "name": parsed.name})
     }
     pub fn set_done(&mut self, id: &str, key: &str, done: bool) -> Result<()> {
         let item = self
@@ -321,6 +835,7 @@ impl Calendar {
                 break;
             }
             if entry.zone.is_object()
+                && entry.time.is_some()
                 && let Some(wall) = entry_wall(&entry)?
             {
                 let wall = to_wall(to_moment(&wall, &entry.zone)?, &local_zone())?;
@@ -400,6 +915,302 @@ impl Calendar {
     }
 }
 
+/// A calendar reminder that is due now, matching Source's reminder card fields.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DueReminder {
+    pub id: String,
+    pub occurrence: String,
+    pub key: String,
+    pub title: String,
+    pub kind: String,
+    pub begins: i64,
+    pub end: i64,
+    pub all_day: bool,
+    pub place: String,
+    pub tag: Option<String>,
+    pub remind: Option<i64>,
+    pub snoozed: bool,
+}
+
+fn stored_moment(value: &Value) -> Option<i64> {
+    value
+        .as_i64()
+        .or_else(|| value.as_f64().map(|number| number as i64))
+}
+
+impl Calendar {
+    /// Source `due(now)`: lead time, ten-minute late window, done tasks,
+    /// sent dedupe and snoozed reminders on their original occurrence.
+    pub fn due_reminders(&self, now: i64) -> Vec<DueReminder> {
+        let mut out = Vec::new();
+        for item in &self.items {
+            let Some(remind) = item.remind else {
+                continue;
+            };
+            if item.date.is_none() {
+                continue;
+            }
+            let lead = remind.saturating_mul(MINUTE);
+            let Ok(times) = occurrences(
+                item,
+                now.saturating_sub(REMINDER_LATE),
+                now.saturating_add(lead).saturating_add(DAY),
+                50,
+            ) else {
+                continue;
+            };
+            for time in times {
+                let done = item.kind == "task"
+                    && if item.rule.is_some() {
+                        item.done_keys.contains(&time.key)
+                    } else {
+                        item.done
+                    };
+                if done {
+                    continue;
+                }
+                // A day with no time is reminded at nine in the morning of the day.
+                let begins = if time.all_day {
+                    time.start.saturating_add(9 * HOUR)
+                } else {
+                    time.start
+                };
+                let at = begins.saturating_sub(lead);
+                let key = format!("{}@{}", item.id, time.key);
+                if at > now
+                    || self.sent.contains_key(&key)
+                    || now > begins.max(at).saturating_add(REMINDER_LATE)
+                {
+                    continue;
+                }
+                out.push(DueReminder {
+                    id: item.id.clone(),
+                    occurrence: time.key,
+                    key,
+                    title: item.title.clone(),
+                    kind: item.kind.clone(),
+                    begins,
+                    end: time.end,
+                    all_day: time.all_day,
+                    place: item.place.clone().unwrap_or_default(),
+                    tag: item.tag.clone(),
+                    remind: Some(remind),
+                    snoozed: false,
+                });
+            }
+        }
+        for snooze in &self.snoozed {
+            let Some(at) = snooze.get("at").and_then(stored_moment) else {
+                continue;
+            };
+            if at > now {
+                continue;
+            }
+            let Some(id) = snooze.get("id").and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(key) = snooze.get("key").and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(item) = self.items.iter().find(|one| one.id == id) else {
+                continue;
+            };
+            let Ok(times) = occurrences(
+                item,
+                now.saturating_sub(7 * DAY),
+                now.saturating_add(7 * DAY),
+                200,
+            ) else {
+                continue;
+            };
+            if let Some(time) = times.into_iter().find(|time| time.key == key) {
+                let begins = if time.all_day {
+                    time.start.saturating_add(9 * HOUR)
+                } else {
+                    time.start
+                };
+                out.push(DueReminder {
+                    id: item.id.clone(),
+                    occurrence: time.key.clone(),
+                    key: format!("{}@{}", item.id, time.key),
+                    title: item.title.clone(),
+                    kind: item.kind.clone(),
+                    begins,
+                    end: time.end,
+                    all_day: time.all_day,
+                    place: item.place.clone().unwrap_or_default(),
+                    tag: item.tag.clone(),
+                    remind: item.remind,
+                    snoozed: true,
+                });
+            }
+        }
+        out
+    }
+
+    /// Source `tick()`: mark due reminders sent, drop fired snoozes, forget
+    /// sent keys older than eight days, and return the reminders to deliver.
+    pub fn fire_reminders(&mut self, now: i64) -> Vec<DueReminder> {
+        let list = self.due_reminders(now);
+        if list.is_empty() {
+            return list;
+        }
+        for one in &list {
+            self.sent.insert(one.key.clone(), now);
+        }
+        self.snoozed.retain(|snooze| {
+            snooze
+                .get("at")
+                .and_then(stored_moment)
+                .is_some_and(|at| at > now)
+        });
+        let cutoff = now.saturating_sub(8 * DAY);
+        self.sent.retain(|_, at| *at >= cutoff);
+        list
+    }
+
+    /// Source `snooze(id, key, minutes)`: replace the same entry's snooze.
+    pub fn snooze(&mut self, id: &str, key: &str, minutes: f64, now: i64) -> Result<bool> {
+        if !self.items.iter().any(|item| item.id == id) {
+            return Ok(false);
+        }
+        let minutes = if !minutes.is_finite() || minutes == 0. {
+            10.
+        } else {
+            minutes
+        };
+        let minutes = minutes.round().clamp(1., 24. * 60.) as i64;
+        let at = now.saturating_add(minutes.saturating_mul(MINUTE));
+        self.snoozed.retain(|snooze| {
+            !(snooze.get("id").and_then(Value::as_str) == Some(id)
+                && snooze.get("key").and_then(Value::as_str) == Some(key))
+        });
+        self.snoozed.push(json!({"id": id, "key": key, "at": at}));
+        Ok(true)
+    }
+
+    /// The next moment an item or snooze reminder is due, like Source `schedule()`.
+    pub fn next_reminder_at(&self, now: i64) -> Option<i64> {
+        let mut next: Option<i64> = None;
+        let mut consider = |at: i64| {
+            if at > now && next.is_none_or(|current| at < current) {
+                next = Some(at);
+            }
+        };
+        for item in &self.items {
+            let Some(remind) = item.remind else {
+                continue;
+            };
+            if item.date.is_none() {
+                continue;
+            }
+            let Ok(times) = occurrences(
+                item,
+                now.saturating_sub(REMINDER_LATE),
+                now.saturating_add(2 * DAY),
+                200,
+            ) else {
+                continue;
+            };
+            let lead = remind.saturating_mul(MINUTE);
+            for time in times {
+                let begins = if time.all_day {
+                    time.start.saturating_add(9 * HOUR)
+                } else {
+                    time.start
+                };
+                let at = begins.saturating_sub(lead);
+                if at > now {
+                    consider(at);
+                    break;
+                }
+            }
+        }
+        for snooze in &self.snoozed {
+            if let Some(at) = snooze.get("at").and_then(stored_moment) {
+                consider(at);
+            }
+        }
+        next
+    }
+}
+
+fn reminder_word(dictionary: &BTreeMap<String, String>, key: &str) -> String {
+    dictionary
+        .get(key)
+        .cloned()
+        .unwrap_or_else(|| key.to_owned())
+}
+
+fn slice_chars(text: String, limit: usize) -> String {
+    text.chars().take(limit).collect()
+}
+
+/// Source `calendarWords(card)`: the system notification's title and body.
+pub fn reminder_words(
+    dictionary: &BTreeMap<String, String>,
+    card: &DueReminder,
+    now: i64,
+) -> (String, String) {
+    let minutes = ((card.begins - now) as f64 / 60_000.).round() as i64;
+    let when = if card.all_day {
+        reminder_word(dictionary, "cal.allDay")
+    } else if minutes <= 0 {
+        reminder_word(dictionary, "cal.now")
+    } else if minutes < 120 {
+        reminder_word(dictionary, "cal.inMin").replace("{n}", &minutes.to_string())
+    } else {
+        let hours = (minutes as f64 / 60.).round() as i64;
+        reminder_word(dictionary, "cal.inHours").replace("{n}", &hours.to_string())
+    };
+    let clock = |ms: i64| {
+        Local
+            .timestamp_millis_opt(ms)
+            .single()
+            .map(|time| time.format("%H:%M").to_string())
+            .unwrap_or_default()
+    };
+    let span = if card.all_day {
+        String::new()
+    } else if card.end > card.begins {
+        format!("{} – {}", clock(card.begins), clock(card.end))
+    } else {
+        clock(card.begins)
+    };
+    let body = [span, card.place.clone()]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ");
+    (
+        slice_chars(format!("{when} · {}", card.title), 120),
+        slice_chars(body, 180),
+    )
+}
+
+/// The stable key a reminder notification carries for click-to-open routing.
+pub fn reminder_key(id: &str, occurrence: &str) -> String {
+    format!("calendar:{id}:{occurrence}")
+}
+
+/// Build the native system notification for a due reminder. Source reminders
+/// play the app's reply sound and use a non-silent system notification, even
+/// when reply notifications are quiet; the key keeps entry and occurrence so
+/// a click can open the calendar at that entry.
+pub fn reminder_notification(
+    dictionary: &BTreeMap<String, String>,
+    card: &DueReminder,
+    now: i64,
+) -> crate::notifications::Notification {
+    let (title, body) = reminder_words(dictionary, card, now);
+    crate::notifications::Notification {
+        key: reminder_key(&card.id, &card.occurrence),
+        title,
+        body,
+        sound: true,
+    }
+}
+
 pub fn month_cells(year: i32, month: u32, week_start: u32) -> Result<Vec<MonthCell>> {
     if week_start > 6 {
         bail!("First weekday must be between 0 (Sunday) and 6");
@@ -441,6 +1252,12 @@ fn bounded(value: &Value, max: i64) -> Option<i64> {
         .filter(|n| n.is_finite() && *n >= 0.)
         .map(|n| (n.round() as i64).min(max))
 }
+const ITEM_FIELDS: [&str; 23] = [
+    "id", "kind", "title", "note", "place", "date", "time", "dur", "days", "zone", "rule",
+    "exdates", "moved", "done", "doneKeys", "remind", "tag", "priority", "by", "chat", "created",
+    "updated", "source",
+];
+
 fn clean_item(data: &Value, before: Option<&CalendarItem>, tags: &[Value]) -> Result<CalendarItem> {
     let now = Utc::now().timestamp_millis();
     let mut item = before.cloned().unwrap_or_else(|| CalendarItem {
@@ -562,6 +1379,16 @@ fn clean_item(data: &Value, before: Option<&CalendarItem>, tags: &[Value]) -> Re
     if item.date.is_none() {
         item.time = None;
         item.rule = None;
+    }
+    if let Some(object) = data.as_object() {
+        if let Some(source) = object.get("source").and_then(Value::as_str) {
+            item.source = Some(source.to_owned());
+        }
+        for (key, value) in object {
+            if !ITEM_FIELDS.contains(&key.as_str()) {
+                item.extra.insert(key.clone(), value.clone());
+            }
+        }
     }
     item.updated = now;
     Ok(item)

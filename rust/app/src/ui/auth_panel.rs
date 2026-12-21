@@ -214,7 +214,10 @@ impl Scoria {
     pub(super) fn chatgpt_settings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let connected = self.auth.view["connected"] == true;
         let signing = self.auth.view["signingIn"] == true;
-        let mut out=vec![self.block(vec![self.label("ChatGPT Free, Plus or Pro"),self.hint("Sign in with your ChatGPT account. Your plan covers GPT models; no API key is needed.")])];
+        let mut out = vec![self.block(vec![
+            self.label(self.t("settings.chatgpt.label")),
+            self.hint(self.t("settings.chatgpt.hint")),
+        ])];
         if connected {
             out.push(self.hint(format!(
                 "{} · {}",
@@ -239,24 +242,24 @@ impl Scoria {
                     ))
                     .child(self.button(
                         "chatgpt-logout",
-                        "Sign out",
+                        self.t("settings.chatgpt.logout"),
                         Command::Auth(AuthCommand::Logout),
                         cx,
                     ))
                     .into_any_element(),
             );
         } else if signing {
-            out.push(self.hint("Finish signing in in your browser."));
+            out.push(self.hint(self.t("settings.chatgpt.waiting")));
             out.push(self.button(
                 "chatgpt-cancel",
-                "Cancel sign-in",
+                self.t("settings.chatgpt.cancel"),
                 Command::Auth(AuthCommand::Cancel),
                 cx,
             ));
         } else {
             out.push(self.button_colored(
                 "chatgpt-login",
-                "Sign in with ChatGPT",
+                self.t("settings.chatgpt.login"),
                 Command::Auth(AuthCommand::Login),
                 self.palette().text,
                 cx,

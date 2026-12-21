@@ -42,7 +42,7 @@ def main():
                 f.check('Native model discovery preserves source effort, vision and context metadata',models[0]['id']=='antigravity:fixture-model' and models[0]['context']==128000 and models[0]['efforts']==['none','low','medium','high','xhigh','max'])
                 f.shot('models-loaded')
                 records=lambda:[json.loads(line) for line in cli.with_suffix('.log.jsonl').read_text().splitlines()]
-                f.keys('Escape');f.click(650,500);f.text('First fixture prompt');f.keys('Return')
+                f.keys('Escape');f.click(650,482);f.text('First fixture prompt');f.keys('Return')
                 f.expect_text('Fixture reply','An Antigravity harness response streams into the native conversation')
                 index=state.read(profile/'store/index.json')['chats'][0];chat=profile/'store/chats'/f"{index['id']}.json"
                 state.wait(lambda:state.read(profile/'store/index.json')['chats'][0].get('agySessionId'),'Native conversation fingerprint did not persist')

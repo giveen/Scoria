@@ -3,49 +3,9 @@
     {
       "stage": "loop-success",
       "name": "Growing tool results trigger bounded multipart summaries during the same turn",
-      "passed": true
-    },
-    {
-      "stage": "loop-success",
-      "name": "Persisted GUI chat retains the user, full tool result and compact marker",
-      "passed": true
-    },
-    {
-      "stage": "loop-success",
-      "name": "Resumed model request uses the summary instead of replaying the large result",
-      "passed": true
-    },
-    {
-      "stage": "loop-success",
-      "name": "Token accounting includes both tool-loop calls and summary calls",
-      "passed": true
-    },
-    {
-      "stage": "loop-success",
-      "name": "Compaction never edits the original workspace file",
-      "passed": true
-    },
-    {
-      "stage": "loop-failure",
-      "name": "In-loop summary failure is visible",
-      "passed": true
-    },
-    {
-      "stage": "loop-failure",
-      "name": "Failed in-loop summary preserves its completed assistant/tool checkpoint",
-      "passed": true
-    },
-    {
-      "stage": "loop-failure",
-      "name": "Failed in-loop summary stops before another model or tool turn",
-      "passed": true
-    },
-    {
-      "stage": "loop-failure",
-      "name": "Compaction never edits the original workspace file",
-      "passed": true
+      "passed": false
     }
   ],
-  "error": null,
-  "binary_sha256": "67fc504248c08bb954b5f766b28da6e111a0dfa84362b5f80e4cb97c7b28dd0d"
+  "error": "AssertionError('Growing tool results trigger bounded multipart summaries during the same turn')",
+  "binary_sha256": "5221341b9991bc8df2887af2e80c5017817497423a450106c7187e1636cb2d6c"
 }

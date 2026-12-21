@@ -56,6 +56,19 @@ impl Default for Preferences {
 }
 
 impl Preferences {
+    /// Remove stale legacy memory fields after migration or when the shared
+    /// store exists. Clean preferences are left untouched.
+    pub fn clear_legacy_memory(&mut self, store: &scoria::store::Store) -> anyhow::Result<bool> {
+        if self.memory && self.memories.is_empty() {
+            return Ok(false);
+        }
+        let mut baseline = serde_json::to_value(&*self)?;
+        self.memory = true;
+        self.memories.clear();
+        self.save(store, &mut baseline)?;
+        Ok(true)
+    }
+
     /// Merge only fields edited by this pane; another pane may have saved meanwhile.
     pub fn save(
         &mut self,
@@ -117,6 +130,26 @@ mod tests {
         assert_eq!(first.theme, "light");
         assert!(!first.sound);
         assert_eq!(first.instructions, "Changed in pane one");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn legacy_memory_cleanup_only_writes_stale_fields() {
+        let root =
+            std::env::temp_dir().join(format!("scoria-prefs-memory-{}", uuid::Uuid::new_v4()));
+        let store = scoria::store::Store::new(root.clone());
+        let mut prefs = Preferences::default();
+        assert!(!prefs.clear_legacy_memory(&store).unwrap());
+        assert!(store.read("native-preferences").unwrap().is_none());
+        prefs.memory = false;
+        prefs.memories = vec!["Old record".into()];
+        assert!(prefs.clear_legacy_memory(&store).unwrap());
+        assert!(prefs.memory);
+        assert!(prefs.memories.is_empty());
+        let saved = store.read("native-preferences").unwrap().unwrap();
+        assert_eq!(saved["memory"], true);
+        assert_eq!(saved["memories"], serde_json::json!([]));
+        assert!(!prefs.clear_legacy_memory(&store).unwrap());
         std::fs::remove_dir_all(root).unwrap();
     }
 }

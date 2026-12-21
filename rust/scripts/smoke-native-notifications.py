@@ -64,7 +64,7 @@ def main():
                 (store/'native-preferences.json').write_text(json.dumps({'provider':'custom','model':'notify-fixture','mode':'ask','workspace':str(workspace)}))
                 (store/'providers/custom.json').write_text(json.dumps({'id':'custom','name':'Notification mock','kind':'openai','base_url':f'http://127.0.0.1:{peer.server_port}','model':'notify-fixture'}))
                 f.start(profile)
-                f.click(650,500);f.text('Visible notification fixture');f.key('Return')
+                f.click(650,482);f.text('Visible notification fixture');f.key('Return')
                 a.wait(lambda:any('Visible **answer**' in path.read_text() for path in (store/'chats').glob('*.json')),'Viewed reply was not saved')
                 time.sleep(.4)
                 f.check('A reply in the focused visible chat produces no desktop notification',not read(events)['notes'])

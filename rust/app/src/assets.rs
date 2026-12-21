@@ -30,7 +30,6 @@ impl AssetSource for Assets {
             "provider-back.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/provider-back.svg"
             ))),
-
             "ask-back.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-back.svg"))),
             "ask-next.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-next.svg"))),
             "ask-send.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/ask-send.svg"))),
@@ -158,7 +157,34 @@ impl AssetSource for Assets {
             "brand-basalt.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/brand-basalt.svg"
             ))),
+            "sidebar-lock.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-lock.svg"
+            ))),
+            "sidebar-lock-open.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-lock-open.svg"
+            ))),
+            "sidebar-bolt.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-bolt.svg"
+            ))),
+            "sidebar-pin.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-pin.svg"
+            ))),
+            "sidebar-pin-on.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-pin-on.svg"
+            ))),
+            "sidebar-more.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-more.svg"
+            ))),
+            "sidebar-ghost.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/sidebar-ghost.svg"
+            ))),
+            "thread-bottom.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/thread-bottom.svg"
+            ))),
             "fork.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/fork.svg"))),
+            "routine.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/routine.svg"))),
+            "calendar.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/calendar.svg"))),
+            "split.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/split.svg"))),
             _ => None,
         })
     }
@@ -194,5 +220,33 @@ mod rules_tests {
             );
         }
         assert!(Assets.load("rules/../../private.svg").unwrap().is_none());
+    }
+    #[test]
+    fn sidebar_and_scroll_assets_have_visible_ink() {
+        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(Assets));
+        for name in [
+            "sidebar-lock.svg",
+            "sidebar-lock-open.svg",
+            "sidebar-bolt.svg",
+            "sidebar-pin.svg",
+            "sidebar-pin-on.svg",
+            "sidebar-more.svg",
+            "sidebar-ghost.svg",
+            "thread-bottom.svg",
+            "routine.svg",
+        ] {
+            let bytes = Assets.load(name).unwrap().unwrap();
+            let image = renderer.render_single_frame(&bytes, 1.).unwrap();
+            assert!(
+                image
+                    .as_bytes(0)
+                    .unwrap()
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|pixel| pixel[3] > 0),
+                "asset {name} must have visible ink"
+            );
+        }
     }
 }

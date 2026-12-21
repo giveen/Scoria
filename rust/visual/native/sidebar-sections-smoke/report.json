@@ -107,7 +107,7 @@
     }
   ],
   "error": null,
-  "binary_sha256": "d04881117a1597e63abed4156c9c72d00acb4ef0b9021b3b42ad3fd0c7b6d16e",
+  "binary_sha256": "d74e1e1c0df6e4bfa1be8bae5c696af3f1731c837ef375421ce4a49701b8c05c",
   "fixture": {
     "index": {
       "version": 1,
@@ -115,7 +115,7 @@
         {
           "id": "home-1",
           "title": "HomeOne",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-1",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-1",
           "space": "home-1",
           "created": 0,
           "updated": 1699999900000,
@@ -125,7 +125,7 @@
         {
           "id": "home-2",
           "title": "HomeTwo",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-2",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-2",
           "space": "home-2",
           "created": 0,
           "updated": 1699999800000,
@@ -135,7 +135,7 @@
         {
           "id": "home-3",
           "title": "HomeThree",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-3",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-3",
           "space": "home-3",
           "created": 0,
           "updated": 1699999700000,
@@ -145,7 +145,7 @@
         {
           "id": "home-4",
           "title": "HomeFour",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-4",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-4",
           "space": "home-4",
           "created": 0,
           "updated": 1699999600000,
@@ -155,7 +155,7 @@
         {
           "id": "home-5",
           "title": "HomeFive",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-5",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-5",
           "space": "home-5",
           "created": 0,
           "updated": 1699999500000,
@@ -165,7 +165,7 @@
         {
           "id": "home-6",
           "title": "HomeSix",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-6",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-6",
           "space": "home-6",
           "created": 0,
           "updated": 1699999400000,
@@ -175,7 +175,7 @@
         {
           "id": "home-7",
           "title": "HomeSeven",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-7",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-7",
           "space": "home-7",
           "created": 0,
           "updated": 1699999300000,
@@ -185,7 +185,7 @@
         {
           "id": "home-child",
           "title": "ChildSix",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-home-child",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-home-child",
           "space": "home-child",
           "created": 0,
           "updated": 1699999350000,
@@ -196,7 +196,7 @@
         {
           "id": "protected",
           "title": "",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-protected",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-protected",
           "space": "protected",
           "created": 0,
           "updated": 1699999999999,
@@ -215,7 +215,7 @@
         {
           "id": "project-alpha",
           "title": "ProjectAlphaChat",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/AlphaProject",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/AlphaProject",
           "space": null,
           "created": 0,
           "updated": 1699999200000,
@@ -225,7 +225,7 @@
         {
           "id": "project-beta",
           "title": "ProjectBetaChat",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/BetaProject",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/BetaProject",
           "space": null,
           "created": 0,
           "updated": 1699999100000,
@@ -235,7 +235,7 @@
         {
           "id": "hidden-alpha",
           "title": "HiddenAlpha",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/AlphaProject",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/AlphaProject",
           "space": null,
           "created": 0,
           "updated": 1700000000000,
@@ -246,7 +246,7 @@
         {
           "id": "routine-one",
           "title": "RoutineFirst",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-routine-one",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-routine-one",
           "space": "routine-one",
           "created": 0,
           "updated": 1699999500000,
@@ -257,7 +257,7 @@
         {
           "id": "routine-two",
           "title": "RoutineSecond",
-          "folder": "/tmp/scoria-native-visual-sd2h3ivy/private-routine-two",
+          "folder": "/tmp/scoria-native-visual-6dz0acjt/private-routine-two",
           "space": "routine-two",
           "created": 0,
           "updated": 1699999900000,
@@ -268,19 +268,19 @@
       ],
       "folders": [
         {
-          "path": "/tmp/scoria-native-visual-sd2h3ivy/BetaProject",
+          "path": "/tmp/scoria-native-visual-6dz0acjt/BetaProject",
           "name": "BetaProject",
           "collapsed": true,
           "added": 0
         },
         {
-          "path": "/tmp/scoria-native-visual-sd2h3ivy/AlphaProject",
+          "path": "/tmp/scoria-native-visual-6dz0acjt/AlphaProject",
           "name": "AlphaProject",
           "collapsed": true,
           "added": 0
         },
         {
-          "path": "/tmp/scoria-native-visual-sd2h3ivy/EmptyProject",
+          "path": "/tmp/scoria-native-visual-6dz0acjt/EmptyProject",
           "name": "EmptyProject",
           "collapsed": true,
           "added": 0
@@ -476,8 +476,8 @@
             "minutes": 60
           },
           "own": true,
-          "next": 1797586461562,
-          "created": 1797500061562
+          "next": 1797790150813,
+          "created": 1797703750813
         },
         {
           "id": "r-two",
@@ -488,14 +488,14 @@
             "minutes": 60
           },
           "own": true,
-          "next": 1797672861562,
-          "created": 1797500061562
+          "next": 1797876550813,
+          "created": 1797703750813
         }
       ]
     }
   },
   "right_pane_word_point": [
-    1135,
-    81
+    1132,
+    80
   ]
 }

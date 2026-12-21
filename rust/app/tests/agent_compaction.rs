@@ -110,6 +110,7 @@ fn scope(f: &Fixture, originals: &[Value], limit: u64) -> AgentContext {
         mcp: Default::default(),
         skills: None,
         routines: None,
+        helpers: None,
         plans: None,
         questions: None,
         quiet: false,

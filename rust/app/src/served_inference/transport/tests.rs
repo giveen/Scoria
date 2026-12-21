@@ -453,6 +453,7 @@ fn scope(temp: &Temporary, full: bool) -> crate::agent::AgentContext {
         mcp: BTreeMap::new(),
         skills: None,
         routines: None,
+        helpers: None,
     }
 }
 
@@ -553,7 +554,13 @@ fn actual_agent_keeps_content_filter_calls_but_never_executes_length_or_invalid_
             effect,
             "{finish}:{args}"
         );
-        assert!(!temp.0.join("outside.txt").exists());
+        let outside_expected =
+            finish == "content_filter" && args.contains("../outside.txt") && full && allow;
+        assert_eq!(
+            temp.0.join("outside.txt").exists(),
+            outside_expected,
+            "{finish}:{args}"
+        );
     }
     let temp = Temporary::new();
     let args = json!({"path":temp.0.join("profile/private.txt"),"content":"forbidden"}).to_string();

@@ -42,7 +42,7 @@ def main():
                 f.expect_text('@fixture-user','The opted-in private CLI account is ready')
                 state.wait(lambda:bool(state.read(store/'native-models.json',[])),'Owned catalogue did not arrive')
                 options.write_text(json.dumps({'v2':True,'tool_name':'write_file','tool_arguments':{'path':'old-auth.txt','content':'must not execute'}}))
-                f.keys('Escape');f.click(650,500);f.text('Wait for approval using the original account');f.keys('Return');f.expect_text('Always allow','The original auth reply is waiting at a real native approval')
+                f.keys('Escape');f.click(650,482);f.text('Wait for approval using the original account');f.keys('Return');f.expect_text('Always allow','The original auth reply is waiting at a real native approval')
                 entry=state.read(store/'index.json')['chats'][0];cwd=Path(entry['folder'])/(entry.get('space')or'');old_pid=cli.with_suffix('.pid').read_text();f.shot('old-auth-approval')
                 controls.click_word(f,'Settings',max_x=320);controls.click_word(f,'Providers',min_x=260);controls.click_word(f,'Copilot',min_x=430)
                 _,y=controls.word_point(f,'token',min_x=430,max_x=730);f.click(840,y+6);f.keys('ctrl+a');f.text('fixture-replacement-auth')

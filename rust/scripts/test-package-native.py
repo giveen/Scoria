@@ -9,6 +9,7 @@ from pathlib import Path
 import plistlib
 import stat
 import struct
+import os
 import subprocess
 import sys
 import tarfile
@@ -118,7 +119,14 @@ class Archives(unittest.TestCase):
         (root / "rust/app").mkdir()
         (root / "rust/app/Cargo.toml").write_text('[package]\nversion="0.0.0-fixture"\n', encoding="utf-8")
         (root / "desktop").mkdir()
-        (root / "desktop/icon.png").write_bytes((package_native.ROOT / "desktop/icon.png").read_bytes())
+        for name in package_native.WEB_DESKTOP_FILES:
+            (root / "desktop" / name).write_bytes((package_native.ROOT / "desktop" / name).read_bytes())
+        for directory in package_native.WEB_DIRECTORIES:
+            (root / directory).mkdir()
+        (root / "src/i18n").mkdir()
+        (root / "src/i18n/i18n.js").write_text("// fixture\n", encoding="utf-8")
+        (root / "index.html").write_text("<html></html>\n", encoding="utf-8")
+        (root / "quick-photo.html").write_text("<html></html>\n", encoding="utf-8")
         (root / "LICENSE").write_bytes((package_native.ROOT / "LICENSE").read_bytes())
         return source, review, metadata, reviews
 
@@ -426,7 +434,11 @@ class Archives(unittest.TestCase):
                         members = {item.name.split("/", 1)[1]: item for item in archive if "/" in item.name and item.isfile()}
                         files = {name: archive.extractfile(member).read() for name, member in members.items()}
                         self.assertEqual(members["bin/scoria-gpui"].mode & 0o777, 0o755)
+                        self.assertEqual(members["install.sh"].mode & 0o777, 0o755)
+                        self.assertEqual(members["uninstall.sh"].mode & 0o777, 0o755)
                         self.assertIn(b"Exec=scoria-gpui\n", files["share/applications/com.scoria.gpui.desktop"])
+                        self.assertIn(b"--prefix", files["install.sh"])
+                        self.assertIn(b"com.scoria.gpui", files["uninstall.sh"])
                 else:
                     with zipfile.ZipFile(result) as archive:
                         members = {item.filename.split("/", 1)[1]: item for item in archive.infolist()}
@@ -438,11 +450,117 @@ class Archives(unittest.TestCase):
                             self.assertEqual(info["CFBundleIdentifier"], "com.scoria.app")
                             self.assertEqual(files[app + "Resources/Scoria.icns"][:12], b"icns" + struct.pack(">I", len(files[app + "Resources/Scoria.icns"])) + b"ic09")
                             self.assertTrue(stat.S_IMODE(members[app + "MacOS/scoria"].external_attr >> 16) & 0o111)
+                            self.assertEqual(stat.S_IMODE(members["install.command"].external_attr >> 16) & 0o777, 0o755)
+                            self.assertEqual(stat.S_IMODE(members["uninstall.command"].external_attr >> 16) & 0o777, 0o755)
+                            self.assertIn(b"--replace", files["install.command"])
+                            self.assertIn(b"com.scoria.app", files["uninstall.command"])
+                        else:
+                            self.assertEqual(stat.S_IMODE(members["install.ps1"].external_attr >> 16) & 0o777, 0o755)
+                            self.assertEqual(stat.S_IMODE(members["uninstall.ps1"].external_attr >> 16) & 0o777, 0o755)
+                            self.assertIn(b"Remove-Item", files["uninstall.ps1"])
+                            self.assertIn(b"Scoria-GPUI.exe", files["install.ps1"])
                 manifest = json.loads(files["manifest.json"])
                 self.assertEqual(files[manifest["binary"]], binary.read_bytes())
                 self.assertEqual(manifest["binary_sha256"], hashlib.sha256(binary.read_bytes()).hexdigest())
                 self.assertEqual(files["LICENSE"], (package_native.ROOT / "LICENSE").read_bytes())
+                self.assertEqual(manifest["web_root"], "web")
+                self.assertIs(manifest["signed"], False)
+                expected_aids = {"linux": ["install.sh", "uninstall.sh"], "windows": ["install.ps1", "uninstall.ps1"], "macos": ["install.command", "uninstall.command"]}[system]
+                self.assertEqual(manifest["install_aids"], expected_aids)
+                release_path = result.with_name(result.name + ".release.json")
+                release = package_native.verify_release_manifest(release_path)
+                self.assertEqual(release["archive"], result.name)
+                self.assertEqual(release["archive_sha256"], hashlib.sha256(result.read_bytes()).hexdigest())
+                self.assertEqual(release["archive_size"], result.stat().st_size)
+                self.assertEqual(release["binary_sha256"], hashlib.sha256(binary.read_bytes()).hexdigest())
+                self.assertIs(release["signed"], False)
+                self.assertIsNone(release["signature"])
+                self.assertEqual(files["web/index.html"], (package_native.ROOT / "index.html").read_bytes())
+                self.assertEqual(files["web/quick-photo.html"], (package_native.ROOT / "quick-photo.html").read_bytes())
+                self.assertEqual(files["web/src/i18n/i18n.js"], (package_native.ROOT / "src/i18n/i18n.js").read_bytes())
+                self.assertEqual(files["web/desktop/icon.png"], (package_native.ROOT / "desktop/icon.png").read_bytes())
+                self.assertFalse(files["web/desktop/main.js"] if "web/desktop/main.js" in files else b"")
                 self.assertFalse(any("node_modules" in name or "profile" in name for name in files))
+
+    def test_linux_installer_is_safe_and_reversible_in_isolated_home(self):
+        if os.name != "posix":
+            self.skipTest("POSIX shell execution required")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result = package_native.package(self.binary(root, "linux"), root / "out", "linux", "x86_64")
+            unpacked = root / "unpacked"
+            unpacked.mkdir()
+            with tarfile.open(result) as archive:
+                archive.extractall(unpacked, filter="data")
+            base = next(unpacked.iterdir())
+            fake_home = root / "home"
+            fake_home.mkdir()
+            (fake_home / "keep.txt").write_text("unrelated", encoding="utf-8")
+            env = dict(os.environ, HOME=str(fake_home), XDG_DATA_HOME=str(fake_home / ".local/share"), XDG_BIN_HOME=str(fake_home / ".local/bin"))
+            prefix = fake_home / ".local/share/scoria-gpui"
+            bin_dir = fake_home / ".local/bin"
+            installed = subprocess.run([str(base / "install.sh"), "--prefix", str(prefix), "--bin-dir", str(bin_dir)], env=env, text=True, capture_output=True, check=True)
+            self.assertIn("Installed Scoria GPUI", installed.stdout)
+            self.assertEqual((prefix / "bin/scoria-gpui").read_bytes(), (base / "bin/scoria-gpui").read_bytes())
+            self.assertTrue((prefix / "web/index.html").is_file())
+            self.assertTrue((prefix / ".scoria-install").is_file())
+            desktop = fake_home / ".local/share/applications/com.scoria.gpui.desktop"
+            self.assertIn(f'Exec="{prefix}/bin/scoria-gpui"', desktop.read_text(encoding="utf-8"))
+            self.assertTrue((fake_home / ".local/share/icons/hicolor/512x512/apps/com.scoria.gpui.png").is_file())
+            link = bin_dir / "scoria-gpui"
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(os.readlink(link), str(prefix / "bin/scoria-gpui"))
+            # A second install is idempotent and refuses an unrelated launcher.
+            subprocess.run([str(base / "install.sh"), "--prefix", str(prefix), "--bin-dir", str(bin_dir)], env=env, check=True, capture_output=True)
+            (bin_dir / "scoria-gpui").unlink()
+            (bin_dir / "scoria-gpui").write_text("other launcher", encoding="utf-8")
+            refused = subprocess.run([str(base / "install.sh"), "--prefix", str(prefix), "--bin-dir", str(bin_dir)], env=env, capture_output=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual((bin_dir / "scoria-gpui").read_text(encoding="utf-8"), "other launcher")
+            (bin_dir / "scoria-gpui").unlink()
+            (bin_dir / "scoria-gpui").symlink_to(prefix / "bin/scoria-gpui")
+            # Unrelated prefixes are refused, while our recorded prefix uninstalls cleanly.
+            unrelated = root / "unrelated"
+            unrelated.mkdir()
+            (unrelated / "keep.txt").write_text("keep", encoding="utf-8")
+            refused = subprocess.run([str(base / "uninstall.sh"), "--prefix", str(unrelated), "--bin-dir", str(bin_dir)], env=env, capture_output=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual((unrelated / "keep.txt").read_text(encoding="utf-8"), "keep")
+            removed = subprocess.run([str(base / "uninstall.sh"), "--prefix", str(prefix), "--bin-dir", str(bin_dir)], env=env, text=True, capture_output=True, check=True)
+            self.assertIn("Removed Scoria GPUI", removed.stdout)
+            self.assertFalse(prefix.exists())
+            self.assertFalse(link.exists() or link.is_symlink())
+            self.assertFalse(desktop.exists())
+            self.assertFalse((fake_home / ".local/share/icons/hicolor/512x512/apps/com.scoria.gpui.png").exists())
+            self.assertTrue((fake_home / "keep.txt").is_file())
+            self.assertTrue((unrelated / "keep.txt").is_file())
+            for bad in ["/", str(fake_home)]:
+                result_bad = subprocess.run([str(base / "install.sh"), "--prefix", bad, "--bin-dir", str(bin_dir)], env=env, capture_output=True)
+                self.assertNotEqual(result_bad.returncode, 0)
+            linked_prefix = root / "linked-prefix"
+            linked_prefix.symlink_to(unrelated, target_is_directory=True)
+            result_bad = subprocess.run([str(base / "install.sh"), "--prefix", str(linked_prefix), "--bin-dir", str(bin_dir)], env=env, capture_output=True)
+            self.assertNotEqual(result_bad.returncode, 0)
+            self.assertTrue((unrelated / "keep.txt").is_file())
+
+    def test_release_manifest_detects_tampering_and_unsigned_claims(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result = package_native.package(self.binary(root, "linux"), root / "out", "linux", "x86_64")
+            release_path = result.with_name(result.name + ".release.json")
+            original = json.loads(release_path.read_text(encoding="utf-8"))
+            cli = subprocess.run([sys.executable, str(Path(__file__).with_name("package-native.py")), "--verify-release", str(release_path)], text=True, capture_output=True, check=True)
+            self.assertTrue(json.loads(cli.stdout)["verified"])
+            cases = {"digest": {"archive_sha256": "0" * 64}, "size": {"archive_size": original["archive_size"] + 1}, "platform": {"platform": "windows"}, "signed": {"signed": True}, "signature": {"signature": "ed25519:abc"}, "path": {"archive": "../escape.tar.gz"}}
+            for name, change in cases.items():
+                with self.subTest(case=name):
+                    candidate = root / f"{name}.release.json"
+                    candidate.write_text(json.dumps({**original, **change}), encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        package_native.verify_release_manifest(candidate)
+            result.write_bytes(result.read_bytes() + b"tamper")
+            with self.assertRaises(ValueError):
+                package_native.verify_release_manifest(release_path)
 
     def test_wrong_platform_does_not_publish_archive(self):
         with tempfile.TemporaryDirectory() as temporary:

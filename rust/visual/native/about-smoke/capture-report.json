@@ -1,6 +1,6 @@
 {
   "source": "real GPUI native X11 window",
-  "binary_sha256": "fabd7d2a2d570a2712190c65aa48db0eef601a4946584aaf320813a11cadbb5b",
+  "binary_sha256": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
   "captures": [
     {
       "theme": "basalt",

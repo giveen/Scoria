@@ -16,6 +16,11 @@ impl Scoria {
         self.cancel_message_edit(window, cx);
         self.password_first = None;
         self.password_step = 1;
+        if let Some(id) = self.active.clone() {
+            // Sealed helper records stay on disk for the next unlock; only the
+            // live runtime binding is revoked here.
+            self.forget_helpers(&id);
+        }
         if let Some(id) = self.active.take() {
             self.revoke_plan_context(&id);
             self.unlocked.remove(&id);
@@ -148,6 +153,8 @@ impl Scoria {
             }
             password
         };
+        // Flush the latest helper snapshot so protect() seals it with the chat.
+        self.sync_helpers(cx);
         self.persist();
         let loaded = match serde_json::to_value(&self.conversation) {
             Ok(value) => value,

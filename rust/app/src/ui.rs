@@ -12,6 +12,7 @@ use scoria::{
 };
 use serde_json::{Value, json};
 use std::{
+    cell::{Cell, RefCell},
     collections::BTreeMap,
     path::PathBuf,
     sync::{
@@ -40,6 +41,7 @@ mod copilot_panel;
 mod economy_panel;
 mod effort_panel;
 mod header_chrome;
+mod helper_panel;
 mod mcp_panel;
 mod message_actions;
 mod message_edit;
@@ -65,6 +67,7 @@ mod skills_panel;
 mod split_panel;
 mod theme_panel;
 mod usage_panel;
+mod web_panel;
 mod workspace_panel;
 
 actions!(
@@ -148,10 +151,33 @@ pub enum Command {
     Trash,
     Pin,
     Restore,
+    ToggleFold(String, usize),
+    QueueSendNow(String),
+    QueueRemove(String),
+    OpenWhatsNew,
+    CloseWhatsNew,
+    MultiTogglePicker,
+    MultiAddModel(String),
+    MultiRemoveSlot(String),
+    MultiRun,
+    MultiPick(usize),
+    MultiFuse,
+    MultiDismiss,
+    ToggleMiniChat,
+    SendMiniChat,
+    ClearMiniChat,
     View(String),
     Remember,
     AddRule,
-    RemoveMemory(usize),
+    RemoveMemory(String),
+    EditMemory(String),
+    CommitMemoryEdit,
+    ClearMemory,
+    ConfirmClearMemory(bool),
+    OpenNoteFromPill(String),
+    OpenMemoryFromPill,
+    OpenRoutineFromPill(String),
+    OpenCalendarFromPill(String, String),
     SaveProvider,
     DiscoverModels,
     Copy(String),
@@ -198,6 +224,18 @@ pub enum Command {
     Quick(quick_panel::QuickCommand),
 }
 
+/// A running turn whose chat is not on screen (switched workspace or chat).
+/// The turn's poller keeps applying events to this state and saving its chat.
+pub(super) struct ParkedTurn {
+    chat: String,
+    temporary: bool,
+    conversation: Conversation,
+    cancel: Arc<AtomicBool>,
+    pending_approval: Option<permission_panel::PendingApproval>,
+    pending_question: Option<ask_panel::ParkedQuestion>,
+    status: String,
+}
+
 enum StreamEvent {
     Question(
         Vec<scoria::ask_user::Question>,
@@ -221,6 +259,99 @@ enum StreamEvent {
         Box<Value>,
         mpsc::Sender<bool>,
     ),
+}
+
+fn append_note_pill(messages: &mut Vec<Value>, role: &str, edited: bool, note: &Value) {
+    let mut entry = json!({
+        "role": role,
+        "note": note["id"].as_str().unwrap_or_default(),
+        "text": scoria::agent::plain_tools::pill_text(note["text"].as_str().unwrap_or_default())
+    });
+    if edited {
+        entry["edited"] = json!(true);
+    }
+    messages.push(entry);
+}
+
+/// Apply the plain-tool note and memory events of one turn to its transcript.
+/// Returns true when the notepad changed, so the UI reloads notes and count.
+fn apply_plain_events(
+    messages: &mut Vec<Value>,
+    sink: &Arc<Mutex<Vec<scoria::agent::PlainNoteEvent>>>,
+) -> bool {
+    let events = sink
+        .lock()
+        .map(|mut events| std::mem::take(&mut *events))
+        .unwrap_or_default();
+    let mut note_changed = false;
+    let mut memory_entry: Option<usize> = None;
+    for event in events {
+        match event {
+            scoria::agent::PlainNoteEvent::Added(note) => {
+                append_note_pill(messages, "noted", false, &note);
+                note_changed = true;
+            }
+            scoria::agent::PlainNoteEvent::Edited(note) => {
+                append_note_pill(messages, "noted", true, &note);
+                note_changed = true;
+            }
+            scoria::agent::PlainNoteEvent::Reminded(note) => {
+                append_note_pill(messages, "reminder", false, &note);
+                note_changed = true;
+            }
+            scoria::agent::PlainNoteEvent::Ticked(_) => note_changed = true,
+            scoria::agent::PlainNoteEvent::Memory { kind, text } => {
+                let sign = match kind {
+                    "save" => "+",
+                    "forget" => "−",
+                    _ => "→",
+                };
+                let line = format!("{sign} {text}");
+                if let Some(index) = memory_entry {
+                    if let Some(entry) = messages.get_mut(index) {
+                        let current = entry["text"].as_str().unwrap_or_default().to_owned();
+                        entry["text"] = json!(format!("{current}\n{line}"));
+                    }
+                } else {
+                    memory_entry = Some(messages.len());
+                    messages.push(json!({"role":"memory","text":line}));
+                }
+            }
+            scoria::agent::PlainNoteEvent::Routine {
+                kind,
+                id,
+                text,
+                say,
+            } => {
+                messages.push(json!({
+                    "role": "routine",
+                    "kind": kind,
+                    "routine": id,
+                    "text": text,
+                    "say": say
+                }));
+            }
+            scoria::agent::PlainNoteEvent::Calendar {
+                kind,
+                item,
+                key,
+                title,
+                when,
+                remind,
+            } => {
+                messages.push(json!({
+                    "role": "calendar",
+                    "kind": kind,
+                    "item": item,
+                    "key": key,
+                    "title": title,
+                    "when": when,
+                    "remind": remind
+                }));
+            }
+        }
+    }
+    note_changed
 }
 
 pub struct Scoria {
@@ -274,6 +405,9 @@ pub struct Scoria {
     password_target: Option<String>,
     unlocking: bool,
     notes: notes_panel::NotesUi,
+    note_done: BTreeMap<String, bool>,
+    memory_clear_confirm: bool,
+    memory_edit: Option<String>,
     pane_model: String,
     pane_provider: String,
     pane_effort: String,
@@ -286,6 +420,8 @@ pub struct Scoria {
     pane_speed: String,
     split: Option<Entity<Scoria>>,
     split_open: bool,
+    split_pairs: Vec<scoria::workspace_mode::SplitPair>,
+    restoring_pair: bool,
     split_ratio: f32,
     split_dragging: bool,
     is_pane: bool,
@@ -295,6 +431,7 @@ pub struct Scoria {
     attachments_loading: bool,
     draft_epoch: u64,
     browser: browser_panel::BrowserUi,
+    desk: scoria::desk::Desk,
     skills: skills_panel::SkillsUi,
     auth: auth_panel::AuthUi,
     copilot: copilot_panel::CopilotUi,
@@ -304,6 +441,7 @@ pub struct Scoria {
     antigravity: antigravity_panel::AntigravityUi,
     routines: routine_panel::RoutineUi,
     routine_worker: bool,
+    pending_routine_entry: Option<Value>,
     protection_changing: Arc<AtomicBool>,
     password_remove_confirm: bool,
     password_step: u8,
@@ -311,15 +449,35 @@ pub struct Scoria {
     user_context: context_panel::ContextUi,
     backdrops: backdrop_panel::BackdropUi,
     awake: awake_panel::AwakeUi,
+    web: web_panel::WebUi,
     notifications: notify_panel::NotifyUi,
     quick: quick_panel::QuickUi,
     photo: photo_panel::PhotoUi,
     usage: usage_panel::UsageUi,
     workspace_mode: workspace_panel::WorkspaceUi,
     sidebar_state: chat_list::SidebarUi,
-    message_edit: Option<message_edit::Editing>,
+    message_edits: BTreeMap<(String, usize), message_edit::Editing>,
     forking: bool,
     pending_fork: Option<(String, Value)>,
+    helpers: helper_panel::HelperUi,
+    parked: BTreeMap<String, ParkedTurn>,
+    background_status: BTreeMap<String, String>,
+    split_memory: BTreeMap<String, scoria::workspace_mode::SplitMemory>,
+    pill_motion: RefCell<notes_panel::PillMotionState>,
+    thread_handle: ScrollHandle,
+    thread_scroll: Cell<scoria::thread_scroll::ThreadScrollState>,
+    scroll_memory: Arc<Mutex<scoria::thread_scroll::ScrollMemoryStore>>,
+    turn_queue: scoria::turn_queue::TurnQueue,
+    folded_messages: scoria::transcript_ux::FoldState,
+    multi_selection: scoria::multi_chat::MultiSelection,
+    multi_picker_open: bool,
+    multi_busy: bool,
+    multi_results: Option<scoria::multi_chat::MultiEntry>,
+    mini_chat_open: bool,
+    mini_chat_busy: bool,
+    mini_chat_input: Entity<TextInput>,
+    mini_chat_state: scoria::multi_chat::MiniChatState,
+    whats_new_open: bool,
 }
 
 impl Scoria {
@@ -375,6 +533,18 @@ impl Scoria {
                 Preferences::default()
             }
         };
+        match scoria::memory::migrate_legacy(&store, prefs.memory, &prefs.memories) {
+            Ok(migrated) => {
+                let store_exists = store.read(scoria::memory::KEY).ok().flatten().is_some();
+                if !read_only
+                    && (migrated || store_exists)
+                    && let Err(error) = prefs.clear_legacy_memory(&store)
+                {
+                    status = format!("Could not migrate memory: {error}");
+                }
+            }
+            Err(error) => status = format!("Could not migrate memory: {error}"),
+        }
         let user_context =
             context_panel::ContextUi::load(store.clone(), &prefs.instructions, !read_only)
                 .unwrap_or_else(|error| {
@@ -385,6 +555,7 @@ impl Scoria {
         prefs.instructions = user_context.instructions.clone();
         let backdrops = backdrop_panel::BackdropUi::new(store.clone(), profile.clone(), cx);
         let awake = awake_panel::AwakeUi::new(profile.clone());
+        let web = web_panel::WebUi::new(profile.clone(), store.clone());
         let notifications = notify_panel::NotifyUi::new(
             profile.clone(),
             scoria::notifications::Config {
@@ -396,6 +567,20 @@ impl Scoria {
         if let Ok(config) = notifications.service.config() {
             prefs.notifications = config.on;
             prefs.sound = config.sound;
+        }
+        let split_pairs = prefs
+            .extra
+            .get("nativeSplitPairs")
+            .cloned()
+            .and_then(|value| {
+                serde_json::from_value::<Vec<scoria::workspace_mode::SplitPair>>(value).ok()
+            })
+            .map(scoria::workspace_mode::clean_pairs)
+            .unwrap_or_default();
+        if prefs.extra.contains_key("nativeSplitPairs") {
+            prefs
+                .extra
+                .insert("nativeSplitPairs".into(), json!(split_pairs));
         }
         let preferences_baseline = serde_json::to_value(&prefs).unwrap_or_else(|_| json!({}));
         if let Some(theme) = theme {
@@ -516,6 +701,10 @@ impl Scoria {
         let workspace_view = workspace_mode.state.mode.view();
         let model_picker = model_picker::ModelUi::new(&profile, fixture, screen.is_some());
         let sidebar_state = chat_list::SidebarUi::new(&prefs);
+        let helper_tell = dictionaries
+            .get("helpers.tell")
+            .cloned()
+            .unwrap_or_else(|| "Tell this helper…".into());
         let mut this = Self {
             plan_ui: plan_panel::PlanUi::new(cx),
             ask: ask_panel::AskUi::new(cx),
@@ -543,6 +732,7 @@ impl Scoria {
                 "transparency",
                 "awake",
                 "awake-lid",
+                "web",
             ]
             .into_iter()
             .map(|key| {
@@ -603,6 +793,9 @@ impl Scoria {
             password_target: None,
             unlocking: false,
             notes: notes_panel::NotesUi::default(),
+            note_done: BTreeMap::new(),
+            memory_clear_confirm: false,
+            memory_edit: None,
             pane_model,
             pane_provider,
             pane_effort,
@@ -618,6 +811,8 @@ impl Scoria {
             size_controls: size_panel::Controls::new(cx),
             sidebar_docked: true,
             split_open: false,
+            split_pairs,
+            restoring_pair: false,
             split_ratio: 0.5,
             split_dragging: false,
             is_pane: false,
@@ -627,6 +822,7 @@ impl Scoria {
             attachments_loading: false,
             draft_epoch: 0,
             browser: browser_panel::BrowserUi::new(cx),
+            desk: scoria::desk::Desk::new(scoria::permissions::Platform::native()),
             skills,
             auth,
             copilot: copilot_panel::CopilotUi::default(),
@@ -636,6 +832,7 @@ impl Scoria {
             antigravity: antigravity_panel::AntigravityUi::default(),
             routines,
             routine_worker: false,
+            pending_routine_entry: None,
             protection_changing: Arc::new(AtomicBool::new(false)),
             password_remove_confirm: false,
             password_step: 1,
@@ -643,21 +840,51 @@ impl Scoria {
             user_context,
             backdrops,
             awake,
+            web,
             notifications,
             quick: quick_panel::QuickUi::new(cx),
             photo: photo_panel::PhotoUi::default(),
             usage: usage_panel::UsageUi::new(fixture),
             workspace_mode,
             sidebar_state,
-            message_edit: None,
+            message_edits: BTreeMap::new(),
             forking: false,
             pending_fork: None,
+            helpers: helper_panel::HelperUi::new(cx, helper_tell),
+            parked: BTreeMap::new(),
+            background_status: BTreeMap::new(),
+            split_memory: BTreeMap::new(),
+            pill_motion: RefCell::new(notes_panel::PillMotionState::default()),
+            thread_handle: ScrollHandle::new(),
+            thread_scroll: Cell::new(scoria::thread_scroll::ThreadScrollState::default()),
+            scroll_memory: Arc::new(Mutex::new(scoria::thread_scroll::ScrollMemoryStore::new())),
+            turn_queue: scoria::turn_queue::TurnQueue::new(),
+            folded_messages: scoria::transcript_ux::FoldState::default(),
+            multi_selection: scoria::multi_chat::MultiSelection::default(),
+            multi_picker_open: false,
+            multi_busy: false,
+            multi_results: None,
+            mini_chat_open: false,
+            mini_chat_busy: false,
+            mini_chat_input: cx.new(|cx| TextInput::new("Ask a quick side question…", false, cx)),
+            mini_chat_state: scoria::multi_chat::MiniChatState::default(),
+            whats_new_open: false,
         };
         this.restore_manual_models();
         let scroll_page = this.settings.as_deref().unwrap_or("general").to_owned();
         this.settings_scroll
             .update(cx, |scroll, _| scroll.select(&scroll_page));
         this.init_ask(window, cx);
+        let helper_tell_input = this.helpers.tell.clone();
+        this.subscriptions.push(cx.subscribe_in(
+            &helper_tell_input,
+            window,
+            |this, _, event, window, cx| {
+                if matches!(event, InputEvent::Submit) {
+                    this.helper_submit(window, cx);
+                }
+            },
+        ));
         this.subscriptions
             .push(cx.observe_window_activation(window, |this, window, cx| {
                 if !window.is_window_active() {
@@ -688,6 +915,12 @@ impl Scoria {
             }));
         cx.on_app_quit(move |this, cx| {
             this.cancel.store(true, Ordering::Release);
+            for turn in this.parked.values() {
+                turn.cancel.store(true, Ordering::Release);
+            }
+            if let Some(runtime) = &this.helpers.runtime {
+                runtime.close();
+            }
             this.cancel_ask(scoria::ask_user::error("cancelled").unwrap(), cx);
             if let Err(error) = this.save_workspace_draft(cx) {
                 eprintln!("Could not save the composer draft at exit: {error}");
@@ -713,6 +946,7 @@ impl Scoria {
             cx,
         );
         this.make_input("memory", "", false, window, cx);
+        this.make_input("memory-edit", "", false, window, cx);
         this.make_input("rule", "", false, window, cx);
         this.make_input("search", "", false, window, cx);
         this.make_input("notes", "", true, window, cx);
@@ -815,7 +1049,9 @@ impl Scoria {
             this.make_input(key, "", key == "routine-text", window, cx);
         }
         if screen.as_deref() == Some("routine") {
-            this.view = "routines".into();
+            this.overlay = Some("routines".into());
+            this.routines.panel_mode = Some(routine_panel::RoutinePanelMode::New);
+            this.routine_command(routine_panel::RoutineCommand::Create, window, cx);
         }
         if screen.as_deref() == Some("skills") {
             this.overlay = Some("skills".into());
@@ -867,6 +1103,11 @@ impl Scoria {
         {
             this.open_opencode(&id, cx);
         }
+        this.start_helper_poll(cx);
+        if let Some(id) = this.active.clone() {
+            this.ensure_helper_chat(&id);
+        }
+        this.reset_pill_motion();
         this
     }
 
@@ -881,18 +1122,18 @@ impl Scoria {
         let placeholders = match key {
             "instructions" => self.t("settings.instructions.placeholder"),
             "memory" => self.t("settings.memory.add"),
-            "rule" => "Add a rule".into(),
-            "search" => "Search chats".into(),
-            "notes" => "Write a note…".into(),
-            "api_key" => "API key".into(),
-            "base_url" => "Server address".into(),
-            "provider_model" => "Model name".into(),
+            "rule" => self.t("rules.addPlaceholder"),
+            "search" => self.t("search.label"),
+            "notes" => self.t("notes.placeholder"),
+            "api_key" => self.t("settings.provider.key"),
+            "base_url" => self.t("settings.provider.address"),
+            "provider_model" => self.t("settings.provider.model"),
             "provider_context" => "131072".into(),
             "password" => self.t("lock.password"),
             "confirm-password" => self.t("lock.repeat"),
             "skill-search" => self.t("skills.search"),
             "skill-url" => "https://…/SKILL.md".into(),
-            "skill-name" => "Skill name (optional)".into(),
+            "skill-name" => self.t("skills.name"),
             _ => String::new(),
         };
         let entity = cx.new(|cx| TextInput::new(placeholders, multiline, cx));
@@ -903,9 +1144,17 @@ impl Scoria {
         if multiline {
             entity.update(cx, |input, cx| input.set_submit_on_enter(false, cx));
         }
+        if key == "memory-edit" {
+            let focus = entity.read(cx).focus_handle(cx);
+            self.subscriptions
+                .push(cx.on_blur(&focus, window, |this, _, cx| {
+                    this.commit_memory_edit(cx);
+                }));
+        }
         if matches!(
             key,
             "memory"
+                | "memory-edit"
                 | "rule"
                 | "password"
                 | "confirm-password"
@@ -919,6 +1168,8 @@ impl Scoria {
                 Command::Rules(rules_panel::RulesCommand::Revise)
             } else if key == "memory" {
                 Command::Remember
+            } else if key == "memory-edit" {
+                Command::CommitMemoryEdit
             } else if key == "confirm-password" {
                 Command::SetPassword
             } else if key == "password" {
@@ -960,6 +1211,8 @@ impl Scoria {
                     {
                     } else if name == "instructions" {
                         this.change_instructions(value, cx);
+                    } else if name == "memory-edit" {
+                        this.memory_edit_changed(&value);
                     } else if matches!(name.as_str(), "provider_model" | "provider_context") {
                         this.manual_model_changed(cx);
                     } else if name == "api_key" {
@@ -995,6 +1248,40 @@ impl Scoria {
         if let Err(error) = self.prefs.save(&self.store, &mut self.preferences_baseline) {
             self.status = error.to_string();
         }
+    }
+    fn write_memory_record(&mut self, id: &str, value: &str) {
+        let result = scoria::memory::Memory::mutate(&self.store, |memory| {
+            if !memory.on {
+                return false;
+            }
+            let value = scoria::memory::clean(value);
+            if value.is_empty() {
+                return memory.remove(id).is_some();
+            }
+            if memory.find(id).and_then(|item| item["text"].as_str()) == Some(value.as_str()) {
+                return false;
+            }
+            memory.update(id, &value, "user").is_some()
+        });
+        if let Err(error) = result {
+            self.status = error.to_string();
+        }
+    }
+    fn memory_edit_changed(&mut self, value: &str) {
+        let Some(id) = self.memory_edit.clone() else {
+            return;
+        };
+        if !value.trim().is_empty() {
+            self.write_memory_record(&id, value);
+        }
+    }
+    fn commit_memory_edit(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.memory_edit.take() else {
+            return;
+        };
+        let value = self.input_text("memory-edit", cx);
+        self.write_memory_record(&id, &value);
+        cx.notify();
     }
     fn persist(&mut self) {
         if self.read_only || self.protection_changing.load(Ordering::Acquire) {
@@ -1067,7 +1354,310 @@ impl Scoria {
             .map(|e| e.read(cx).text().to_owned())
             .unwrap_or_default()
     }
+    /// Update a chat record's persisted unread flag in memory. Returns true when it changed.
+    fn set_chat_unread(&mut self, chat: &str, unread: bool) -> bool {
+        let Some(entry) = self.library.chats.iter_mut().find(|entry| entry.id == chat) else {
+            return false;
+        };
+        if entry.temporary {
+            return false;
+        }
+        let was = entry
+            .extra
+            .get("unread")
+            .is_some_and(scoria::localization::js_truthy);
+        if was == unread {
+            return false;
+        }
+        if unread {
+            entry.extra.insert("unread".into(), json!(true));
+        } else {
+            entry.extra.remove("unread");
+        }
+        true
+    }
+    fn mark_chat_unread(&mut self, chat: &str, unread: bool) {
+        if self.read_only {
+            return;
+        }
+        if self.set_chat_unread(chat, unread)
+            && let Err(error) = self.library.save(&self.store)
+        {
+            self.background_status.insert(
+                chat.to_owned(),
+                format!("Could not save unread state: {error}"),
+            );
+        }
+    }
+    /// Sidebar row state: a parked turn is still busy even though it is not on screen.
+    pub(super) fn sidebar_chat_busy(&self, chat: &str, cx: &Context<Self>) -> bool {
+        self.routines.chat_busy(chat)
+            || self.active.as_deref() == Some(chat) && self.busy
+            || self.split.as_ref().is_some_and(|pane| {
+                let pane = pane.read(cx);
+                pane.active.as_deref() == Some(chat) && pane.busy
+            })
+            || self.parked.contains_key(chat)
+    }
+    /// Source `Chat.isUnread`: false for the chat currently on screen,
+    /// including a secondary split pane that is open.
+    pub(super) fn sidebar_chat_unread(&self, chat: &str, cx: &Context<Self>) -> bool {
+        let visible = self.active.as_deref() == Some(chat)
+            || self.split_open
+                && self
+                    .split
+                    .as_ref()
+                    .is_some_and(|pane| pane.read(cx).active.as_deref() == Some(chat));
+        !visible
+            && self
+                .library
+                .chats
+                .iter()
+                .find(|entry| entry.id == chat)
+                .and_then(|entry| entry.extra.get("unread"))
+                .is_some_and(scoria::localization::js_truthy)
+    }
+    /// Recompute which chats are on screen before a parked-chat notification.
+    /// The regular notification loop does this every 100 ms; a turn can finish
+    /// sooner than that right after the user switches away.
+    fn refresh_notification_looking(&mut self, window: &Window, cx: &Context<Self>) {
+        if self.quick.is_quick {
+            return;
+        }
+        let mut ids = Vec::new();
+        if window.is_window_active() && window.is_visible() {
+            if !self.is_pane && !self.routine_worker {
+                if let Some(id) = &self.active {
+                    ids.push(format!("chat:{id}"));
+                }
+                if self.split_open
+                    && let Some(pane) = &self.split
+                    && let Some(id) = pane.read(cx).active.as_ref()
+                {
+                    ids.push(format!("chat:{id}"));
+                }
+            } else if let Some(owner) = self.notifications.owner.upgrade() {
+                let owner = owner.read(cx);
+                if let Some(id) = &owner.active {
+                    ids.push(format!("chat:{id}"));
+                }
+                if owner.split_open {
+                    if self.routine_worker {
+                        if let Some(pane) = &owner.split
+                            && let Some(id) = pane.read(cx).active.as_ref()
+                        {
+                            ids.push(format!("chat:{id}"));
+                        }
+                    } else if let Some(id) = &self.active {
+                        ids.push(format!("chat:{id}"));
+                    }
+                }
+            }
+        }
+        if let Err(error) = self.notifications.service.looking(ids) {
+            self.background_status.insert(
+                String::new(),
+                format!("Could not update notification state: {error}"),
+            );
+        }
+    }
+    fn notify_parked_chat(
+        &mut self,
+        chat: &str,
+        text: &str,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.refresh_notification_looking(window, cx);
+        let key = format!("chat:{chat}");
+        let (title, private) = self
+            .library
+            .chats
+            .iter()
+            .find(|entry| entry.id == chat)
+            .map(|entry| (entry.title.clone(), entry.extra.contains_key("lock")))
+            .unwrap_or_default();
+        let result = (|| -> anyhow::Result<()> {
+            if let Some(note) = self.notifications.service.replied(
+                &key,
+                &title,
+                text,
+                private,
+                &self.t("chat.locked"),
+            )? {
+                self.notifications.native.show(note)?;
+            }
+            Ok(())
+        })();
+        if let Err(error) = result
+            && !self.background_status.contains_key(chat)
+        {
+            self.background_status.insert(
+                chat.to_owned(),
+                format!("Notification could not be shown: {error}"),
+            );
+        }
+    }
+    pub(super) fn save_parked_conversation(&mut self, chat: &str, conversation: &Conversation) {
+        if self.read_only || self.protection_changing.load(Ordering::Acquire) {
+            return;
+        }
+        let Some(entry) = self.library.chats.iter().find(|entry| entry.id == chat) else {
+            return;
+        };
+        let temporary = entry.temporary;
+        let locked = entry.extra.contains_key("lock");
+        let preview = self.sidebar_preview_for(&conversation.messages);
+        if let Some(entry) = self.library.chats.iter_mut().find(|entry| entry.id == chat) {
+            if !locked {
+                entry.extra.insert("preview".into(), preview);
+            }
+            entry.updated = chrono::Utc::now().timestamp_millis();
+        }
+        let result = if temporary {
+            Ok(())
+        } else if locked {
+            match self.unlocked.get(chat) {
+                None => Err(anyhow::anyhow!("Chat is locked")),
+                Some((key, _)) => serde_json::to_value(conversation)
+                    .map_err(anyhow::Error::from)
+                    .and_then(|value| key.seal(&value))
+                    .and_then(|sealed| {
+                        self.store.write(
+                            &format!("chats/{chat}"),
+                            &json!({"version":1,"sealed":sealed}),
+                        )
+                    }),
+            }
+        } else {
+            self.library
+                .save_conversation(&self.store, chat, conversation)
+        };
+        if let Err(error) = result {
+            self.background_status.insert(
+                chat.to_owned(),
+                format!("Could not save the background reply: {error}"),
+            );
+        }
+        if let Err(error) = self.library.save(&self.store) {
+            self.background_status.insert(
+                chat.to_owned(),
+                format!("Could not save the chat list: {error}"),
+            );
+        }
+    }
+
+    /// Move the visible running turn into the parked map so its chat can keep
+    /// receiving events while another workspace/chat is shown.
+    fn park_active_turn(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.busy || self.routine_worker || self.quick.is_quick {
+            return false;
+        }
+        let Some(chat) = self.active.clone() else {
+            return false;
+        };
+        self.persist();
+        let pending_question = self.park_question(cx);
+        let cancel = std::mem::replace(&mut self.cancel, Arc::new(AtomicBool::new(false)));
+        let conversation = std::mem::take(&mut self.conversation);
+        let pending_approval = self.pending_approval.take();
+        self.parked.insert(
+            chat.clone(),
+            ParkedTurn {
+                chat,
+                temporary: self.temporary,
+                conversation,
+                cancel,
+                pending_approval,
+                pending_question,
+                status: std::mem::take(&mut self.status),
+            },
+        );
+        self.active = None;
+        self.temporary = false;
+        self.busy = false;
+        true
+    }
+    fn active_message_edit_exists(&self) -> bool {
+        self.active
+            .as_ref()
+            .is_some_and(|owner| self.message_edits.keys().any(|(chat, _)| chat == owner))
+    }
+    fn active_message_edit_key(&self) -> Option<String> {
+        let owner = self.active.as_ref()?;
+        self.message_edits
+            .iter()
+            .find(|((chat, _), _)| chat == owner)
+            .map(|(_, edit)| edit.key.clone())
+    }
+    fn focus_active_editor(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ask.active() {
+            window.focus(&self.ask.input.focus_handle(cx), cx);
+        } else if let Some(key) = self.active_message_edit_key()
+            && let Some(input) = self.inputs.get(&key)
+        {
+            window.focus(&input.read(cx).focus_handle(cx), cx);
+        } else {
+            window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+        }
+    }
+    fn parked_reply_should_notify(text: &str, rule_stop: bool) -> bool {
+        !rule_stop && !text.trim().is_empty()
+    }
+
+    fn promote_parked_chat(
+        &mut self,
+        turn: ParkedTurn,
+        previous: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = turn.chat.clone();
+        self.save_scroll_memory(cx);
+        self.follow_workspace_record(&id, previous);
+        self.ensure_helper_chat(&id);
+        self.active = Some(id.clone());
+        self.mark_chat_unread(&id, false);
+        self.load_active_settings();
+        self.load_note_done();
+        self.refresh_notes_count(cx);
+        self.conversation = turn.conversation;
+        self.temporary = turn.temporary;
+        self.cancel = turn.cancel;
+        self.busy = true;
+        self.pending_approval = turn.pending_approval;
+        self.status = self.background_status.remove(&id).unwrap_or(turn.status);
+        self.view = self.workspace_mode.state.mode.view().into();
+        self.overlay = None;
+        self.password_target = None;
+        self.notes = notes_panel::NotesUi::default();
+        self.chrome.peek = false;
+        self.composer
+            .update(cx, |input, cx| input.clear(window, cx));
+        self.clear_attachments();
+        self.restore_workspace_draft(window, cx);
+        self.resolve_mode_approval();
+        if let Some(question) = turn.pending_question {
+            self.restore_parked_question(question, window, cx);
+        }
+        self.routines.dismiss_panel();
+        self.restore_thread_scroll(&id, window, cx);
+        self.reset_pill_motion();
+        self.focus_active_editor(window, cx);
+        cx.notify();
+    }
+
     fn open_chat(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_chat_mode(id, window, cx, true);
+    }
+
+    pub(super) fn open_chat_mode(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        save_current: bool,
+    ) {
         match self.claim_quick_owner(&id, cx) {
             Ok(true) => return,
             Ok(false) => {}
@@ -1081,27 +1671,74 @@ impl Scoria {
                 "A routine is running in this chat. Its reply will appear when finished.".into();
             return;
         }
+        if self
+            .helpers
+            .background
+            .get(&id)
+            .is_some_and(|worker| worker.read(cx).busy)
+        {
+            self.status =
+                "A helper report is being read in this chat. Try again in a moment.".into();
+            return;
+        }
         if self.focus_other_pane(&id, window, cx) {
             return;
         }
         if self.active.as_deref() == Some(&id) {
             let previous = self.current_workspace_id().map(str::to_owned);
             self.follow_workspace_record(&id, previous.as_deref());
+            self.mark_chat_unread(&id, false);
             self.view = self.workspace_mode.state.mode.view().into();
             self.overlay = None;
-            window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+            self.routines.dismiss_panel();
+            if self.split_open {
+                self.remember_split_pair(cx);
+            }
+            self.focus_active_editor(window, cx);
             cx.notify();
             return;
         }
-        if self.busy {
-            self.status = "End the current reply before switching chats.".into();
-            return;
+        self.save_scroll_memory(cx);
+        // Source `SplitView.select`: a new unpaired selection closes any open split
+        // without forgetting its saved pair, then restores the target's pair if any.
+        if !self.is_pane && !self.restoring_pair && self.split_open {
+            self.close_split_keep_pair();
         }
-        if let Err(error) = self.save_workspace_draft(cx) {
-            self.status = error.to_string();
+        if !self.is_pane && self.restore_split_pair(&id, window, cx, save_current) {
             return;
         }
         let previous = self.current_workspace_id().map(str::to_owned);
+        if save_current {
+            if let Err(error) = self.save_workspace_draft(cx) {
+                self.status = error.to_string();
+                return;
+            }
+            if self.busy && !self.park_active_turn(cx) {
+                self.status = "End the current reply before switching chats.".into();
+                return;
+            }
+        } else if self.busy {
+            self.status = "End the current reply before switching chats.".into();
+            return;
+        }
+        if let Some(turn) = self.parked.remove(&id) {
+            if self.active.is_some() {
+                self.invalidate_photo_media(window, cx);
+                self.password_target = None;
+                self.notes = notes_panel::NotesUi::default();
+                self.persist();
+                if self.active.as_ref().is_some_and(|id| {
+                    self.library
+                        .chats
+                        .iter()
+                        .any(|chat| &chat.id == id && chat.extra.contains_key("lock"))
+                }) {
+                    self.clear_locked_chat(window, cx);
+                }
+            }
+            self.promote_parked_chat(turn, previous.as_deref(), window, cx);
+            return;
+        }
         self.invalidate_photo_media(window, cx);
         self.password_target = None;
         self.notes = notes_panel::NotesUi::default();
@@ -1124,6 +1761,9 @@ impl Scoria {
             self.chrome.peek = false;
             self.follow_workspace_record(&id, previous.as_deref());
             self.workspace_mode.pending = Some(id.clone());
+            self.reset_thread_scroll();
+            self.reset_pill_motion();
+            self.routines.dismiss_panel();
             self.active = None;
             self.conversation = Conversation::default();
             self.view = self.workspace_mode.state.mode.view().into();
@@ -1152,22 +1792,160 @@ impl Scoria {
             Ok(conversation) => {
                 self.chrome.peek = false;
                 self.follow_workspace_record(&id, previous.as_deref());
-                self.active = Some(id);
+                self.ensure_helper_chat(&id);
+                self.mark_chat_unread(&id, false);
+                self.active = Some(id.clone());
                 self.load_active_settings();
+                self.load_note_done();
                 self.refresh_notes_count(cx);
                 self.conversation = conversation;
                 self.temporary = false;
                 self.view = self.workspace_mode.state.mode.view().into();
                 self.overlay = None;
+                self.routines.dismiss_panel();
                 self.status.clear();
                 self.composer.update(cx, |i, cx| i.clear(window, cx));
                 self.clear_attachments();
                 self.restore_workspace_draft(window, cx);
-                window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                self.restore_thread_scroll(&id, window, cx);
+                self.reset_pill_motion();
+                self.focus_active_editor(window, cx);
+                if self.is_pane {
+                    if let Some(parent) = self.parent.as_ref().and_then(WeakEntity::upgrade) {
+                        window.defer(cx, move |_, cx| {
+                            parent.update(cx, |parent, cx| {
+                                parent.remember_split_pair(cx);
+                                cx.notify();
+                            });
+                        });
+                    }
+                } else if self.split_open {
+                    self.remember_split_pair(cx);
+                }
             }
             Err(error) => self.status = error.to_string(),
         }
     }
+    pub(super) fn save_scroll_memory(&self, _cx: &Context<Self>) {
+        if self.quick.is_quick {
+            return;
+        }
+        let Some(id) = self.active.clone() else {
+            return;
+        };
+        let offset = self.thread_handle.offset();
+        let max = self.thread_handle.max_offset();
+        let zoom = self.size_state.zoom.max(0.1);
+        let top = (-f32::from(offset.y) / zoom).max(0.);
+        let max_top = (f32::from(max.y) / zoom).max(0.);
+        let distance = (max_top - top).max(0.);
+        let mut state = self.thread_scroll.get();
+        state.sync_bottom(f64::from(distance));
+        self.thread_scroll.set(state);
+        if let Ok(mut memory) = self.scroll_memory.lock() {
+            memory.remember(&id, f64::from(top), state.follow);
+        }
+    }
+    fn restore_thread_scroll(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let zoom = size_ui::zoom(window);
+        let remembered = self
+            .scroll_memory
+            .lock()
+            .ok()
+            .and_then(|memory| memory.get(id));
+        let mut state = scoria::thread_scroll::ThreadScrollState::default();
+        match remembered {
+            Some(entry) if !entry.follow => {
+                state.restore(Some(entry.scroll_top), false);
+                self.thread_handle
+                    .set_offset(point(px(0.), px(-(entry.scroll_top as f32) * zoom)));
+            }
+            _ => {
+                state.follow = true;
+                self.thread_handle.scroll_to_bottom();
+            }
+        }
+        self.thread_scroll.set(state);
+        cx.notify();
+    }
+    pub(super) fn reset_thread_scroll(&mut self) {
+        self.thread_scroll
+            .set(scoria::thread_scroll::ThreadScrollState::default());
+        self.thread_handle.set_offset(point(px(0.), px(0.)));
+    }
+    fn thread_scrolled(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let zoom = size_ui::zoom(window);
+        let offset = self.thread_handle.offset();
+        let max = self.thread_handle.max_offset();
+        let top = (-f32::from(offset.y) / zoom.max(0.1)).max(0.);
+        let max_top = (f32::from(max.y) / zoom.max(0.1)).max(0.);
+        let distance = (max_top - top).max(0.);
+        let mut state = self.thread_scroll.get();
+        let changed = state.on_scroll(f64::from(top), f64::from(distance));
+        self.thread_scroll.set(state);
+        if let Some(id) = self.active.clone()
+            && let Ok(mut memory) = self.scroll_memory.lock()
+        {
+            memory.remember(&id, f64::from(top), state.follow);
+        }
+        if changed {
+            cx.notify();
+        }
+    }
+    fn thread_bottom_button(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let fill = if light { 0xffffffe0 } else { 0x303036e0 };
+        let rim = if light { 0x141e3c1a } else { 0xffffff29 };
+        div()
+            .id(SharedString::from(format!(
+                "thread-bottom-{}-{}",
+                if self.is_pane { "pane" } else { "main" },
+                self.active.as_deref().unwrap_or("draft")
+            )))
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(self.t("thread.bottom"))
+            .absolute()
+            .bottom(design(14.))
+            .left(relative(0.5))
+            .ml(design(-22.))
+            .w(design(44.))
+            .h(design(30.))
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .bg(rgba(fill))
+            .border(design(0.6))
+            .border_color(rgba(rim))
+            .shadow_lg()
+            .on_click(cx.listener(|this, _, _, cx| this.jump_thread_to_bottom(cx)))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    this.jump_thread_to_bottom(cx);
+                    cx.stop_propagation();
+                }
+            }))
+            .child(
+                svg()
+                    .path("thread-bottom.svg")
+                    .size(design(17.))
+                    .text_color(rgba((p.text << 8) | 204)),
+            )
+            .into_any_element()
+    }
+
+    fn jump_thread_to_bottom(&mut self, cx: &mut Context<Self>) {
+        let mut state = self.thread_scroll.get();
+        state.jump();
+        self.thread_scroll.set(state);
+        self.thread_handle.scroll_to_bottom();
+        cx.notify();
+    }
+
     pub fn command(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
         self.release_chrome(window, cx);
         if matches!(command, Command::Close)
@@ -1201,12 +1979,7 @@ impl Scoria {
         if self.protection_changing.load(Ordering::Acquire) {
             return;
         }
-        if self.message_edit.is_some()
-            && matches!(
-                &command,
-                Command::New(_) | Command::Open(_) | Command::Relock
-            )
-        {
+        if matches!(command, Command::Relock) && self.active_message_edit_exists() {
             self.cancel_message_edit(window, cx);
         }
         if self.overlay.as_deref() == Some("protect")
@@ -1239,9 +2012,33 @@ impl Scoria {
                 // The removed row owns the focused button; keep shortcuts in the live tree.
                 window.focus(&self.focus, cx);
             }
-            Command::PasswordMenu => self.password_menu(window, cx),
-            Command::SetPassword => self.change_password(false, window, cx),
-            Command::RemovePassword => self.change_password(true, window, cx),
+            Command::PasswordMenu => {
+                if !self.parked.is_empty() {
+                    self.status =
+                        "Wait for the background reply to finish before changing a password."
+                            .into();
+                } else {
+                    self.password_menu(window, cx);
+                }
+            }
+            Command::SetPassword => {
+                if !self.parked.is_empty() {
+                    self.status =
+                        "Wait for the background reply to finish before changing a password."
+                            .into();
+                } else {
+                    self.change_password(false, window, cx);
+                }
+            }
+            Command::RemovePassword => {
+                if !self.parked.is_empty() {
+                    self.status =
+                        "Wait for the background reply to finish before changing a password."
+                            .into();
+                } else {
+                    self.change_password(true, window, cx);
+                }
+            }
             Command::Economy => self.overlay = Some("economy".into()),
             Command::EconomySize(value, ghost) => self.set_economy(value, ghost),
             Command::CompactNow => self.compact_now(cx),
@@ -1345,30 +2142,7 @@ impl Scoria {
                         return;
                     }
                     self.persist();
-                    if self.active.as_ref().is_some_and(|id| {
-                        self.library
-                            .chats
-                            .iter()
-                            .any(|chat| &chat.id == id && chat.extra.contains_key("lock"))
-                    }) {
-                        self.clear_locked_chat(window, cx);
-                    }
-                    self.active = None;
-                    self.browser.reset(uuid::Uuid::new_v4().to_string());
-                    self.chrome.peek = false;
-                    self.status.clear();
-                    self.clear_attachments();
-                    self.reset_pane_settings();
-                    self.conversation = Conversation::default();
-                    self.notes = notes_panel::NotesUi::default();
-                    self.password_target = None;
-                    self.temporary = temporary;
-                    self.workspace_mode.pending = None;
-                    self.view = self.workspace_mode.state.mode.view().into();
-                    self.overlay = None;
-                    self.composer.update(cx, |i, cx| i.clear(window, cx));
-                    self.restore_workspace_draft(window, cx);
-                    window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                    self.start_new_workspace_chat(temporary, window, cx);
                 }
             }
             Command::Open(id) => self.open_chat(id, window, cx),
@@ -1378,6 +2152,7 @@ impl Scoria {
                     self.quick_command(quick_panel::QuickCommand::Settings(page), cx);
                     return;
                 }
+                self.commit_memory_edit(cx);
                 let opening = self.settings.is_none();
                 if page == "providers" && self.provider_page.is_some() {
                     self.settings_scroll.read(cx).reset();
@@ -1392,6 +2167,10 @@ impl Scoria {
                 }
                 if page == "usage" {
                     self.begin_usage(cx);
+                }
+                if opening || page != "memory" {
+                    self.memory_clear_confirm = false;
+                    self.memory_edit = None;
                 }
                 self.settings = Some(page);
                 if opening {
@@ -1425,6 +2204,16 @@ impl Scoria {
                 {
                     return;
                 }
+                if self.overlay.as_deref() == Some("routines") {
+                    if self.routines.editing
+                        && self.routines.panel_mode == Some(routine_panel::RoutinePanelMode::Chat)
+                    {
+                        self.routine_command(routine_panel::RoutineCommand::Back, window, cx);
+                    } else {
+                        self.close_routine_panel(window, cx);
+                    }
+                    return;
+                }
                 if self.settings.as_deref() == Some("rules")
                     && (self.rules_ui.editing.is_some()
                         || self.rules_ui.menu.is_some()
@@ -1433,7 +2222,9 @@ impl Scoria {
                     self.rules_command(rules_panel::RulesCommand::Back, window, cx);
                     return;
                 }
-                if self.message_edit.is_some() && self.overlay.is_none() && self.settings.is_none()
+                if self.active_message_edit_exists()
+                    && self.overlay.is_none()
+                    && self.settings.is_none()
                 {
                     self.cancel_message_edit(window, cx);
                     return;
@@ -1501,10 +2292,19 @@ impl Scoria {
                 match key.as_str() {
                     "awake" => self.toggle_awake(false, cx),
                     "awake-lid" => self.toggle_awake(true, cx),
+                    "web" => self.toggle_web(cx),
                     "predictions" => self.prefs.predictions = !self.prefs.predictions,
                     "notifications" => self.toggle_notification(false),
                     "sound" => self.toggle_notification(true),
-                    "memory" => self.prefs.memory = !self.prefs.memory,
+                    "memory" => {
+                        self.commit_memory_edit(cx);
+                        if let Err(error) = scoria::memory::Memory::mutate(&self.store, |memory| {
+                            memory.on = !memory.on;
+                            true
+                        }) {
+                            self.status = error.to_string();
+                        }
+                    }
                     "transparency" => self.prefs.transparency = !self.prefs.transparency,
                     _ => {}
                 }
@@ -1594,6 +2394,7 @@ impl Scoria {
                 {
                     self.providers.insert(id.clone(), config.clone());
                 }
+                let api_key_placeholder = self.t("settings.provider.key");
                 if let Some(config) = self.providers.get(&id) {
                     for (name, value) in [
                         ("base_url", config.base_url.clone()),
@@ -1605,7 +2406,7 @@ impl Scoria {
                                 if matches!(name, "api_key" | "provider_model") {
                                     i.set_external_text(value, cx);
                                     if name == "api_key" {
-                                        i.set_placeholder("API key".into(), cx);
+                                        i.set_placeholder(api_key_placeholder.clone(), cx);
                                     }
                                 } else {
                                     i.set_text(value, window, cx);
@@ -1649,9 +2450,15 @@ impl Scoria {
             Command::Remember => {
                 let value = self.input_text("memory", cx).trim().to_string();
                 if !value.is_empty() {
-                    self.prefs.memories.push(value);
-                    self.save_preferences();
-                    self.inputs["memory"].update(cx, |i, cx| i.clear(window, cx));
+                    match scoria::memory::Memory::mutate(&self.store, |memory| {
+                        memory.on && memory.add(&value, "user").is_some()
+                    }) {
+                        Ok(true) => {
+                            self.inputs["memory"].update(cx, |i, cx| i.clear(window, cx));
+                        }
+                        Ok(false) => {}
+                        Err(error) => self.status = error.to_string(),
+                    }
                 }
             }
             Command::AddRule => {
@@ -1662,11 +2469,77 @@ impl Scoria {
                     self.inputs["rule"].update(cx, |i, cx| i.clear(window, cx));
                 }
             }
-            Command::RemoveMemory(at) => {
-                if at < self.prefs.memories.len() {
-                    self.prefs.memories.remove(at);
-                    self.save_preferences();
+            Command::RemoveMemory(id) => {
+                if self.memory_edit.as_deref() == Some(id.as_str()) {
+                    self.commit_memory_edit(cx);
                 }
+                if let Err(error) = scoria::memory::Memory::mutate(&self.store, |memory| {
+                    memory.on && memory.remove(&id).is_some()
+                }) {
+                    self.status = error.to_string();
+                }
+            }
+            Command::EditMemory(id) => {
+                if self.memory_edit.as_deref() != Some(id.as_str()) {
+                    self.commit_memory_edit(cx);
+                }
+                if let Ok(memory) = scoria::memory::Memory::load(&self.store)
+                    && memory.on
+                    && let Some(record) = memory.find(&id)
+                {
+                    let text = record["text"].as_str().unwrap_or_default().to_owned();
+                    self.memory_edit = Some(id);
+                    self.inputs["memory-edit"]
+                        .update(cx, |input, cx| input.set_text(text, window, cx));
+                    let focus = self.inputs["memory-edit"].read(cx).focus_handle(cx);
+                    window.focus(&focus, cx);
+                }
+            }
+            Command::CommitMemoryEdit => {
+                self.commit_memory_edit(cx);
+                window.focus(&self.focus, cx);
+            }
+            Command::ClearMemory => self.memory_clear_confirm = true,
+            Command::ConfirmClearMemory(clear) => {
+                if clear
+                    && let Err(error) = scoria::memory::Memory::mutate(&self.store, |memory| {
+                        let had_items = !memory.items.is_empty();
+                        memory.clear();
+                        had_items
+                    })
+                {
+                    self.status = error.to_string();
+                }
+                self.memory_clear_confirm = false;
+            }
+            Command::OpenNoteFromPill(id) => {
+                self.open_notes();
+                self.overlay = Some("notes".into());
+                if self.note_exists(&id) {
+                    self.note_command(notes_panel::NoteCommand::Edit(id), window, cx);
+                }
+            }
+            Command::OpenMemoryFromPill => {
+                self.command(Command::Settings("memory".into()), window, cx);
+            }
+            Command::OpenRoutineFromPill(id) => {
+                let exists = self
+                    .routines
+                    .service
+                    .as_ref()
+                    .and_then(|service| service.list().ok())
+                    .is_some_and(|items| items.iter().any(|item| item.id == id));
+                if exists {
+                    self.settings = None;
+                    self.view = self.workspace_mode.state.mode.view().into();
+                    self.overlay = Some("routines".into());
+                    self.routines.panel_mode = Some(routine_panel::RoutinePanelMode::Chat);
+                    self.routines.panel_bounds.set(None);
+                    self.routine_command(routine_panel::RoutineCommand::Edit(id), window, cx);
+                }
+            }
+            Command::OpenCalendarFromPill(id, key) => {
+                self.open_calendar_pill(&id, &key, window, cx);
             }
             Command::Copy(value) => cx.write_to_clipboard(ClipboardItem::new_string(value)),
             Command::Starter(value) => self
@@ -1675,7 +2548,7 @@ impl Scoria {
             Command::DeleteAll(confirmed) => {
                 if !confirmed {
                     self.confirm_delete = true;
-                } else if !self.busy {
+                } else if !self.busy && self.parked.is_empty() {
                     if self.read_only
                         || self.split.as_ref().is_some_and(|pane| pane.read(cx).busy)
                         || self
@@ -1688,6 +2561,16 @@ impl Scoria {
                         self.status =
                             "End running replies and routines before deleting chats.".into();
                         return;
+                    }
+                    let helper_chats: Vec<String> = self
+                        .library
+                        .chats
+                        .iter()
+                        .filter(|c| !c.temporary)
+                        .map(|c| c.id.clone())
+                        .collect();
+                    for id in helper_chats {
+                        self.revoke_helpers(&id);
                     }
                     for chat in self.library.chats.iter().filter(|c| !c.temporary) {
                         if let Some(service) = &self.routines.service
@@ -1732,8 +2615,307 @@ impl Scoria {
                     self.persist();
                 }
             }
+            Command::ToggleFold(chat_id, index) => {
+                self.folded_messages.toggle(&format!("{chat_id}:{index}"));
+            }
+            Command::QueueSendNow(id) => {
+                if let Some(turn) = self.turn_queue.prepare_send_now(Some(&id), &self.cancel) {
+                    self.composer
+                        .update(cx, |input, cx| input.set_text(turn.text, window, cx));
+                }
+            }
+            Command::QueueRemove(id) => {
+                self.turn_queue.remove(&id);
+            }
+            Command::OpenWhatsNew => {
+                self.whats_new_open = true;
+            }
+            Command::CloseWhatsNew => {
+                self.whats_new_open = false;
+            }
+            Command::MultiTogglePicker => {
+                self.multi_picker_open = !self.multi_picker_open;
+            }
+            Command::MultiAddModel(model_id) => {
+                let _ = self
+                    .multi_selection
+                    .add(model_id, &self.pane_effort, &self.pane_speed);
+            }
+            Command::MultiRemoveSlot(slot_id) => {
+                self.multi_selection.slots.retain(|s| s.id != slot_id);
+            }
+            Command::MultiDismiss => {
+                self.multi_results = None;
+                self.multi_picker_open = false;
+            }
+            Command::MultiPick(idx) => {
+                if let Some(entry) = &self.multi_results
+                    && let Some(resp) = entry.responses.get(idx)
+                    && !resp.content.is_empty()
+                {
+                    let text = resp.content.clone();
+                    self.conversation
+                        .messages
+                        .push(json!({"role": "assistant", "content": text, "text": text}));
+                    self.multi_results = None;
+                    self.persist();
+                }
+            }
+            Command::MultiRun => {
+                self.run_multi_compare(window, cx);
+            }
+            Command::MultiFuse => {
+                self.run_multi_fuse(cx);
+            }
+            Command::ToggleMiniChat => {
+                self.mini_chat_open = !self.mini_chat_open;
+                if self.mini_chat_open
+                    && let Some(chat_id) = &self.active
+                    && let Ok(loaded) =
+                        scoria::multi_chat::MiniChatStore::new(self.store.clone(), chat_id, None)
+                            .load()
+                {
+                    self.mini_chat_state = loaded;
+                }
+            }
+            Command::ClearMiniChat => {
+                self.mini_chat_state = scoria::multi_chat::MiniChatState::default();
+                if let Some(chat_id) = &self.active {
+                    let _ =
+                        scoria::multi_chat::MiniChatStore::new(self.store.clone(), chat_id, None)
+                            .remove();
+                }
+            }
+            Command::SendMiniChat => {
+                self.send_mini_chat(window, cx);
+            }
         }
         cx.notify();
+    }
+
+    fn run_multi_compare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.multi_busy || self.multi_selection.slots.len() < 2 {
+            return;
+        }
+        let prompt = self.composer.read(cx).text().trim().to_string();
+        if prompt.is_empty() {
+            self.status = "Type a prompt in the composer to compare models.".into();
+            return;
+        }
+        let offered = self.offered_models();
+        let providers = match self.shared_providers.lock() {
+            Ok(p) => p.clone(),
+            Err(_) => return,
+        };
+        let mut requests = Vec::new();
+        for slot in &self.multi_selection.slots {
+            if let Some(m) = offered
+                .iter()
+                .find(|m| m["id"].as_str() == Some(&slot.model))
+                && let Some(pid) = m["provider"].as_str()
+                && let Some(mut cfg) = providers.get(pid).cloned()
+            {
+                cfg.model = m["api"]
+                    .as_str()
+                    .or_else(|| m["id"].as_str())
+                    .unwrap_or(&slot.model)
+                    .to_owned();
+                requests.push(scoria::multi_chat::MultiSlotRequest {
+                    slot_id: slot.id.clone(),
+                    config: cfg,
+                    options: scoria::providers::CompletionOptions::default(),
+                });
+            }
+        }
+        if requests.len() < 2 {
+            self.status = "Select at least 2 connected models to compare.".into();
+            return;
+        }
+        self.conversation
+            .messages
+            .push(json!({"role": "user", "content": prompt, "text": prompt}));
+        self.composer
+            .update(cx, |input, cx| input.clear(window, cx));
+        self.multi_busy = true;
+        self.multi_picker_open = false;
+        let history = scoria::compaction::history(&self.conversation.messages);
+        let cancel = self.cancel.clone();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let res = scoria::multi_chat::run_multi(&requests, &history, "", |_, _| {}, &cancel);
+            let _ = tx.send(res);
+        });
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(25))
+                    .await;
+                if let Ok(res) = rx.try_recv() {
+                    let _ = this.update(cx, |this, cx| {
+                        this.multi_busy = false;
+                        match res {
+                            Ok(entry) => this.multi_results = Some(entry),
+                            Err(e) => this.status = e.to_string(),
+                        }
+                        cx.notify();
+                    });
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn run_multi_fuse(&mut self, cx: &mut Context<Self>) {
+        if self.multi_busy {
+            return;
+        }
+        let Some(entry) = self.multi_results.clone() else {
+            return;
+        };
+        let Some(resolved_model) = self.resolved_model() else {
+            return;
+        };
+        let pid = resolved_model["provider"].as_str().unwrap_or("");
+        let Some(mut cfg) = self
+            .shared_providers
+            .lock()
+            .ok()
+            .and_then(|p| p.get(pid).cloned())
+        else {
+            return;
+        };
+        cfg.model = resolved_model["api"]
+            .as_str()
+            .or_else(|| resolved_model["id"].as_str())
+            .unwrap_or("")
+            .to_owned();
+        let prompt = self
+            .conversation
+            .messages
+            .iter()
+            .rev()
+            .find(|m| m["role"] == "user")
+            .and_then(|m| m["text"].as_str().or_else(|| m["content"].as_str()))
+            .unwrap_or("")
+            .to_owned();
+        self.multi_busy = true;
+        let cancel = self.cancel.clone();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let res = scoria::multi_chat::run_fuse(
+                &cfg,
+                &scoria::providers::CompletionOptions::default(),
+                &prompt,
+                &entry,
+                |_| {},
+                &cancel,
+            );
+            let _ = tx.send(res);
+        });
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(25))
+                    .await;
+                if let Ok(res) = rx.try_recv() {
+                    let _ = this.update(cx, |this, cx| {
+                        this.multi_busy = false;
+                        if let Some(entry) = &mut this.multi_results {
+                            match res {
+                                Ok(fused) => entry.fused = Some(Box::new(fused)),
+                                Err(e) => this.status = e.to_string(),
+                            }
+                        }
+                        cx.notify();
+                    });
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn send_mini_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.mini_chat_busy {
+            return;
+        }
+        let text = self.mini_chat_input.read(cx).text().trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        let Some(resolved_model) = self.resolved_model() else {
+            self.status = "Select a model before using Side chat.".into();
+            return;
+        };
+        let pid = resolved_model["provider"].as_str().unwrap_or("");
+        let Some(mut cfg) = self
+            .shared_providers
+            .lock()
+            .ok()
+            .and_then(|p| p.get(pid).cloned())
+        else {
+            return;
+        };
+        cfg.model = resolved_model["api"]
+            .as_str()
+            .or_else(|| resolved_model["id"].as_str())
+            .unwrap_or("")
+            .to_owned();
+        self.mini_chat_state
+            .messages
+            .push(json!({"role": "user", "content": text}));
+        self.mini_chat_input
+            .update(cx, |input, cx| input.clear(window, cx));
+        self.mini_chat_busy = true;
+        let history = self.mini_chat_state.messages.clone();
+        let store = self.store.clone();
+        let chat_id = self.active.clone();
+        let cancel = self.cancel.clone();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let res = scoria::providers::complete_with_options(
+                &cfg,
+                &history,
+                "",
+                &scoria::providers::CompletionOptions::default(),
+                |_| {},
+                &cancel,
+            );
+            let _ = tx.send(res);
+        });
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(25))
+                    .await;
+                if let Ok(res) = rx.try_recv() {
+                    let _ = this.update(cx, |this, cx| {
+                        this.mini_chat_busy = false;
+                        match res {
+                            Ok(val) => {
+                                let reply = val["content"].as_str().unwrap_or("").to_owned();
+                                this.mini_chat_state
+                                    .messages
+                                    .push(json!({"role": "assistant", "content": reply}));
+                                if let Some(cid) = &chat_id {
+                                    let _ = scoria::multi_chat::MiniChatStore::new(
+                                        store.clone(),
+                                        cid,
+                                        None,
+                                    )
+                                    .save(&this.mini_chat_state);
+                                }
+                            }
+                            Err(e) => this.status = e.to_string(),
+                        }
+                        cx.notify();
+                    });
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     fn save_provider(&mut self, cx: &mut Context<Self>) {
@@ -1872,7 +3054,9 @@ impl Scoria {
                                     this.unlocked.insert(id.clone(), (key, title));
                                     let previous = this.current_workspace_id().map(str::to_owned);
                                     this.follow_workspace_record(&id, previous.as_deref());
-                                    this.active = Some(id);
+                                    this.active = Some(id.clone());
+                                    this.mark_chat_unread(&id, false);
+                                    this.ensure_helper_chat(&id);
                                     this.load_active_settings();
                                     this.refresh_notes_count(cx);
                                     this.conversation = conversation;
@@ -1923,7 +3107,7 @@ impl Scoria {
         let Some(config) = self.providers.get(id).cloned() else {
             return;
         };
-        self.status = "Looking for models…".into();
+        self.status = self.t("settings.provider.looking");
         let (tx, rx) = mpsc::channel();
         let provider_id = config.id.clone();
         let generations = self.model_picker.catalogues.clone();
@@ -1994,6 +3178,17 @@ impl Scoria {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.send_prepared_with(resend, false, window, cx);
+    }
+
+    fn send_prepared_with(
+        &mut self,
+        resend: Option<scoria::message_edit::Resend>,
+        resume: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let resume = resume && resend.is_none();
         cx.notify();
         if self.quick.deleting || self.protection_changing.load(Ordering::Acquire) {
             return;
@@ -2017,19 +3212,41 @@ impl Scoria {
             return;
         }
         if self.busy {
+            if resume {
+                return;
+            }
             if resend.is_some() {
                 self.status = "Wait for this chat’s reply to finish before regenerating.".into();
+                return;
+            }
+            let queued_text = self.composer.read(cx).text().trim().to_string();
+            if !queued_text.is_empty() {
+                self.turn_queue.enqueue(
+                    queued_text,
+                    Vec::new(),
+                    chrono::Utc::now().timestamp_millis(),
+                );
+                self.composer
+                    .update(cx, |input, cx| input.clear(window, cx));
+                self.status = format!("Queued ({})", self.turn_queue.snapshot().pending);
                 return;
             }
             self.cancel.store(true, Ordering::SeqCst);
             self.status = "Stopping…".into();
             return;
         }
-        let text = resend
-            .as_ref()
-            .map(|plan| plan.entry["text"].as_str().unwrap_or_default().to_owned())
-            .unwrap_or_else(|| self.composer.read(cx).text().trim().to_string());
-        let fork_entry = if resend.is_none() {
+        if resume && self.active.is_none() {
+            return;
+        }
+        let text = if resume {
+            String::new()
+        } else {
+            resend
+                .as_ref()
+                .map(|plan| plan.entry["text"].as_str().unwrap_or_default().to_owned())
+                .unwrap_or_else(|| self.composer.read(cx).text().trim().to_string())
+        };
+        let fork_entry = if resend.is_none() && !resume {
             match self.prepared_fork_prompt(&text) {
                 Ok(entry) => entry,
                 Err(error) => {
@@ -2040,11 +3257,12 @@ impl Scoria {
         } else {
             None
         };
-        if resend.is_none() && self.attachments_loading {
+        if !resume && resend.is_none() && self.attachments_loading {
             self.status = "Wait for the selected files to finish loading.".into();
             return;
         }
-        if resend.is_none()
+        if !resume
+            && resend.is_none()
             && text.is_empty()
             && self.attachments.is_empty()
             && fork_entry.is_none()
@@ -2108,13 +3326,13 @@ impl Scoria {
             return;
         }
         let submitted_draft =
-            (resend.is_none() && !self.temporary_chat() && self.owns_workspace_draft())
+            (!resume && resend.is_none() && !self.temporary_chat() && self.owns_workspace_draft())
                 .then(|| self.draft_slot());
-        if let Err(error) = self.save_workspace_draft(cx) {
+        if !resume && let Err(error) = self.save_workspace_draft(cx) {
             self.status = error.to_string();
             return;
         }
-        if self.active.is_none() {
+        if self.active.is_none() && !resume {
             let folder = scoria::workspace_mode::new_folder(
                 self.workspace_mode.state.mode,
                 self.temporary,
@@ -2153,6 +3371,7 @@ impl Scoria {
                 chat.extra.insert("quick".into(), json!(true));
             }
         }
+        let plain_mode = self.plain_chat() && config.id != "antigravity";
         let agent_mode = !self.plain_chat() && config.id != "antigravity";
         let workspace = self
             .active
@@ -2206,8 +3425,12 @@ impl Scoria {
                         effort: self.pane_effort.clone(),
                     })
             }),
+            helpers: None,
         };
-        if let Some(resend) = &resend {
+        if resume {
+            // Internal continuation: helper reports are injected by the agent
+            // loop as a native note, with no visible user message.
+        } else if let Some(resend) = &resend {
             if let Err(error) = resend.apply(&mut self.conversation.messages) {
                 self.status = error.to_string();
                 return;
@@ -2216,9 +3439,16 @@ impl Scoria {
                 &self.conversation.messages,
             ));
             self.conversation.messages[resend.at]["nativeAttachmentAgent"] = json!(agent_mode);
-            self.cancel_message_edit(window, cx);
+            self.cancel_message_edit_at(resend.at, window, cx);
         } else {
-            self.conversation.messages.push(fork_entry.unwrap_or_else(||json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode})));
+            let mut entry = fork_entry.unwrap_or_else(||json!({"role":"user","text":text,"content":text,"attachments":self.attachments,"nativeAttachmentAgent":agent_mode}));
+            if self.routine_worker
+                && let Some(pill) = self.pending_routine_entry.take()
+            {
+                entry["routine"] = pill["routine"].clone();
+                entry["at"] = pill["at"].clone();
+            }
+            self.conversation.messages.push(entry);
             self.clear_attachments();
         }
         // Source Chat.send persists modelOf(conv), including its unavailable-model
@@ -2230,7 +3460,7 @@ impl Scoria {
         self.conversation
             .messages
             .push(json!({"role":"assistant","text":"","content":""}));
-        if resend.is_none() {
+        if resend.is_none() && !resume {
             self.composer
                 .update(cx, |input, cx| input.clear(window, cx));
         }
@@ -2286,25 +3516,64 @@ impl Scoria {
         let ui_mode = self.permission_mode.clone();
         let ui_grants = self.permission_grants.clone();
         let ui_chat = self.active.clone();
-        let mut system = String::new();
         let memory_off = scoria::workspace_mode::memory_off(
             self.active
                 .as_ref()
                 .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id))
                 .and_then(|chat| chat.extra.get("memoryOff")),
         );
-        if scoria::workspace_mode::memory_enabled(
-            self.prefs.memory,
-            self.temporary_chat(),
-            memory_off,
-        ) && !self.prefs.memories.is_empty()
-        {
-            system.push_str("\n\nMemory:\n");
-            system.push_str(&self.prefs.memories.join("\n"));
-        }
-        if !self.prefs.rules.is_empty() {
-            system.push_str("\n\nRules:\n");
-            system.push_str(&self.prefs.rules.join("\n"));
+        let note_events: Arc<Mutex<Vec<scoria::agent::PlainNoteEvent>>> =
+            Arc::new(Mutex::new(Vec::new()));
+        let memory = scoria::memory::Memory::load(&self.store).unwrap_or_default();
+        let plain_context = if plain_mode {
+            let active_chat = self
+                .active
+                .as_ref()
+                .and_then(|id| self.library.chats.iter().find(|chat| &chat.id == id));
+            let locked = active_chat.is_some_and(|chat| chat.extra.contains_key("lock"));
+            let mut plain =
+                scoria::agent::PlainContext::new(self.active.clone().unwrap_or_default());
+            plain.tools = resolved_model.get("tools").and_then(Value::as_bool) != Some(false);
+            plain.notepad = self.active.is_some() && !self.temporary_chat();
+            plain.calendar = !self.read_only;
+            plain.memory_on = memory.on;
+            plain.memory_off = self.temporary_chat() || memory_off;
+            plain.memory_locked = locked;
+            plain.protected = locked;
+            plain.chat_key = self
+                .active
+                .as_ref()
+                .and_then(|id| self.unlocked.get(id))
+                .map(|(key, _)| key.clone());
+            plain.locale = self.prefs.language.clone();
+            plain.note_events = Some(note_events.clone());
+            Some(plain)
+        } else {
+            None
+        };
+        let mut system = if let Some(plain) = &plain_context {
+            let tools = plain.tools;
+            scoria::agent::plain_tools::system_prompt(
+                tools,
+                tools && plain.notepad,
+                tools && scope.routines.is_some(),
+                tools && plain.calendar,
+                tools && plain.memory_on,
+            )
+        } else {
+            String::new()
+        };
+        if plain_context.is_none() {
+            if scoria::workspace_mode::memory_enabled(memory.on, self.temporary_chat(), memory_off)
+                && !memory.items.is_empty()
+            {
+                system.push_str("\n\nMemory:\n");
+                system.push_str(&memory.lines());
+            }
+            if !self.prefs.rules.is_empty() {
+                system.push_str("\n\nRules:\n");
+                system.push_str(&self.prefs.rules.join("\n"));
+            }
         }
         let (tx, rx) = mpsc::channel();
         // Native question bridge: retained by this existing model worker.
@@ -2441,11 +3710,74 @@ impl Scoria {
         let output_size = model_metadata
             .and_then(|model| model["output"].as_u64())
             .unwrap_or(0);
+        if agent_mode && !self.quick.is_quick {
+            scope.helpers = self.bind_helpers(&scope, &config, &system, &completion, !resume);
+        }
+        let agent_extras = if agent_mode {
+            let browser = self
+                .browser
+                .manager
+                .lock()
+                .ok()
+                .and_then(|guard| guard.clone())
+                .map(|b| {
+                    scoria::browser_agent::BrowserAgentSession::new(b, self.browser.session.clone())
+                });
+            let record = self.active.as_ref().map(|chat_id| {
+                scoria::fact_keeper::RecordStore::new(self.store.clone(), chat_id, None)
+            });
+            let openai_key = self
+                .providers
+                .get("openai")
+                .map(|p| p.api_key.clone())
+                .filter(|k| !k.is_empty());
+            let memory_on = self
+                .store
+                .read("memory-on")
+                .ok()
+                .flatten()
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let desk_actor = self.active.as_ref().and_then(|chat_id| {
+                let title = self
+                    .library
+                    .chats
+                    .iter()
+                    .find(|c| &c.id == chat_id)
+                    .map(|c| c.title.clone())
+                    .unwrap_or_else(|| "Chat".to_owned());
+                self.desk
+                    .enter(scoria::desk::Brief {
+                        chat: chat_id.clone(),
+                        helper: None,
+                        title,
+                        task: String::new(),
+                        cwd: scope.cwd.to_string_lossy().into_owned(),
+                    })
+                    .ok()
+            });
+            scoria::agent::AgentExtras {
+                browser,
+                record,
+                memory: Some(self.store.clone()),
+                memory_on,
+                openai_key,
+                media_endpoints: scoria::agent_extra_tools::MediaEndpoints::default(),
+                queue: Some(self.turn_queue.clone()),
+                desk_actor,
+            }
+        } else {
+            scoria::agent::AgentExtras::default()
+        };
         std::thread::spawn(move || {
             let mut messages = messages;
             let mut system = system;
             let mut completion = completion;
-            let preparation = if let Some(skills) = &scope.skills {
+            let preparation = if plain_context.is_some() {
+                // Source plain Chat has no skills, skill catalog or `/skill`
+                // instructions even when the mention names an installed skill.
+                Ok(false)
+            } else if let Some(skills) = &scope.skills {
                 skills.prepare_turn(
                     &mut messages,
                     &mut system,
@@ -2572,23 +3904,24 @@ impl Scoria {
                     let wire_len = wire.len();
                     let originals = Arc::new(messages.clone());
                     let mut ruled_originals = messages.clone();
+                    if (agent_mode || plain_mode) && !plan.0.manual && plan.0.limit > 0 {
+                        scope.compaction = Some(scoria::agent::CompactionPolicy {
+                            originals: originals.clone(),
+                            user_context: Some(context.clone()),
+                            limit: plan.0.limit,
+                            window: window_size,
+                            output: output_size,
+                            level: plan.1,
+                        });
+                    }
                     if agent_mode {
-                        if !plan.0.manual && plan.0.limit > 0 {
-                            scope.compaction = Some(scoria::agent::CompactionPolicy {
-                                originals: originals.clone(),
-                                user_context: Some(context.clone()),
-                                limit: plan.0.limit,
-                                window: window_size,
-                                output: output_size,
-                                level: plan.1,
-                            });
-                        }
-                        let mut result = scoria::agent::run_with_options(
+                        let mut result = scoria::agent::run_with_extras(
                             &config,
                             &wire,
                             &system,
                             &scope,
                             &completion,
+                            &agent_extras,
                             |event| {
                                 let event = match event {
                                     scoria::agent::AgentEvent::Delta(text) => {
@@ -2647,6 +3980,55 @@ impl Scoria {
                             ));
                         }
                         Ok(result)
+                    } else if let Some(plain) = plain_context.as_ref() {
+                        let mut result = scoria::agent::run_plain_with_options(
+                            &config,
+                            &wire,
+                            &system,
+                            &scope,
+                            plain,
+                            &completion,
+                            |event| {
+                                let event = match event {
+                                    scoria::agent::AgentEvent::Delta(text) => {
+                                        StreamEvent::Delta(text)
+                                    }
+                                    scoria::agent::AgentEvent::Checkpoint(messages) => {
+                                        StreamEvent::Checkpoint(scoria::compaction::append_steps(
+                                            &ruled_originals,
+                                            &messages,
+                                            wire_len,
+                                        ))
+                                    }
+                                    scoria::agent::AgentEvent::Approval {
+                                        name,
+                                        arguments,
+                                        cwd,
+                                        annotations,
+                                        about,
+                                        reply,
+                                    } => StreamEvent::Approval(
+                                        name,
+                                        arguments,
+                                        cwd,
+                                        annotations,
+                                        about,
+                                        reply,
+                                    ),
+                                    _ => return,
+                                };
+                                let _ = tx.send(event);
+                            },
+                            &cancel,
+                        )?;
+                        if let Some(history) = result["messages"].as_array() {
+                            result["messages"] = json!(scoria::compaction::append_steps(
+                                &ruled_originals,
+                                history,
+                                wire_len
+                            ));
+                        }
+                        Ok(result)
                     } else {
                         providers::complete_with_options(
                             &config,
@@ -2663,20 +4045,187 @@ impl Scoria {
                 .map_err(|e| e.to_string());
             let _ = tx.send(StreamEvent::Finished(result));
         });
+        let ui_note_events = note_events;
         cx.spawn_in(window,async move |this,cx| {
             loop {
                 cx.background_executor().timer(Duration::from_millis(25)).await;
                 let mut done = false;
                 let result = this.update_in(cx, |this,window,cx| {
-                    if !Arc::ptr_eq(&this.cancel,&ui_turn)||this.active!=ui_chat||this.read_only {
+                    let active_turn = !this.read_only
+                        && this.active == ui_chat
+                        && Arc::ptr_eq(&this.cancel, &ui_turn);
+                    let mut parked_turn = if !active_turn && !this.read_only {
+                        ui_chat.as_ref().and_then(|chat| {
+                            this.parked
+                                .remove(chat)
+                                .filter(|turn| Arc::ptr_eq(&turn.cancel, &ui_turn))
+                        })
+                    } else {
+                        None
+                    };
+                    if !active_turn && parked_turn.is_none() {
                         ui_turn.store(true,Ordering::Release);
                         if this.pending_approval.as_ref().is_some_and(|pending|Arc::ptr_eq(&pending.owner,&ui_turn)){this.answer_approval(None,false);}
                         this.cancel_ask_for_owner(&ui_turn,scoria::ask_user::error("cancelled").unwrap(),cx);
                         if Arc::ptr_eq(&this.cancel,&ui_turn){this.busy=false;}
                         done=true;return;
                     }
+                    let chat = ui_chat.clone().unwrap_or_default();
+                    let mut finished_parked = false;
                     loop {
-                        let event=match rx.try_recv(){Ok(event)=>event,Err(mpsc::TryRecvError::Empty)=>break,Err(mpsc::TryRecvError::Disconnected)=>{if !done{this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();}done=true;break;}};
+                        let event=match rx.try_recv(){
+                            Ok(event)=>event,
+                            Err(mpsc::TryRecvError::Empty)=>break,
+                            Err(mpsc::TryRecvError::Disconnected)=>{
+                                if !done{
+                                    if let Some(turn)=parked_turn.as_mut(){
+                                        turn.status="The model worker ended without completing the reply.".into();
+                                        this.background_status.insert(chat.clone(),turn.status.clone());
+                                        let temporary=turn.temporary || this.library.chats.iter().any(|c|c.id==chat&&c.temporary);
+                                        if !temporary { this.set_chat_unread(&chat,true); }
+                                        this.save_parked_conversation(&chat,&turn.conversation);
+                                        finished_parked=true;
+                                    } else {
+                                        this.busy=false;this.pending_approval=None;this.status="The model worker ended without completing the reply.".into();this.persist();
+                                    }
+                                }
+                                done=true;break;
+                            }
+                        };
+                        if let Some(turn)=parked_turn.as_mut(){
+                            match event {
+                                StreamEvent::Question(questions,reply)=>{
+                                    if ui_turn.load(Ordering::Acquire) {
+                                        let _=reply.send(scoria::agent::QuestionReply::Interrupted(scoria::ask_user::error("cancelled").unwrap().into()));
+                                    } else if !ask_panel::valid_questions(&questions) {
+                                        let _=reply.send(scoria::agent::QuestionReply::Interrupted(scoria::ask_user::error("side").unwrap().into()));
+                                    } else {
+                                        if let Some(old)=turn.pending_question.take() {
+                                            let _=old.reply.send(scoria::agent::QuestionReply::Interrupted(scoria::ask_user::error("cancelled").unwrap().into()));
+                                        }
+                                        let text=this.t("notify.asks").replace("{text}",&questions[0].question);
+                                        turn.pending_question=Some(ask_panel::ParkedQuestion::new(questions,reply,ui_turn.clone()));
+                                        this.mark_chat_unread(&chat,true);
+                                        this.notify_parked_chat(&chat,&text,window,cx);
+                                    }
+                                }
+                                StreamEvent::Rule(event,outcome)=>{
+                                    let lines=crate::rule_app::activity(&event,&outcome,|key,params|{
+                                        let mut text=this.t(key);
+                                        for(key,value)in params.as_object().into_iter().flatten(){text=text.replace(&format!("{{{key}}}"),&scoria::rules::editor::display(value));}text
+                                    });
+                                    if let Some(at)=turn.conversation.messages.iter().rposition(|m|m["role"]=="assistant"){
+                                        let notes=this.rule_notes.entry((chat.clone(),at)).or_default();
+                                        for line in lines{if !notes.contains(&line){notes.push(line)}}
+                                    }
+                                }
+                                StreamEvent::ModelsStale(provider)=>{if !ui_turn.load(Ordering::Acquire){this.refresh_served_catalogue(&provider,cx);}},
+                                StreamEvent::Approval(name,args,cwd,annotations,about,reply)=>{
+                                    if ui_turn.load(Ordering::Acquire) {let _=reply.send(false);continue;}
+                                    let first=turn.pending_approval.is_none();
+                                    let text=first.then(||this.t("notify.approve").replace("{text}",&this.approval_title(&name,&args,&about)));
+                                    let always_rule=if about.get("rule").is_none()&&ui_mode.get()==scoria::permissions::Mode::Ask {scoria::permissions::approval::rule(scoria::permissions::Platform::native(),scoria::permissions::native_name(&name),&args,&cwd.to_string_lossy())}else{None};
+                                    turn.pending_approval=Some(permission_panel::PendingApproval{id:uuid::Uuid::new_v4(),name,arguments:args,cwd,annotations,about,grants:ui_grants.clone(),saving:false,save_cancel:Arc::new(AtomicBool::new(false)),always_rule,reply,owner:ui_turn.clone(),mode:ui_mode.clone()});
+                                    if let Some(text)=text { this.notify_parked_chat(&chat,&text,window,cx); }
+                                }
+                                StreamEvent::Compact(prepared,reply)=>{
+                                    let prepared=*prepared;
+                                    let unchanged=prepared.originals().to_vec();
+                                    let before=turn.conversation.clone();
+                                    let current=before.messages.clone();
+                                    let mut committed=before.clone();
+                                    let library=this.library.clone();
+                                    let store=this.store.clone();
+                                    let chat_key=chat.clone();
+                                    let unlocked_key=this.unlocked.get(&chat).map(|(key,_)|key.clone());
+                                    let locked=this.library.chats.iter().any(|c|c.id==chat&&c.extra.contains_key("lock"));
+                                    let temporary=turn.temporary || this.library.chats.iter().any(|c|c.id==chat&&c.temporary);
+                                    let result=prepared.commit(&current,|messages|{
+                                        committed.messages=messages;
+                                        committed.tokens=scoria::compaction::estimate(&scoria::compaction::history(&committed.messages));
+                                        if temporary { return Ok(()); }
+                                        if locked {
+                                            let key=unlocked_key.as_ref().ok_or_else(||anyhow::anyhow!("Chat is locked"))?;
+                                            let value=serde_json::to_value(&committed)?;
+                                            let sealed=key.seal(&value)?;
+                                            store.write(&format!("chats/{chat_key}"),&json!({"version":1,"sealed":sealed}))
+                                        } else {
+                                            library.save_conversation(&store,&chat_key,&committed)
+                                        }
+                                    });
+                                    let result=match result{
+                                        Ok(true)=>{turn.conversation=committed;Ok(turn.conversation.messages.clone())},
+                                        Ok(false)=>{turn.conversation=before;Ok(unchanged)},
+                                        Err(error)=>{turn.conversation=before;Err(error.to_string())},
+                                    };
+                                    let _=reply.send(result);
+                                }
+                                StreamEvent::Checkpoint(messages)=>{
+                                    turn.conversation.messages=messages;
+                                    this.save_parked_conversation(&chat,&turn.conversation);
+                                }
+                                StreamEvent::Harness(event)=>{
+                                    if event["type"].as_str()==Some("reasoning")
+                                        && let Some(message)=turn.conversation.messages.last_mut(){
+                                            let mut reasoning=message["reasoning"].as_str().unwrap_or_default().to_owned();
+                                            reasoning.push_str(event["delta"].as_str().unwrap_or(""));
+                                            message["reasoning"]=json!(reasoning);
+                                        }
+                                }
+                                StreamEvent::Delta(text)=>if let Some(message)=turn.conversation.messages.last_mut(){
+                                    if message["role"]!="assistant"{turn.conversation.messages.push(json!({"role":"assistant","content":text.clone(),"text":text}));continue;}
+                                    let mut content=message["content"].as_str().unwrap_or_default().to_owned();content.push_str(&text);
+                                    message["content"]=content.clone().into();message["text"]=content.into();
+                                },
+                                StreamEvent::Finished(result)=>{
+                                    done=true;finished_parked=true;
+                                    let temporary=turn.temporary || this.library.chats.iter().any(|c|c.id==chat&&c.temporary);
+                                    match result {
+                                        Ok(value)=>{
+                                            if let Some(messages)=value["messages"].as_array(){turn.conversation.messages=messages.clone();}
+                                            if value["nativeRuleStop"].is_string() && turn.conversation.messages.last().is_none_or(|message|message["role"]!="assistant"){
+                                                turn.conversation.messages.push(json!({"role":"assistant","content":"","text":""}));
+                                            }
+                                            if let Some(message)=turn.conversation.messages.last_mut(){
+                                                if let Some(content)=value["content"].as_str(){message["content"]=content.into();message["text"]=content.into();}
+                                                message["usage"]=value["usage"].clone();
+                                                message["reasoning"]=value["reasoning"].clone();
+                                                message["native"]=value["native"].clone();
+                                                if let Some(reason)=value["nativeRuleStop"].as_str(){message["nativeRuleStop"]=json!(reason);}
+                                                message["images"]=value["images"].clone();
+                                            }
+                                            if let Some(entry)=this.library.chats.iter_mut().find(|entry|entry.id==chat){
+                                                for name in ["agySessionId","agyHash","agyCount","agySystemHash"]{if let Some(value)=value.get(name){entry.extra.insert(name.into(),value.clone());}}
+                                            }
+                                            if let Some(used)=value["contextUsed"].as_u64(){turn.conversation.tokens=used;}
+                                            if !temporary && let Some(images)=value["images"].as_array().filter(|images|!images.is_empty()){
+                                                let mut blocks=vec![json!({"type":"text","text":"This message comes from the app, not from the user: the pictures your last tool calls returned, in order."})];
+                                                for image in images{blocks.push(json!({"type":"text","text":image["label"].as_str().unwrap_or("")}));blocks.push(json!({"type":"image_url","image_url":{"url":image["url"]}}));}
+                                                turn.conversation.messages.push(json!({"role":"user","content":blocks,"nativeGeneratedImages":images}));
+                                            }
+                                            apply_plain_events(&mut turn.conversation.messages, &ui_note_events);
+                                            if let Some(tokens)=value["usage"]["total_tokens"].as_u64(){turn.conversation.tokens+=tokens;}
+                                            let status=value["nativeUsageError"].as_str().map(|error|format!("Usage could not be saved: {error}")).unwrap_or_default();
+                                            this.background_status.insert(chat.clone(),status);
+                                            let text=value["content"].as_str().unwrap_or_default().trim().to_owned();
+                                            let rule_stop=value["nativeRuleStop"].is_string();
+                                            if !temporary { this.set_chat_unread(&chat,true); }
+                                            this.save_parked_conversation(&chat,&turn.conversation);
+                                            if Self::parked_reply_should_notify(&text,rule_stop) {
+                                                this.notify_parked_chat(&chat,&text,window,cx);
+                                            }
+                                        }
+                                        Err(error)=>{
+                                            this.background_status.insert(chat.clone(),error);
+                                            apply_plain_events(&mut turn.conversation.messages, &ui_note_events);
+                                            if !temporary { this.set_chat_unread(&chat,true); }
+                                            this.save_parked_conversation(&chat,&turn.conversation);
+                                        }
+                                    }
+                                }
+                            }
+                            continue;
+                        }
                         match event {
                             StreamEvent::Question(questions,reply)=>this.accept_question(questions,reply,ui_turn.clone(),window,cx),
                             StreamEvent::Rule(event,outcome)=>{
@@ -2766,10 +4315,39 @@ impl Scoria {
                                     },
                                     Err(error) => this.status = error,
                                 }
+                                let note_changed =
+                                    apply_plain_events(&mut this.conversation.messages, &ui_note_events);
+                                let background_turn=this.in_helper_worker()||this.routine_worker;
+                                if let Some(id)=this.active.clone() {
+                                    if background_turn {
+                                        if !this.read_only { this.set_chat_unread(&id,true); }
+                                    } else if !this.read_only {
+                                        this.set_chat_unread(&id,false);
+                                    }
+                                }
+                                this.finish_helper_turn();
                                 this.persist();
+                                if note_changed {
+                                    this.open_notes();
+                                }
                                 this.refresh_notes_count(cx);
+                                if !this.cancel.load(Ordering::Acquire)
+                                    && let Some(next) = this.turn_queue.pop_next_turn()
+                                {
+                                    this.composer
+                                        .update(cx, |input, cx| input.set_text(next.text, window, cx));
+                                    this.send(window, cx);
+                                }
                             },
                         }
+                    }
+                    if let Some(turn)=parked_turn.take()
+                        && !done && !finished_parked
+                    {
+                        this.parked.insert(chat.clone(), turn);
+                    }
+                    if finished_parked {
+                        this.after_parked_turn_finished(&chat,window,cx);
                     }
                     cx.notify();
                 });
@@ -2852,6 +4430,9 @@ impl Scoria {
             .into_any_element()
     }
     fn field(&self, key: &str, height: f32) -> AnyElement {
+        self.field_named(key, height)
+    }
+    fn field_named(&self, key: &str, height: f32) -> AnyElement {
         let p = self.palette();
         div()
             .h(design(height))
@@ -2877,6 +4458,7 @@ impl Scoria {
             .aria_label(self.t(match key {
                 "awake" => "settings.awake",
                 "awake-lid" => "settings.awake.lid",
+                "web" => "settings.web",
                 "sound" => "settings.notifications.sound",
                 _ => key,
             }))
@@ -2950,7 +4532,10 @@ impl Scoria {
                 Command::New(true),
             ));
         let query = self.input_text("search", cx).to_lowercase();
-        for (name, icon, title) in [("skills", "♧", "Skills"), ("calendar", "▦", "Calendar")] {
+        for (name, icon, title) in [
+            ("skills", "♧", self.t("skills.title")),
+            ("calendar", "▦", self.t("cal.title")),
+        ] {
             if !query.trim().is_empty()
                 || name == "skills"
                     && self.workspace_mode.state.mode == scoria::workspace_mode::Mode::Chat
@@ -3069,7 +4654,55 @@ impl Scoria {
             .flex_col()
             .gap(design(10.))
             .when(self.temporary, |s| {
-                s.child(self.hint("Temporary chat — nothing is saved"))
+                s.child(self.hint(self.t("chat.temporary.badge")))
+            })
+            .when(!self.turn_queue.list().is_empty(), |s| {
+                let queued = self.turn_queue.list();
+                s.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(design(4.))
+                        .children(queued.into_iter().map(|item| {
+                            let preview: String = item.text.chars().take(64).collect();
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(design(8.))
+                                .px(design(10.))
+                                .py(design(5.))
+                                .rounded(design(10.))
+                                .border(design(1.))
+                                .border_color(rgb(p.border))
+                                .bg(rgb(p.raised))
+                                .child(
+                                    div()
+                                        .text_size(design(12.5))
+                                        .text_color(rgb(p.muted))
+                                        .child(format!("Queued: {preview}")),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(6.))
+                                        .child(self.button(
+                                            format!("q-send-{}", item.id),
+                                            "Send now",
+                                            Command::QueueSendNow(item.id.clone()),
+                                            cx,
+                                        ))
+                                        .child(self.button(
+                                            format!("q-del-{}", item.id),
+                                            "×",
+                                            Command::QueueRemove(item.id),
+                                            cx,
+                                        )),
+                                )
+                                .into_any_element()
+                        })),
+                )
             })
             .child(
                 div()
@@ -3079,7 +4712,7 @@ impl Scoria {
                         row.child(self.button(
                             "folder",
                             if self.prefs.workspace.is_empty() {
-                                "♧  Chats".into()
+                                format!("♧  {}", self.t("chats.home"))
                             } else {
                                 format!(
                                     "▱ {}",
@@ -3093,8 +4726,99 @@ impl Scoria {
                             cx,
                         ))
                     })
-                    .child(self.button("economy", "◔", Command::Economy, cx)),
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(design(6.))
+                            .child(self.button(
+                                "multi-compare",
+                                if self.multi_selection.slots.is_empty() {
+                                    "Compare".to_owned()
+                                } else {
+                                    format!("Compare ({})", self.multi_selection.slots.len())
+                                },
+                                Command::MultiTogglePicker,
+                                cx,
+                            ))
+                            .child(self.button(
+                                "mini-chat-btn",
+                                "Side chat",
+                                Command::ToggleMiniChat,
+                                cx,
+                            ))
+                            .child(self.button("economy", "◔", Command::Economy, cx)),
+                    ),
             )
+            .when(self.multi_picker_open, |s| {
+                let offered = self.offered_models();
+                let slots = self.multi_selection.slots.clone();
+                s.child(
+                    div()
+                        .p(design(10.))
+                        .rounded(design(14.))
+                        .border(design(1.))
+                        .border_color(rgb(p.border))
+                        .bg(rgb(p.raised))
+                        .flex()
+                        .flex_col()
+                        .gap(design(8.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .child(self.hint(format!(
+                                    "Compare up to {} models ({} selected)",
+                                    scoria::multi_chat::MAX_MODELS,
+                                    slots.len()
+                                )))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .gap(design(6.))
+                                        .when(slots.len() >= 2 && !self.multi_busy, |r| {
+                                            r.child(self.button(
+                                                "multi-run-btn",
+                                                "Run Compare",
+                                                Command::MultiRun,
+                                                cx,
+                                            ))
+                                        })
+                                        .child(self.button(
+                                            "multi-close-btn",
+                                            "×",
+                                            Command::MultiTogglePicker,
+                                            cx,
+                                        )),
+                                ),
+                        )
+                        .when(!slots.is_empty(), |r| {
+                            r.child(div().flex().flex_wrap().gap(design(6.)).children(
+                                slots.into_iter().map(|slot| {
+                                    self.button(
+                                        format!("rm-slot-{}", slot.id),
+                                        format!("{} ×", slot.model),
+                                        Command::MultiRemoveSlot(slot.id),
+                                        cx,
+                                    )
+                                }),
+                            ))
+                        })
+                        .child(div().flex().flex_wrap().gap(design(6.)).children(
+                            offered.into_iter().take(8).enumerate().map(|(i, m)| {
+                                let id = m["id"].as_str().unwrap_or_default().to_owned();
+                                let name = m["name"].as_str().unwrap_or(&id).to_owned();
+                                self.button(
+                                    format!("add-slot-{i}"),
+                                    format!("+ {name}"),
+                                    Command::MultiAddModel(id),
+                                    cx,
+                                )
+                            }),
+                        )),
+                )
+            })
             .child(
                 div()
                     .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
@@ -3257,8 +4981,64 @@ impl Scoria {
             );
         } else {
             let mut messages = Vec::new();
+            let day_marks = scoria::transcript_ux::day_boundaries(
+                &self.conversation.messages,
+                chrono::Local::now().date_naive(),
+                &self.prefs.language,
+            );
+            let active_chat_id = self.active.clone().unwrap_or_default();
             for (at, message) in self.conversation.messages.iter().enumerate() {
+                if let Some((_, _, label)) = day_marks.iter().find(|(idx, _, _)| *idx == at) {
+                    messages.push(
+                        div()
+                            .w_full()
+                            .flex()
+                            .justify_center()
+                            .py(design(8.))
+                            .child(
+                                div()
+                                    .px(design(10.))
+                                    .py(design(3.))
+                                    .rounded_full()
+                                    .bg(rgb(p.raised))
+                                    .text_size(design(11.5))
+                                    .text_color(rgb(p.muted))
+                                    .child(label.clone()),
+                            )
+                            .into_any_element(),
+                    );
+                }
                 if message["nativeAgentNote"] == true {
+                    continue;
+                }
+                match message["role"].as_str() {
+                    Some("noted" | "reminder") => {
+                        messages.push(self.note_pill(at, message, cx));
+                        continue;
+                    }
+                    Some("memory") => {
+                        messages.push(self.memory_pill(at, message, cx));
+                        continue;
+                    }
+                    Some("routine") => {
+                        messages.push(self.routine_pill(at, message, cx));
+                        continue;
+                    }
+                    Some("calendar") => {
+                        messages.push(self.calendar_pill(at, message, cx));
+                        continue;
+                    }
+                    _ => {}
+                }
+                if message["role"] == "user" && message["routine"].is_object() {
+                    let entry = json!({
+                        "role": "routine",
+                        "kind": "ran",
+                        "routine": message["routine"],
+                        "text": message["text"],
+                        "at": message.get("at").cloned().unwrap_or(Value::Null)
+                    });
+                    messages.push(self.routine_pill(at, &entry, cx));
                     continue;
                 }
                 if message["role"] == "fork" {
@@ -3331,13 +5111,19 @@ impl Scoria {
                         continue;
                     }
                     if self.prefs.transparency {
+                        let tool = message["name"]
+                            .as_str()
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| self.t("transparency.tool"));
                         messages.push(
                             div()
                                 .py(design(8.))
-                                .child(self.hint(format!(
-                                    "Activity · {}",
-                                    message["name"].as_str().unwrap_or("Tool")
-                                )))
+                                .child(
+                                    self.hint(format!(
+                                        "{} · {tool}",
+                                        self.t("transparency.activity"),
+                                    )),
+                                )
                                 .into_any_element(),
                         );
                     }
@@ -3389,7 +5175,7 @@ impl Scoria {
                             })
                             .unwrap_or_default();
                         s.when(!names.is_empty(), |s| {
-                            s.child(self.hint(format!("Attached: {names}")))
+                            s.child(self.hint(self.t("attach.attached").replace("{names}", &names)))
                         })
                         .when(
                             !photo_panel::message_items(message).is_empty(),
@@ -3407,14 +5193,54 @@ impl Scoria {
                             .when(user, |s| s.max_w(relative(0.8)))
                             .when(!user, |s| s.w_full())
                             .child(if self.editing_message(at) {
-                                self.message_editor(cx)
+                                self.message_editor(at, cx)
+                            } else if user
+                                && scoria::transcript_ux::should_fold(text)
+                                && !self
+                                    .folded_messages
+                                    .is_expanded(&format!("{active_chat_id}:{at}"))
+                            {
+                                let preview = scoria::transcript_ux::fold_preview(text);
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(design(6.))
+                                    .child(crate::markdown::render_message(
+                                        &preview,
+                                        if user { self.bubble_palette() } else { p },
+                                        user,
+                                        self.size_state.zoom,
+                                    ))
+                                    .child(self.button(
+                                        format!("fold-expand-{at}"),
+                                        "Show more",
+                                        Command::ToggleFold(active_chat_id.clone(), at),
+                                        cx,
+                                    ))
+                                    .into_any_element()
                             } else {
-                                crate::markdown::render_message(
+                                let rendered = crate::markdown::render_message(
                                     text,
                                     if user { self.bubble_palette() } else { p },
                                     user,
                                     self.size_state.zoom,
-                                )
+                                );
+                                if user && scoria::transcript_ux::should_fold(text) {
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(design(6.))
+                                        .child(rendered)
+                                        .child(self.button(
+                                            format!("fold-collapse-{at}"),
+                                            "Show less",
+                                            Command::ToggleFold(active_chat_id.clone(), at),
+                                            cx,
+                                        ))
+                                        .into_any_element()
+                                } else {
+                                    rendered
+                                }
                             }),
                     )
                     .when(!user, |s| {
@@ -3462,29 +5288,58 @@ impl Scoria {
                     .child(self.message_actions(at, message, text, cx));
                 messages.push(bubble.into_any_element());
             }
-            content = content.child(
-                div()
-                    .id("thread")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .px(design(48.))
-                    .pt(design(56.))
-                    .pb(design(8.))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .child(
-                        div()
-                            .w_full()
-                            .max_w(design(if self.prefs.width == "narrow" {
-                                680.
-                            } else {
-                                1320.
-                            }))
-                            .children(messages),
-                    ),
-            );
+            let mut scroll_state = self.thread_scroll.get();
+            if scroll_state.follow {
+                self.thread_handle.scroll_to_bottom();
+            }
+            let zoom = self.size_state.zoom.max(0.1);
+            let top = (-f32::from(self.thread_handle.offset().y) / zoom).max(0.);
+            let max_top = (f32::from(self.thread_handle.max_offset().y) / zoom).max(0.);
+            let distance = (max_top - top).max(0.);
+            scroll_state.sync_bottom(f64::from(distance));
+            self.thread_scroll.set(scroll_state);
+            let thread_id = SharedString::from(format!(
+                "thread-{}-{}",
+                if self.is_pane { "pane" } else { "main" },
+                self.active.as_deref().unwrap_or("draft")
+            ));
+            let thread_area = div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .child(
+                    div()
+                        .id(thread_id)
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .track_scroll(&self.thread_handle)
+                        .on_scroll(
+                            cx.listener(|this, _, window, cx| this.thread_scrolled(window, cx)),
+                        )
+                        .px(design(48.))
+                        .pt(design(56.))
+                        .pb(design(8.))
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .child(
+                            div()
+                                .w_full()
+                                .max_w(design(if self.prefs.width == "narrow" {
+                                    680.
+                                } else {
+                                    1320.
+                                }))
+                                .children(messages),
+                        ),
+                )
+                .when(scroll_state.bottom_shown, |area| {
+                    area.child(self.thread_bottom_button(cx))
+                });
+            content = content.child(thread_area);
             content = content.child(
                 div()
                     .flex_shrink_0()
@@ -3500,6 +5355,7 @@ impl Scoria {
                 s.child(self.chat_chrome(window, cx))
             })
             .child(self.plan_island(cx))
+            .child(self.helper_island(cx))
             .into_any_element()
     }
 
@@ -3599,7 +5455,7 @@ impl Scoria {
                     .items_center()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_size(design(15.))
-                    .child("Settings"),
+                    .child(self.t("settings")),
             )
             .children(TABS.into_iter().map(|tab| {
                 let title = self.t(&format!("settings.{tab}"));
@@ -3884,7 +5740,7 @@ impl Scoria {
                                             .child(if value > 0. {
                                                 format!("{}%", (value * 100.) as i32)
                                             } else {
-                                                "Manual".into()
+                                                self.t("settings.compact.manual")
                                             })
                                             .into_any_element()
                                     }),
@@ -3899,23 +5755,25 @@ impl Scoria {
                 out.push(self.context_files_view(cx));
                 out.push(self.quick_settings(cx));
                 out.push(self.awake_settings(cx));
+                out.push(self.web_settings(cx));
                 out.push(self.block(vec![
-                    self.label(self.t("settings.web")),
-                    self.hint(self.t("settings.web.hint")),
-                ]));
-                out.push(self.block(vec![
-                    self.label("Delete chats"),
+                    self.label(self.t("settings.danger")),
                     self.button(
                         "delete-all",
-                        "Delete all chats",
+                        self.t("settings.danger.deleteAll"),
                         Command::DeleteAll(false),
                         cx,
                     ),
                 ]));
                 if self.confirm_delete {
                     out.push(self.block(vec![
-                        self.label("Delete all chats permanently?"),
-                        self.button("confirm-delete", "Delete", Command::DeleteAll(true), cx),
+                        self.label(self.t("settings.danger.ask")),
+                        self.button(
+                            "confirm-delete",
+                            self.t("settings.danger.yes"),
+                            Command::DeleteAll(true),
+                            cx,
+                        ),
                     ]));
                 }
             }
@@ -3951,37 +5809,115 @@ impl Scoria {
                 out.push(self.notification_settings(cx));
             }
             "memory" => {
+                let memory = scoria::memory::Memory::load(&self.store).unwrap_or_default();
                 out.push(self.hint(self.t("settings.memory.lead")));
                 out.push(self.block(vec![
-                    self.switch_row(
-                        &self.t("settings.memory.switch"),
-                        "memory",
-                        self.prefs.memory,
-                        cx,
-                    ),
+                    self.switch_row(&self.t("settings.memory.switch"), "memory", memory.on, cx),
                     self.hint(self.t("settings.memory.hint")),
                 ]));
-                if self.prefs.memories.is_empty() {
+                if memory.items.is_empty() {
                     out.push(self.block(vec![self.hint(self.t("settings.memory.empty"))]));
                 }
-                for (i, memory) in self.prefs.memories.iter().enumerate() {
-                    out.push(
-                        div()
-                            .flex()
-                            .justify_between()
-                            .py(design(10.))
-                            .child(memory.clone())
+                let mut rows = Vec::new();
+                for record in memory.items.iter() {
+                    let id = record["id"].as_str().unwrap_or_default().to_owned();
+                    let text = record["text"].as_str().unwrap_or_default().to_owned();
+                    let row = div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(design(8.))
+                        .py(design(10.))
+                        .when(!memory.on, |s| s.opacity(0.4));
+                    rows.push(if memory.on {
+                        let content = if self.memory_edit.as_deref() == Some(id.as_str()) {
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .h(design(34.))
+                                .flex()
+                                .items_center()
+                                .child(self.inputs["memory-edit"].clone())
+                                .into_any_element()
+                        } else {
+                            let edit_id = id.clone();
+                            div()
+                                .id(SharedString::from(format!("edit-memory-{id}")))
+                                .focusable()
+                                .tab_stop(true)
+                                .role(Role::Button)
+                                .aria_label(format!("{}: {text}", self.t("settings.memory.record")))
+                                .flex_1()
+                                .min_w_0()
+                                .cursor_pointer()
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.command(Command::EditMemory(edit_id.clone()), window, cx)
+                                }))
+                                .child(text.clone())
+                                .into_any_element()
+                        };
+                        row.child(content)
                             .child(self.button(
-                                format!("remove-memory-{i}"),
+                                format!("remove-memory-{id}"),
                                 "×",
-                                Command::RemoveMemory(i),
+                                Command::RemoveMemory(id),
                                 cx,
                             ))
-                            .into_any_element(),
-                    );
+                            .into_any_element()
+                    } else {
+                        row.child(text).into_any_element()
+                    });
                 }
-                out.push(self.field("memory", 60.));
-                out.push(self.button("add-memory", "Add", Command::Remember, cx));
+                if !rows.is_empty() {
+                    out.push(div().flex().flex_col().children(rows).into_any_element());
+                }
+                if memory.on && !memory.full() {
+                    out.push(self.field("memory", 60.));
+                    out.push(self.button(
+                        "add-memory",
+                        self.t("button.add"),
+                        Command::Remember,
+                        cx,
+                    ));
+                }
+                if !memory.items.is_empty() {
+                    if self.memory_clear_confirm {
+                        out.push(
+                            div()
+                                .flex()
+                                .items_center()
+                                .flex_wrap()
+                                .gap(design(8.))
+                                .py(design(6.))
+                                .child(
+                                    div()
+                                        .text_size(design(13.5))
+                                        .font_weight(FontWeight(500.))
+                                        .child(self.t("settings.memory.clear.ask")),
+                                )
+                                .child(self.button(
+                                    "clear-memory-yes",
+                                    self.t("settings.memory.clear.yes"),
+                                    Command::ConfirmClearMemory(true),
+                                    cx,
+                                ))
+                                .child(self.button(
+                                    "clear-memory-no",
+                                    self.t("settings.memory.clear.no"),
+                                    Command::ConfirmClearMemory(false),
+                                    cx,
+                                ))
+                                .into_any_element(),
+                        );
+                    } else {
+                        out.push(self.button(
+                            "clear-memory",
+                            self.t("settings.memory.clear"),
+                            Command::ClearMemory,
+                            cx,
+                        ));
+                    }
+                }
             }
             "rules" => {
                 out.extend(self.rules_settings(window, cx));
@@ -4014,14 +5950,14 @@ impl Scoria {
                 if let Some(id) = &self.provider_page {
                     out.push(self.button(
                         "all-providers",
-                        "‹ All services",
+                        format!("‹ {}", self.t("settings.back")),
                         Command::Page("providers".into()),
                         cx,
                     ));
                     if let Some(config) = self.providers.get(id) {
                         out.push(self.block(vec![
                             self.label(config.name.clone()),
-                            self.hint("Connect this provider to use its models."),
+                            self.hint(self.t("settings.provider.connectHint")),
                         ]));
                     }
                     if id == "basalt" {
@@ -4039,15 +5975,23 @@ impl Scoria {
                     if id != "chatgpt" {
                         out.push(self.block(vec![
                             self.label(if matches!(id.as_str(), "copilot" | "antigravity") {
-                                "CLI executable (optional)"
+                                self.t("settings.provider.cli")
                             } else {
-                                "Server address"
+                                self.t("settings.provider.address")
                             }),
                             self.field("base_url", 52.),
                         ]));
-                        out.push(self.block(vec![self.label("API key"),self.field("api_key",52.),self.hint(if id == "antigravity" {"Used only by Sign in with API key. Authentication is saved by the official CLI."} else {"Keys are saved in the system keychain. If it is unavailable, the key stays in memory for this session."})]));
                         out.push(self.block(vec![
-                            self.label("Model name"),
+                            self.label(self.t("settings.provider.key")),
+                            self.field("api_key", 52.),
+                            self.hint(if id == "antigravity" {
+                                self.t("settings.provider.keyHint.cli")
+                            } else {
+                                self.t("settings.provider.keyHint")
+                            }),
+                        ]));
+                        out.push(self.block(vec![
+                            self.label(self.t("settings.provider.model")),
                             self.field("provider_model", 52.),
                         ]));
                         if matches!(id.as_str(), "local" | "basalt" | "custom") {
@@ -4063,13 +6007,13 @@ impl Scoria {
                                 .gap(design(8.))
                                 .child(self.button(
                                     "save-provider",
-                                    "Save",
+                                    self.t("style.save"),
                                     Command::SaveProvider,
                                     cx,
                                 ))
                                 .child(self.button(
                                     "discover-models",
-                                    "Check connection",
+                                    self.t("settings.provider.check"),
                                     Command::DiscoverModels,
                                     cx,
                                 ))
@@ -4283,7 +6227,7 @@ impl Scoria {
                     ]));
                 out.push(self.block(vec![
                     self.switch_row(
-                        "Activity panels",
+                        &self.t("settings.activityPanels"),
                         "transparency",
                         self.prefs.transparency,
                         cx,
@@ -4325,19 +6269,14 @@ impl Scoria {
                 .flex()
                 .justify_between()
                 .items_center()
-                .child(
-                    self.label(
-                        match overlay {
-                            "search" => "Search chats",
-                            "models" => "Model",
-                            "notes" => "Notes",
-                            "unlock" => "Unlock chat",
-                            "language" => "Language",
-                            _ => overlay,
-                        }
-                        .to_owned(),
-                    ),
-                )
+                .child(self.label(match overlay {
+                    "search" => self.t("search.label"),
+                    "models" => self.t("model"),
+                    "notes" => self.t("notes.title"),
+                    "unlock" => self.t("unlock.title"),
+                    "language" => self.t("settings.language"),
+                    _ => overlay.to_owned(),
+                }))
                 .child(self.button("close-overlay", "×", Command::Close, cx))
                 .into_any_element(),
         ];
@@ -4370,10 +6309,15 @@ impl Scoria {
                     ));
                 }
                 children.extend([
-                    self.button("pin-chat", "Pin or unpin", Command::Pin, cx),
-                    self.button("archive-chat", "Archive or unarchive", Command::Archive, cx),
-                    self.button("trash-chat", "Move to trash", Command::Trash, cx),
-                    self.button("restore-chat", "Restore", Command::Restore, cx),
+                    self.button("pin-chat", self.t("chat.menu.pin"), Command::Pin, cx),
+                    self.button(
+                        "archive-chat",
+                        self.t("chat.menu.archive"),
+                        Command::Archive,
+                        cx,
+                    ),
+                    self.button("trash-chat", self.t("chat.menu.trash"), Command::Trash, cx),
+                    self.button("restore-chat", self.t("chat.restore"), Command::Restore, cx),
                 ]);
                 if !self.temporary {
                     let protected = self.active.as_ref().is_some_and(|id| {
@@ -4398,7 +6342,12 @@ impl Scoria {
                     .as_ref()
                     .is_some_and(|id| self.unlocked.contains_key(id))
                 {
-                    children.push(self.button("relock-chat", "Lock chat", Command::Relock, cx));
+                    children.push(self.button(
+                        "relock-chat",
+                        self.t("chat.menu.lock"),
+                        Command::Relock,
+                        cx,
+                    ));
                 }
                 children.extend(self.chat_export_actions(cx));
                 if !self.quick.is_quick && !self.temporary_chat() && self.active.is_some() {
@@ -4449,26 +6398,25 @@ impl Scoria {
                     }
                 }
                 if models.is_empty() {
-                    children
-                        .push(self.hint("Connect a provider and check its models in Settings."));
+                    children.push(self.hint(self.t("model.connectHint")));
                 }
                 children.push(self.button(
                     "model-settings",
-                    "Providers",
+                    self.t("settings.providers"),
                     Command::Settings("providers".into()),
                     cx,
                 ));
             }
             "notes" => children.extend(self.notes_view(cx)),
             "unlock" => {
-                children.push(self.hint("Enter this chat’s password. It is never saved."));
+                children.push(self.hint(self.t("lock.enter")));
                 children.push(self.field("password", 52.));
                 children.push(self.button(
                     "unlock-chat",
                     if self.unlocking {
-                        "Unlocking…"
+                        self.t("lock.unlocking")
                     } else {
-                        "Unlock"
+                        self.t("chat.unlock")
                     },
                     Command::Unlock,
                     cx,
@@ -4508,9 +6456,6 @@ impl Scoria {
     }
 
     fn secondary_view(&self, cx: &Context<Self>) -> AnyElement {
-        if self.view == "routines" {
-            return self.routines_view(cx);
-        }
         if self.view == "browser" {
             return self.browser_view(cx);
         }
@@ -4519,16 +6464,15 @@ impl Scoria {
         }
         let p = self.palette();
         let title = match self.view.as_str() {
-            "calendar" => "Calendar",
-            "routines" => "Routines",
-            "skills" => "Skills",
-            "browser" => "Browser",
-            "attachments" => "Attachments",
-            "language" => "Language",
-            _ => "Chats",
+            "calendar" => self.t("cal.title"),
+            "skills" => self.t("skills.title"),
+            "browser" => self.t("browser.label"),
+            "attachments" => self.t("attach.label"),
+            "language" => self.t("settings.language"),
+            _ => self.t("chats.home"),
         };
         div().flex_1().p(design(32.)).flex().flex_col().gap(design(16.)).text_color(rgb(p.text))
-            .child(div().flex().items_center().justify_between().child(div().text_size(design(24.)).child(title)).child(self.button("back-chats","Back to chats",Command::View("chats".into()),cx)))
+            .child(div().flex().items_center().justify_between().child(div().text_size(design(24.)).child(title.clone())).child(self.button("back-chats",self.t("chats.back"),Command::View("chats".into()),cx)))
             .child(self.hint(format!("The native {title} implementation is pending. The Electron version remains available as the migration reference."))).into_any_element()
     }
 }
@@ -4569,6 +6513,7 @@ impl Render for Scoria {
         }
         self.sync_sidebar_routines();
         self.sync_sidebar_privacy(window, cx);
+        self.sync_sidebar_split_pairs();
         self.sync_photo_media(window, cx);
         self.sidebar_state.split_room = f32::from(window.viewport_size().width)
             / self.size_state.zoom
@@ -4810,23 +6755,311 @@ impl Render for Scoria {
             }))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|this, _, _, _| this.split_dragging = false),
+                cx.listener(|this, _, _, cx| {
+                    if this.split_dragging {
+                        this.split_dragging = false;
+                        this.remember_split_pair(cx);
+                        cx.notify();
+                    }
+                }),
             );
+        root = root.on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                if this.overlay.as_deref() == Some("routines") {
+                    let inside = this
+                        .routines
+                        .panel_bounds
+                        .get()
+                        .is_some_and(|bounds| bounds.contains(&event.position));
+                    if !inside {
+                        this.close_routine_panel(window, cx);
+                    }
+                }
+            }),
+        );
         if self.chrome.peek && !self.sidebar_docked && !self.quick.is_quick && !self.is_pane {
             root = root.child(self.sidebar_peek(window, cx));
         }
         if self.settings.is_some() {
             root = root.child(self.settings_view(window, cx));
         }
+        if let Some(entry) = self.multi_results.clone() {
+            let p = self.palette();
+            root = root.child(
+                div()
+                    .absolute()
+                    .left(design(24.))
+                    .right(design(24.))
+                    .bottom(design(110.))
+                    .max_h(design(420.))
+                    .rounded(design(16.))
+                    .border(design(1.))
+                    .border_color(rgb(p.border))
+                    .bg(rgb(p.surface))
+                    .p(design(14.))
+                    .flex()
+                    .flex_col()
+                    .gap(design(10.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(self.hint("Multi-model comparison"))
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(design(8.))
+                                    .when(!self.multi_busy, |r| {
+                                        r.child(self.button(
+                                            "multi-fuse-btn",
+                                            "Fuse",
+                                            Command::MultiFuse,
+                                            cx,
+                                        ))
+                                    })
+                                    .child(self.button(
+                                        "multi-dismiss-btn",
+                                        "Close",
+                                        Command::MultiDismiss,
+                                        cx,
+                                    )),
+                            ),
+                    )
+                    .child(div().flex().gap(design(10.)).children(
+                        entry.responses.iter().enumerate().map(|(idx, resp)| {
+                            let body = if !resp.content.is_empty() {
+                                resp.content.clone()
+                            } else {
+                                resp.error.clone().unwrap_or_else(|| "…".into())
+                            };
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .p(design(10.))
+                                .rounded(design(12.))
+                                .border(design(1.))
+                                .border_color(rgb(p.border))
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .flex_col()
+                                .gap(design(6.))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .justify_between()
+                                        .child(self.hint(resp.model.clone()))
+                                        .child(self.button(
+                                            format!("multi-use-{idx}"),
+                                            "Use",
+                                            Command::MultiPick(idx),
+                                            cx,
+                                        )),
+                                )
+                                .child(crate::markdown::render(
+                                    &body,
+                                    p,
+                                    false,
+                                    self.size_state.zoom,
+                                ))
+                                .into_any_element()
+                        }),
+                    ))
+                    .when_some(entry.fused.as_ref(), |s, fused| {
+                        let text = if !fused.content.is_empty() {
+                            fused.content.clone()
+                        } else {
+                            fused.error.clone().unwrap_or_default()
+                        };
+                        s.child(
+                            div()
+                                .p(design(10.))
+                                .rounded(design(12.))
+                                .border(design(1.))
+                                .border_color(rgb(p.accent))
+                                .bg(rgb(p.raised))
+                                .child(self.hint("Fused answer"))
+                                .child(crate::markdown::render(
+                                    &text,
+                                    p,
+                                    false,
+                                    self.size_state.zoom,
+                                )),
+                        )
+                    }),
+            );
+        }
+        if self.mini_chat_open {
+            let p = self.palette();
+            root = root.child(
+                div()
+                    .absolute()
+                    .right(design(18.))
+                    .bottom(design(86.))
+                    .w(design(360.))
+                    .max_h(design(460.))
+                    .rounded(design(16.))
+                    .border(design(1.))
+                    .border_color(rgb(p.border))
+                    .bg(rgb(p.surface))
+                    .p(design(14.))
+                    .flex()
+                    .flex_col()
+                    .gap(design(10.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(self.hint("Side chat"))
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(design(6.))
+                                    .child(self.button(
+                                        "mini-clear",
+                                        "Clear",
+                                        Command::ClearMiniChat,
+                                        cx,
+                                    ))
+                                    .child(self.button(
+                                        "mini-close",
+                                        "×",
+                                        Command::ToggleMiniChat,
+                                        cx,
+                                    )),
+                            ),
+                    )
+                    .child(div().flex().flex_col().gap(design(6.)).children(
+                        self.mini_chat_state.messages.iter().map(|m| {
+                            let role = m["role"].as_str().unwrap_or("user");
+                            let text = m["content"].as_str().unwrap_or("");
+                            div()
+                                .p(design(8.))
+                                .rounded(design(10.))
+                                .bg(rgb(if role == "user" { p.accent } else { p.raised }))
+                                .child(crate::markdown::render(
+                                    text,
+                                    p,
+                                    role == "user",
+                                    self.size_state.zoom,
+                                ))
+                                .into_any_element()
+                        }),
+                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(design(6.))
+                            .child(div().flex_1().child(self.mini_chat_input.clone()))
+                            .child(self.button(
+                                "mini-send",
+                                if self.mini_chat_busy { "…" } else { "Send" },
+                                Command::SendMiniChat,
+                                cx,
+                            )),
+                    ),
+            );
+        }
+        if self.whats_new_open {
+            let p = self.palette();
+            root = root.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .bg(rgba(0x00000099))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .w(design(540.))
+                            .max_h(design(560.))
+                            .rounded(design(18.))
+                            .border(design(1.))
+                            .border_color(rgb(p.border))
+                            .bg(rgb(p.surface))
+                            .p(design(20.))
+                            .flex()
+                            .flex_col()
+                            .gap(design(12.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .child(
+                                        div()
+                                            .text_size(design(18.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(rgb(p.text))
+                                            .child("What's New"),
+                                    )
+                                    .child(self.button(
+                                        "close-whats-new",
+                                        "Close",
+                                        Command::CloseWhatsNew,
+                                        cx,
+                                    )),
+                            )
+                            .children(scoria::onboarding::RELEASES.iter().map(|rel| {
+                                let summary = rel
+                                    .features
+                                    .iter()
+                                    .map(|f| self.t(f.key))
+                                    .chain(rel.changes.iter().map(|c| self.t(c.key)))
+                                    .collect::<Vec<_>>()
+                                    .join(" · ");
+                                div()
+                                    .p(design(10.))
+                                    .rounded(design(10.))
+                                    .bg(rgb(p.raised))
+                                    .flex()
+                                    .flex_col()
+                                    .gap(design(4.))
+                                    .child(
+                                        div()
+                                            .text_size(design(13.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(rgb(p.text))
+                                            .child(format!("v{}", rel.version)),
+                                    )
+                                    .child(self.hint(summary))
+                                    .into_any_element()
+                            })),
+                    ),
+            );
+        }
         if let Some(overlay) = &self.overlay {
             root = root.child(if overlay == "notes" {
                 self.notes_panel(window, cx)
+            } else if overlay == "routines" {
+                self.routines_panel(window, cx)
             } else {
                 self.overlay_view(overlay, cx)
             });
         }
         let root = root.when(self.parent.is_none() && self.window_photo_active(cx), |s| {
             s.child(self.photo_layer(cx))
+        });
+        let reminder_card = (self.view != "calendar"
+            && !self.is_pane
+            && !self.quick.is_quick
+            && !self.calendar.reminders.is_empty())
+        .then(|| self.calendar_reminders_view(cx))
+        .flatten();
+        let root = root.when_some(reminder_card, |s, card| {
+            s.child(
+                div()
+                    .absolute()
+                    .top(design(48.))
+                    .right(design(18.))
+                    .w(design(360.))
+                    .occlude()
+                    .child(card),
+            )
         });
         #[cfg(target_os = "windows")]
         let root = root.when(
@@ -4851,7 +7084,130 @@ impl Render for Scoria {
 impl Drop for Scoria {
     fn drop(&mut self) {
         self.cancel.store(true, Ordering::SeqCst);
+        let parked: Vec<String> = self.parked.keys().cloned().collect();
+        for chat in parked {
+            if let Some(turn) = self.parked.get(&chat) {
+                turn.cancel.store(true, Ordering::SeqCst);
+            }
+            if let Some(turn) = self.parked.remove(&chat) {
+                self.save_parked_conversation(&chat, &turn.conversation);
+            }
+        }
         self.revoke_permission_grants();
+        if let Some(service) = &self.web.service {
+            service.stop();
+        }
         self.persist();
+    }
+}
+
+#[cfg(test)]
+mod parked_turn_tests {
+    use super::*;
+    #[::core::prelude::v1::test]
+    fn parked_reply_notification_requires_text_and_no_rule_stop() {
+        assert!(Scoria::parked_reply_should_notify(
+            "A finished reply",
+            false
+        ));
+        assert!(!Scoria::parked_reply_should_notify("", false));
+        assert!(!Scoria::parked_reply_should_notify("   \n", false));
+        assert!(!Scoria::parked_reply_should_notify("Blocked", true));
+    }
+    #[::core::prelude::v1::test]
+    fn plain_events_append_source_note_and_memory_pills() {
+        let sink = Arc::new(Mutex::new(vec![
+            scoria::agent::PlainNoteEvent::Added(json!({"id":"n1","text":"Plan\n[ ] First"})),
+            scoria::agent::PlainNoteEvent::Edited(json!({"id":"n1","text":"Plan\n- Second"})),
+            scoria::agent::PlainNoteEvent::Reminded(json!({"id":"n2","text":"Buy milk"})),
+            scoria::agent::PlainNoteEvent::Ticked(json!({"id":"n2","text":"Buy milk","done":true})),
+            scoria::agent::PlainNoteEvent::Memory {
+                kind: "save",
+                text: "Likes tea".into(),
+            },
+            scoria::agent::PlainNoteEvent::Memory {
+                kind: "update",
+                text: "Likes green tea".into(),
+            },
+            scoria::agent::PlainNoteEvent::Memory {
+                kind: "forget",
+                text: "Likes green tea".into(),
+            },
+        ]));
+        let mut messages = vec![json!({"role":"assistant","content":"Done"})];
+        assert!(apply_plain_events(&mut messages, &sink));
+        assert!(sink.lock().unwrap().is_empty());
+        assert_eq!(messages.len(), 5);
+        assert_eq!(
+            messages[1],
+            json!({"role":"noted","note":"n1","text":"Plan · First"})
+        );
+        assert_eq!(
+            messages[2],
+            json!({"role":"noted","edited":true,"note":"n1","text":"Plan · Second"})
+        );
+        assert_eq!(
+            messages[3],
+            json!({"role":"reminder","note":"n2","text":"Buy milk"})
+        );
+        assert_eq!(
+            messages[4],
+            json!({"role":"memory","text":"+ Likes tea\n→ Likes green tea\n− Likes green tea"})
+        );
+        let memory_only = Arc::new(Mutex::new(vec![scoria::agent::PlainNoteEvent::Memory {
+            kind: "save",
+            text: "One record".into(),
+        }]));
+        let mut only = Vec::new();
+        assert!(!apply_plain_events(&mut only, &memory_only));
+        assert_eq!(only, vec![json!({"role":"memory","text":"+ One record"})]);
+    }
+    #[::core::prelude::v1::test]
+    fn plain_events_append_source_routine_and_calendar_pills() {
+        let sink = Arc::new(Mutex::new(vec![
+            scoria::agent::PlainNoteEvent::Routine {
+                kind: "changed",
+                id: "r1".into(),
+                text: "Check prices".into(),
+                say: "Every day at 9:00".into(),
+            },
+            scoria::agent::PlainNoteEvent::Routine {
+                kind: "ran",
+                id: "r1".into(),
+                text: "Check prices".into(),
+                say: "Every day at 9:00".into(),
+            },
+            scoria::agent::PlainNoteEvent::Calendar {
+                kind: "added",
+                item: "c1".into(),
+                key: "2026-12-20T09:00".into(),
+                title: "Dentist".into(),
+                when: "Tomorrow · 9:00".into(),
+                remind: Some(15),
+            },
+            scoria::agent::PlainNoteEvent::Calendar {
+                kind: "removed",
+                item: "c1".into(),
+                key: "".into(),
+                title: "Dentist".into(),
+                when: "".into(),
+                remind: None,
+            },
+        ]));
+        let mut messages = vec![json!({"role":"user","content":"Hi"})];
+        assert!(!apply_plain_events(&mut messages, &sink));
+        assert!(sink.lock().unwrap().is_empty());
+        assert_eq!(messages.len(), 5);
+        assert_eq!(
+            messages[1],
+            json!({"role":"routine","kind":"changed","routine":"r1","text":"Check prices","say":"Every day at 9:00"})
+        );
+        assert_eq!(messages[2]["kind"], json!("ran"));
+        assert_eq!(
+            messages[3],
+            json!({"role":"calendar","kind":"added","item":"c1","key":"2026-12-20T09:00","title":"Dentist","when":"Tomorrow · 9:00","remind":15})
+        );
+        assert_eq!(messages[4]["kind"], json!("removed"));
+        assert_eq!(messages[4]["remind"], Value::Null);
     }
 }

@@ -302,7 +302,7 @@ def main():
                 (profile/"store/native-preferences.json").write_text(json.dumps({"provider":"custom","model":"attachment-model","workspace":str(workspace),"mode":"ask"}))
                 (profile/"store/providers/custom.json").write_text(json.dumps({"id":"custom","name":"Attachment mock","base_url":f"http://127.0.0.1:{peer.server_port}","model":"attachment-model","kind":"openai"}))
                 f.start(profile)
-                f.click(650,500);f.text("Review native files")
+                f.click(650,482);f.text("Review native files")
                 f.picker()
                 f.check("Cancelling the real native picker leaves the draft unchanged","Review native files" in f.ocr() and not Peer.requests)
                 f.picker(removable)

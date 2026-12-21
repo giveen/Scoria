@@ -163,12 +163,9 @@ and Appearance settings. The [four original/native pairs](../visual/native/packa
 describe visible differences; they do not prove full settings functionality or
 visual parity.
 
-CI builds and packages the native release executable for Linux, Windows and
-Intel macOS, and runs its help command. Actual GUI/runtime verification on
-Windows/macOS remains open. These are development archives: system libraries,
-optional Chrome/CLI/media dependencies, installers, signing, notarization,
-automatic updates and Electron profile/credential migration remain open.
+CI builds and packages the native release executable for Linux, Windows and Intel macOS, runs its help command, and verifies each generated release manifest. Actual GUI/runtime verification on Windows/macOS remains open. These are still unsigned development archives: system libraries, optional Chrome/CLI/media dependencies, real platform installers (DMG/NSIS/MSI), code signing, notarization and Electron profile/credential migration remain open.
 No profiles, credentials, models, Node runtime or Electron files are bundled.
+
 
 CI fetches the locked dependency set before the offline notice scan. Cargo's
 [`--filter-platform`](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
@@ -180,3 +177,75 @@ The initial Windows packaging job exposed legacy-codepage decoding of Cargo
 metadata (`'charmap' codec can't decode byte 0x81`). Command output now uses
 UTF-8 explicitly. A regression launches a real subprocess that emits UTF-8 JSON
 while the caller's default text codec is forced to cp1252.
+
+## Installer aids and release manifests (2026-12-19)
+
+Each archive now carries per-user install and uninstall aids with an explicit
+destination and no privilege escalation:
+
+- Linux: `install.sh` / `uninstall.sh`. Default payload is
+  `$XDG_DATA_HOME/scoria-gpui` (falling back to `$HOME/.local/share/scoria-gpui`),
+  launcher symlink is `$XDG_BIN_HOME/scoria-gpui` or `$HOME/.local/bin/scoria-gpui`,
+  with a desktop entry and 512px icon. Both accept `--prefix` and `--bin-dir`.
+  The scripts reject relative paths, `/`, `$HOME`, symlinked destinations,
+  unrelated launcher paths and unrecorded prefixes. Uninstall removes only paths
+  under a prefix containing the `.scoria-install` marker with the exact app id,
+  plus a launcher symlink that resolves to that binary and a desktop entry whose
+  `X-Scoria-Install` line names that prefix. It never removes user chats or data.
+- Windows: `install.ps1` / `uninstall.ps1`. The installer stages into a sibling
+  temporary directory, validates an existing destination manifest before
+  replacing it, rejects reparse points in archive inputs, creates Start Menu
+  (and optional `-DesktopShortcut`) links, and installs under LocalAppData by
+  default. Uninstall verifies the Windows manifest and removes only the install
+  directory and its shortcuts; `-RemoveData` is explicit. These scripts have not
+  been executed on a Windows host in the current workspace.
+- macOS: `install.command` / `uninstall.command`. The installer copies the app
+  bundle through a staging path into Applications (or `--applications DIR`),
+  refuses to replace unrelated destinations and supports `--replace` only after
+  checking the existing bundle id. Uninstall verifies `com.scoria.app` before
+  removing the bundle; `--remove-data` is explicit and defaults off. These scripts
+  preserve archive executable permissions but have not been executed on macOS in
+  the current workspace.
+
+`package-native.py` also writes a deterministic `<archive>.release.json` sidecar
+next to each `.sha256` file. It records archive size/digest, binary path/digest,
+platform, architecture, canonical GitHub release URL, `signed: false` and
+`signature: null`. `--verify-release PATH` re-hashes the archive, checks the
+sidecar checksum, opens the archive's internal `manifest.json`, and rejects any
+unsigned release manifest that claims a signature. The archive `manifest.json`
+now lists `install_aids` and `signed: false`. `test-package-native.py` covers all
+three archive layouts, executable script modes, tamper rejection, and actually
+runs Linux install/reinstall/refusal/uninstall in an isolated temporary home;
+Windows/macOS scripts are inspected but not runtime-tested here.
+
+## Native updater core
+
+`app/src/updater.rs` ports the Source updater contract from `desktop/update.js`:
+GitHub releases API parsing, semantic version ordering, draft/invalid/untrusted
+asset filtering, platform file selection (`-Setup.exe`, `-mac.dmg`,
+`-linux.tar.gz`), exact Source view phases (`none`, `down`, `ready`, `after`,
+`going`), atomic `.part` staging with cleanup and reuse of an already matching
+file, progress callbacks, SHA-256 verification before installation, deferred
+install while agents are busy, Linux release-page browsing, Windows
+`--updated --force-run` launch and macOS disk-image open. Downloads are bounded
+(1 GiB payload, 2 MiB manifest) and reject symlinked update directories or
+non-regular files. Source has no signing key or detached signature metadata; it
+verifies only the GitHub-published `sha256:` asset digest. Native follows that
+contract and refuses assets/releases carrying unverifiable signature metadata
+rather than treating it as trusted. There is no automatic install: `prepare_install`
+re-verifies the staged SHA-256 and `complete_install` requires an explicit host
+action; a user click initiates installation.
+
+`tests/updater.rs` uses only an in-memory transport (no network) to cover Source
+release filtering, view JSON, manifests, staging progress/reuse, tamper and
+bound rejection, cancellation cleanup, busy-agent deferral, Windows/macOS/Linux
+install actions and failure cleanup. The About settings tab exposes a localized
+`Check for updates` action (using existing `update.*` strings where present),
+shows check/download/ready/error states, and asks for explicit install/update
+confirmation. Remaining limits: the native archive names (`Scoria-GPUI-*`) are
+not yet the Source release names selected by `pick_release`, so published
+Electron release assets are not auto-installed by this development build; a
+future native release channel needs matching signed/distributable assets. No
+code signing, notarization, update install on real Windows/macOS hosts, or real
+GitHub network round trip is claimed by the tests. `about.rs` remains diagnostic
+facts only.

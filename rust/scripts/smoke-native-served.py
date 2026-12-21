@@ -102,7 +102,7 @@ def main():
                 (store / 'native-models.json').write_text(json.dumps([{'id': 'local:owned-model', 'api': 'owned-model', 'provider': 'local', 'name': 'Owned Ollama', 'context': 131072, 'limit': 262144, 'output': 0, 'vision': True, 'tools': True, 'efforts': ['none', 'auto', 'on'], 'defaultEffort': 'auto', 'thinking': 'levels'}]))
                 f = state.Flow(ui, report, 'served').start('empty', profile)
                 try:
-                    f.click(650, 500)
+                    f.click(650, 482)
                     f.text('Native Ollama fixture')
                     f.keys('Return')
                     f.expect_text('Write one owned Ollama fixture', 'A real native Ollama function call reaches its original-purpose approval card')

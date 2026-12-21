@@ -89,6 +89,7 @@ fn tool_steps_are_counted_once_and_survive_a_later_provider_error() {
         mcp: BTreeMap::new(),
         skills: None,
         routines: None,
+        helpers: None,
     };
     let options = scoria::providers::CompletionOptions {
         usage: Some(usage.clone()),

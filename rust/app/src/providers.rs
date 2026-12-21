@@ -35,6 +35,314 @@ impl std::fmt::Debug for ProviderConfig {
     }
 }
 
+/// Structured provider failure used by automatic retry/resume decisions.
+/// Display keeps the original error text so existing callers and tests see the
+/// same message, while status/code/message remain available for classification.
+#[derive(Debug, Clone)]
+pub struct ProviderError {
+    pub status: u16,
+    pub code: String,
+    pub message: String,
+    detail: String,
+}
+impl ProviderError {
+    pub fn new(
+        status: u16,
+        code: impl Into<String>,
+        message: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
+        Self {
+            status,
+            code: code.into(),
+            message: message.into(),
+            detail: detail.into(),
+        }
+    }
+}
+impl std::fmt::Display for ProviderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.detail)
+    }
+}
+impl std::error::Error for ProviderError {}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FailureInfo {
+    pub status: u16,
+    pub code: String,
+    pub message: String,
+}
+
+const PERMANENT_CODES: [&str; 7] = [
+    "insufficient_quota",
+    "billing_error",
+    "content_filter",
+    "credit_balance_exhausted",
+    "organization_spend_limit_exceeded",
+    "project_spend_limit_exceeded",
+    "organization_usage_limit_exceeded",
+];
+const TRANSIENT_STATUSES: [u16; 8] = [408, 409, 429, 500, 502, 503, 504, 529];
+const TRANSIENT_CODES: [&str; 11] = [
+    "server_error",
+    "internal_server_error",
+    "server_overloaded",
+    "server_is_overloaded",
+    "overloaded_error",
+    "service_unavailable",
+    "service_unavailable_error",
+    "temporarily_unavailable",
+    "rate_limit_exceeded",
+    "rate_limit_error",
+    "slow_down",
+];
+const OVERLOAD_MESSAGE: &str = "our servers are currently overloaded. please try again later.";
+/// Source Providers.retry waits for one outage budget shared by replay and continuation.
+pub const RETRY_WAITS_MS: [u64; 6] = [1000, 2000, 4000, 8000, 16000, 32000];
+
+fn nonempty_text(value: Option<&Value>) -> Option<String> {
+    value
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned)
+}
+
+/// Extract status, code/type and message from Source-shaped provider error values.
+/// Envelope types such as `error` and `response.failed` are not provider codes.
+fn error_fields(value: &Value) -> (u16, String, String) {
+    let mut status = value
+        .get("status")
+        .or_else(|| value.get("status_code"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0) as u16;
+    let mut code = String::new();
+    let mut message = String::new();
+    let candidates = [
+        value.get("error"),
+        value.pointer("/response/error"),
+        value.get("response"),
+        Some(value),
+    ];
+    for candidate in candidates.into_iter().flatten() {
+        match candidate {
+            Value::String(text) => {
+                if message.is_empty() {
+                    message = text.clone();
+                }
+            }
+            Value::Object(map) => {
+                if status == 0
+                    && let Some(found) = map
+                        .get("status")
+                        .or_else(|| map.get("status_code"))
+                        .and_then(Value::as_u64)
+                {
+                    status = found as u16;
+                }
+                if code.is_empty() {
+                    if let Some(found) = nonempty_text(map.get("code")) {
+                        code = found;
+                    } else if let Some(found) = nonempty_text(map.get("type"))
+                        && !matches!(
+                            found.as_str(),
+                            "error" | "response.failed" | "response.completed" | "response"
+                        )
+                    {
+                        code = found;
+                    }
+                }
+                if message.is_empty()
+                    && let Some(found) = nonempty_text(map.get("message"))
+                {
+                    message = found;
+                }
+            }
+            _ => {}
+        }
+    }
+    (status, code, message)
+}
+
+fn http_error(status: u16, body: &Value) -> ProviderError {
+    let (_, code, mut message) = error_fields(body);
+    if message.is_empty() {
+        message = "Provider rejected the request".to_owned();
+    }
+    ProviderError::new(
+        status,
+        code,
+        message.clone(),
+        format!("HTTP {status}: {message}"),
+    )
+}
+
+fn stream_error(event: &Value) -> ProviderError {
+    let (status, code, mut message) = error_fields(event);
+    if message.is_empty() {
+        message = "Provider rejected the request".to_owned();
+    }
+    ProviderError::new(
+        status,
+        code,
+        message,
+        format!(
+            "Provider stream error: {}",
+            event.get("error").unwrap_or(event)
+        ),
+    )
+}
+
+fn json_error(value: &Value) -> ProviderError {
+    let error_value = value.get("error").cloned().unwrap_or_else(|| value.clone());
+    let (status, code, mut message) = error_fields(value);
+    if message.is_empty() {
+        message = "Provider rejected the request".to_owned();
+    }
+    ProviderError::new(
+        status,
+        code,
+        message,
+        format!("Provider error: {error_value}"),
+    )
+}
+
+fn chain_has_reqwest(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .any(|cause| cause.downcast_ref::<reqwest::Error>().is_some())
+}
+
+/// Classify an arbitrary provider error, including errors from adapters that
+/// still report Source-shaped text or JSON in their message.
+pub fn failure_info(error: &anyhow::Error) -> FailureInfo {
+    if let Some(provider) = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<ProviderError>())
+    {
+        return FailureInfo {
+            status: provider.status,
+            code: provider.code.to_ascii_lowercase(),
+            message: provider.message.clone(),
+        };
+    }
+    let text = error.to_string();
+    let trimmed = text.trim();
+    if trimmed.eq_ignore_ascii_case("request cancelled") || trimmed.eq_ignore_ascii_case("aborted")
+    {
+        return FailureInfo {
+            status: 0,
+            code: "cancelled".into(),
+            message: trimmed.into(),
+        };
+    }
+    if let Some(rest) = trimmed.strip_prefix("HTTP ")
+        && let Some((status, message)) = rest.split_once(':')
+        && let Ok(status) = status.trim().parse::<u16>()
+    {
+        return FailureInfo {
+            status,
+            code: String::new(),
+            message: message.trim().to_owned(),
+        };
+    }
+    for prefix in ["Provider stream error: ", "Provider error: "] {
+        if let Some(rest) = trimmed.split(prefix).nth(1) {
+            if let Ok(value) = serde_json::from_str::<Value>(rest.trim()) {
+                let (status, code, mut message) = error_fields(&value);
+                if message.is_empty() {
+                    message = rest.trim().to_owned();
+                }
+                return FailureInfo {
+                    status,
+                    code: code.to_ascii_lowercase(),
+                    message,
+                };
+            }
+            return FailureInfo {
+                status: 0,
+                code: String::new(),
+                message: rest.trim().to_owned(),
+            };
+        }
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.contains("invalid json in provider stream")
+        || lower.contains("invalid utf-8")
+        || lower.contains("provider stream event exceeds")
+    {
+        return FailureInfo {
+            status: 0,
+            code: "protocol".into(),
+            message: trimmed.into(),
+        };
+    }
+    if chain_has_reqwest(error)
+        || lower.contains("provider disconnected while streaming")
+        || lower.contains("disconnected before completing the answer")
+        || lower.contains("error sending request")
+        || lower.contains("connection refused")
+        || lower.contains("connection reset")
+        || lower.contains("unexpected eof")
+        || lower.contains("timed out")
+    {
+        return FailureInfo {
+            status: 0,
+            code: "network".into(),
+            message: trimmed.into(),
+        };
+    }
+    FailureInfo {
+        status: 0,
+        code: String::new(),
+        message: trimmed.into(),
+    }
+}
+
+/// Source `Providers.transient`: whether waiting and continuing is safe.
+pub fn is_transient_info(provider: &str, info: &FailureInfo) -> bool {
+    let provider = provider.to_ascii_lowercase();
+    let code = info.code.trim().to_ascii_lowercase();
+    if matches!(
+        code.as_str(),
+        "cancelled" | "canceled" | "aborted" | "protocol"
+    ) {
+        return false;
+    }
+    if PERMANENT_CODES.contains(&code.as_str()) {
+        return false;
+    }
+    if info.status >= 400 {
+        if provider == "local" && info.status == 500 {
+            return false;
+        }
+        return TRANSIENT_STATUSES.contains(&info.status);
+    }
+    if code == "network" {
+        return true;
+    }
+    if provider == "local" {
+        return false;
+    }
+    if TRANSIENT_CODES.contains(&code.as_str()) {
+        return true;
+    }
+    let normalized = info
+        .message
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    code.is_empty()
+        && matches!(provider.as_str(), "openai" | "chatgpt")
+        && normalized == OVERLOAD_MESSAGE
+}
+
+pub fn transient_failure(config: &ProviderConfig, error: &anyhow::Error) -> bool {
+    is_transient_info(&config.id, &failure_info(error))
+}
+
 fn credential_entry(provider: &str) -> Result<keyring::Entry> {
     if provider.is_empty()
         || provider.len() > 64
@@ -165,12 +473,7 @@ fn checked(response: Response) -> Result<Response> {
     let mut bytes = Vec::new();
     response.take(16 * 1024).read_to_end(&mut bytes)?;
     let body: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    let message = body
-        .pointer("/error/message")
-        .or_else(|| body.get("message"))
-        .and_then(Value::as_str)
-        .unwrap_or("Provider rejected the request");
-    bail!("HTTP {}: {}", status.as_u16(), message);
+    Err(http_error(status.as_u16(), &body).into())
 }
 
 pub fn models(config: &ProviderConfig) -> Result<Vec<Value>> {
@@ -454,8 +757,7 @@ fn complete_inner(
             bytes.extend(chunk.iter().take(16*1024-bytes.len()));
         }
         let body:Value=serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-        let message=body.pointer("/error/message").or_else(||body.get("message")).and_then(Value::as_str).unwrap_or("Provider rejected the request");
-        bail!("HTTP {status}: {message}");
+        return Err(http_error(status, &body).into());
     }
     let rates=match config.id.as_str(){
         "openrouter"=>crate::rate_limits::from_headers(response.headers(),crate::rate_limits::Style::OpenAi),
@@ -469,8 +771,8 @@ fn complete_inner(
         .is_some_and(|v| v.contains("application/json"))
     {
         let value: Value = cancellable(response.json(),cancel).await?.context("Read provider reply")?;
-        if let Some(error) = value.get("error") {
-            bail!("Provider error: {error}");
+        if value.get("error").is_some() {
+            return Err(json_error(&value).into());
         }
         if anthropic {
             let mut result=StreamResult::default();
@@ -500,6 +802,12 @@ fn complete_inner(
     let mut decoder=EventDecoder::default();
     let mut apply=|event:Value| {
         if cancel.load(Ordering::Acquire) {bail!("Request cancelled");}
+        if event.get("error").is_some()
+            || event.get("type").and_then(Value::as_str) == Some("error")
+            || event.get("type").and_then(Value::as_str) == Some("response.failed")
+        {
+            return Err(stream_error(&event).into());
+        }
         let before = result.content.len();
         result.apply(&event, anthropic)?;
         if result.content.len() > before {

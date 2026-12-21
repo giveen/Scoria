@@ -46,6 +46,7 @@ impl Fixture {
             mcp: Default::default(),
             skills: None,
             routines: None,
+            helpers: None,
         };
         Self {
             root,

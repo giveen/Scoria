@@ -36,16 +36,6 @@
       "passed": true
     },
     {
-      "stage": "calendar",
-      "name": "Calendar import Back exits import form",
-      "passed": true
-    },
-    {
-      "stage": "calendar",
-      "name": "Cancelled iCalendar import keeps saved calendar unchanged",
-      "passed": true
-    },
-    {
       "stage": "notes",
       "name": "Physical new note saves per-chat original notes schema",
       "passed": true
@@ -53,26 +43,6 @@
     {
       "stage": "notes",
       "name": "Physical note edit updates saved text",
-      "passed": true
-    },
-    {
-      "stage": "notes",
-      "name": "Physical note pin persists",
-      "passed": true
-    },
-    {
-      "stage": "notes",
-      "name": "Physical note done persists",
-      "passed": true
-    },
-    {
-      "stage": "notes",
-      "name": "First delete click asks for confirmation",
-      "passed": true
-    },
-    {
-      "stage": "notes",
-      "name": "Physical note delete confirmation removes note",
       "passed": true
     },
     {
@@ -93,6 +63,11 @@
     {
       "stage": "protected",
       "name": "Protected native note is sealed and original WebCrypto decrypts it",
+      "passed": true
+    },
+    {
+      "stage": "protected",
+      "name": "The real sidebar menu belongs to the explicit fixture owner",
       "passed": true
     },
     {
@@ -139,34 +114,121 @@
       "stage": "protected",
       "name": "Password is absent from every isolated profile JSON file",
       "passed": true
+    },
+    {
+      "stage": "calendar-compat",
+      "name": "Title-only edit retains complete recurrence rule",
+      "passed": true,
+      "evidence": {
+        "before_rule": {
+          "freq": "weekly",
+          "interval": 2,
+          "count": 6,
+          "byday": [
+            {
+              "n": 0,
+              "day": 0
+            }
+          ]
+        },
+        "after_rule": {
+          "freq": "weekly",
+          "interval": 2,
+          "count": 6,
+          "byday": [
+            {
+              "n": 0,
+              "day": 0
+            }
+          ]
+        },
+        "before_zone": {
+          "id": "Public custom zone",
+          "observances": [
+            {
+              "start": {
+                "y": 2020,
+                "m": 1,
+                "d": 1,
+                "h": 0,
+                "mi": 0
+              },
+              "from": 0,
+              "to": 90
+            }
+          ]
+        },
+        "after_zone": {
+          "id": "Public custom zone",
+          "observances": [
+            {
+              "start": {
+                "y": 2020,
+                "m": 1,
+                "d": 1,
+                "h": 0,
+                "mi": 0
+              },
+              "from": 0,
+              "to": 90
+            }
+          ]
+        }
+      }
+    },
+    {
+      "stage": "calendar-compat",
+      "name": "Title-only edit retains structured custom time zone",
+      "passed": true
+    },
+    {
+      "stage": "calendar-compat",
+      "name": "Title-only edit retains recurrence exclusions",
+      "passed": true
     }
   ],
-  "errors": [],
+  "errors": [
+    {
+      "stage": "calendar",
+      "error": "AssertionError(\"Calendar import Back exits import form: 'Today' not visible; OCR='Q chat Sscoria + @\\\\n\\\\nImport iCalendar\\\\n\\\\n& Skills\\\\n\\\\nPaste an .ics calendar. Existing entries with the same source UID are kept.\\\\n\\\\n@ Calendar\\\\n\\\\n\u00bb Routines\\\\n\\\\nCancelled import must never replace the calendar\\\\n\\\\nTasks Scoria does on its\\\\n\\\\n\u2018own, on time\\\\n\\\\n~ Chats\\\\n\\\\n+\\\\n\\\\nPlanning a native works...\\\\n\\\\nnow\\\\n\\\\nFolders\\\\n\\\\nNo folders yet\\\\n\\\\nChoose an .ics file...\\\\n\\\\nBack\\\\n\\\\nImport\\\\n\\\\nCopy calendar as .ics\\\\n\\\\nCould not open file picker: Ok(Err(ZBus Error: Failed to connect to address \u201cunix:path=/tmp/scoria-native-visual-d8ujh_8n/no-session-bus\u2019: No such file or\\\\n\\\\ndirectory (0s error 2)))\\\\n\\\\n{@ Settings\\\\n\\\\nQ chat scoria + @\\\\nImport iCalendar\\\\n& Skills\\\\nCalendar Paste an .ics calendar. Existing entries with the same source UID are kept.\\\\n\u00bb Routines * Cancelled import must never replace the calendar\\\\nTasks Scoria does on its\\\\nown, on time\\\\n\u00bb Chats +\\\\n|. Planning a native works...\\\\nnow\\\\nFolders ot\\\\nNo folders yet\\\\nImport Copy calendar asics Choose an icsfile... Back\\\\nCould not open file picker: Ok(Err(ZBus Error: Failed to connect to address \u201cunix:path=/tmp/scoria-native-visual-d8ujh_8n/no-session-bus\u2019: No such file or\\\\ndirectory (as error 2)}}\\\\nSettings @\\\\n'\")"
+    },
+    {
+      "stage": "notes",
+      "error": "AssertionError('Note pin did not persist')"
+    }
+  ],
   "probe": false,
-  "binary_sha256": "a993da2db6eb2ca35be1fb11681c30089a86650fd1cded592a5f5ce982366b15",
+  "binary_sha256": "2304025e7ef0c6370986d2e0b6818c919d625769e394d87f105fdf8468e66a8b",
   "protected_store": {
     "chat": {
       "version": 1,
       "sealed": {
-        "iv": "io9jaVisTz85Jz8g",
-        "data": "gyDKRAy+lxaovdXD66tukONF0WHXxJKrdmBQcW7kiRZlwB2KsdqZfAsz4HlFhplElgeKqQ+mG8nzKxpuPeSfPecAA7IJ5vX62SthQP1fVyMNLOdShLCxDPe/Kdup1TLI7Oycih1t/T/1RQJhHZ7ZjGLt3zXeHa/yaU8nxysJSd6UBx/Wa7ueWTPq7Q=="
+        "iv": "Kii3lCAKiJZ8vFKj",
+        "data": "G9flbJXvHxvDs319biHDPYSlCsm3oXVgkTR3u1EHZIuLnQjNjxNR3X3EJik7o/vAETLxwvu66C6FAryBKwdU8gZZRiW/0eXxUKUxDkdyhjZfzwpwsPtlVcTkVn7kx7pIsmVhRdbnpJUErqjenefynGS80wp1ccdWAZmp2UCZr813bB/bvc6xEOvYkQ=="
       }
     },
     "notes": {
       "version": 1,
       "sealed": {
-        "iv": "pvbya01J0Nfilx7b",
-        "data": "2YrTPaFB3fXJQdXjogJBjPMdjcYyszpLneLpFHgfTAvLfFEpaDoz2ITvUnD91RXVVaWpYWJhKG30/GRjsUcnJqi0p7MVnIBQyB4SU2OlQrATstYuNrx5HzPFzgTYjisY+Dhhx7MBb5hRTa+k9MGqTiexnlR/StGcxE9dF638LMekDzPS8YHC0HS+8r2ZYc20d1/3jtA+zHyEBWBzSAxS9az1cLwTjbWOfc5zAdQrAA=="
+        "iv": "Eh7RGYpHna0U4252",
+        "data": "c/zkT5WIJgU7+Fpp8vOTB2dcBC7gQoed8LE9Lw+1qjLZSt++uXa1ovVt0kHJxa7th5MwvhmAi0437rjyxkBgro8+W03qf7l9fLK9KbTKVZWNJEFQdbGIP8WJaz+NXwjm5jNvI13Xr9FEAwe2zrabuXdHsZ09mceip/iR3/xL7b8BBZ86Vyw6PGVAPMEAd4VAlC1PbO5U5jPvW1XwRHScvPy/F0xEspxx7fRijfQlow=="
       }
     },
     "index": {
       "version": 1,
-      "folders": [],
+      "folders": [
+        {
+          "path": "/tmp/scoria-native-visual-d8ujh_8n/protected-workspace",
+          "name": "protected-workspace",
+          "collapsed": false,
+          "added": 1797824174250
+        }
+      ],
       "chats": [
         {
           "id": "protected-native-smoke",
           "title": "Protected chat",
-          "folder": "",
+          "folder": "/tmp/scoria-native-visual-d8ujh_8n/protected-workspace",
           "space": null,
           "created": 0,
           "updated": 0,
@@ -176,18 +238,19 @@
           "temporary": false,
           "lock": {
             "version": 1,
-            "salt": "OM1rhnuGd03dZleXcCsRcg==",
+            "salt": "ZEtDn1KpBMjG1EJgb4CDXw==",
             "iterations": 600000,
             "title": {
-              "iv": "ZLgkyOCq2GtCk17I",
-              "data": "baFi1rAYfIxJqniKM8kKhW7dscmpGb23rxQ9P92/kkbRjze5ZE0sjb1j7sQNAw=="
+              "iv": "TdZqi6qFtZMjsB62",
+              "data": "QiBTPe4Ql3nIJop2JNoPvQaVmrG92nnqUonjQP5Rc0ZqTz5wLOr1UpEKBEi8Gg=="
             }
           },
           "effort": "high",
           "mode": "ask",
           "model": "",
           "nativeBrowserSession": "protected-native-smoke",
-          "nativeProvider": "basalt"
+          "nativeProvider": "basalt",
+          "speed": "standard"
         }
       ],
       "home": {

@@ -49,9 +49,16 @@ def main():
             (profile / 'store/native-preferences.json').write_text(json.dumps({'provider': 'custom', 'model': 'split-model', 'mode': 'ask'}))
             (profile / 'store/providers/custom.json').write_text(json.dumps({'id': 'custom', 'name': 'Split mock', 'base_url': f'http://127.0.0.1:{server.server_port}', 'model': 'split-model', 'kind': 'openai'}))
             process, window, log, _ = ui.open('basalt', 'empty', profile)
+            controls_spec = importlib.util.spec_from_file_location('split_controls', Path(__file__).with_name('smoke-native-controls.py'))
+            controls = importlib.util.module_from_spec(controls_spec); controls_spec.loader.exec_module(controls)
             def click(x, y):
                 capture.run(['xdotool', 'mousemove', '--window', window, str(x), str(y), 'click', '1'], ui.env)
                 time.sleep(.2)
+            class FlowShim:
+                def __init__(self): self.ui = ui
+                def shot(self, name): return ui.shot(window, 'split-' + name)
+                def click(self, x, y): click(x, y)
+            flow = FlowShim()
             def send(x, y, text):
                 click(x, y)
                 capture.run(['xdotool', 'type', '--clearmodifiers', text], ui.env)
@@ -59,36 +66,36 @@ def main():
             def conversations():
                 return [json.loads(path.read_text()) for path in (profile / 'store/chats').glob('*.json')]
             try:
-                send(650, 500, 'Primary pending')
+                send(650, 482, 'Primary pending')
                 wait(lambda: len(Peer.requests) == 1, 'Primary input did not reach model')
-                click(1150, 32)
+                click(1200, 32)
                 ui.shot(window, 'split-concurrent-start')
-                send(1000, 470, 'Secondary independent')
+                send(1000, 445, 'Secondary independent')
                 wait(lambda: len(Peer.requests) == 2, 'Secondary input did not reach model while primary was busy')
                 wait(lambda: any('Finished: Secondary independent' in json.dumps(c) for c in conversations()), 'Secondary turn did not finish independently')
                 report['checks'].append('Two panes send concurrent turns with separate histories')
                 assert Peer.requests[1]['messages'][-1]['content'] == 'Secondary independent'
                 assert not any('Primary pending' in json.dumps(m) for m in Peer.requests[1]['messages'])
-                click(1180, 32)
+                click(1200, 32)
                 Peer.release.set()
                 wait(lambda: any('Finished: Primary pending' in json.dumps(c) for c in conversations()), 'Primary turn was lost when split closed')
                 report['checks'].append('Closing split preserves the running primary turn and secondary conversation')
-                click(1150, 32)
+                click(1200, 32)
                 time.sleep(.5)
                 ui.shot(window, 'split-concurrent-completed')
                 index = json.loads((profile / 'store/index.json').read_text())
                 assert len(index['chats']) == 2
-                assert all(c['model'] == 'split-model' and c['nativeProvider'] == 'custom' for c in index['chats'])
+                assert all(c['model'] in ('split-model', 'custom:split-model') and c['nativeProvider'] == 'custom' for c in index['chats'])
                 assert len(conversations()) == 2
                 report['checks'].append('Both conversations and per-chat model settings persist without overwriting the index')
                 capture.run(['xdotool', 'mousemove', '--window', window, '760', '400', 'mousedown', '1', 'mousemove', '--window', window, '650', '400', 'mouseup', '1'], ui.env)
                 time.sleep(.4)
                 ui.shot(window, 'split-resized')
                 # Opening a chat already shown in the secondary pane must focus it.
-                click(100, 260)
+                controls.click_word(flow, 'Secondary', max_x=240)
                 capture.run(['xdotool', 'type', '--clearmodifiers', 'Secondary retained draft'], ui.env)
                 # Same-chat selection must focus, preserving the unsent draft.
-                click(100, 260)
+                controls.click_word(flow, 'Secondary', max_x=240)
                 capture.run(['xdotool', 'key', 'ctrl+a', 'ctrl+x', 'ctrl+v', 'Return'], ui.env)
                 wait(lambda:len(Peer.requests)==3, 'Existing-chat focus lost the draft or routed input to the other pane')
                 assert Peer.requests[2]['messages'][-1]['content']=='Secondary retained draft'

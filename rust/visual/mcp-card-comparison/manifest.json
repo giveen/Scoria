@@ -1,0 +1,177 @@
+{
+  "fullParity": false,
+  "nativeBinary": "b3deb9f82ec56f77c83c01c54cf955bc34c9293db605dc627e674f39ae49fb41",
+  "sourceFiles": {
+    "desktop/mcp.js": "2a96e277774dc5c9068fad753c380c30a094b22241a830e114263cec4b64d89d",
+    "src/settings/settings-mcp.js": "de5ecc0072058f6b67e6963e3ed6fa90ad1c4394cacf4c86bc39470f5b80da12",
+    "src/styles/settings-mcp.css": "c8aefa2b7fde1bda63b041b20cd0821fb2952e23944222c6135a986a58a458cf",
+    "src/styles/media-settings.css": "80ed731c1df0206192ba4d43d481cc41a547fc06753c6984a96c0fd14f085f28",
+    "src/styles/overlays.css": "5a00168a478323c5f1d53136a8cd4ce29eaccd4b0a57a1d6a7017a62f44197d4",
+    "src/styles/tokens.css": "e6a1779b2ec640deae9e5b6e1406b51d38e08ad0560b59f0dbb5b897a1ad6ca7",
+    "src/i18n/i18n.js": "baa3495d96e6821daf4efba5a20e97908e7deefeb5cbb3bbb67ce4f19c6dca01",
+    "index.html": "2a487ea48b101b4c4a6eea9b3dad304133caf0b4bd740033300064f2530b3392"
+  },
+  "fixture": "1009130ac5ab41496419185073f82e0ba16b1e4301fbb852f19f3f3c00ec6812",
+  "pairs": [
+    {
+      "state": "cards",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-cards.png",
+        "sha256": "f625b90848fbfd3f014bbc91be6bee2d06e4f40d7549c0800e2e49a51ef4e1a6",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-cards.png",
+        "sha256": "79d8724f9a19e2e05506aaa8f411c788d3b76c0240c7f724397564969ea296e0",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "tools",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-tools.png",
+        "sha256": "c29470be508baf20d625aa5210398f3475f9abf1af84d5328670e52d76ef816d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-tools.png",
+        "sha256": "dbc3b685f2f4f7ec8a9db4ef782bfce790384aff2c1a74f459793bd9c29ecb73",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "resources",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-resources.png",
+        "sha256": "914192ba7053ae1a0d094ed204c2ccf38f7e32027ca16feecc723a2bf862717f",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-resources.png",
+        "sha256": "76861f23d94849d547a31b097ede2f049b9fa93749ec6aa0e68428a59635883a",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "prompts",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-prompts.png",
+        "sha256": "47197935279554dbe1cb59fdc908bdfd28575d7a13fffeefa690d8ead50008a5",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-prompts.png",
+        "sha256": "0cfcafb0ea5fd87111e9e8eb8f6f723b5dbb5eff1b741338179fead431405385",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "discovery",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-discovery.png",
+        "sha256": "07a5fbfc5eeeb877e17038d3e88cf037a3e4d09798254ef45fff7680d804a6d0",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-discovery.png",
+        "sha256": "840b67efd2a9e1132f3745d3324b053dd076f363af794807960bc25924fcb56d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "disabled",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-disabled.png",
+        "sha256": "96ff9a59782077d8245355dd8b6f880dbde24278491d3d2e8858f5b0b4f2ff91",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-disabled-disabled.png",
+        "sha256": "5002eb3d0d93e58411c118f9322416184149c0d955236ff5f38488a094132d12",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "connecting",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-connecting.png",
+        "sha256": "c3392d4971cf76db28f9a4327e17bc103fe68ff30cfb9b3ad5f51d1de1b2c34d",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-connecting-connecting.png",
+        "sha256": "78fd37defa60547db5bb6a12e3e71157aea9efd3cfb627b484e16aa2aecb7d0a",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    },
+    {
+      "state": "error",
+      "source": {
+        "path": "mcp-card-original/electron-basalt-mcp-error.png",
+        "sha256": "40d355ae68eb2db6b7435362e18a2e128a199da384740a56750456d15f22cc8b",
+        "dimensions": [
+          1280,
+          840
+        ]
+      },
+      "native": {
+        "path": "native/mcp-card-smoke/gpui-state-mcp-card-error-error.png",
+        "sha256": "514d08eee15ffe4dffcb389b9def4aeda30edcc49b122e548ecdf1f840f7a6df",
+        "dimensions": [
+          1280,
+          840
+        ]
+      }
+    }
+  ],
+  "residuals": [
+    "Native explicit trust is retained: discovery Add saves an inert, untrusted configuration; Source adds enabled configurations immediately.",
+    "Shared glass/backdrop rendering, surrounding sidebar state and font rasterization remain outside this dedicated panel comparison.",
+    "Error frames use actual original-SDK/native initialization refusal against separate private executable copies; their disposable absolute command paths differ.",
+    "The native component consumes the GPUI reduced-motion flag; automatic OS reduced-motion synchronization remains a separate application gap.",
+    "Switch spring/background transitions and button press-scale animation remain unported; connecting status uses the original1.2s CSS timing and easing.",
+    "The generic Add/Edit/Import forms still need their own full visual comparison; all existing functional form assertions are retained."
+  ]
+}

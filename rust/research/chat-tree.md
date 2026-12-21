@@ -4,7 +4,7 @@ This bounded unit ports actual `ChatList.tree` (`src/chat/chat-list.js`) to the 
 
 Pinned, ordinary Chat, Scoria home and project folder boundaries follow the original render filters and `Library.isHome/within/pathKey`. A parent filtered by search is absent from the tree, so its matching descendant becomes a root. The fork glyph still identifies a saved parent in another group, matching the source. Protected, busy, quick and routine markers take priority over the fork glyph. The native asset is the original `Glyphs.fork` path.
 
-The native sidebar now appends actual Archive and Trash sections, sorted by their own activity regardless of pin or saved ancestry. These rows remain openable and restore through the existing record menu. Previously the menu could archive or trash a conversation without a visible sidebar route back to it. Archive/Trash title search follows the original filter; active rows also search labels.
+Saved split pairs use the Source `pairChats` rule: each pair renders one grouped branch whose roots are the two paired chats, other pair roots never nest inside it, the first pinned root (else left) anchors the group, and pair rows report their newest descendant activity. The native sidebar now appends actual Archive and Trash sections, sorted by their own activity regardless of pin or saved ancestry. These rows remain openable and restore through the existing record menu. Previously the menu could archive or trash a conversation without a visible sidebar route back to it. Archive/Trash title search follows the original filter; active rows also search labels.
 
 ## Evidence
 

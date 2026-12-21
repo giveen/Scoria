@@ -6,7 +6,7 @@ from PIL import Image,ImageChops
 ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser();parser.add_argument('--binary',type=Path,default=ROOT/'rust/app/target/debug/scoria');parser.add_argument('--scale',type=int,choices=[1,2],default=1);parser.add_argument('--output',type=Path,required=True)
 args=parser.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=True)
-base=Path('/tmp/scoria-owned-weston16/root');libs=base/'usr/lib/x86_64-linux-gnu'
+base=Path('/tmp/scoria-owned-weston16/root') if Path('/tmp/scoria-owned-weston16/root/usr/bin/weston').exists() else Path('/');libs=base/'usr/lib/x86_64-linux-gnu'
 def run(command,env):return subprocess.run(command,env=env,text=True,capture_output=True,check=True,timeout=15)
 def wait(test,message):
     end=time.monotonic()+25

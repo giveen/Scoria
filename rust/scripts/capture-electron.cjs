@@ -123,9 +123,6 @@ app.whenReady().then(async () => {
  }
  await wait(`!document.querySelector('.tour')`);
  await js(`library.home.path = ${JSON.stringify(path.join(sandbox, 'workspace'))}; void 0`);
-  if(process.argv.includes('--header-screens')){
-   await require('./capture-header-chrome.cjs')({js,wait,shot,report,win});assert.deepEqual(report.errors,[]);finish();return;
-  }
  if(process.argv.includes('--plan-screens')){
   const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/live-plan.json'),'utf8'));
   await require('./capture-plan.cjs')({js,wait,shot,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;
@@ -133,6 +130,9 @@ app.whenReady().then(async () => {
  if(process.argv.includes('--ask-screens')){
    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/ask-user.json'),'utf8'));
    await require('./capture-ask.cjs')({js,wait,shot,report,fixture,win});assert.deepEqual(report.errors,[]);finish();return;
+  }
+  if(process.argv.includes('--header-screens')){
+   await require('./capture-header-chrome.cjs')({js,wait,shot,report,win});assert.deepEqual(report.errors,[]);finish();return;
   }
   if(process.argv.includes('--settings-scroll-screens')){
    const fixture=JSON.parse(fs.readFileSync(path.join(root,'rust/visual/fixtures/settings-scroll.json'),'utf8'));
@@ -174,7 +174,7 @@ app.whenReady().then(async () => {
     await js(`settings.accepted.delete('copilot');settings.setStatus('copilot',I18n.t('error.key',{provider:Providers.NAMES.copilot}),'error');settings.paint();void 0`);await shot('basalt-copilot-card-token-rejected');
     report.copilotScreens='Actual original Copilot card markup, setCopilot, paint and translated rejection with owned account/catalogue values. Status/model transport callbacks are inert; no CLI, account, auth or external requests were invoked.';finish();return;
    }
-  if (process.argv.includes('--basalt-card-screens')) {
+   if (process.argv.includes('--basalt-card-screens')) {
    const file=path.join(root,'rust/visual/native/basalt-card-smoke/report.json'),fixture=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')).fixture:null;
    const f=fixture||{dir:'/tmp/scoria-owned-engine',config:'/tmp/scoria-owned-engine/Alpha.json',address:'http://127.0.0.1:44444',port:44444};
    const metrics={decodeTps:127.5,prefillTps:2400,running:2,waiting:1,promptTokens:20000,genTokens:3000,prefixHitTokens:5000,cacheParked:4,cacheBytes:2147483648,gpuMemUsedBytes:8589934592,gpuMemTotalBytes:17179869184,gpuUtilRatio:.875,gpuTempC:60.5,gpuPowerWatts:345.5,ramUsedBytes:1073741824,ramTotalBytes:4294967296,ttftAvgMs:250};
@@ -260,6 +260,44 @@ app.whenReady().then(async () => {
    assert.equal(report.workspacePlain.agent,false);assert.equal(report.workspacePlain.kind,'chat');assert.equal(report.workspaceAgent.agent,true);
    report.workspaceScreens='Actual original workspace switching, record classification, filtered lists and draft restoration; private profile and external requests blocked.';finish();return;
   }
+   if (process.argv.includes('--mcp-card-screens')) {
+    const fixture=JSON.parse(fs.readFileSync(process.env.SCORIA_MCP_VISUAL_FIXTURE,'utf8'));
+    const manager=require(path.join(root,'desktop/mcp.js'));
+    manager.servers=fixture.servers.map(server=>({...server}));
+    for(const server of fixture.servers) manager.runtimes.set(server.id,fixture.runtimes[server.id]);
+    manager.emitChanged();
+    for(const [file,value] of Object.entries(fixture.discovery||{})) {
+     const target=path.join(sandbox,'home',file);assert(target.startsWith(path.join(sandbox,'home')+path.sep));fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,JSON.stringify(value));
+    }
+    await js("settings.open();settings.page('mcp',true);void 0");
+    await wait("!!document.querySelector('.mcp-act-inspect')");
+    await shot('basalt-mcp-cards');
+    report.mcpComputed=await js(`Object.fromEntries(['.mcp-toolbar','.mcp-server','.mcp-server-head','.mcp-server-name','.mcp-server-target','.mcp-server-actions','.mcp-toggle','.mcp-pill'].map(selector=>{const element=document.querySelector(selector),style=getComputedStyle(element),rect=element.getBoundingClientRect();return[selector,{rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,lineHeight:style.lineHeight,padding:style.padding,margin:style.margin,background:style.backgroundColor,border:style.border,borderRadius:style.borderRadius}]}))`);
+    await js("document.querySelector('.mcp-act-inspect').click();void 0");
+    await shot('basalt-mcp-tools');
+    await js("document.querySelector('.mcp-subtab[data-tab=resources]').click();void 0");
+    await shot('basalt-mcp-resources');
+    await js("document.querySelector('.mcp-subtab[data-tab=prompts]').click();void 0");
+    await shot('basalt-mcp-prompts');
+    await js("document.querySelector('.mcp-act-inspect').click();document.querySelector('.mcp-btn-discover').click();void 0");
+    await wait("!!document.querySelector('.mcp-discover-add')");
+    await shot('basalt-mcp-discovery');
+    await js("document.querySelector('.mcp-discover-close').click();void 0");
+    const emptyRuntime={status:'disconnected',activeTransport:'',error:'',stderr:[],serverInfo:null,capabilities:null,tools:[],resources:[],resourceTemplates:[],prompts:[]};
+    manager.servers[0].enabled=false;manager.runtimes.set(manager.servers[0].id,{...emptyRuntime});manager.emitChanged();
+    await wait("document.querySelector('.mcp-toggle').getAttribute('aria-checked')==='false'");await shot('basalt-mcp-disabled');
+    manager.servers[0].enabled=true;manager.runtimes.set(manager.servers[0].id,{...emptyRuntime,status:'connecting'});manager.emitChanged();
+    await wait("document.querySelector('.mcp-dot').dataset.status==='connecting'");await shot('basalt-mcp-connecting');
+    // Real Source SDK error formatting against an explicitly copied private executable.
+    const peer=path.join(sandbox,'owned-mcp');fs.copyFileSync(path.join(root,'rust/app/tests/fixtures/mcp_manager_server.py'),peer);fs.chmodSync(peer,0o700);
+    assert(fs.realpathSync(peer)===peer && fs.statSync(peer).isFile());
+    manager.servers[0]={...manager.servers[0],command:peer,args:[],cwd:sandbox,env:{HOME:path.join(sandbox,'home'),SCORIA_MCP_MANAGER_LOG:path.join(sandbox,'mcp-events'),SCORIA_MCP_MANAGER_ID:'source-error',SCORIA_MCP_MANAGER_FAIL:'1'}};
+    await manager.connect(manager.servers[0].id).catch(()=>{});
+    await wait("document.querySelector('.mcp-dot').dataset.status==='error'");await shot('basalt-mcp-error');
+    await manager.shutdown();
+    report.mcpCards='Actual Source settings renderer and manager snapshots supplied from an owned native fixture; no source server started, external requests blocked. Native trust approval intentionally retained.';
+    return finish();
+   }
    if (process.argv.includes('--mcp-form-screens')) {
     await js("settings.open();settings.page('mcp',true);void 0");
     await wait("!!document.querySelector('.mcp-btn-add')");

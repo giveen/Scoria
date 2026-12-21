@@ -198,6 +198,8 @@ enum Command {
     Start,
     Approve(String),
     Save(Box<McpConfig>),
+    Enabled(String, bool),
+    ToolEnabled(String, String, bool),
     Import(Vec<McpConfig>),
     Disconnect(String),
     Remove(String),
@@ -368,6 +370,16 @@ impl Manager {
     pub fn import(&self, configs: Vec<McpConfig>) -> Result<()> {
         self.send(Command::Import(configs))
     }
+    /// Settings changes never grant trust or replace identity/transport fields.
+    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<()> {
+        if !enabled {
+            self.revoke(id)?;
+        }
+        self.send(Command::Enabled(id.into(), enabled))
+    }
+    pub fn set_tool_enabled(&self, id: &str, name: &str, enabled: bool) -> Result<()> {
+        self.send(Command::ToolEnabled(id.into(), name.into(), enabled))
+    }
     pub fn disconnect(&self, id: &str) -> Result<()> {
         self.revoke(id)?;
         self.send(Command::Disconnect(id.into()))
@@ -517,6 +529,28 @@ fn run(
                         stops.push(id);
                     }
                     persist = true;
+                }
+                Command::Enabled(id, enabled) => {
+                    if let Some(config) = configs.iter_mut().find(|c| c.id == id) {
+                        config.enabled = enabled;
+                        persist = true;
+                        if enabled {
+                            reconnect.push(id);
+                        } else {
+                            stops.push(id);
+                        }
+                    }
+                }
+                Command::ToolEnabled(id, name, enabled) => {
+                    if let Some(config) = configs.iter_mut().find(|c| c.id == id) {
+                        if enabled {
+                            config.disabled_tools.retain(|old| old != &name);
+                        } else if !config.disabled_tools.contains(&name) {
+                            config.disabled_tools.push(name);
+                        }
+                        persist = true;
+                        metadata.push(id);
+                    }
                 }
                 Command::Import(imported) => {
                     let mut ids = configs

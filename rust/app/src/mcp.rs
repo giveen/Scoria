@@ -26,6 +26,7 @@ use std::{
 };
 use tokio::{process::Command, runtime::Runtime};
 pub mod manager;
+pub mod settings;
 mod sse;
 
 /// Match the SDK's safe inherited stdio environment before explicit server overrides.

@@ -120,7 +120,7 @@ def main():
                 transcript=state.read(chats[0]);transcript['messages'].append({'role':'user','nativeGeneratedImages':[{'url':f'ogpic://chat/{chat_id}/{picture.name}','label':'Protected-source-photo','width':480,'height':300}],'content':[]});chats[0].write_text(json.dumps(transcript))
                 ui.expected_size=(1280,840);f=state.Flow(ui,report,'photo-private').start('empty',profile);private_main_window=f.window;f.click(100,260)
                 f.expect_text('Protected-source-photo','An existing source ogpic picture renders in the native chat')
-                f.click(1204,32);controls.click_word(f,'password')
+                controls.open_chat_menu(f,chat_id);controls.click_word(f,'password')
                 f.check('A generic menu press never opens the photo behind that menu',photo() is None)
                 f.replace(600,405,'native-photo-fixture');f.keys('Return')
                 report['password_focus']=state.capture.run(['xdotool','getwindowfocus','getwindowname'],ui.env,check=False).stdout

@@ -38,7 +38,7 @@ def main():
             ]}))
             f=state.Flow(ui,report,'rules-live').start('empty',profile)
             try:
-                f.click(650,500);f.text('Owned denied fixture');f.keys('Return')
+                f.click(650,482);f.text('Owned denied fixture');f.keys('Return')
                 def saved(text):return any(text in json.dumps(state.read(path))for path in(store/'chats').glob('*.json'))
                 state.wait(lambda:saved('Owned denied turn complete'),'Denied Rules turn did not complete')
                 entry=state.read(store/'index.json')['chats'][0];cwd=Path(entry['folder'])/(entry.get('space')or'')

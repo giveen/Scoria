@@ -2,6 +2,11 @@
   "checks": [
     {
       "stage": "mcp-settings",
+      "name": "Add toolbar opens the server form",
+      "passed": true
+    },
+    {
+      "stage": "mcp-settings",
       "name": "Empty stdio command is rejected before any process starts",
       "passed": true
     },
@@ -77,6 +82,6 @@
     }
   ],
   "error": null,
-  "binary_sha256": "a9eb92fba55694dcb6f28bf2718d667e2505b476e0e1ea213c0029524a42067d",
+  "binary_sha256": "b3deb9f82ec56f77c83c01c54cf955bc34c9293db605dc627e674f39ae49fb41",
   "limits": "Private loopback MCP only; source visual comparison and remaining transport/discovery settings gaps are separate."
 }

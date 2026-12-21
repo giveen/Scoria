@@ -49,7 +49,7 @@ def main():
                 controls.click_word(f,"Earlier");previous=output/f.shot("previous-month")
                 f.check("Earlier month controls render different calendar scopes",len({initial.read_bytes(),current.read_bytes(),previous.read_bytes()})==3)
                 controls.click_word(f,"Later");controls.click_word(f,"Later")
-                f.click(981,134);f.shot("closed-settings");f.click(650,500);f.text("Count this owned request");f.shot("request-ready");f.keys("Return")
+                f.click(981,134);f.shot("closed-settings");f.click(650,482);f.text("Count this owned request");f.shot("request-ready");f.keys("Return")
                 f.expect_text("USAGE_REPLY_SENTINEL","The real native provider reply completes")
                 state.wait(lambda:"custom|owned-usage" in state.read(ledger)["days"][str(date.today())],"Completed request did not persist usage")
                 saved=state.read(ledger);row=saved["days"][str(date.today())]["custom|owned-usage"]

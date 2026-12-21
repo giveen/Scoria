@@ -1,6 +1,6 @@
 use scoria::workspace_mode;
 use serde_json::{Value, json};
-use workspace_mode::{Mode, Switch, Workspace, is_plain, memory_enabled, new_folder};
+use workspace_mode::{Mode, SplitMemory, Switch, Workspace, is_plain, memory_enabled, new_folder};
 fn reference() -> Value {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let output = std::process::Command::new("node")
@@ -181,4 +181,78 @@ fn text_autosave_keeps_source_memory_only_files_and_opaque_existing_snapshots() 
     let before = store.read("drafts/bad").unwrap();
     assert!(workspace_mode::save_text_draft(&store, "bad", None, false, "new").is_err());
     assert_eq!(store.read("drafts/bad").unwrap(), before);
+}
+
+#[test]
+fn split_memory_restores_only_open_existing_secondary_chat() {
+    let memory = SplitMemory {
+        open: true,
+        chat: Some("plain-b".into()),
+        ratio: Some(0.62),
+    };
+    assert_eq!(
+        memory.restore_chat(|id| id == "plain-b", Some("plain-a")),
+        Some("plain-b".into())
+    );
+    assert_eq!(memory.restore_chat(|_| true, Some("plain-b")), None);
+    assert_eq!(memory.restore_chat(|_| false, None), None);
+    let closed = SplitMemory {
+        open: false,
+        chat: Some("plain-b".into()),
+        ratio: Some(0.4),
+    };
+    assert_eq!(closed.restore_chat(|_| true, None), None);
+}
+
+#[test]
+fn split_pairs_clean_set_remove_and_prune_like_source() {
+    use workspace_mode::{
+        SplitPair, clean_pairs, pair_for, prune_pairs, remove_pair_for, set_pair,
+    };
+    let cleaned = clean_pairs(vec![
+        SplitPair {
+            left: "a".into(),
+            right: "a".into(),
+            ratio: 0.5,
+        },
+        SplitPair {
+            left: "a".into(),
+            right: "b".into(),
+            ratio: 2.0,
+        },
+        SplitPair {
+            left: "b".into(),
+            right: "c".into(),
+            ratio: 0.5,
+        },
+        SplitPair {
+            left: "d".into(),
+            right: "e".into(),
+            ratio: -1.0,
+        },
+    ]);
+    assert_eq!(
+        cleaned,
+        vec![
+            SplitPair {
+                left: "a".into(),
+                right: "b".into(),
+                ratio: 1.0
+            },
+            SplitPair {
+                left: "d".into(),
+                right: "e".into(),
+                ratio: 0.0
+            },
+        ]
+    );
+    let mut pairs = cleaned;
+    assert_eq!(set_pair(&mut pairs, "c", "b", 0.7).unwrap().ratio, 0.7);
+    assert_eq!(pair_for(&pairs, "a"), None, "re-pairing drops the old pair");
+    assert_eq!(pair_for(&pairs, "b").unwrap().left, "c");
+    assert_eq!(set_pair(&mut pairs, "c", "c", 0.5), None);
+    assert!(remove_pair_for(&mut pairs, "c"));
+    assert!(!remove_pair_for(&mut pairs, "c"));
+    assert!(prune_pairs(&mut pairs, |id| id == "d"));
+    assert!(pairs.is_empty());
 }

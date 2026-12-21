@@ -26,8 +26,8 @@ def main():
             def show():
                 f.keys('ctrl+alt+q');state.wait(lambda:bool(locate()),'Quick shortcut did not show its window');f.window=locate();ui.expected_size=(380,540);state.capture.run(['xdotool','windowmove',f.window,'0','0'],ui.env);state.capture.run(['xdotool','windowfocus','--sync',f.window],ui.env);time.sleep(.4)
             try:
-                f.click(630,500);f.text(main_text);state.wait(lambda:draft.exists() and state.read(draft).get('text')==main_text,'Main new composer did not autosave');before=state.read(draft)
-                controls.click_word(f,'Split');controls.click_word(f,'Ask',min_x=800);f.text('SPLIT_UNSENT_OWNER');time.sleep(.4)
+                f.click(630,474);f.text(main_text);state.wait(lambda:draft.exists() and state.read(draft).get('text')==main_text,'Main new composer did not autosave');before=state.read(draft)
+                f.click(1200,32);controls.click_word(f,'Ask',min_x=800);f.text('SPLIT_UNSENT_OWNER');time.sleep(.4)
                 f.check('Typing in a blank split never overwrites main new draft',state.read(draft)==before);f.shot('blank-split-owner')
                 time.sleep(.5);show();f.text('Quick submitted ownership question');time.sleep(.4)
                 f.check('Typing in a blank Quick peer never overwrites main new draft',state.read(draft)==before)

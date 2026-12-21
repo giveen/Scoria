@@ -73,7 +73,10 @@ opens the new branch only when its original owner remains active, idle,
 without an editor/approval/routine, and still has the same protection state.
 Otherwise the published branch stays available in the list. Protected keys
 transfer only from the still-unlocked owner. Read-only, locked, busy, temporary
-and Quick owners cannot publish a fork through these actions.
+and Quick owners cannot publish a fork through these actions. Message editors are
+now per chat: an open edit in another chat does not block forking the active
+chat; only an edit in the active chat is checked. The fork row uses the Source
+10 + depth·16 padding, centered 14px fork glyph and active-row glyph color.
 
 `smoke-native-forks.py` exercises the real native UI against private source-format
 stores, original WebCrypto envelopes, actual password dialogs and an owned

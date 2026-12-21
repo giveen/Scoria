@@ -345,6 +345,405 @@ def binary_target(binary):
     raise ValueError("Unsupported native executable format")
 
 
+WEB_DIRECTORIES = ("src", "whats-new", "brands", "sounds")
+WEB_FILES = ("index.html", "quick-photo.html")
+WEB_DESKTOP_FILES = ("icon.png", "icon.svg", "icon.ico", "cursor.png")
+
+
+def copy_web_assets(base):
+    """Bundle the Source app page and assets used by the opt-in LAN web server."""
+    web = base / "web"
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
+    for name in WEB_DIRECTORIES:
+        source = ROOT / name
+        if not source.is_dir():
+            raise ValueError(f"Missing web asset directory: {name}")
+        shutil.copytree(source, web / name, ignore=ignore)
+    for name in WEB_FILES:
+        shutil.copyfile(ROOT / name, web / name)
+    (web / "desktop").mkdir(parents=True, exist_ok=True)
+    for name in WEB_DESKTOP_FILES:
+        shutil.copyfile(ROOT / "desktop" / name, web / "desktop" / name)
+
+
+LINUX_INSTALL = r'''#!/bin/sh
+# Scoria GPUI user installer. Installs into an explicit per-user prefix, a launcher
+# symlink, a desktop entry and an icon. It never uses sudo or deletes unrelated files.
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
+prefix="$data_home/scoria-gpui"
+bin_dir="${XDG_BIN_HOME:-$HOME/.local/bin}"
+usage() {
+  printf '%s\n' "Usage: ./install.sh [--prefix ABSOLUTE_DIR] [--bin-dir ABSOLUTE_DIR]"
+  printf '%s\n' "Installs Scoria GPUI for the current user. No administrator rights are needed."
+}
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --prefix)
+      [ "$#" -ge 2 ] || { echo "install.sh: --prefix needs a directory" >&2; exit 2; }
+      prefix=$2; shift 2 ;;
+    --bin-dir)
+      [ "$#" -ge 2 ] || { echo "install.sh: --bin-dir needs a directory" >&2; exit 2; }
+      bin_dir=$2; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "install.sh: unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+case "$prefix" in /*) ;; *) echo "install.sh: --prefix must be an absolute path" >&2; exit 2 ;; esac
+case "$bin_dir" in /*) ;; *) echo "install.sh: --bin-dir must be an absolute path" >&2; exit 2 ;; esac
+while :; do
+  case "$prefix" in */) prefix=${prefix%/} ;; *) break ;; esac
+done
+while :; do
+  case "$bin_dir" in */) bin_dir=${bin_dir%/} ;; *) break ;; esac
+done
+[ -n "$prefix" ] && [ "$prefix" != "/" ] && [ "$prefix" != "${HOME%/}" ] || {
+  echo "install.sh: refusing unsafe --prefix" >&2; exit 2;
+}
+[ -n "$bin_dir" ] && [ "$bin_dir" != "/" ] || {
+  echo "install.sh: refusing unsafe --bin-dir" >&2; exit 2;
+}
+case "$prefix" in
+  *'"'*|*'`'*|*'$'*|*'\\'*|*'
+'*) echo "install.sh: unsupported character in --prefix" >&2; exit 2 ;;
+esac
+[ -d "$here/bin" ] && [ -f "$here/bin/scoria-gpui" ] && [ -f "$here/web/index.html" ] || {
+  echo "install.sh: run this script from the extracted Scoria GPUI archive" >&2; exit 1;
+}
+if [ -L "$prefix" ] || { [ -e "$prefix" ] && [ ! -d "$prefix" ]; }; then
+  echo "install.sh: destination is not a real directory: $prefix" >&2; exit 1;
+fi
+install -d -m 0755 "$prefix" "$bin_dir"
+for item in bin web share third-party LICENSE README.txt manifest.json; do
+  if [ -L "$here/$item" ]; then echo "install.sh: refusing symlink in archive: $item" >&2; exit 1; fi
+  if [ -L "$prefix/$item" ]; then echo "install.sh: refusing symlink destination: $prefix/$item" >&2; exit 1; fi
+  if [ -e "$here/$item" ]; then
+    if [ -e "$prefix/$item" ]; then rm -rf -- "$prefix/$item"; fi
+    cp -R -- "$here/$item" "$prefix/$item"
+  fi
+done
+cp -- "$here/uninstall.sh" "$prefix/uninstall.sh"
+chmod 0755 "$prefix/bin/scoria-gpui" "$prefix/uninstall.sh"
+printf '%s\n' 'com.scoria.gpui' > "$prefix/.scoria-install"
+icon_dir="$data_home/icons/hicolor/512x512/apps"
+install -d -m 0755 "$data_home/applications" "$icon_dir"
+icon="$icon_dir/com.scoria.gpui.png"
+install -m 0644 "$here/share/icons/hicolor/512x512/apps/com.scoria.gpui.png" "$icon"
+desktop="$data_home/applications/com.scoria.gpui.desktop"
+printf '%s\n' \
+  '[Desktop Entry]' \
+  'Type=Application' \
+  'Name=Scoria GPUI' \
+  'Comment=Native Scoria migration preview' \
+  "Exec=\"$prefix/bin/scoria-gpui\"" \
+  'Icon=com.scoria.gpui' \
+  'Terminal=false' \
+  'Categories=Utility;' \
+  'StartupWMClass=scoria' \
+  "X-Scoria-Install=$prefix" > "$desktop"
+chmod 0644 "$desktop"
+link="$bin_dir/scoria-gpui"
+if [ -L "$link" ]; then
+  current=$(readlink "$link" 2>/dev/null || true)
+  if [ "$current" != "$prefix/bin/scoria-gpui" ]; then
+    echo "install.sh: launcher symlink already points elsewhere: $link" >&2; exit 1;
+  fi
+elif [ -e "$link" ]; then
+  echo "install.sh: launcher path already exists: $link" >&2; exit 1;
+else
+  ln -s -- "$prefix/bin/scoria-gpui" "$link"
+fi
+printf '%s\n' "Installed Scoria GPUI to $prefix"
+printf '%s\n' "Launcher: $link"
+printf '%s\n' "Desktop entry: $desktop"
+'''
+
+LINUX_UNINSTALL = r'''#!/bin/sh
+# Remove a per-user Scoria GPUI install created by install.sh. Removes only the
+# recorded prefix, launcher symlink that points to it, desktop entry and icon.
+set -eu
+data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
+prefix="$data_home/scoria-gpui"
+bin_dir="${XDG_BIN_HOME:-$HOME/.local/bin}"
+usage() {
+  printf '%s\n' "Usage: ./uninstall.sh [--prefix ABSOLUTE_DIR] [--bin-dir ABSOLUTE_DIR]"
+  printf '%s\n' "Removes only a Scoria GPUI install; user chats and settings stay untouched."
+}
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --prefix)
+      [ "$#" -ge 2 ] || { echo "uninstall.sh: --prefix needs a directory" >&2; exit 2; }
+      prefix=$2; shift 2 ;;
+    --bin-dir)
+      [ "$#" -ge 2 ] || { echo "uninstall.sh: --bin-dir needs a directory" >&2; exit 2; }
+      bin_dir=$2; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "uninstall.sh: unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+case "$prefix" in /*) ;; *) echo "uninstall.sh: --prefix must be an absolute path" >&2; exit 2 ;; esac
+case "$bin_dir" in /*) ;; *) echo "uninstall.sh: --bin-dir must be an absolute path" >&2; exit 2 ;; esac
+while :; do case "$prefix" in */) prefix=${prefix%/} ;; *) break ;; esac; done
+while :; do case "$bin_dir" in */) bin_dir=${bin_dir%/} ;; *) break ;; esac; done
+[ -n "$prefix" ] && [ "$prefix" != "/" ] && [ "$prefix" != "${HOME%/}" ] || {
+  echo "uninstall.sh: refusing unsafe --prefix" >&2; exit 2;
+}
+marker="$prefix/.scoria-install"
+[ -f "$marker" ] && [ -d "$prefix" ] && [ ! -L "$prefix" ] && grep -qx 'com.scoria.gpui' "$marker" || {
+  echo "uninstall.sh: $prefix is not a recorded Scoria GPUI install" >&2; exit 1;
+}
+link="$bin_dir/scoria-gpui"
+if [ -L "$link" ]; then
+  current=$(readlink "$link" 2>/dev/null || true)
+  if [ "$current" = "$prefix/bin/scoria-gpui" ]; then rm -f -- "$link"; fi
+fi
+desktop="$data_home/applications/com.scoria.gpui.desktop"
+owned_icon=0
+if [ -f "$desktop" ] && [ ! -L "$desktop" ] && grep -Fqx "X-Scoria-Install=$prefix" "$desktop"; then
+  rm -f -- "$desktop"
+  owned_icon=1
+fi
+if [ "$owned_icon" -eq 1 ]; then
+  rm -f -- "$data_home/icons/hicolor/512x512/apps/com.scoria.gpui.png"
+fi
+for item in bin web share third-party LICENSE README.txt manifest.json uninstall.sh .scoria-install; do
+  if [ -L "$prefix/$item" ] || [ -e "$prefix/$item" ]; then
+    rm -rf -- "$prefix/$item"
+  fi
+done
+rmdir "$prefix" 2>/dev/null || true
+printf '%s\n' "Removed Scoria GPUI from $prefix"
+'''
+
+WINDOWS_INSTALL = r'''# Scoria GPUI per-user installer. Run from an extracted archive in PowerShell.
+[CmdletBinding()]
+param(
+    [string]$InstallDir = '',
+    [switch]$DesktopShortcut,
+    [switch]$NoShortcuts
+)
+$ErrorActionPreference = 'Stop'
+$source = [System.IO.Path]::GetFullPath($PSScriptRoot)
+if ([string]::IsNullOrWhiteSpace($InstallDir)) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\Scoria GPUI' }
+$target = [System.IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+if ([System.IO.Path]::GetPathRoot($target).TrimEnd('\') -eq $target) { throw 'Refusing to install into a drive root' }
+if (-not (Test-Path -LiteralPath (Join-Path $source 'manifest.json') -PathType Leaf)) { throw 'Run install.ps1 from the extracted Scoria GPUI archive' }
+if (-not (Test-Path -LiteralPath (Join-Path $source 'Scoria-GPUI.exe') -PathType Leaf)) { throw 'Scoria-GPUI.exe is missing from the archive' }
+$manifest = Get-Content -Raw -LiteralPath (Join-Path $source 'manifest.json') | ConvertFrom-Json
+if ($manifest.platform -ne 'windows') { throw 'This archive is not a Windows package' }
+if (Test-Path -LiteralPath $target) {
+    if (-not (Test-Path -LiteralPath (Join-Path $target 'manifest.json') -PathType Leaf)) { throw "Destination already exists and is not a Scoria GPUI install: $target" }
+    $existing = Get-Content -Raw -LiteralPath (Join-Path $target 'manifest.json') | ConvertFrom-Json
+    if ($existing.platform -ne 'windows') { throw "Destination manifest is not Windows: $target" }
+}
+$parent = Split-Path -Parent $target
+if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+$stage = Join-Path $parent ('.scoria-install-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $stage | Out-Null
+try {
+    foreach ($item in @('Scoria-GPUI.exe', 'web', 'third-party', 'LICENSE', 'README.txt', 'manifest.json', 'uninstall.ps1')) {
+        $from = Join-Path $source $item
+        if (Test-Path -LiteralPath $from) {
+            $to = Join-Path $stage $item
+            if ((Get-Item -LiteralPath $from).Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw "Refusing symlink or reparse point: $item" }
+            Copy-Item -LiteralPath $from -Destination $to -Recurse -Force
+        }
+    }
+    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+    Move-Item -LiteralPath $stage -Destination $target
+} catch {
+    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    throw
+}
+if (-not $NoShortcuts) {
+    $shell = New-Object -ComObject WScript.Shell
+    $exe = Join-Path $target 'Scoria-GPUI.exe'
+    function Set-Shortcut([string]$LinkPath) {
+        $shortcut = $shell.CreateShortcut($LinkPath)
+        $shortcut.TargetPath = $exe
+        $shortcut.WorkingDirectory = $target
+        $shortcut.Description = 'Scoria GPUI'
+        $shortcut.Save()
+    }
+    $start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+    if (Test-Path -LiteralPath $start) { Set-Shortcut (Join-Path $start 'Scoria GPUI.lnk') }
+    if ($DesktopShortcut) {
+        $desktop = [Environment]::GetFolderPath('Desktop')
+        if ($desktop) { Set-Shortcut (Join-Path $desktop 'Scoria GPUI.lnk') }
+    }
+}
+Write-Host "Installed Scoria GPUI to $target"
+'''
+
+WINDOWS_UNINSTALL = r'''# Remove a per-user Scoria GPUI install created by install.ps1.
+[CmdletBinding()]
+param(
+    [string]$InstallDir = '',
+    [switch]$RemoveData
+)
+$ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($InstallDir)) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\Scoria GPUI' }
+$target = [System.IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+if ([System.IO.Path]::GetPathRoot($target).TrimEnd('\') -eq $target) { throw 'Refusing to remove a drive root' }
+if (-not (Test-Path -LiteralPath (Join-Path $target 'manifest.json') -PathType Leaf)) { throw "Not a Scoria GPUI install: $target" }
+$manifest = Get-Content -Raw -LiteralPath (Join-Path $target 'manifest.json') | ConvertFrom-Json
+if ($manifest.platform -ne 'windows') { throw "Not a Windows Scoria GPUI install: $target" }
+$links = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoria GPUI.lnk'))
+$desktop = [Environment]::GetFolderPath('Desktop')
+if ($desktop) { $links += (Join-Path $desktop 'Scoria GPUI.lnk') }
+foreach ($link in $links) {
+    if ($link -and (Test-Path -LiteralPath $link -PathType Leaf)) { Remove-Item -LiteralPath $link -Force }
+}
+Remove-Item -LiteralPath $target -Recurse -Force
+if ($RemoveData) {
+    $data = Join-Path $env:LOCALAPPDATA 'scoria-gpui'
+    if (Test-Path -LiteralPath $data -PathType Container) { Remove-Item -LiteralPath $data -Recurse -Force }
+}
+Write-Host "Removed Scoria GPUI from $target"
+'''
+
+MACOS_INSTALL = r'''#!/bin/sh
+# Move Scoria GPUI.app into an applications directory for the current user.
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+app_name='Scoria GPUI.app'
+source="$here/$app_name"
+applications='/Applications'
+replace=0
+usage() {
+  printf '%s\n' "Usage: ./install.command [--applications ABSOLUTE_DIR] [--replace]"
+  printf '%s\n' "Copies Scoria GPUI.app into Applications. No administrator prompt is attempted."
+}
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --applications)
+      [ "$#" -ge 2 ] || { echo "install.command: --applications needs a directory" >&2; exit 2; }
+      applications=$2; shift 2 ;;
+    --replace) replace=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "install.command: unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+case "$applications" in /*) ;; *) echo "install.command: --applications must be absolute" >&2; exit 2 ;; esac
+while :; do case "$applications" in */) applications=${applications%/} ;; *) break ;; esac; done
+[ -n "$applications" ] && [ "$applications" != "/" ] || { echo "install.command: refusing unsafe applications directory" >&2; exit 2; }
+[ -d "$source" ] && [ -f "$source/Contents/Info.plist" ] || { echo "install.command: run from the extracted Scoria GPUI archive" >&2; exit 1; }
+[ -d "$applications" ] && [ -w "$applications" ] || { echo "install.command: cannot write to $applications; use --applications with a writable directory" >&2; exit 1; }
+target="$applications/$app_name"
+if [ -e "$target" ] || [ -L "$target" ]; then
+  [ "$replace" -eq 1 ] || { echo "install.command: $target exists; use --replace to update it" >&2; exit 1; }
+  [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$target/Contents/Info.plist" ] && grep -q 'com.scoria.app' "$target/Contents/Info.plist" || {
+    echo "install.command: refusing to replace an unrelated file" >&2; exit 1;
+  }
+fi
+stage="$applications/.Scoria GPUI.app.install-$$"
+cleanup() { rm -rf -- "$stage"; }
+trap cleanup EXIT HUP INT TERM
+ditto "$source" "$stage"
+if [ -e "$target" ] || [ -L "$target" ]; then rm -rf -- "$target"; fi
+mv -- "$stage" "$target"
+trap - EXIT HUP INT TERM
+printf '%s\n' "Installed Scoria GPUI to $target"
+'''
+
+MACOS_UNINSTALL = r'''#!/bin/sh
+# Remove Scoria GPUI.app from an applications directory.
+set -eu
+applications='/Applications'
+remove_data=0
+usage() {
+  printf '%s\n' "Usage: ./uninstall.command [--applications ABSOLUTE_DIR] [--remove-data]"
+  printf '%s\n' "Removes only the Scoria GPUI app bundle; add --remove-data to remove its native profile."
+}
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --applications)
+      [ "$#" -ge 2 ] || { echo "uninstall.command: --applications needs a directory" >&2; exit 2; }
+      applications=$2; shift 2 ;;
+    --remove-data) remove_data=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "uninstall.command: unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+case "$applications" in /*) ;; *) echo "uninstall.command: --applications must be absolute" >&2; exit 2 ;; esac
+while :; do case "$applications" in */) applications=${applications%/} ;; *) break ;; esac; done
+[ -n "$applications" ] && [ "$applications" != "/" ] || { echo "uninstall.command: refusing unsafe applications directory" >&2; exit 2; }
+target="$applications/Scoria GPUI.app"
+[ -d "$target" ] && [ ! -L "$target" ] && [ -f "$target/Contents/Info.plist" ] && grep -q 'com.scoria.app' "$target/Contents/Info.plist" || {
+  echo "uninstall.command: not a Scoria GPUI app bundle: $target" >&2; exit 1;
+}
+rm -rf -- "$target"
+if [ "$remove_data" -eq 1 ]; then
+  data="${HOME%/}/Library/Application Support/scoria-gpui"
+  if [ -d "$data" ] && [ ! -L "$data" ]; then rm -rf -- "$data"; fi
+fi
+printf '%s\n' "Removed Scoria GPUI from $target"
+'''
+
+
+def write_installer(file, content):
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(content, encoding="utf-8", newline="\n")
+    file.chmod(0o755)
+
+
+def archive_internal_manifest(archive, system):
+    """Read only the small top-level manifest from an archive for verification."""
+    if system == "linux":
+        with tarfile.open(archive) as bundle:
+            members = [member for member in bundle.getmembers() if member.isfile() and member.name.endswith("/manifest.json")]
+            if len(members) != 1:
+                raise ValueError("Archive must contain exactly one top-level manifest.json")
+            stream = bundle.extractfile(members[0])
+            if stream is None or members[0].size > 1024 * 1024:
+                raise ValueError("Archive manifest is missing or too large")
+            return json.loads(stream.read().decode("utf-8"))
+    with zipfile.ZipFile(archive) as bundle:
+        names = [name for name in bundle.namelist() if name.endswith("/manifest.json") and not name.startswith("web/")]
+        if len(names) != 1:
+            raise ValueError("Archive must contain exactly one top-level manifest.json")
+        info = bundle.getinfo(names[0])
+        if info.file_size > 1024 * 1024:
+            raise ValueError("Archive manifest is too large")
+        return json.loads(bundle.read(info).decode("utf-8"))
+
+
+def verify_release_manifest(manifest_path):
+    """Verify one generated release sidecar against its archive and checksum."""
+    path = Path(manifest_path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Release manifest must be a regular file")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise ValueError("Invalid release manifest schema")
+    for field in ("version", "platform", "architecture", "archive", "binary"):
+        if not isinstance(data.get(field), str) or not data[field]:
+            raise ValueError(f"Invalid release manifest {field}")
+    if data["platform"] not in ("linux", "windows", "macos"):
+        raise ValueError("Invalid release manifest platform")
+    archive_name = data["archive"]
+    if not review_relative(archive_name) or "/" in archive_name:
+        raise ValueError("Invalid release manifest archive name")
+    archive = path.parent / archive_name
+    if archive.is_symlink() or not archive.is_file():
+        raise ValueError("Release archive is missing or not a regular file")
+    if archive.stat().st_size != data.get("archive_size"):
+        raise ValueError("Release archive size does not match its manifest")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != data.get("archive_sha256") or not sha256_text(data.get("archive_sha256")):
+        raise ValueError("Release archive SHA-256 does not match its manifest")
+    sidecar = archive.with_name(archive.name + ".sha256")
+    if sidecar.is_symlink() or not sidecar.is_file() or sidecar.read_text(encoding="ascii").strip() != f"{digest}  {archive_name}":
+        raise ValueError("Release archive checksum sidecar does not match")
+    internal = archive_internal_manifest(archive, data["platform"])
+    if internal.get("binary_sha256") != data.get("binary_sha256") or internal.get("platform") != data["platform"] or internal.get("architecture") != data["architecture"]:
+        raise ValueError("Internal archive manifest does not match release manifest")
+    if data.get("signed") is not False or data.get("signature") is not None:
+        raise ValueError("Unsigned release manifest must not claim a signature")
+    return data
+
+
 def package(binary, output, system, arch, metadata=None):
     binary = binary.resolve(strict=True)
     if not binary.is_file():
@@ -406,7 +805,23 @@ def package(binary, output, system, arch, metadata=None):
             shutil.copyfile(ROOT / "desktop/icon.png", icon)
         shutil.copyfile(binary, executable)
         executable.chmod(0o755)
+        if system == "linux":
+            write_installer(base / "install.sh", LINUX_INSTALL)
+            write_installer(base / "uninstall.sh", LINUX_UNINSTALL)
+            install_aids = ["install.sh", "uninstall.sh"]
+        elif system == "windows":
+            write_installer(base / "install.ps1", WINDOWS_INSTALL)
+            write_installer(base / "uninstall.ps1", WINDOWS_UNINSTALL)
+            install_aids = ["install.ps1", "uninstall.ps1"]
+        else:
+            write_installer(base / "install.command", MACOS_INSTALL)
+            write_installer(base / "uninstall.command", MACOS_UNINSTALL)
+            install_aids = ["install.command", "uninstall.command"]
         shutil.copyfile(ROOT / "LICENSE", base / "LICENSE")
+        copy_web_assets(base)
+        whats_new_src = ROOT / "whats-new"
+        if whats_new_src.is_dir():
+            shutil.copytree(whats_new_src, base / "whats-new")
         dependency_count = dependency_notices(metadata, base / "third-party") if metadata else 0
         (base / "README.txt").write_text(
             "Scoria GPUI migration preview\n\n"
@@ -414,13 +829,22 @@ def package(binary, output, system, arch, metadata=None):
             "Run with --profile PATH to use an isolated review profile. The default native\n"
             "profile is scoria-gpui in the platform local-data directory; Electron data and\n"
             "credentials are not automatically migrated. Do not share a live profile.\n\n"
-            "Linux: run bin/scoria-gpui. A desktop entry and icon are under share/;\n"
-            "the desktop entry requires bin/ on PATH. System dependencies include\n"
-            "fontconfig, FreeType, X11/XCB, xkbcommon/X11, Wayland and Vulkan (a working\n"
-            "hardware or software driver). This archive does not bundle those libraries.\n"
-            "Windows: run Scoria-GPUI.exe. macOS: open Scoria GPUI.app.\n"
-            "Windows and macOS archives are unsigned development builds; signing,\n"
-            "notarization, installers and updates remain separate migration work.\n\n"
+            "Linux: run bin/scoria-gpui, or run ./install.sh for a per-user install\n"
+            "(default prefix: $XDG_DATA_HOME/scoria-gpui, launcher: ~/.local/bin/scoria-gpui).\n"
+            "Use ./uninstall.sh with the same --prefix/--bin-dir values to remove it.\n"
+            "System dependencies include fontconfig, FreeType, X11/XCB, xkbcommon/X11,\n"
+            "Wayland and Vulkan (a working hardware or software driver). This archive does\n"
+            "not bundle those libraries.\n"
+            "Windows: run Scoria-GPUI.exe, or run install.ps1 in PowerShell for a per-user\n"
+            "install under LocalAppData (use -DesktopShortcut for a desktop shortcut).\n"
+            "Run uninstall.ps1 from the installed folder to remove it.\n"
+            "macOS: open Scoria GPUI.app, or run ./install.command to copy it into\n"
+            "Applications (use --applications DIR and --replace as needed). Run\n"
+            "./uninstall.command to remove the app bundle.\n"
+            "Windows and macOS archives are unsigned development builds; code signing,\n"
+            "notarization and platform packaging (DMG/NSIS) remain separate work.\n"
+            "The updater accepts only SHA-256-verified release assets and never installs\n"
+            "without a user action.\n\n"
             "Optional features require installed Chrome/Chromium, ffmpeg, poppler tools,\n"
             "unzip, provider CLIs or MCP servers. No Electron/Node runtime is needed for\n"
             "the native UI. No models, accounts, profiles or credentials are bundled.\n",
@@ -439,7 +863,10 @@ def package(binary, output, system, arch, metadata=None):
             "source_revision_at_packaging": revision, "source_dirty_at_packaging": dirty,
             "binary": executable.relative_to(base).as_posix(),
             "binary_sha256": binary_digest,
+            "web_root": "web",
             "dependency_notice_entries": dependency_count,
+            "install_aids": install_aids,
+            "signed": False,
         }
         (base / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         archive = staging / destination.name
@@ -457,6 +884,23 @@ def package(binary, output, system, arch, metadata=None):
         checksum = staging / "checksum"
         checksum.write_text(f"{digest}  {destination.name}\n", encoding="ascii")
         os.replace(checksum, destination.with_name(destination.name + ".sha256"))
+        release = {
+            "schema": 1,
+            "version": version,
+            "platform": system,
+            "architecture": arch,
+            "archive": destination.name,
+            "archive_size": destination.stat().st_size,
+            "archive_sha256": digest,
+            "binary": manifest["binary"],
+            "binary_sha256": binary_digest,
+            "release_url": f"https://github.com/giveen/Scoria/releases/download/v{version}/{destination.name}",
+            "signed": False,
+            "signature": None,
+        }
+        release_file = staging / "release.json"
+        release_file.write_text(json.dumps(release, indent=2) + "\n", encoding="utf-8")
+        os.replace(release_file, destination.with_name(destination.name + ".release.json"))
     return destination
 
 
@@ -464,7 +908,8 @@ def main():
     systems = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}
     architectures = {"AMD64": "x86_64", "arm64": "aarch64"}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--binary", type=Path)
+    parser.add_argument("--verify-release", type=Path, help="Verify a generated .release.json sidecar and its archive")
     parser.add_argument("--output", type=Path, default=ROOT / "rust/dist")
     parser.add_argument("--platform", choices=["linux", "macos", "windows"],
                         default=systems.get(platform.system()))
@@ -473,6 +918,12 @@ def main():
     parser.add_argument("--target", help="Cargo target triple; defaults to the installed Rust host")
     args = parser.parse_args()
     try:
+        if args.verify_release:
+            verified = verify_release_manifest(args.verify_release)
+            print(json.dumps({"verified": True, "archive": verified["archive"], "archive_sha256": verified["archive_sha256"]}))
+            return
+        if args.binary is None:
+            parser.error("--binary is required unless --verify-release is used")
         host = command_text(["rustc", "+1.100.1", "-vV"])
         target = args.target or next(line.removeprefix("host: ") for line in host.splitlines() if line.startswith("host: "))
         target_platform = "windows" if "windows" in target else "macos" if "apple-darwin" in target else "linux" if "linux" in target else None

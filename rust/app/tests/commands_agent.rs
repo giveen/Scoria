@@ -106,6 +106,7 @@ fn scope(temp: &Temp, full: bool) -> AgentContext {
         mcp: Default::default(),
         skills: None,
         routines: None,
+        helpers: None,
     }
 }
 #[test]

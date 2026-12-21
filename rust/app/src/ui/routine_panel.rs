@@ -1,6 +1,13 @@
 use super::*;
 use scoria::routines::{BeginResult, ChatAvailability, RoutineService, StartedRun};
+use std::cell::Cell;
 use std::collections::BTreeSet;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoutinePanelMode {
+    Chat,
+    New,
+}
 
 #[derive(Clone)]
 pub enum RoutineCommand {
@@ -20,9 +27,11 @@ pub(super) struct RoutineUi {
     pub service: Option<Arc<RoutineService>>,
     pub busy: Arc<Mutex<BTreeSet<String>>>,
     worker: Option<(StartedRun, Entity<Scoria>)>,
-    editing: bool,
-    id: Option<String>,
-    chat: Option<String>,
+    pub(super) editing: bool,
+    pub(super) id: Option<String>,
+    pub(super) chat: Option<String>,
+    pub(super) panel_mode: Option<RoutinePanelMode>,
+    pub(super) panel_bounds: Cell<Option<Bounds<Pixels>>>,
     kind: String,
     original_kind: String,
     original_fields: BTreeMap<String, String>,
@@ -43,6 +52,8 @@ impl RoutineUi {
             editing: false,
             id: None,
             chat: None,
+            panel_mode: None,
+            panel_bounds: Cell::new(None),
             kind: "daily".into(),
             original_kind: String::new(),
             original_fields: BTreeMap::new(),
@@ -55,6 +66,18 @@ impl RoutineUi {
             .lock()
             .map(|busy| busy.contains(chat))
             .unwrap_or(true)
+    }
+    pub fn dismiss_panel(&mut self) {
+        self.panel_mode = None;
+        self.editing = false;
+        self.panel_bounds.set(None);
+    }
+    pub fn open_list(&mut self, chat: Option<String>) {
+        self.chat = chat;
+        self.id = None;
+        self.editing = false;
+        self.panel_mode = Some(RoutinePanelMode::Chat);
+        self.panel_bounds.set(None);
     }
 }
 
@@ -71,10 +94,15 @@ impl Scoria {
                                 && !this.is_pane
                                 && !this.routine_worker
                                 && !this.read_only
-                                && let Err(error) = this.routine_tick(window, cx)
                             {
-                                this.routines.error = error.to_string();
-                                cx.notify();
+                                if let Err(error) = this.calendar_reminder_tick(window, cx) {
+                                    this.calendar.reminder_error = error.to_string();
+                                    cx.notify();
+                                }
+                                if let Err(error) = this.routine_tick(window, cx) {
+                                    this.routines.error = error.to_string();
+                                    cx.notify();
+                                }
                             }
                         })
                     })
@@ -142,7 +170,7 @@ impl Scoria {
             cx.notify();
         }
         service.claim_due()?;
-        if self.view == "routines" {
+        if self.overlay.as_deref() == Some("routines") {
             cx.notify();
         }
         for ticket in service.pending()? {
@@ -199,6 +227,10 @@ impl Scoria {
                 if !run.request.effort.is_empty() {
                     worker.pane_effort = run.request.effort.clone();
                 }
+                worker.pending_routine_entry = Some(json!({
+                    "routine": {"id": run.request.routine_id, "at": run.request.at},
+                    "at": chrono::Utc::now().timestamp_millis()
+                }));
                 worker.composer.update(cx, |input, cx| {
                     input.set_text(run.request.text.clone(), window, cx)
                 });
@@ -214,6 +246,51 @@ impl Scoria {
             break;
         }
         Ok(())
+    }
+
+    pub(super) fn mark_routine_pill(
+        &mut self,
+        chat: &str,
+        kind: &'static str,
+        item: &scoria::routines::Routine,
+        cx: &mut Context<Self>,
+    ) {
+        let now = chrono::Utc::now().timestamp_millis();
+        let entry = json!({
+            "role": "routine",
+            "kind": kind,
+            "routine": item.id,
+            "text": item.text,
+            "say": scoria::routine_words::pill_say(&item.rule, &self.prefs.language, now)
+        });
+        if self.active.as_deref() == Some(chat) {
+            self.conversation.messages.push(entry);
+            self.persist();
+            cx.notify();
+            return;
+        }
+        let in_pane = self
+            .split
+            .as_ref()
+            .is_some_and(|pane| pane.read(cx).active.as_deref() == Some(chat));
+        if in_pane && let Some(pane) = &self.split {
+            pane.update(cx, |pane, cx| {
+                pane.conversation.messages.push(entry);
+                pane.persist();
+                cx.notify();
+            });
+            return;
+        }
+        if let Ok(mut conversation) = self.library.conversation(&self.store, chat) {
+            conversation.messages.push(entry);
+            if let Err(error) = self
+                .library
+                .save_conversation(&self.store, chat, &conversation)
+            {
+                self.routines.error = error.to_string();
+            }
+            cx.notify();
+        }
     }
 
     pub(super) fn routine_command(
@@ -233,7 +310,7 @@ impl Scoria {
                         && (self.read_only
                             || self.busy
                             || self.pending_approval.is_some()
-                            || self.message_edit.is_some()
+                            || self.active_message_edit_exists()
                             || self.protection_changing.load(Ordering::Acquire))
                     {
                         anyhow::bail!("End the current reply or edit before creating a routine.");
@@ -340,7 +417,9 @@ impl Scoria {
                 RoutineCommand::Back => {
                     let creating = self.routines.id.is_none() && self.routines.chat.is_none();
                     self.routines.editing = false;
-                    if creating {
+                    if creating || self.routines.panel_mode == Some(RoutinePanelMode::New) {
+                        self.overlay = None;
+                        self.routines.dismiss_panel();
                         self.view = self.workspace_mode.state.mode.view().into();
                         window.focus(&self.composer.read(cx).focus_handle(cx), cx);
                     }
@@ -383,7 +462,7 @@ impl Scoria {
                             !self.read_only
                                 && !self.busy
                                 && self.pending_approval.is_none()
-                                && self.message_edit.is_none()
+                                && !self.active_message_edit_exists()
                                 && !self.protection_changing.load(Ordering::Acquire),
                             "End the current reply or edit before creating a routine."
                         );
@@ -401,12 +480,15 @@ impl Scoria {
                         data["locale"] = json!(self.prefs.language);
                         let item = service.create_owned(data)?;
                         self.library = Library::load(&self.store)?;
-                        self.routines.editing = false;
+                        self.routines.dismiss_panel();
+                        self.overlay = None;
                         self.open_chat(item.chat, window, cx);
                     } else if let Some(id) = &self.routines.id {
-                        service.update(id, &data)?;
+                        let updated = service.update(id, &data)?;
+                        self.mark_routine_pill(&updated.chat, "changed", &updated, cx);
                     } else {
-                        service.add(data)?;
+                        let item = service.add(data)?;
+                        self.mark_routine_pill(&item.chat, "set", &item, cx);
                     }
                     self.routines.editing = false;
                 }
@@ -414,7 +496,25 @@ impl Scoria {
                     service.update(&id, &json!({"paused":paused}))?;
                 }
                 RoutineCommand::Remove(id) => {
+                    let item = service.list()?.into_iter().find(|item| item.id == id);
                     service.remove(&id)?;
+                    let owner = item
+                        .as_ref()
+                        .map(|item| item.chat.clone())
+                        .or_else(|| self.routines.chat.clone())
+                        .or_else(|| self.active.clone());
+                    if let Some(item) = item {
+                        self.mark_routine_pill(&item.chat, "removed", &item, cx);
+                    }
+                    let remaining = service
+                        .list()?
+                        .into_iter()
+                        .any(|routine| Some(&routine.chat) == owner.as_ref());
+                    if !remaining && self.routines.panel_mode == Some(RoutinePanelMode::Chat) {
+                        self.overlay = None;
+                        self.routines.dismiss_panel();
+                        window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+                    }
                 }
                 RoutineCommand::Run(id) => {
                     service.run_now(&id)?;
@@ -431,181 +531,547 @@ impl Scoria {
         cx.notify();
     }
 
-    pub(super) fn routines_view(&self, cx: &Context<Self>) -> AnyElement {
-        let mut body = vec![
+    pub(super) fn close_routine_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.overlay = None;
+        self.routines.dismiss_panel();
+        window.focus(&self.composer.read(cx).focus_handle(cx), cx);
+        cx.notify();
+    }
+
+    fn routine_panel_page(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let plate = if light {
+            rgba(0x3c465a12)
+        } else {
+            rgba((0xffffff << 8) | 18)
+        };
+        let plate_over = if light {
+            rgba(0x3c465a1c)
+        } else {
+            rgba((0xffffff << 8) | 28)
+        };
+        let mode = self.routines.panel_mode.unwrap_or(RoutinePanelMode::Chat);
+        let show_editor = mode == RoutinePanelMode::New || self.routines.editing;
+        if !show_editor {
+            let mut body = Vec::new();
+            if !self.routines.error.is_empty() {
+                body.push(self.hint(self.routines.error.clone()).into_any_element());
+            }
+            let filter = self.routines.chat.clone().or_else(|| self.active.clone());
+            match &self.routines.service {
+                None => body.push(self.hint("Routines are unavailable.")),
+                Some(service) => match service.list() {
+                    Err(error) => body.push(self.hint(error.to_string())),
+                    Ok(mut items) => {
+                        if let Some(chat) = &filter {
+                            items.retain(|item| &item.chat == chat);
+                        } else {
+                            items.clear();
+                        }
+                        if items.is_empty() {
+                            body.push(self.hint(self.t("routine.empty")).into_any_element());
+                        }
+                        for item in items {
+                            let next = chrono::DateTime::from_timestamp_millis(item.next)
+                                .map(|time| {
+                                    time.with_timezone(&chrono::Local)
+                                        .format("%a %d %b %H:%M")
+                                        .to_string()
+                                })
+                                .unwrap_or_default();
+                            let done = !item.paused && item.next == 0;
+                            let state = if item.paused {
+                                "Paused".to_string()
+                            } else if done {
+                                "Done".to_string()
+                            } else {
+                                format!("Next: {next}")
+                            };
+                            let dim = item.paused || done;
+                            let mut row = vec![
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(design(8.))
+                                    .child(
+                                        svg()
+                                            .path("routine.svg")
+                                            .size(design(19.))
+                                            .flex_shrink_0()
+                                            .text_color(rgba((p.text << 8) | 179)),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .flex()
+                                            .flex_col()
+                                            .gap(design(2.))
+                                            .child(
+                                                div()
+                                                    .text_size(design(14.))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .line_height(design(19.))
+                                                    .line_clamp(2)
+                                                    .text_color(if dim {
+                                                        rgba((p.text << 8) | 128)
+                                                    } else {
+                                                        rgb(p.text)
+                                                    })
+                                                    .child(item.text.clone()),
+                                            )
+                                            .child(
+                                                div()
+                                                    .truncate()
+                                                    .text_size(design(12.))
+                                                    .text_color(rgba((p.text << 8) | 128))
+                                                    .child(state),
+                                            ),
+                                    )
+                                    .into_any_element(),
+                            ];
+                            if let Some(status) = item.last_status {
+                                row.push(
+                                    div()
+                                        .text_size(design(12.))
+                                        .text_color(rgba((p.text << 8) | 128))
+                                        .child(format!("Last run: {status:?}"))
+                                        .into_any_element(),
+                                );
+                            }
+                            if let Some(error) = item.last_error {
+                                row.push(
+                                    div()
+                                        .text_size(design(12.))
+                                        .text_color(rgba((p.text << 8) | 128))
+                                        .child(error)
+                                        .into_any_element(),
+                                );
+                            }
+                            let mut buttons =
+                                div().flex().flex_wrap().gap(design(2.)).child(self.button(
+                                    format!("edit-{}", item.id),
+                                    "Edit",
+                                    Command::Routine(RoutineCommand::Edit(item.id.clone())),
+                                    cx,
+                                ));
+                            buttons = buttons.child(self.button(
+                                format!("pause-{}", item.id),
+                                self.t(if item.paused {
+                                    "routine.resume"
+                                } else {
+                                    "routine.pause"
+                                }),
+                                Command::Routine(RoutineCommand::Pause(
+                                    item.id.clone(),
+                                    !item.paused,
+                                )),
+                                cx,
+                            ));
+                            buttons = buttons
+                                .child(self.button(
+                                    format!("run-{}", item.id),
+                                    self.t("routine.runNow"),
+                                    Command::Routine(RoutineCommand::Run(item.id.clone())),
+                                    cx,
+                                ))
+                                .when_some(item.active_run, |row, run| {
+                                    row.child(self.button(
+                                        format!("stop-{run}"),
+                                        "Stop",
+                                        Command::Routine(RoutineCommand::Stop(run)),
+                                        cx,
+                                    ))
+                                })
+                                .child(self.button(
+                                    format!("remove-{}", item.id),
+                                    self.t("routine.remove"),
+                                    Command::Routine(RoutineCommand::Remove(item.id)),
+                                    cx,
+                                ));
+                            row.push(buttons.into_any_element());
+                            body.push(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(design(4.))
+                                    .p(design(10.))
+                                    .rounded(design(16.))
+                                    .bg(rgb(p.raised))
+                                    .hover(move |s| s.bg(plate_over))
+                                    .children(row)
+                                    .into_any_element(),
+                            );
+                        }
+                    }
+                },
+            }
+            let mut page = div()
+                .flex()
+                .flex_col()
+                .gap(design(6.))
+                .children(body)
+                .into_any_element();
+            if mode == RoutinePanelMode::Chat {
+                page = div()
+                    .flex()
+                    .flex_col()
+                    .gap(design(6.))
+                    .child(page)
+                    .child(
+                        div()
+                            .id("new-routine")
+                            .focusable()
+                            .tab_stop(true)
+                            .role(Role::Button)
+                            .aria_label(self.t("routine.new"))
+                            .flex()
+                            .items_center()
+                            .gap(design(10.))
+                            .h(design(44.))
+                            .w_full()
+                            .mt(design(4.))
+                            .px(design(14.))
+                            .rounded(design(16.))
+                            .border(design(1.))
+                            .border_color(rgba((p.text << 8) | 20))
+                            .cursor_pointer()
+                            .text_size(design(14.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(rgba((p.text << 8) | 179))
+                            .hover(move |s| s.bg(plate).text_color(rgb(p.text)))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.command(Command::Routine(RoutineCommand::New), window, cx)
+                            }))
+                            .child("+")
+                            .child(self.t("routine.new")),
+                    )
+                    .into_any_element();
+            }
+            return page;
+        }
+        let mut body: Vec<AnyElement> = Vec::new();
+        if !self.routines.error.is_empty() {
+            body.push(self.hint(self.routines.error.clone()).into_any_element());
+        }
+        body.push(self.label(self.t("routine.task")));
+        body.push(
+            div()
+                .h(design(88.))
+                .w_full()
+                .px(design(13.))
+                .py(design(8.))
+                .rounded(design(16.))
+                .bg(plate)
+                .border(design(0.6))
+                .border_color(rgba((p.text << 8) | 14))
+                .child(self.inputs["routine-text"].clone())
+                .into_any_element(),
+        );
+        body.push(
             div()
                 .flex()
-                .justify_between()
-                .child(self.label("Routines"))
+                .flex_wrap()
+                .gap(design(5.))
+                .children(["once", "every", "daily", "weekly", "monthly"].map(|kind| {
+                    let selected = self.routines.kind == kind;
+                    let label = self.t(&format!("routine.kind.{kind}"));
+                    div()
+                        .id(SharedString::from(format!("routine-{kind}")))
+                        .focusable()
+                        .tab_stop(true)
+                        .role(Role::Button)
+                        .aria_label(label.clone())
+                        .h(design(28.))
+                        .px(design(11.))
+                        .rounded(design(14.))
+                        .flex()
+                        .items_center()
+                        .cursor_pointer()
+                        .text_size(design(13.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .when(selected, |s| {
+                            s.bg(rgb(p.text)).text_color(rgb(if light {
+                                0xffffff
+                            } else {
+                                0x141416
+                            }))
+                        })
+                        .when(!selected, |s| {
+                            s.bg(plate).text_color(rgba((p.text << 8) | 204))
+                        })
+                        .hover(move |s| s.bg(plate_over).text_color(rgb(p.text)))
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.command(
+                                Command::Routine(RoutineCommand::Kind(kind.into())),
+                                window,
+                                cx,
+                            )
+                        }))
+                        .child(label)
+                        .into_any_element()
+                }))
+                .into_any_element(),
+        );
+        match self.routines.kind.as_str() {
+            "once" => {
+                body.push(self.label("Local date and time · YYYY-MM-DDTHH:MM"));
+                body.push(self.field("routine-date", 40.));
+            }
+            "every" | "monthly" => {
+                body.push(self.label(if self.routines.kind == "every" {
+                    "Interval in minutes"
+                } else {
+                    "Day of month"
+                }));
+                body.push(self.field("routine-interval", 40.));
+            }
+            _ => {}
+        }
+        if self.routines.kind != "once" && self.routines.kind != "every" {
+            body.push(self.label("Local time · HH:MM"));
+            body.push(self.field("routine-time", 40.));
+        }
+        if matches!(self.routines.kind.as_str(), "weekly" | "every") {
+            body.push(self.label("Days · Sunday 0 through Saturday 6, separated by commas"));
+            body.push(self.field("routine-days", 40.));
+        }
+        if self.routines.kind == "every" {
+            body.push(self.label("Time window · optional local start and end, HH:MM"));
+            body.push(self.field("routine-from", 40.));
+            body.push(self.field("routine-to", 40.));
+        }
+        body.push(
+            div()
+                .flex()
+                .items_center()
+                .gap(design(6.))
+                .mt(design(4.))
+                .child(self.button_colored(
+                    "save-routine",
+                    self.t("routine.save"),
+                    Command::Routine(RoutineCommand::Save),
+                    if light { 0x185abd } else { 0x8fb6f5 },
+                    cx,
+                ))
                 .child(self.button(
-                    "new-routine",
-                    "Add routine",
-                    Command::Routine(RoutineCommand::New),
+                    "back-routine",
+                    "Cancel",
+                    Command::Routine(RoutineCommand::Back),
                     cx,
                 ))
                 .into_any_element(),
-        ];
-        if !self.routines.error.is_empty() {
-            body.push(self.hint(self.routines.error.clone()));
-        }
-        if self.routines.editing {
-            body.push(self.label("Task"));
-            body.push(self.field("routine-text", 88.));
-            body.push(
-                div()
-                    .flex()
-                    .children(["once", "every", "daily", "weekly", "monthly"].map(|kind| {
-                        self.button_colored(
-                            format!("routine-{kind}"),
-                            kind,
-                            Command::Routine(RoutineCommand::Kind(kind.into())),
-                            if self.routines.kind == kind {
-                                self.palette().text
-                            } else {
-                                self.palette().muted
-                            },
-                            cx,
-                        )
-                    }))
-                    .into_any_element(),
-            );
-            match self.routines.kind.as_str() {
-                "once" => {
-                    body.push(self.label("Local date and time · YYYY-MM-DDTHH:MM"));
-                    body.push(self.field("routine-date", 40.));
-                }
-                "every" | "monthly" => {
-                    body.push(self.label(if self.routines.kind == "every" {
-                        "Interval in minutes"
-                    } else {
-                        "Day of month"
-                    }));
-                    body.push(self.field("routine-interval", 40.));
-                }
-                _ => {}
-            }
-            if self.routines.kind != "once" && self.routines.kind != "every" {
-                body.push(self.label("Local time · HH:MM"));
-                body.push(self.field("routine-time", 40.));
-            }
-            if matches!(self.routines.kind.as_str(), "weekly" | "every") {
-                body.push(self.label("Days · Sunday 0 through Saturday 6, separated by commas"));
-                body.push(self.field("routine-days", 40.));
-            }
-            if self.routines.kind == "every" {
-                body.push(self.label("Time window · optional local start and end, HH:MM"));
-                body.push(self.field("routine-from", 40.));
-                body.push(self.field("routine-to", 40.));
-            }
-            body.push(
-                div()
-                    .flex()
-                    .child(self.button(
-                        "save-routine",
-                        "Save",
-                        Command::Routine(RoutineCommand::Save),
-                        cx,
-                    ))
-                    .child(self.button(
-                        "back-routine",
-                        "Cancel",
-                        Command::Routine(RoutineCommand::Back),
-                        cx,
-                    ))
-                    .into_any_element(),
-            );
-        } else if let Some(service) = &self.routines.service {
-            match service.list() {
-                Err(error) => body.push(self.hint(error.to_string())),
-                Ok(items) => {
-                    if items.is_empty() {
-                        body.push(self.hint("No routines yet. Schedule a task in a saved chat."));
-                    }
-                    for item in items {
-                        let next = chrono::DateTime::from_timestamp_millis(item.next)
-                            .map(|time| {
-                                time.with_timezone(&chrono::Local)
-                                    .format("%a %d %b %H:%M")
-                                    .to_string()
-                            })
-                            .unwrap_or_default();
-                        let state = if item.paused {
-                            "Paused".into()
-                        } else if item.next == 0 {
-                            "Done".into()
-                        } else {
-                            format!("Next: {next}")
-                        };
-                        body.push(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap(design(6.))
-                                .p(design(14.))
-                                .rounded(design(16.))
-                                .bg(rgb(self.palette().raised))
-                                .child(self.label(item.text.clone()))
-                                .child(self.hint(state))
-                                .when_some(item.last_status, |el, status| {
-                                    el.child(self.hint(format!("Last run: {status:?}")))
-                                })
-                                .when_some(item.last_error, |el, error| el.child(self.hint(error)))
-                                .child(
-                                    div()
-                                        .flex()
-                                        .flex_wrap()
-                                        .child(self.button(
-                                            format!("edit-{}", item.id),
-                                            "Edit",
-                                            Command::Routine(RoutineCommand::Edit(item.id.clone())),
-                                            cx,
-                                        ))
-                                        .child(self.button(
-                                            format!("pause-{}", item.id),
-                                            if item.paused { "Resume" } else { "Pause" },
-                                            Command::Routine(RoutineCommand::Pause(
-                                                item.id.clone(),
-                                                !item.paused,
-                                            )),
-                                            cx,
-                                        ))
-                                        .child(self.button(
-                                            format!("run-{}", item.id),
-                                            "Run now",
-                                            Command::Routine(RoutineCommand::Run(item.id.clone())),
-                                            cx,
-                                        ))
-                                        .when_some(item.active_run, |el, run| {
-                                            el.child(self.button(
-                                                format!("stop-{run}"),
-                                                "Stop",
-                                                Command::Routine(RoutineCommand::Stop(run)),
-                                                cx,
-                                            ))
-                                        })
-                                        .child(self.button(
-                                            format!("remove-{}", item.id),
-                                            "Remove",
-                                            Command::Routine(RoutineCommand::Remove(item.id)),
-                                            cx,
-                                        )),
-                                )
-                                .into_any_element(),
-                        );
-                    }
-                }
-            }
-        }
+        );
         div()
-            .id("routines-page")
-            .flex_1()
-            .overflow_y_scroll()
-            .p(design(32.))
             .flex()
             .flex_col()
-            .gap(design(16.))
-            .text_color(rgb(self.palette().text))
+            .gap(design(12.))
             .children(body)
+            .into_any_element()
+    }
+
+    pub(super) fn routines_panel(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let light = p.surface == 0xffffff;
+        let zoom = self.size_state.zoom;
+        let mode = self.routines.panel_mode.unwrap_or(RoutinePanelMode::Chat);
+        let viewport_w = (f32::from(window.viewport_size().width) / zoom).max(0.);
+        let viewport_h = (f32::from(window.viewport_size().height) / zoom).max(0.);
+        let width = 372_f32.min((viewport_w - 16.).max(120.));
+        let (mut left, mut top) = if mode == RoutinePanelMode::New {
+            let anchor = self.sidebar_state.routines_anchor.get();
+            let anchor_top = anchor
+                .map(|bounds| f32::from(bounds.top()) / zoom - 4.)
+                .unwrap_or(48.);
+            let sidebar_right = if self.sidebar_shown() || self.chrome.peek {
+                self.sidebar_width()
+            } else {
+                0.
+            };
+            (sidebar_right + 16., anchor_top)
+        } else {
+            let anchor = self.chrome.routines_anchor.get();
+            let anchor_right = anchor
+                .map(|bounds| f32::from(bounds.right()) / zoom)
+                .unwrap_or_else(|| {
+                    viewport_w - 14. - if self.plain_chat() { 0. } else { 44. } - 8.
+                });
+            let anchor_top = anchor
+                .map(|bounds| f32::from(bounds.top()) / zoom)
+                .unwrap_or(11.);
+            (anchor_right - width, anchor_top)
+        };
+        left = left.clamp(8., (viewport_w - width - 8.).max(8.));
+        top = top.clamp(8., (viewport_h - 140.).max(8.));
+        let room = (viewport_h - top - 8.).max(120.);
+        let body_room = (room - 54.).max(50.);
+        let title = if mode == RoutinePanelMode::Chat && !self.routines.editing {
+            self.t("routine.title")
+        } else if self.routines.id.is_none() {
+            self.t("routine.newTitle")
+        } else {
+            self.t("routine.edit")
+        };
+        let rim = if light {
+            rgba(0x141e3c1f)
+        } else {
+            rgba(0xffffff1a)
+        };
+        let plate_over = if light {
+            rgba(0x3c465a1c)
+        } else {
+            rgba((0xffffff << 8) | 28)
+        };
+        let show_back = mode == RoutinePanelMode::Chat && self.routines.editing;
+        let mut head = div()
+            .h(design(54.))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .gap(design(4.))
+            .pl(design(if show_back { 10. } else { 20. }))
+            .pr(design(13.));
+        if show_back {
+            head = head.child(
+                div()
+                    .id("routine-back")
+                    .size(design(28.))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .cursor_pointer()
+                    .focusable()
+                    .tab_stop(true)
+                    .role(Role::Button)
+                    .aria_label(self.t("routine.back"))
+                    .text_color(rgba((p.text << 8) | 191))
+                    .hover(move |s| s.bg(plate_over).text_color(rgb(p.text)))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.command(Command::Routine(RoutineCommand::Back), window, cx)
+                    }))
+                    .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                        if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                            this.command(Command::Routine(RoutineCommand::Back), window, cx);
+                            window.prevent_default();
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .child(
+                        svg()
+                            .path("ask-back.svg")
+                            .size(design(16.))
+                            .text_color(rgba((p.text << 8) | 191)),
+                    ),
+            );
+        }
+        head = head
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(design(18.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .line_height(design(22.))
+                    .child(title.clone()),
+            )
+            .child(
+                div()
+                    .id("routine-close")
+                    .size(design(28.))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .cursor_pointer()
+                    .focusable()
+                    .tab_stop(true)
+                    .role(Role::Button)
+                    .aria_label(self.t("routine.close"))
+                    .text_color(rgba((p.text << 8) | 191))
+                    .hover(move |s| s.bg(plate_over).text_color(rgb(p.text)))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.close_routine_panel(window, cx)),
+                    )
+                    .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                        if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                            this.close_routine_panel(window, cx);
+                            window.prevent_default();
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .child(
+                        svg()
+                            .path("notes-close.svg")
+                            .size(design(16.))
+                            .text_color(rgba((p.text << 8) | 191)),
+                    ),
+            );
+        let panel_weak = cx.entity().downgrade();
+        let bounds_canvas = canvas(
+            move |bounds, _, cx| {
+                let _ = panel_weak.update(cx, |this, _| {
+                    this.routines.panel_bounds.set(Some(bounds));
+                });
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .inset_0();
+        div()
+            .id("routines-panel")
+            .role(Role::Dialog)
+            .aria_label(title)
+            .occlude()
+            .absolute()
+            .left(design(left))
+            .top(design(top))
+            .w(design(width))
+            .max_h(design(room))
+            .flex()
+            .flex_col()
+            .rounded(design(24.))
+            .bg(rgb(p.surface))
+            .border(design(0.6))
+            .border_color(rim)
+            .shadow(vec![
+                BoxShadow {
+                    color: rgba(0x0000006b).into(),
+                    offset: point(px(0.), px(30. * zoom)),
+                    blur_radius: px(80. * zoom),
+                    spread_radius: px(0.),
+                    inset: false,
+                },
+                BoxShadow {
+                    color: rgba(0x00000033).into(),
+                    offset: point(px(0.), px(6. * zoom)),
+                    blur_radius: px(18. * zoom),
+                    spread_radius: px(0.),
+                    inset: false,
+                },
+            ])
+            .text_color(rgb(p.text))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(bounds_canvas)
+            .child(head)
+            .child(
+                div()
+                    .id("routines-body")
+                    .max_h(design(body_room))
+                    .w_full()
+                    .overflow_y_scroll()
+                    .child(
+                        div()
+                            .w_full()
+                            .p(design(10.))
+                            .pt(design(0.))
+                            .child(self.routine_panel_page(cx)),
+                    ),
+            )
             .into_any_element()
     }
 }

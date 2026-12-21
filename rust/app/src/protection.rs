@@ -165,6 +165,9 @@ fn json_changes(
             old_key
                 .context("An encrypted side file requires its original password")?
                 .open(&serde_json::from_value::<Sealed>(sealed.clone())?)?
+        } else if kind == "helpers" && before.as_ref().is_some_and(Value::is_array) {
+            // Older native builds stored helpers as a bare array; Source seals `{items}`.
+            json!({"items": before.clone().unwrap_or_default()})
         } else {
             before.clone().unwrap_or(json!({"messages":[],"tokens":0}))
         };
