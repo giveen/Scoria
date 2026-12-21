@@ -234,6 +234,7 @@ pub(super) struct ParkedTurn {
     pending_approval: Option<permission_panel::PendingApproval>,
     pending_question: Option<ask_panel::ParkedQuestion>,
     status: String,
+    turn_queue: scoria::turn_queue::TurnQueue,
 }
 
 enum StreamEvent {
@@ -1561,6 +1562,8 @@ impl Scoria {
         let cancel = std::mem::replace(&mut self.cancel, Arc::new(AtomicBool::new(false)));
         let conversation = std::mem::take(&mut self.conversation);
         let pending_approval = self.pending_approval.take();
+        let turn_queue =
+            std::mem::replace(&mut self.turn_queue, scoria::turn_queue::TurnQueue::new());
         self.parked.insert(
             chat.clone(),
             ParkedTurn {
@@ -1571,8 +1574,10 @@ impl Scoria {
                 pending_approval,
                 pending_question,
                 status: std::mem::take(&mut self.status),
+                turn_queue,
             },
         );
+        self.reset_ephemeral_chat_surfaces();
         self.active = None;
         self.temporary = false;
         self.busy = false;
@@ -1625,6 +1630,7 @@ impl Scoria {
         self.temporary = turn.temporary;
         self.cancel = turn.cancel;
         self.busy = true;
+        self.turn_queue = turn.turn_queue;
         self.pending_approval = turn.pending_approval;
         self.status = self.background_status.remove(&id).unwrap_or(turn.status);
         self.view = self.workspace_mode.state.mode.view().into();
@@ -1742,6 +1748,7 @@ impl Scoria {
         self.invalidate_photo_media(window, cx);
         self.password_target = None;
         self.notes = notes_panel::NotesUi::default();
+        self.reset_ephemeral_chat_surfaces();
         self.persist();
         if self.active.as_ref().is_some_and(|id| {
             self.library
@@ -2693,6 +2700,16 @@ impl Scoria {
         cx.notify();
     }
 
+    pub(super) fn reset_ephemeral_chat_surfaces(&mut self) {
+        self.turn_queue = scoria::turn_queue::TurnQueue::new();
+        self.multi_picker_open = false;
+        self.multi_busy = false;
+        self.multi_results = None;
+        self.mini_chat_open = false;
+        self.mini_chat_busy = false;
+        self.mini_chat_state = scoria::multi_chat::MiniChatState::default();
+    }
+
     fn run_multi_compare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.multi_busy || self.multi_selection.slots.len() < 2 {
             return;
@@ -2738,8 +2755,9 @@ impl Scoria {
             .update(cx, |input, cx| input.clear(window, cx));
         self.multi_busy = true;
         self.multi_picker_open = false;
+        let origin_chat = self.active.clone();
         let history = scoria::compaction::history(&self.conversation.messages);
-        let cancel = self.cancel.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let res = scoria::multi_chat::run_multi(&requests, &history, "", |_, _| {}, &cancel);
@@ -2752,12 +2770,14 @@ impl Scoria {
                     .await;
                 if let Ok(res) = rx.try_recv() {
                     let _ = this.update(cx, |this, cx| {
-                        this.multi_busy = false;
-                        match res {
-                            Ok(entry) => this.multi_results = Some(entry),
-                            Err(e) => this.status = e.to_string(),
+                        if this.active == origin_chat {
+                            this.multi_busy = false;
+                            match res {
+                                Ok(entry) => this.multi_results = Some(entry),
+                                Err(e) => this.status = e.to_string(),
+                            }
+                            cx.notify();
                         }
-                        cx.notify();
                     });
                     break;
                 }
@@ -2800,7 +2820,8 @@ impl Scoria {
             .unwrap_or("")
             .to_owned();
         self.multi_busy = true;
-        let cancel = self.cancel.clone();
+        let origin_chat = self.active.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let res = scoria::multi_chat::run_fuse(
@@ -2820,14 +2841,16 @@ impl Scoria {
                     .await;
                 if let Ok(res) = rx.try_recv() {
                     let _ = this.update(cx, |this, cx| {
-                        this.multi_busy = false;
-                        if let Some(entry) = &mut this.multi_results {
-                            match res {
-                                Ok(fused) => entry.fused = Some(Box::new(fused)),
-                                Err(e) => this.status = e.to_string(),
+                        if this.active == origin_chat {
+                            this.multi_busy = false;
+                            if let Some(entry) = &mut this.multi_results {
+                                match res {
+                                    Ok(fused) => entry.fused = Some(Box::new(fused)),
+                                    Err(e) => this.status = e.to_string(),
+                                }
                             }
+                            cx.notify();
                         }
-                        cx.notify();
                     });
                     break;
                 }
@@ -2868,15 +2891,16 @@ impl Scoria {
         self.mini_chat_input
             .update(cx, |input, cx| input.clear(window, cx));
         self.mini_chat_busy = true;
-        let history = self.mini_chat_state.messages.clone();
+        let mut history = self.mini_chat_state.messages.clone();
         let store = self.store.clone();
         let chat_id = self.active.clone();
-        let cancel = self.cancel.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
+        let thread_history = history.clone();
         std::thread::spawn(move || {
             let res = scoria::providers::complete_with_options(
                 &cfg,
-                &history,
+                &thread_history,
                 "",
                 &scoria::providers::CompletionOptions::default(),
                 |_| {},
@@ -2891,25 +2915,38 @@ impl Scoria {
                     .await;
                 if let Ok(res) = rx.try_recv() {
                     let _ = this.update(cx, |this, cx| {
-                        this.mini_chat_busy = false;
-                        match res {
-                            Ok(val) => {
-                                let reply = val["content"].as_str().unwrap_or("").to_owned();
-                                this.mini_chat_state
-                                    .messages
-                                    .push(json!({"role": "assistant", "content": reply}));
-                                if let Some(cid) = &chat_id {
-                                    let _ = scoria::multi_chat::MiniChatStore::new(
-                                        store.clone(),
-                                        cid,
-                                        None,
-                                    )
-                                    .save(&this.mini_chat_state);
+                        if this.active == chat_id {
+                            this.mini_chat_busy = false;
+                            match res {
+                                Ok(val) => {
+                                    let reply = val["content"].as_str().unwrap_or("").to_owned();
+                                    this.mini_chat_state
+                                        .messages
+                                        .push(json!({"role": "assistant", "content": reply}));
+                                    if let Some(cid) = &chat_id {
+                                        let _ = scoria::multi_chat::MiniChatStore::new(
+                                            store.clone(),
+                                            cid,
+                                            None,
+                                        )
+                                        .save(&this.mini_chat_state);
+                                    }
                                 }
+                                Err(e) => this.status = e.to_string(),
                             }
-                            Err(e) => this.status = e.to_string(),
+                            cx.notify();
+                        } else if let Ok(val) = res
+                            && let Some(cid) = &chat_id
+                        {
+                            let reply = val["content"].as_str().unwrap_or("").to_owned();
+                            history.push(json!({"role": "assistant", "content": reply}));
+                            let _ =
+                                scoria::multi_chat::MiniChatStore::new(store.clone(), cid, None)
+                                    .save(&scoria::multi_chat::MiniChatState {
+                                        messages: history,
+                                        ..Default::default()
+                                    });
                         }
-                        cx.notify();
                     });
                     break;
                 }

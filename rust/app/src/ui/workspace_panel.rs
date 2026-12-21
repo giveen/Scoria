@@ -410,6 +410,7 @@ impl Scoria {
         self.reset_pane_settings();
         self.conversation = Conversation::default();
         self.notes = notes_panel::NotesUi::default();
+        self.reset_ephemeral_chat_surfaces();
         self.password_target = None;
         self.temporary = temporary;
         self.workspace_mode.pending = None;

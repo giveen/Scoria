@@ -1567,13 +1567,20 @@ fn render_with_profile(
                 .py(design(10.))
                 .rounded(design(if message { 20. } else { 22. }))
         })
-        .child(render_blocks(
-            &message_blocks(source, user),
-            paint,
-            "markdown",
-            0,
-            false,
-        ))
+        .child({
+            let mut hash = 0xcbf29ce484222325u64;
+            for b in source.as_bytes() {
+                hash ^= u64::from(*b);
+                hash = hash.wrapping_mul(0x100000001b3);
+            }
+            render_blocks(
+                &message_blocks(source, user),
+                paint,
+                &format!("markdown-{hash:016x}"),
+                0,
+                false,
+            )
+        })
         .when(!user, |s| {
             let media = scoria::media_blocks::extract_media_blocks(source);
             s.children(
@@ -1622,8 +1629,13 @@ fn render_with_profile(
                                 .into_any_element()
                         }
                         scoria::media_blocks::MediaBlock::Slider(slider) => {
+                            let mut hash = 0xcbf29ce484222325u64;
+                            for b in source.as_bytes() {
+                                hash ^= u64::from(*b);
+                                hash = hash.wrapping_mul(0x100000001b3);
+                            }
                             let total = slider.items.len();
-                            let slider_id = format!("media-slider-{mi}");
+                            let slider_id = format!("media-slider-{hash:016x}-{mi}");
                             let idx = get_slide_index(&slider_id).min(total.saturating_sub(1));
                             let item = slider.items.get(idx).cloned();
                             let prev_id = slider_id.clone();
