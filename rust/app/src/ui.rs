@@ -144,6 +144,7 @@ pub enum Command {
     SelectEffort(String),
     Speed,
     Mode,
+    SetMode(String),
     SelectModel(String),
     AcceptModelSwitch,
     ProviderPreset(String),
@@ -474,6 +475,7 @@ pub struct Scoria {
     multi_picker_open: bool,
     multi_busy: bool,
     multi_results: Option<scoria::multi_chat::MultiEntry>,
+    mode_dock_open: bool,
     mini_chat_open: bool,
     mini_chat_busy: bool,
     mini_chat_input: Entity<TextInput>,
@@ -865,6 +867,7 @@ impl Scoria {
             multi_picker_open: false,
             multi_busy: false,
             multi_results: None,
+            mode_dock_open: false,
             mini_chat_open: false,
             mini_chat_busy: false,
             mini_chat_input: cx.new(|cx| TextInput::new("Ask a quick side question…", false, cx)),
@@ -2358,12 +2361,16 @@ impl Scoria {
                 }
             }
             Command::Mode => {
-                self.pane_mode = match self.pane_mode.as_str() {
-                    "ask" => "auto",
-                    "auto" => "full",
+                self.mode_dock_open = !self.mode_dock_open;
+            }
+            Command::SetMode(mode) => {
+                self.pane_mode = match mode.as_str() {
+                    "auto" => "auto",
+                    "full" => "full",
                     _ => "ask",
                 }
                 .into();
+                self.mode_dock_open = false;
                 self.prefs.mode = self.pane_mode.clone();
                 self.sync_permission_mode();
                 self.resolve_mode_approval();
@@ -4744,24 +4751,48 @@ impl Scoria {
             .child(
                 div()
                     .flex()
+                    .items_center()
                     .justify_between()
                     .when(!self.plain_chat() && !self.temporary_chat(), |row| {
-                        row.child(self.button(
-                            "folder",
-                            if self.prefs.workspace.is_empty() {
-                                format!("♧  {}", self.t("chats.home"))
-                            } else {
-                                format!(
-                                    "▱ {}",
-                                    PathBuf::from(&self.prefs.workspace)
-                                        .file_name()
-                                        .map(|s| s.to_string_lossy().into_owned())
-                                        .unwrap_or_default()
-                                )
-                            },
-                            Command::ChooseFolder,
-                            cx,
-                        ))
+                        let icon = if self.prefs.workspace.is_empty() {
+                            "composer-chat.svg"
+                        } else {
+                            "composer-folder.svg"
+                        };
+                        let label = if self.prefs.workspace.is_empty() {
+                            self.t("chats.home")
+                        } else {
+                            PathBuf::from(&self.prefs.workspace)
+                                .file_name()
+                                .map(|s| s.to_string_lossy().into_owned())
+                                .unwrap_or_default()
+                        };
+                        row.child(
+                            div()
+                                .id("folder")
+                                .h(design(32.))
+                                .px(design(12.))
+                                .rounded_full()
+                                .border(design(1.))
+                                .border_color(rgb(p.border))
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .gap(design(7.))
+                                .cursor_pointer()
+                                .hover(|s| s.bg(rgb(p.surface)))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::ChooseFolder, window, cx)
+                                }))
+                                .child(svg().path(icon).size(design(15.)).text_color(rgb(p.muted)))
+                                .child(
+                                    div()
+                                        .text_size(design(13.))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(rgb(p.text))
+                                        .child(label),
+                                ),
+                        )
                     })
                     .child(
                         div()
@@ -4783,10 +4814,87 @@ impl Scoria {
                                 "Side chat",
                                 Command::ToggleMiniChat,
                                 cx,
-                            ))
-                            .child(self.button("economy", "◔", Command::Economy, cx)),
+                            )),
                     ),
             )
+            .when(self.mode_dock_open, |s| {
+                let modes = [
+                    ("ask", "mode-ask.svg", "mode.ask", "mode.ask.hint", false),
+                    (
+                        "auto",
+                        "mode-auto.svg",
+                        "mode.auto",
+                        "mode.auto.hint",
+                        false,
+                    ),
+                    ("full", "mode-full.svg", "mode.full", "mode.full.hint", true),
+                ];
+                s.child(
+                    div()
+                        .p(design(8.))
+                        .rounded(design(16.))
+                        .border(design(1.))
+                        .border_color(rgb(p.border))
+                        .bg(rgb(p.raised))
+                        .flex()
+                        .flex_col()
+                        .gap(design(4.))
+                        .children(
+                            modes
+                                .into_iter()
+                                .map(|(id, icon, name_key, hint_key, warn)| {
+                                    let active = self.pane_mode == id;
+                                    let icon_color = if warn {
+                                        0xff9f0a
+                                    } else if active {
+                                        p.accent
+                                    } else {
+                                        p.muted
+                                    };
+                                    div()
+                                        .id(format!("mode-pick-{id}"))
+                                        .px(design(10.))
+                                        .py(design(7.))
+                                        .rounded(design(10.))
+                                        .when(active, |r| r.bg(rgb(p.surface)))
+                                        .hover(|r| r.bg(rgb(p.surface)))
+                                        .cursor_pointer()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(10.))
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.command(Command::SetMode(id.into()), window, cx)
+                                        }))
+                                        .child(
+                                            svg()
+                                                .path(icon)
+                                                .size(design(18.))
+                                                .text_color(rgb(icon_color)),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .flex_col()
+                                                .gap(design(1.))
+                                                .child(
+                                                    div()
+                                                        .text_size(design(13.))
+                                                        .font_weight(FontWeight::SEMIBOLD)
+                                                        .text_color(rgb(p.text))
+                                                        .child(self.t(name_key)),
+                                                )
+                                                .child(
+                                                    div()
+                                                        .text_size(design(11.5))
+                                                        .text_color(rgb(p.muted))
+                                                        .child(self.t(hint_key)),
+                                                ),
+                                        )
+                                        .into_any_element()
+                                }),
+                        ),
+                )
+            })
             .when(self.multi_picker_open, |s| {
                 let offered = self.offered_models();
                 let slots = self.multi_selection.slots.clone();
@@ -4896,15 +5004,107 @@ impl Scoria {
                                 div()
                                     .flex()
                                     .items_center()
-                                    .child(self.button("attach", "+", Command::Attach, cx))
-                                    .child(self.button(
-                                        "mode",
-                                        format!("♙  {}", self.pane_mode.to_uppercase()),
-                                        Command::Mode,
-                                        cx,
-                                    )),
+                                    .gap(design(6.))
+                                    .child(
+                                        div()
+                                            .id("attach")
+                                            .size(design(34.))
+                                            .rounded_full()
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .cursor_pointer()
+                                            .hover(|s| s.bg(rgb(p.surface)))
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.command(Command::Attach, window, cx)
+                                            }))
+                                            .child(
+                                                svg()
+                                                    .path("composer-plus.svg")
+                                                    .size(design(18.))
+                                                    .text_color(rgb(p.muted)),
+                                            ),
+                                    )
+                                    .child({
+                                        let mode_icon = match self.pane_mode.as_str() {
+                                            "auto" => "mode-auto.svg",
+                                            "full" => "mode-full.svg",
+                                            _ => "mode-ask.svg",
+                                        };
+                                        let mode_color = if self.pane_mode == "full" {
+                                            0xff9f0a
+                                        } else {
+                                            p.muted
+                                        };
+                                        div()
+                                            .h(design(34.))
+                                            .px(design(6.))
+                                            .rounded_full()
+                                            .border(design(1.))
+                                            .border_color(rgb(p.border))
+                                            .bg(rgb(p.surface))
+                                            .flex()
+                                            .items_center()
+                                            .gap(design(2.))
+                                            .child(
+                                                div()
+                                                    .id("mode")
+                                                    .size(design(28.))
+                                                    .rounded_full()
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .cursor_pointer()
+                                                    .hover(|s| s.bg(rgb(p.raised)))
+                                                    .on_click(cx.listener(|this, _, window, cx| {
+                                                        this.command(Command::Mode, window, cx)
+                                                    }))
+                                                    .child(
+                                                        svg()
+                                                            .path(mode_icon)
+                                                            .size(design(17.))
+                                                            .text_color(rgb(mode_color)),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .id("economy")
+                                                    .size(design(28.))
+                                                    .rounded_full()
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .cursor_pointer()
+                                                    .hover(|s| s.bg(rgb(p.raised)))
+                                                    .on_click(cx.listener(|this, _, window, cx| {
+                                                        this.command(Command::Economy, window, cx)
+                                                    }))
+                                                    .child(
+                                                        svg()
+                                                            .path("economy-leaf.svg")
+                                                            .size(design(17.))
+                                                            .text_color(rgb(p.muted)),
+                                                    ),
+                                            )
+                                    }),
                             )
-                            .child(
+                            .child({
+                                let effort_dots = match self.pane_effort.as_str() {
+                                    "low" => 1,
+                                    "medium" => 2,
+                                    "high" => 3,
+                                    "max" | "xhigh" => 4,
+                                    _ => 3,
+                                };
+                                let effort_label = {
+                                    let mut chars = self.pane_effort.chars();
+                                    match chars.next() {
+                                        Some(first) => {
+                                            format!("{}{}", first.to_uppercase(), chars.as_str())
+                                        }
+                                        None => "High".into(),
+                                    }
+                                };
                                 div()
                                     .flex()
                                     .items_center()
@@ -4915,12 +5115,45 @@ impl Scoria {
                                         Command::Model,
                                         cx,
                                     ))
-                                    .child(self.button(
-                                        "effort",
-                                        self.pane_effort.clone(),
-                                        Command::Effort,
-                                        cx,
-                                    ))
+                                    .child(
+                                        div()
+                                            .id("effort")
+                                            .px(design(8.))
+                                            .py(design(4.))
+                                            .rounded(design(8.))
+                                            .cursor_pointer()
+                                            .hover(|s| s.bg(rgb(p.surface)))
+                                            .flex()
+                                            .flex_col()
+                                            .items_center()
+                                            .gap(design(2.))
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.command(Command::Effort, window, cx)
+                                            }))
+                                            .child(
+                                                div()
+                                                    .flex()
+                                                    .items_center()
+                                                    .gap(design(2.))
+                                                    .children((0..4).map(|i| {
+                                                        div()
+                                                            .w(design(4.))
+                                                            .h(design(2.))
+                                                            .rounded_full()
+                                                            .bg(rgb(if i < effort_dots {
+                                                                p.text
+                                                            } else {
+                                                                p.border
+                                                            }))
+                                                    })),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_size(design(11.))
+                                                    .text_color(rgb(p.muted))
+                                                    .child(effort_label),
+                                            ),
+                                    )
                                     .child(
                                         div()
                                             .id("send")
@@ -4939,8 +5172,8 @@ impl Scoria {
                                                 this.command(Command::Send, window, cx)
                                             }))
                                             .child(if self.busy { "■ End" } else { "↑" }),
-                                    ),
-                            ),
+                                    )
+                            }),
                     ),
             )
             .into_any_element()

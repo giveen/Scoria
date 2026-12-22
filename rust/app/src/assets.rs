@@ -185,6 +185,21 @@ impl AssetSource for Assets {
             "routine.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/routine.svg"))),
             "calendar.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/calendar.svg"))),
             "split.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/split.svg"))),
+            "composer-plus.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/composer-plus.svg"
+            ))),
+            "mode-ask.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/mode-ask.svg"))),
+            "mode-auto.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/mode-auto.svg"))),
+            "mode-full.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/mode-full.svg"))),
+            "economy-leaf.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/economy-leaf.svg"
+            ))),
+            "composer-chat.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/composer-chat.svg"
+            ))),
+            "composer-folder.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/composer-folder.svg"
+            ))),
             _ => None,
         })
     }
