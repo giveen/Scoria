@@ -4577,8 +4577,8 @@ impl Scoria {
             ));
         let query = self.input_text("search", cx).to_lowercase();
         for (name, icon, title) in [
-            ("skills", "♧", self.t("skills.title")),
-            ("calendar", "▦", self.t("cal.title")),
+            ("skills", "skill.svg", self.t("skills.title")),
+            ("calendar", "calendar.svg", self.t("cal.title")),
         ] {
             if !query.trim().is_empty()
                 || name == "skills"
@@ -4586,15 +4586,28 @@ impl Scoria {
             {
                 continue;
             }
+            let p = self.palette();
             items.push(
                 div()
+                    .id(SharedString::from(name))
+                    .h(design(32.))
+                    .px(design(10.))
+                    .rounded(design(8.))
                     .flex()
-                    .child(self.button(
-                        name,
-                        format!("{icon}   {title}"),
-                        Command::View(name.into()),
-                        cx,
-                    ))
+                    .items_center()
+                    .gap(design(10.))
+                    .cursor_pointer()
+                    .hover(|s| s.bg(rgb(p.raised)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.command(Command::View(name.into()), window, cx)
+                    }))
+                    .child(svg().path(icon).size(design(16.)).text_color(rgb(p.muted)))
+                    .child(
+                        div()
+                            .text_size(design(13.5))
+                            .text_color(rgb(p.text))
+                            .child(title),
+                    )
                     .into_any_element(),
             );
         }
@@ -4794,27 +4807,39 @@ impl Scoria {
                                 ),
                         )
                     })
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(design(6.))
-                            .child(self.button(
-                                "multi-compare",
-                                if self.multi_selection.slots.is_empty() {
-                                    "Compare".to_owned()
-                                } else {
-                                    format!("Compare ({})", self.multi_selection.slots.len())
-                                },
-                                Command::MultiTogglePicker,
-                                cx,
-                            ))
-                            .child(self.button(
-                                "mini-chat-btn",
-                                "Side chat",
-                                Command::ToggleMiniChat,
-                                cx,
-                            )),
+                    .when(
+                        !self.multi_selection.slots.is_empty()
+                            || self.multi_picker_open
+                            || self.multi_results.is_some()
+                            || self.mini_chat_open
+                            || !self.mini_chat_state.messages.is_empty(),
+                        |r| {
+                            r.child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(design(6.))
+                                    .child(self.button(
+                                        "multi-compare",
+                                        if self.multi_selection.slots.is_empty() {
+                                            "Compare".to_owned()
+                                        } else {
+                                            format!(
+                                                "Compare ({})",
+                                                self.multi_selection.slots.len()
+                                            )
+                                        },
+                                        Command::MultiTogglePicker,
+                                        cx,
+                                    ))
+                                    .child(self.button(
+                                        "mini-chat-btn",
+                                        "Side chat",
+                                        Command::ToggleMiniChat,
+                                        cx,
+                                    )),
+                            )
+                        },
                     ),
             )
             .when(self.mode_dock_open, |s| {

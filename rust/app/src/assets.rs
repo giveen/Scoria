@@ -200,6 +200,14 @@ impl AssetSource for Assets {
             "composer-folder.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/composer-folder.svg"
             ))),
+            "skill.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/skill.svg"))),
+            "folder-add.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/folder-add.svg"))),
+            "trash.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/trash.svg"))),
+            "pin.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/pin.svg"))),
+            "chevron-down.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/chevron-down.svg"
+            ))),
+            "chevron-up.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/chevron-up.svg"))),
             _ => None,
         })
     }

@@ -929,16 +929,34 @@ impl Scoria {
                     .flex()
                     .child(self.button("quick-new", "+", Command::Quick(QuickCommand::Renew), cx))
                     .when(self.active.is_some(), |s| {
-                        s.child(self.button(
-                            "quick-delete",
-                            if self.quick.delete_armed.is_some() {
-                                "!"
-                            } else {
-                                "⌫"
-                            },
-                            Command::Quick(QuickCommand::Delete),
-                            cx,
-                        ))
+                        let p = self.palette();
+                        s.child(
+                            div()
+                                .id("quick-delete")
+                                .size(design(28.))
+                                .rounded(design(8.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .hover(|s| s.bg(rgb(p.raised)))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::Quick(QuickCommand::Delete), window, cx)
+                                }))
+                                .child(if self.quick.delete_armed.is_some() {
+                                    div()
+                                        .text_size(design(13.))
+                                        .text_color(rgb(p.accent))
+                                        .child("!")
+                                        .into_any_element()
+                                } else {
+                                    svg()
+                                        .path("trash.svg")
+                                        .size(design(15.))
+                                        .text_color(rgb(p.muted))
+                                        .into_any_element()
+                                }),
+                        )
                     }),
             )
             .child(

@@ -409,18 +409,14 @@ impl Scoria {
             footer = footer.child(div().flex_1().flex().items_center().child(
                 self.approval_button(
                     "approval-details",
-                    format!(
-                        "{} {}",
-                        self.t(&format!(
-                            "approve.{}.{reveal}",
-                            if self.approval_details {
-                                "hide"
-                            } else {
-                                "show"
-                            }
-                        )),
-                        if self.approval_details { "⌃" } else { "⌄" }
-                    ),
+                    self.t(&format!(
+                        "approve.{}.{reveal}",
+                        if self.approval_details {
+                            "hide"
+                        } else {
+                            "show"
+                        }
+                    )),
                     Command::ApprovalDetails(id),
                     pending.saving,
                     false,

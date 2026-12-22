@@ -918,12 +918,41 @@ impl Scoria {
                             .is_some_and(|(path, until)| {
                                 path == &key && *until > std::time::Instant::now()
                             });
-                    head = head.child(self.button(
-                        format!("sidebar-delete-{key}"),
-                        if confirming { "!" } else { "⌫" },
-                        Command::Sidebar(SidebarCommand::RemoveProject(key.clone())),
-                        cx,
-                    ));
+                    let p = self.palette();
+                    let remove_key = key.clone();
+                    head = head.child(
+                        div()
+                            .id(SharedString::from(format!("sidebar-delete-{key}")))
+                            .size(design(24.))
+                            .rounded(design(6.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(|s| s.bg(rgb(p.raised)))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.command(
+                                    Command::Sidebar(SidebarCommand::RemoveProject(
+                                        remove_key.clone(),
+                                    )),
+                                    window,
+                                    cx,
+                                )
+                            }))
+                            .child(if confirming {
+                                div()
+                                    .text_size(design(12.))
+                                    .text_color(rgb(p.accent))
+                                    .child("!")
+                                    .into_any_element()
+                            } else {
+                                svg()
+                                    .path("trash.svg")
+                                    .size(design(14.))
+                                    .text_color(rgb(p.muted))
+                                    .into_any_element()
+                            }),
+                    );
                 }
                 rows.push(head.into_any_element());
             } else {
@@ -1043,6 +1072,7 @@ impl Scoria {
         rows
     }
     fn sidebar_folder_heading(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
         div()
             .mt(design(14.))
             .px(design(10.))
@@ -1050,7 +1080,26 @@ impl Scoria {
             .justify_between()
             .items_center()
             .child(self.hint(self.t("chats.folders")))
-            .child(self.button("choose-folder", "▱+", Command::ChooseFolder, cx))
+            .child(
+                div()
+                    .id("choose-folder")
+                    .size(design(24.))
+                    .rounded(design(6.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .hover(|s| s.bg(rgb(p.raised)))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.command(Command::ChooseFolder, window, cx)
+                    }))
+                    .child(
+                        svg()
+                            .path("folder-add.svg")
+                            .size(design(15.))
+                            .text_color(rgb(p.muted)),
+                    ),
+            )
             .into_any_element()
     }
     fn sidebar_section(&self, key: &str) -> AnyElement {

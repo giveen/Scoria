@@ -1365,20 +1365,33 @@ impl Scoria {
                 let pinned = note["pinned"] == true;
                 let done = note["done"] == true;
                 let title = div()
-                    .text_size(design(14.))
-                    .line_height(design(18.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .truncate()
-                    .child(format!(
-                        "{}{}{}",
-                        if pinned { "⌖ " } else { "" },
-                        if done { "✓ " } else { "" },
-                        if name.is_empty() {
-                            self.t("notes.new")
-                        } else {
-                            name.into()
-                        }
-                    ));
+                    .flex()
+                    .items_center()
+                    .gap(design(4.))
+                    .when(pinned, |s| {
+                        s.child(
+                            svg()
+                                .path("pin.svg")
+                                .size(design(13.))
+                                .text_color(rgb(p.muted)),
+                        )
+                    })
+                    .child(
+                        div()
+                            .text_size(design(14.))
+                            .line_height(design(18.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .truncate()
+                            .child(format!(
+                                "{}{}",
+                                if done { "✓ " } else { "" },
+                                if name.is_empty() {
+                                    self.t("notes.new")
+                                } else {
+                                    name.into()
+                                }
+                            )),
+                    );
                 let content = if list {
                     div()
                         .w_full()
