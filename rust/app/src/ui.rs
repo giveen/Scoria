@@ -3767,7 +3767,11 @@ impl Scoria {
                 .ok()
                 .and_then(|guard| guard.clone())
                 .map(|b| {
-                    scoria::browser_agent::BrowserAgentSession::new(b, self.browser.session.clone())
+                    scoria::browser_agent::BrowserAgentSession::with_takeover(
+                        b,
+                        self.browser.session.clone(),
+                        self.browser.takeover.clone(),
+                    )
                 });
             let record = self.active.as_ref().map(|chat_id| {
                 scoria::fact_keeper::RecordStore::new(self.store.clone(), chat_id, None)
@@ -5198,7 +5202,15 @@ impl Scoria {
                                             .on_click(cx.listener(|this, _, window, cx| {
                                                 this.command(Command::Send, window, cx)
                                             }))
-                                            .child(if self.busy { "■ End" } else { "↑" }),
+                                            .child(if self.busy {
+                                                div().child("■ End").into_any_element()
+                                            } else {
+                                                svg()
+                                                    .path("ask-send.svg")
+                                                    .size(design(16.))
+                                                    .text_color(rgb(p.on_accent))
+                                                    .into_any_element()
+                                            }),
                                     )
                             }),
                     ),

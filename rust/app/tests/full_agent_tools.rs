@@ -413,7 +413,12 @@ fn find_media_generate_image_and_show_pictures_loopback() {
 
 #[test]
 fn browser_agent_helpers_and_loop_integration() {
-    assert_eq!(browser_schemas().len(), 12);
+    assert_eq!(browser_schemas().len(), 13);
+    assert!(
+        browser_schemas()
+            .iter()
+            .any(|s| s["function"]["name"] == "browser_dialog")
+    );
     assert_eq!(parse_key_combo("Control+Shift+A"), ("A".into(), 10));
     assert_eq!(parse_key_combo("Enter"), ("Enter".into(), 0));
     assert_eq!(resolve_nav_target("example.com"), "https://example.com");

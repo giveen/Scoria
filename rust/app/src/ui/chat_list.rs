@@ -872,7 +872,16 @@ impl Scoria {
                         ))
                         .text_color(rgb(p.text))
                         .text_size(design(14.))
-                        .child(if collapsed { "›" } else { "⌄" })
+                        .child(
+                            svg()
+                                .path(if collapsed {
+                                    "chevron-right.svg"
+                                } else {
+                                    "chevron-down.svg"
+                                })
+                                .size(design(12.))
+                                .text_color(rgb(p.muted)),
+                        )
                         .child(label)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.command(toggle.clone(), window, cx)

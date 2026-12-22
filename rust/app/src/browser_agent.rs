@@ -212,6 +212,21 @@ pub fn schemas() -> Vec<Value> {
                 }
             }
         }),
+        json!({
+            "type": "function",
+            "function": {
+                "name": "browser_dialog",
+                "description": "Accept or dismiss an open JavaScript alert, confirm, or prompt dialog on the active tab.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "accept": { "type": "boolean", "description": "true to accept/OK, false to dismiss/Cancel" },
+                        "prompt_text": { "type": "string", "description": "Optional text to enter for a prompt() dialog" }
+                    },
+                    "required": ["accept"]
+                }
+            }
+        }),
     ]
 }
 
@@ -236,15 +251,29 @@ pub struct BrowserAgentSession {
     browser: Arc<Browser>,
     chat: String,
     state: Arc<Mutex<SessionState>>,
+    takeover: Arc<AtomicBool>,
 }
 
 impl BrowserAgentSession {
     pub fn new(browser: Arc<Browser>, chat: impl Into<String>) -> Self {
+        Self::with_takeover(browser, chat, Arc::new(AtomicBool::new(false)))
+    }
+
+    pub fn with_takeover(
+        browser: Arc<Browser>,
+        chat: impl Into<String>,
+        takeover: Arc<AtomicBool>,
+    ) -> Self {
         Self {
             browser,
             chat: chat.into(),
             state: Arc::new(Mutex::new(SessionState::default())),
+            takeover,
         }
+    }
+
+    pub fn is_takeover(&self) -> bool {
+        self.takeover.load(Ordering::Acquire)
     }
 
     pub fn ref_summary(&self, num: usize) -> Option<String> {
@@ -426,7 +455,35 @@ impl BrowserAgentSession {
         cancel: &AtomicBool,
     ) -> Result<ToolReply> {
         ensure!(!cancel.load(Ordering::Acquire), "Request cancelled");
+        let mutating = matches!(
+            name,
+            "browser_navigate"
+                | "browser_click"
+                | "browser_type"
+                | "browser_select"
+                | "browser_press"
+                | "browser_scroll"
+                | "browser_upload"
+        ) || (name == "browser_tabs"
+            && args.get("action").and_then(Value::as_str) != Some("list"));
+        if mutating && self.is_takeover() {
+            bail!("Browser is under user takeover; release takeover before continuing.");
+        }
         match name {
+            "browser_dialog" => {
+                let tab_id = self.ensure_tab()?;
+                let accept = args.get("accept").and_then(Value::as_bool).unwrap_or(true);
+                let prompt = args
+                    .get("prompt_text")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                self.browser.handle_dialog(&tab_id, accept, prompt)?;
+                Ok(ToolReply::text_only(if accept {
+                    "Accepted browser dialog"
+                } else {
+                    "Dismissed browser dialog"
+                }))
+            }
             "browser_tabs" => {
                 let action = args.get("action").and_then(Value::as_str).unwrap_or("");
                 match action {

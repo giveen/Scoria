@@ -23,11 +23,14 @@ pub enum BrowserCommand {
     Key(String, u32),
     Scroll(f64, f64, f64, f64),
     Copy(bool),
+    ToggleTakeover,
+    Dialog(bool),
 }
 
 pub(super) struct BrowserUi {
     pub manager: Arc<Mutex<Option<Arc<Browser>>>>,
     pub session: String,
+    pub takeover: Arc<AtomicBool>,
     selected: Option<String>,
     tabs: Vec<TabInfo>,
     image: Option<Arc<gpui::Image>>,
@@ -43,6 +46,7 @@ impl BrowserUi {
         Self {
             manager: Arc::new(Mutex::new(None)),
             session: uuid::Uuid::new_v4().to_string(),
+            takeover: Arc::new(AtomicBool::new(false)),
             selected: None,
             tabs: Vec::new(),
             image: None,
@@ -81,6 +85,12 @@ impl BrowserUi {
 
 impl Scoria {
     pub(super) fn browser_command(&mut self, command: BrowserCommand, cx: &mut Context<Self>) {
+        if matches!(command, BrowserCommand::ToggleTakeover) {
+            let next = !self.browser.takeover.load(Ordering::Acquire);
+            self.browser.takeover.store(next, Ordering::Release);
+            cx.notify();
+            return;
+        }
         if matches!(command, BrowserCommand::Refresh)
             && (self.browser.busy || !self.browser.queue.is_empty())
         {
@@ -175,6 +185,9 @@ impl Scoria {
                                     BrowserCommand::Copy(cut)=>{
                                         let result=browser.evaluate(id,&format!(r#"(()=>{{const e=document.activeElement;let text='';if(e && /^(INPUT|TEXTAREA)$/.test(e.tagName)){{if(e.type==='password')return '';const start=e.selectionStart,end=e.selectionEnd;if(start==null||end==null)return '';text=e.value.slice(start,end);if({cut}){{e.setRangeText('',start,end,'end');e.dispatchEvent(new Event('input',{{bubbles:true}}));}}}}else{{text=window.getSelection()?.toString()||'';if({cut} && e?.isContentEditable)document.execCommand('delete');}}return text;}})()"#))?;
                                         copied=result.as_str().map(str::to_owned);
+                                    }
+                                    BrowserCommand::Dialog(accept) => {
+                                        let _ = browser.handle_dialog(id, accept, "");
                                     }
                                         _ => {}
                                     }
@@ -319,6 +332,22 @@ impl Scoria {
                         "browser-go",
                         "Go",
                         Command::Browser(BrowserCommand::Go(self.input_text("browser-url", cx))),
+                        cx,
+                    ))
+                    .child(self.button(
+                        "browser-takeover",
+                        if self.browser.takeover.load(Ordering::Acquire) {
+                            "Release"
+                        } else {
+                            "Takeover"
+                        },
+                        Command::Browser(BrowserCommand::ToggleTakeover),
+                        cx,
+                    ))
+                    .child(self.button(
+                        "browser-dialog-dismiss",
+                        "Dismiss alert",
+                        Command::Browser(BrowserCommand::Dialog(false)),
                         cx,
                     )),
             )

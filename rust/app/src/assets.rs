@@ -207,6 +207,9 @@ impl AssetSource for Assets {
             "chevron-down.svg" => Some(Cow::Borrowed(include_bytes!(
                 "../../assets/chevron-down.svg"
             ))),
+            "chevron-right.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/chevron-right.svg"
+            ))),
             "chevron-up.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/chevron-up.svg"))),
             _ => None,
         })
