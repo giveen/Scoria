@@ -2649,6 +2649,7 @@ impl Scoria {
             }
             Command::MultiTogglePicker => {
                 self.multi_picker_open = !self.multi_picker_open;
+                self.overlay = None;
             }
             Command::MultiAddModel(model_id) => {
                 let _ = self
@@ -2683,6 +2684,7 @@ impl Scoria {
             }
             Command::ToggleMiniChat => {
                 self.mini_chat_open = !self.mini_chat_open;
+                self.overlay = None;
                 if self.mini_chat_open
                     && let Some(chat_id) = &self.active
                     && let Ok(loaded) =
@@ -6613,6 +6615,13 @@ impl Scoria {
                     ),
                     self.button("trash-chat", self.t("chat.menu.trash"), Command::Trash, cx),
                     self.button("restore-chat", self.t("chat.restore"), Command::Restore, cx),
+                    self.button(
+                        "menu-compare",
+                        "Compare models",
+                        Command::MultiTogglePicker,
+                        cx,
+                    ),
+                    self.button("menu-side-chat", "Side chat", Command::ToggleMiniChat, cx),
                 ]);
                 if !self.temporary {
                     let protected = self.active.as_ref().is_some_and(|id| {

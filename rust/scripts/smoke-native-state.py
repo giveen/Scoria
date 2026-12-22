@@ -169,7 +169,16 @@ def calendar_flow(ui, report, probe):
         f.click(600, 200)
         f.keys("ctrl+a")
         f.text("Cancelled import must never replace the calendar")
-        f.click(532, 507)
+        # Under headless no-session-bus, clicking Choose .ics shows an error banner that shifts Back down.
+        import csv as _csv, io as _io
+        _shot = f.ui.output / f.shot("find-back")
+        _tsv = subprocess.run(["tesseract", str(_shot), "stdout", "--psm", "11", "tsv"], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
+        _backs = [w for w in _csv.DictReader(_io.StringIO(_tsv), delimiter="\t", quoting=_csv.QUOTE_NONE) if w["text"].strip() == "Back" and int(w["left"]) >= 400]
+        if _backs:
+            _b = _backs[-1]
+            f.click(int(_b["left"]) + int(_b["width"]) // 2, int(_b["top"]) + int(_b["height"]) // 2)
+        else:
+            f.click(532, 507)
         f.expect_text("Today", "Calendar import Back exits import form")
         f.check("Cancelled iCalendar import keeps saved calendar unchanged", read(store) == before)
         f.shot("icalendar-cancelled")
@@ -195,7 +204,15 @@ def notes_flow(ui, report, probe):
         f.replace(500, 150, "Native note edited")
         wait(lambda: body()["items"][0]["text"] == "Native note edited", "Note edit was not saved")
         f.check("Physical note edit updates saved text", True)
-        f.click(453, 430)
+        import csv as _csv, io as _io
+        _shot = f.ui.output / f.shot("find-pin")
+        _tsv = subprocess.run(["tesseract", str(_shot), "stdout", "--psm", "11", "tsv"], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
+        _pins = [w for w in _csv.DictReader(_io.StringIO(_tsv), delimiter="\t", quoting=_csv.QUOTE_NONE) if w["text"].strip() == "Pin" and int(w["left"]) >= 350]
+        if _pins:
+            _p = _pins[-1]
+            f.click(int(_p["left"]) + int(_p["width"]) // 2, int(_p["top"]) + int(_p["height"]) // 2)
+        else:
+            f.click(453, 430)
         wait(lambda: body()["items"][0].get("pinned") is True, "Note pin did not persist")
         f.check("Physical note pin persists", True)
         f.click(385, 430)

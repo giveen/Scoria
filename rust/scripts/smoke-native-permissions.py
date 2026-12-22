@@ -44,7 +44,7 @@ def main():
                     else:controls.click_word(f,'anything',min_x=400)
                     f.text(text);f.keys('Return')
                 def mode(current,target):
-                    f.click(486,690);controls.click_word(f,target.capitalize() if target!='full' else 'Full',min_x=380);state.wait(lambda:state.read(prefs).get('mode')==target,'Mode did not become '+target);f.check('The real mode control selects '+target,True)
+                    _ax,_ay=controls.word_point(f,'anything',last=True,min_x=380);f.click(_ax+12,_ay+38);_ux,_uy=controls.word_point(f,'Auto',last=True,min_x=380);f.click(_ux,_uy+(-48 if target=='ask' else 48 if target=='full' else 0));state.wait(lambda:state.read(prefs).get('mode')==target,'Mode did not become '+target);f.check('The real mode control selects '+target,True)
                 def finish(text,label):
                     state.wait(lambda:any(text in json.dumps(state.read(path)) for path in(store/'chats').glob('*.json')),'Missing saved assistant reply: '+text)
                     f.scroll('down',30);f.expect_text(text,label)
