@@ -309,7 +309,7 @@ impl Scoria {
             cx,
         ));
         if self.user_context.loading {
-            items.push(self.hint("Reading files…"));
+            items.push(self.hint(self.t("cal.feeds.reading")));
         }
         div()
             .id("context-files")

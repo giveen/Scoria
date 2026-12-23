@@ -4893,7 +4893,7 @@ impl Scoria {
                                         .gap(design(6.))
                                         .child(self.button(
                                             format!("q-send-{}", item.id),
-                                            "Send now",
+                                            self.t("queued.nowLabel"),
                                             Command::QueueSendNow(item.id.clone()),
                                             cx,
                                         ))
@@ -5125,12 +5125,32 @@ impl Scoria {
                         .when(!slots.is_empty(), |r| {
                             r.child(div().flex().flex_wrap().gap(design(6.)).children(
                                 slots.into_iter().map(|slot| {
-                                    self.button(
-                                        format!("rm-slot-{}", slot.id),
-                                        format!("{} ×", slot.model),
-                                        Command::MultiRemoveSlot(slot.id),
-                                        cx,
-                                    )
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(4.))
+                                        .pl(design(10.))
+                                        .pr(design(4.))
+                                        .h(design(28.))
+                                        .rounded(design(14.))
+                                        .bg(rgb(p.surface))
+                                        .border(design(1.))
+                                        .border_color(rgb(p.border))
+                                        .child(
+                                            div()
+                                                .text_size(design(12.5))
+                                                .text_color(rgb(p.text))
+                                                .child(slot.model.clone()),
+                                        )
+                                        .child(self.icon_button(
+                                            format!("rm-slot-{}", slot.id),
+                                            "",
+                                            "settings-close.svg",
+                                            11.,
+                                            Command::MultiRemoveSlot(slot.id),
+                                            cx,
+                                        ))
+                                        .into_any_element()
                                 }),
                             ))
                         })
@@ -5165,7 +5185,7 @@ impl Scoria {
                     .pt(design(13.))
                     .pb(design(10.))
                     .when(self.attachments_loading, |s| {
-                        s.child(self.hint("Reading files…"))
+                        s.child(self.hint(self.t("cal.feeds.reading")))
                     })
                     .when(!self.attachments.is_empty(), |s| {
                         s.child(self.attachment_chips(cx))
@@ -5610,7 +5630,7 @@ impl Scoria {
                                                     .text_size(design(14.))
                                                     .font_weight(FontWeight::SEMIBOLD)
                                                     .text_color(rgb(p.text))
-                                                    .child("Chat stats"),
+                                                    .child(self.t("stats.title")),
                                             ),
                                     )
                                     .child(self.icon_button(
@@ -7350,12 +7370,17 @@ impl Scoria {
                     self.button("restore-chat", self.t("chat.restore"), Command::Restore, cx),
                     self.button(
                         "menu-compare",
-                        "Compare models",
+                        self.t("multi.add"),
                         Command::MultiTogglePicker,
                         cx,
                     ),
-                    self.button("menu-side-chat", "Side chat", Command::ToggleMiniChat, cx),
-                    self.button("menu-stats", "Chat stats", Command::PostStats, cx),
+                    self.button(
+                        "menu-side-chat",
+                        self.t("stats.mini"),
+                        Command::ToggleMiniChat,
+                        cx,
+                    ),
+                    self.button("menu-stats", self.t("add.stats"), Command::PostStats, cx),
                 ]);
                 if !self.temporary {
                     let protected = self.active.as_ref().is_some_and(|id| {
@@ -7997,14 +8022,14 @@ impl Render for Scoria {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(self.hint("Side chat"))
+                            .child(self.hint(self.t("stats.mini")))
                             .child(
                                 div()
                                     .flex()
                                     .gap(design(6.))
                                     .child(self.button(
                                         "mini-clear",
-                                        "Clear",
+                                        self.t("mini.clear"),
                                         Command::ClearMiniChat,
                                         cx,
                                     ))
