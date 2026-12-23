@@ -7078,30 +7078,98 @@ impl Scoria {
                 out.extend(self.look_settings(cx));
                 out.push(self.backdrop_settings(window, cx));
                 out.push(self.size_settings(window, cx));
-                out.push(self.block(vec![
-                        self.label(self.t("settings.width")),
-                        self.hint(self.t("settings.width.hint")),
+                out.push(
+                    self.block(vec![
                         div()
                             .flex()
-                            .gap(design(8.))
-                            .children(["narrow", "wide", "full"].into_iter().map(|w| {
-                                self.button(
-                                    format!("width-{w}"),
-                                    self.t(&format!("settings.width.{w}")),
-                                    Command::Width(w.into()),
-                                    cx,
-                                )
-                            }))
+                            .items_start()
+                            .justify_between()
+                            .gap(design(18.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(design(4.))
+                                    .child(self.label(self.t("settings.width")))
+                                    .child(self.hint(self.t("settings.width.hint"))),
+                            )
+                            .child(div().flex().items_center().gap(design(6.)).children(
+                                ["narrow", "wide", "full"].into_iter().map(|w| {
+                                    let active = self.prefs.width == w;
+                                    let val: SharedString = w.into();
+                                    div()
+                                        .id(SharedString::from(format!("width-{w}")))
+                                        .role(Role::Button)
+                                        .focusable()
+                                        .tab_stop(true)
+                                        .h(design(32.))
+                                        .px(design(14.))
+                                        .rounded_full()
+                                        .bg(rgb(if active { p.accent } else { p.raised }))
+                                        .text_color(rgb(if active { p.on_accent } else { p.text }))
+                                        .text_size(design(13.))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .flex()
+                                        .items_center()
+                                        .cursor_pointer()
+                                        .child(self.t(&format!("settings.width.{w}")))
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.command(
+                                                Command::Width(val.to_string()),
+                                                window,
+                                                cx,
+                                            )
+                                        }))
+                                        .into_any_element()
+                                }),
+                            ))
                             .into_any_element(),
-                    ]));
+                    ]),
+                );
                 out.push(self.block(vec![
-                    self.switch_row(
-                        &self.t("settings.activityPanels"),
-                        "transparency",
-                        self.prefs.transparency,
-                        cx,
-                    ),
-                    self.hint(self.t("settings.transparency.hint")),
+                    div()
+                        .flex()
+                        .items_start()
+                        .justify_between()
+                        .gap(design(18.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .gap(design(4.))
+                                .child(self.label(self.t("settings.transparency")))
+                                .child(self.hint(self.t("settings.transparency.hint"))),
+                        )
+                        .child(
+                            div()
+                                .id("switch-transparency")
+                                .role(Role::Button)
+                                .focusable()
+                                .tab_stop(true)
+                                .h(design(32.))
+                                .px(design(14.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .text_color(rgb(p.text))
+                                .text_size(design(13.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .flex()
+                                .items_center()
+                                .cursor_pointer()
+                                .child(if self.prefs.transparency {
+                                    "Hide"
+                                } else {
+                                    "Show"
+                                })
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::Toggle("transparency".into()), window, cx)
+                                })),
+                        )
+                        .into_any_element(),
                 ]));
             }
             "about" => out.extend(self.about_settings(cx)),
