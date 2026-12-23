@@ -324,7 +324,12 @@ impl Scoria {
                             cx.stop_propagation();
                             this.command(Command::BackdropRemove(remove.clone()), window, cx);
                         }))
-                        .child("×"),
+                        .child(
+                            svg()
+                                .path("settings-close.svg")
+                                .size(design(12.))
+                                .text_color(rgb(0xffffff)),
+                        ),
                 );
             }
             tiles.push(item.into_any_element());

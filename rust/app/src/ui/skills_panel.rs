@@ -178,7 +178,14 @@ impl Scoria {
                     .justify_between()
                     .items_center()
                     .child(self.label(self.t("skills.title")))
-                    .child(self.button("close-skills", "×", Command::Close, cx))
+                    .child(self.icon_button(
+                        "close-skills",
+                        "",
+                        "settings-close.svg",
+                        13.,
+                        Command::Close,
+                        cx,
+                    ))
                     .into_any_element(),
             );
         }

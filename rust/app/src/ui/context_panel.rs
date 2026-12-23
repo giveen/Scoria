@@ -291,9 +291,11 @@ impl Scoria {
                                     )
                                 ))),
                     )
-                    .child(self.button(
+                    .child(self.icon_button(
                         format!("remove-context-{id}"),
-                        "×",
+                        self.t("chat.delete"),
+                        "settings-close.svg",
+                        13.,
                         Command::RemoveContextFile(id.into()),
                         cx,
                     ))

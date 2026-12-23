@@ -1068,7 +1068,14 @@ impl Scoria {
                                 })),
                         )
                     })
-                    .child(self.button("quick-close", "×", Command::Quick(QuickCommand::Hide), cx)),
+                    .child(self.icon_button(
+                        "quick-close",
+                        "",
+                        "settings-close.svg",
+                        13.,
+                        Command::Quick(QuickCommand::Hide),
+                        cx,
+                    )),
             )
             .into_any_element()
     }

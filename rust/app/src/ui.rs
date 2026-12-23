@@ -4536,6 +4536,48 @@ impl Scoria {
             .child(label)
             .into_any_element()
     }
+    fn icon_button(
+        &self,
+        id: impl Into<SharedString>,
+        aria_label: impl Into<SharedString>,
+        icon_path: &'static str,
+        icon_size: f32,
+        command: Command,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let p = self.palette();
+        let id = id.into();
+        let aria_label = aria_label.into();
+        let accessible = if aria_label.is_empty() {
+            SharedString::from(id.replace('-', " "))
+        } else {
+            aria_label
+        };
+        div()
+            .id(ElementId::Name(id))
+            .focusable()
+            .tab_stop(true)
+            .role(Role::Button)
+            .aria_label(accessible)
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(design(30.))
+            .rounded(design(15.))
+            .cursor_pointer()
+            .text_color(rgb(p.muted))
+            .hover(move |s| s.bg(rgb(p.raised)).text_color(rgb(p.text)))
+            .on_click(
+                cx.listener(move |this, _, window, cx| this.command(command.clone(), window, cx)),
+            )
+            .child(
+                svg()
+                    .path(icon_path)
+                    .size(design(icon_size))
+                    .text_color(rgb(p.muted)),
+            )
+            .into_any_element()
+    }
     fn hint(&self, text: impl Into<SharedString>) -> AnyElement {
         div()
             .text_size(design(13.))
@@ -4855,9 +4897,11 @@ impl Scoria {
                                             Command::QueueSendNow(item.id.clone()),
                                             cx,
                                         ))
-                                        .child(self.button(
+                                        .child(self.icon_button(
                                             format!("q-del-{}", item.id),
-                                            "×",
+                                            self.t("chat.delete"),
+                                            "settings-close.svg",
+                                            13.,
                                             Command::QueueRemove(item.id),
                                             cx,
                                         )),
@@ -5068,9 +5112,11 @@ impl Scoria {
                                                 cx,
                                             ))
                                         })
-                                        .child(self.button(
+                                        .child(self.icon_button(
                                             "multi-close-btn",
-                                            "×",
+                                            "",
+                                            "settings-close.svg",
+                                            13.,
                                             Command::MultiTogglePicker,
                                             cx,
                                         )),
@@ -5567,9 +5613,11 @@ impl Scoria {
                                                     .child("Chat stats"),
                                             ),
                                     )
-                                    .child(self.button(
+                                    .child(self.icon_button(
                                         format!("stats-close-{at}"),
-                                        "×",
+                                        "",
+                                        "settings-close.svg",
+                                        13.,
                                         Command::RemoveStats(at),
                                         cx,
                                     )),
@@ -6696,9 +6744,11 @@ impl Scoria {
                                 .into_any_element()
                         };
                         row.child(content)
-                            .child(self.button(
+                            .child(self.icon_button(
                                 format!("remove-memory-{id}"),
-                                "×",
+                                self.t("chat.delete"),
+                                "settings-close.svg",
+                                13.,
                                 Command::RemoveMemory(id),
                                 cx,
                             ))
@@ -7235,7 +7285,14 @@ impl Scoria {
                         "language" => self.t("settings.language"),
                         _ => overlay.to_owned(),
                     }))
-                    .child(self.button("close-overlay", "×", Command::Close, cx))
+                    .child(self.icon_button(
+                        "close-overlay",
+                        "",
+                        "settings-close.svg",
+                        14.,
+                        Command::Close,
+                        cx,
+                    ))
                     .into_any_element(),
             ]
         };
@@ -7951,9 +8008,11 @@ impl Render for Scoria {
                                         Command::ClearMiniChat,
                                         cx,
                                     ))
-                                    .child(self.button(
+                                    .child(self.icon_button(
                                         "mini-close",
-                                        "×",
+                                        "",
+                                        "settings-close.svg",
+                                        13.,
                                         Command::ToggleMiniChat,
                                         cx,
                                     )),

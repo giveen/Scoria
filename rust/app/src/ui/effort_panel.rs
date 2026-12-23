@@ -106,16 +106,63 @@ impl Scoria {
                             )
                             .child(self.hint(hint))
                             .when(fast, |s| {
-                                s.child(self.button(
-                                    "fast-speed",
-                                    if self.pane_speed == "fast" {
-                                        "⚡ Fast enabled"
-                                    } else {
-                                        "⚡ Enable fast"
-                                    },
-                                    Command::Speed,
-                                    cx,
-                                ))
+                                let fast_on = self.pane_speed == "fast";
+                                let fast_label = self.t(if fast_on {
+                                    "effort.fast.disable"
+                                } else {
+                                    "effort.fast.enable"
+                                });
+                                let fast_cost = self.t(if self.pane_provider == "chatgpt" {
+                                    "effort.fast.chatgpt"
+                                } else {
+                                    "effort.fast.cost"
+                                });
+                                s.child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .items_end()
+                                        .gap(design(2.))
+                                        .child(
+                                            div()
+                                                .id("fast-speed")
+                                                .focusable()
+                                                .tab_stop(true)
+                                                .role(Role::Button)
+                                                .aria_label(fast_label.clone())
+                                                .flex()
+                                                .items_center()
+                                                .gap(design(6.))
+                                                .px(design(12.))
+                                                .h(design(30.))
+                                                .rounded(design(15.))
+                                                .cursor_pointer()
+                                                .text_size(design(13.5))
+                                                .text_color(rgb(if fast_on {
+                                                    p.accent
+                                                } else {
+                                                    p.muted
+                                                }))
+                                                .hover(move |s| {
+                                                    s.bg(rgb(p.raised)).text_color(rgb(p.text))
+                                                })
+                                                .on_click(cx.listener(|this, _, window, cx| {
+                                                    this.command(Command::Speed, window, cx)
+                                                }))
+                                                .child(
+                                                    svg()
+                                                        .path("sidebar-bolt.svg")
+                                                        .size(design(13.))
+                                                        .text_color(rgb(if fast_on {
+                                                            p.accent
+                                                        } else {
+                                                            p.muted
+                                                        })),
+                                                )
+                                                .child(fast_label),
+                                        )
+                                        .child(self.hint(fast_cost)),
+                                )
                             })
                             .child(
                                 div()

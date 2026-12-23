@@ -308,9 +308,11 @@ impl Scoria {
                                 Command::Browser(BrowserCommand::Select(tab.id.clone())),
                                 cx,
                             ))
-                            .child(self.button(
+                            .child(self.icon_button(
                                 format!("browser-close-{}", tab.id),
-                                "×",
+                                "",
+                                "settings-close.svg",
+                                13.,
                                 Command::Browser(BrowserCommand::Close(tab.id.clone())),
                                 cx,
                             ))

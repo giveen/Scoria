@@ -471,7 +471,7 @@ impl Scoria {
             AskCommand::Stop(_) => {
                 self.cancel.store(true, Ordering::Release);
                 self.cancel_ask(scoria::ask_user::error("cancelled").unwrap(), cx);
-                self.status = "Stopping…".into();
+                self.status = self.t("composer.stopping");
             }
             AskCommand::Pick(_, choice) => {
                 let question = &pending.questions[pending.index];

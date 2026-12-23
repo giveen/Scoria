@@ -539,7 +539,12 @@ fn rich_deck_card(
                                 .items_center()
                                 .rounded(design(8.))
                                 .cursor_pointer()
-                                .child("‹")
+                                .child(
+                                    gpui::svg()
+                                        .path("photo-previous.svg")
+                                        .size(design(13.))
+                                        .text_color(rgb(paint.palette.muted)),
+                                )
                                 .on_click(move |_, window, _| {
                                     step_slide_index(&prev_id, -1, total_slides);
                                     window.refresh();
@@ -554,7 +559,12 @@ fn rich_deck_card(
                                 .items_center()
                                 .rounded(design(8.))
                                 .cursor_pointer()
-                                .child("›")
+                                .child(
+                                    gpui::svg()
+                                        .path("photo-next.svg")
+                                        .size(design(13.))
+                                        .text_color(rgb(paint.palette.muted)),
+                                )
                                 .on_click(move |_, window, _| {
                                     step_slide_index(&next_id, 1, total_slides);
                                     window.refresh();
@@ -1164,7 +1174,14 @@ fn render_blocks(
                             .text_size(design(12.))
                             .font_weight(FontWeight::BOLD)
                             .text_color(rgb(paint.palette.surface))
-                            .child(if checked { "✓" } else { "" })
+                            .when(checked, |s| {
+                                s.child(
+                                    gpui::svg()
+                                        .path("check.svg")
+                                        .size(design(11.))
+                                        .text_color(rgb(paint.palette.surface)),
+                                )
+                            })
                             .into_any_element()
                     } else if let Some(start) = start {
                         div()
@@ -1902,7 +1919,12 @@ fn render_with_profile(
                                                     .px(design(8.))
                                                     .py(design(3.))
                                                     .cursor_pointer()
-                                                    .child("‹")
+                                                    .child(
+                                                        gpui::svg()
+                                                            .path("photo-previous.svg")
+                                                            .size(design(13.))
+                                                            .text_color(rgb(paint.palette.muted)),
+                                                    )
                                                     .on_click(move |_, window, _| {
                                                         step_slide_index(&prev_id, -1, total);
                                                         window.refresh();
@@ -1914,7 +1936,12 @@ fn render_with_profile(
                                                     .px(design(8.))
                                                     .py(design(3.))
                                                     .cursor_pointer()
-                                                    .child("›")
+                                                    .child(
+                                                        gpui::svg()
+                                                            .path("photo-next.svg")
+                                                            .size(design(13.))
+                                                            .text_color(rgb(paint.palette.muted)),
+                                                    )
                                                     .on_click(move |_, window, _| {
                                                         step_slide_index(&next_id, 1, total);
                                                         window.refresh();

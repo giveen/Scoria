@@ -397,8 +397,22 @@ impl Scoria {
                                     this.command(Command::UsageRefresh, window, cx)
                                 })),
                         )
-                        .child(self.button("usage-earlier", "‹", Command::UsageStep(1), cx))
-                        .child(self.button("usage-later", "›", Command::UsageStep(-1), cx)),
+                        .child(self.icon_button(
+                            "usage-earlier",
+                            self.t("usage.earlier"),
+                            "photo-previous.svg",
+                            13.,
+                            Command::UsageStep(1),
+                            cx,
+                        ))
+                        .child(self.icon_button(
+                            "usage-later",
+                            self.t("usage.later"),
+                            "photo-next.svg",
+                            13.,
+                            Command::UsageStep(-1),
+                            cx,
+                        )),
                 )
                 .into_any_element(),
         );

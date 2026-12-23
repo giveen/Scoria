@@ -1939,7 +1939,12 @@ impl Scoria {
                             cx,
                         )
                     }))
-                    .child("×"),
+                    .child(
+                        svg()
+                            .path("settings-close.svg")
+                            .size(design(12.))
+                            .text_color(rgb(p.muted)),
+                    ),
             );
         let mut group = div()
             .id(SharedString::from(format!("chat-pair-{}", view.pair.left)))

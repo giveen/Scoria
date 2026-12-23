@@ -385,7 +385,7 @@ impl Scoria {
         };
         self.busy = true;
         self.overlay = None;
-        self.status = "Compacting conversation…".into();
+        self.status = self.t("compact.running");
         let requested = next.clone();
         cx.spawn(async move |this, cx| {
             let result = cx

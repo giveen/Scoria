@@ -1393,19 +1393,29 @@ impl Scoria {
                     })
                     .child(
                         div()
-                            .text_size(design(14.))
-                            .line_height(design(18.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .truncate()
-                            .child(format!(
-                                "{}{}",
-                                if done { "✓ " } else { "" },
-                                if name.is_empty() {
-                                    self.t("notes.new")
-                                } else {
-                                    name.into()
-                                }
-                            )),
+                            .flex()
+                            .items_center()
+                            .gap(design(6.))
+                            .when(done, |s| {
+                                s.child(
+                                    svg()
+                                        .path("check.svg")
+                                        .size(design(12.))
+                                        .text_color(rgb(p.accent)),
+                                )
+                            })
+                            .child(
+                                div()
+                                    .text_size(design(14.))
+                                    .line_height(design(18.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .truncate()
+                                    .child(if name.is_empty() {
+                                        self.t("notes.new")
+                                    } else {
+                                        name.into()
+                                    }),
+                            ),
                     );
                 let content = if list {
                     div()

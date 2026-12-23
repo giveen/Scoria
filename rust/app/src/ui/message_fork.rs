@@ -17,15 +17,42 @@ impl Scoria {
             })
             .filter(|title| !title.is_empty())
             .unwrap_or_else(|| message["title"].as_str().unwrap_or_default());
+        let label = self.t("fork.from").replace("{name}", title);
+        let source_id = source.to_owned();
         div()
             .flex()
             .justify_center()
-            .child(self.button(
-                format!("fork-origin-{at}"),
-                format!("↳ Forked from {title}"),
-                Command::Open(source.into()),
-                cx,
-            ))
+            .child(
+                div()
+                    .id(SharedString::from(format!("fork-origin-{at}")))
+                    .focusable()
+                    .tab_stop(true)
+                    .role(Role::Button)
+                    .aria_label(label.clone())
+                    .flex()
+                    .items_center()
+                    .gap(design(6.))
+                    .px(design(12.))
+                    .h(design(30.))
+                    .rounded(design(15.))
+                    .cursor_pointer()
+                    .text_size(design(13.))
+                    .text_color(rgb(self.palette().muted))
+                    .hover(|s| {
+                        s.bg(rgb(self.palette().raised))
+                            .text_color(rgb(self.palette().text))
+                    })
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.command(Command::Open(source_id.clone()), window, cx)
+                    }))
+                    .child(
+                        svg()
+                            .path("split.svg")
+                            .size(design(13.))
+                            .text_color(rgb(self.palette().muted)),
+                    )
+                    .child(label),
+            )
             .into_any_element()
     }
     pub(super) fn restore_fork_prompt(&mut self, id: &str) {

@@ -144,7 +144,7 @@ impl Scoria {
         let active = self.active.clone();
         let owner = cancel.clone();
         self.busy = true;
-        self.status = "Compacting conversation…".into();
+        self.status = self.t("compact.running");
         self.overlay = None;
         let usage = scoria::usage::Usage(self.store.clone());
         let usage_name = model

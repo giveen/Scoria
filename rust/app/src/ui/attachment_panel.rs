@@ -102,12 +102,27 @@ impl Scoria {
                     .p(design(6.))
                     .flex()
                     .flex_col()
-                    .child(self.button(
-                        format!("remove-attachment-{index}"),
-                        format!("{}  ×", item.name),
-                        Command::RemoveAttachment(index),
-                        cx,
-                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(design(6.))
+                            .child(
+                                div()
+                                    .text_size(design(13.))
+                                    .truncate()
+                                    .child(item.name.clone()),
+                            )
+                            .child(self.icon_button(
+                                format!("remove-attachment-{index}"),
+                                self.t("chat.delete"),
+                                "settings-close.svg",
+                                12.,
+                                Command::RemoveAttachment(index),
+                                cx,
+                            )),
+                    )
                     .child(self.hint(detail.to_owned()))
                     .into_any_element()
             }))

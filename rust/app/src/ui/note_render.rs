@@ -85,9 +85,11 @@ impl Scoria {
                         )
                     }),
                 )
-                .child(self.button(
+                .child(self.icon_button(
                     "note-check-current",
-                    "✓",
+                    self.t("notes.title"),
+                    "check.svg",
+                    13.,
                     Command::Note(notes_panel::NoteCommand::CheckCurrent),
                     cx,
                 ))
@@ -249,7 +251,14 @@ impl Scoria {
                                     )
                                 }))
                         })
-                        .child(if block.done { "✓" } else { "" }),
+                        .when(block.done, |s| {
+                            s.child(
+                                svg()
+                                    .path("check.svg")
+                                    .size(design(11.))
+                                    .text_color(rgb(p.accent)),
+                            )
+                        }),
                 );
             } else if block.tag == Tag::Item {
                 row = row.child(

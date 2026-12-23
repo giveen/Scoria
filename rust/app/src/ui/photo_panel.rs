@@ -640,7 +640,7 @@ impl PhotoViewer {
                         .size(design(14.)),
                 )
             })
-            .when(self.popup || index.is_none(), |s| s.child(label))
+            .when(index.is_none(), |s| s.child(label))
             .into_any_element()
     }
 }
