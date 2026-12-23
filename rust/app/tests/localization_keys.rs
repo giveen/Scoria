@@ -200,7 +200,7 @@ fn replaced_ui_labels_use_existing_dictionary_keys() {
         "settings.danger.ask",
         "settings.danger.yes",
         "settings.compact.manual",
-        "settings.activityPanels",
+        "settings.transparency",
         "settings.provider.address",
         "settings.provider.cli",
         "settings.provider.key",

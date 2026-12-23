@@ -404,9 +404,15 @@ impl Render for QuickShell {
                     .bottom(design(4.))
                     .w(design(18.))
                     .h(design(18.))
-                    .text_size(design(14.))
-                    .text_color(rgb(self.active.read(cx).palette().muted))
-                    .child("◢")
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        svg()
+                            .path("resize-corner.svg")
+                            .size(design(12.))
+                            .text_color(rgb(self.active.read(cx).palette().muted)),
+                    )
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this, event: &MouseDownEvent, _, _| {
@@ -1039,12 +1045,28 @@ impl Scoria {
                 div()
                     .flex()
                     .when(!self.busy, |s| {
-                        s.child(self.button(
-                            "quick-expand",
-                            "↗",
-                            Command::Quick(QuickCommand::Expand),
-                            cx,
-                        ))
+                        let p = self.palette();
+                        s.child(
+                            div()
+                                .id("quick-expand")
+                                .role(Role::Button)
+                                .size(design(28.))
+                                .rounded(design(8.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(rgb(p.raised)))
+                                .child(
+                                    svg()
+                                        .path("arrow-up-right.svg")
+                                        .size(design(13.))
+                                        .text_color(rgb(p.muted)),
+                                )
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::Quick(QuickCommand::Expand), window, cx)
+                                })),
+                        )
                     })
                     .child(self.button("quick-close", "×", Command::Quick(QuickCommand::Hide), cx)),
             )

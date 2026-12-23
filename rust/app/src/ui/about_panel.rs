@@ -490,7 +490,12 @@ impl Scoria {
                                                 .child(self.t(&format!("about.{key}.hint"))),
                                         ),
                                 )
-                                .child("↗"),
+                                .child(
+                                    svg()
+                                        .path("arrow-up-right.svg")
+                                        .size(design(12.))
+                                        .text_color(rgb(p.muted)),
+                                ),
                         )
                 }))
                 .into_any_element(),

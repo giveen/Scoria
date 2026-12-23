@@ -226,6 +226,12 @@ impl AssetSource for Assets {
             "compact.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/compact.svg"))),
             "bars.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/bars.svg"))),
             "copy.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/copy.svg"))),
+            "arrow-up-right.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/arrow-up-right.svg"
+            ))),
+            "resize-corner.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/resize-corner.svg"
+            ))),
             "brands/airbnb.svg" => {
                 Some(Cow::Borrowed(include_bytes!("../../../brands/airbnb.svg")))
             }
