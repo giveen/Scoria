@@ -8,12 +8,14 @@ use std::{
 
 #[derive(Clone)]
 pub enum QuickCommand {
+    #[allow(dead_code)]
     Show,
     Hide,
     Renew,
     Expand,
     Delete,
     Enabled,
+    #[allow(dead_code)]
     Shortcut,
     Settings(String),
 }
@@ -850,72 +852,122 @@ impl Scoria {
             ]);
         };
         let registry = registry.borrow();
-        self.block(vec![
-            self.label(self.t("settings.quick")),
-            self.hint(self.t("settings.quick.hint")),
-            self.button(
-                "quick-enabled",
-                if registry.config.on { "On" } else { "Off" },
-                Command::Quick(QuickCommand::Enabled),
-                cx,
-            ),
-            self.hint(format!(
-                "Shortcut: {}{}",
-                registry.config.shortcut,
-                if registry.shortcut_failed {
-                    " · unavailable"
-                } else {
-                    ""
-                }
-            )),
-            self.field("quick-shortcut", 42.),
-            self.button(
-                "quick-shortcut-save",
-                "Set shortcut",
-                Command::Quick(QuickCommand::Shortcut),
-                cx,
-            ),
-            self.button(
-                "quick-open",
-                "Open quick chat",
-                Command::Quick(QuickCommand::Show),
-                cx,
-            ),
+        let p = self.palette();
+        let mut rows = vec![
             div()
-                .id("quick-record")
-                .track_focus(&self.quick.record_focus)
-                .tab_stop(true)
-                .role(Role::TextInput)
-                .aria_label(self.t("settings.quick.keys"))
-                .h(design(38.))
-                .rounded(design(12.))
-                .px(design(12.))
                 .flex()
                 .items_center()
-                .justify_center()
-                .bg(rgb(self.palette().raised))
-                .cursor_pointer()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _, window, cx| this.quick_record(window, cx)),
+                .justify_between()
+                .child(self.label(self.t("settings.quick")))
+                .child(
+                    div()
+                        .id("quick-enabled")
+                        .role(Role::Switch)
+                        .focusable()
+                        .tab_stop(true)
+                        .flex()
+                        .items_center()
+                        .w(design(36.))
+                        .h(design(22.))
+                        .px(design(3.))
+                        .rounded_full()
+                        .cursor_pointer()
+                        .bg(rgb(if registry.config.on {
+                            p.accent
+                        } else {
+                            p.border
+                        }))
+                        .when(registry.config.on, |s| s.justify_end())
+                        .child(div().size(design(16.)).rounded_full().bg(rgb(
+                            if registry.config.on {
+                                p.on_accent
+                            } else {
+                                p.muted
+                            },
+                        )))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.command(Command::Quick(QuickCommand::Enabled), window, cx)
+                        })),
                 )
-                .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                    if !this.quick.recording
-                        && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                    {
-                        this.quick_record(window, cx);
-                        window.prevent_default();
-                        cx.stop_propagation();
-                    }
-                }))
-                .child(if self.quick.recording {
-                    self.t("settings.quick.press")
-                } else {
-                    "Record shortcut".into()
-                })
                 .into_any_element(),
-            self.hint(registry.error.clone()),
-        ])
+            self.hint(self.t("settings.quick.hint")),
+        ];
+        if registry.config.on {
+            let parts: Vec<String> = registry
+                .config
+                .shortcut
+                .split('+')
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty())
+                .collect();
+            rows.push(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .pt(design(6.))
+                    .child(div().text_size(design(13.5)).child("Shortcut"))
+                    .child(
+                        div()
+                            .id("quick-record")
+                            .track_focus(&self.quick.record_focus)
+                            .tab_stop(true)
+                            .role(Role::TextInput)
+                            .aria_label(self.t("settings.quick.keys"))
+                            .flex()
+                            .items_center()
+                            .gap(design(5.))
+                            .cursor_pointer()
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(|this, _, window, cx| this.quick_record(window, cx)),
+                            )
+                            .capture_key_down(cx.listener(
+                                |this, event: &KeyDownEvent, window, cx| {
+                                    if !this.quick.recording
+                                        && matches!(event.keystroke.key.as_str(), "enter" | "space")
+                                    {
+                                        this.quick_record(window, cx);
+                                        window.prevent_default();
+                                        cx.stop_propagation();
+                                    }
+                                },
+                            ))
+                            .when(self.quick.recording, |s| {
+                                s.child(
+                                    div()
+                                        .px(design(10.))
+                                        .py(design(4.))
+                                        .rounded(design(7.))
+                                        .bg(rgb(p.raised))
+                                        .border(design(1.))
+                                        .border_color(rgb(p.accent))
+                                        .text_size(design(12.5))
+                                        .child(self.t("settings.quick.press")),
+                                )
+                            })
+                            .when(!self.quick.recording, |s| {
+                                s.children(parts.into_iter().map(|key| {
+                                    div()
+                                        .px(design(9.))
+                                        .py(design(4.))
+                                        .rounded(design(7.))
+                                        .bg(rgb(p.raised))
+                                        .border(design(1.))
+                                        .border_color(rgb(p.border))
+                                        .text_size(design(12.5))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .child(key)
+                                }))
+                            }),
+                    )
+                    .into_any_element(),
+            );
+        }
+        if !registry.error.is_empty() {
+            rows.push(self.hint(registry.error.clone()));
+        }
+        self.block(rows)
     }
     pub(super) fn quick_header(&self, cx: &Context<Self>) -> AnyElement {
         div()

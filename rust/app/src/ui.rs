@@ -6480,12 +6480,32 @@ impl Scoria {
                 out.push(self.web_settings(cx));
                 out.push(self.block(vec![
                     self.label(self.t("settings.danger")),
-                    self.button(
-                        "delete-all",
-                        self.t("settings.danger.deleteAll"),
-                        Command::DeleteAll(false),
-                        cx,
-                    ),
+                    self.hint(self.t("settings.danger.hint")),
+                    div()
+                        .pt(design(4.))
+                        .flex()
+                        .child(
+                            div()
+                                .id("delete-all")
+                                .role(Role::Button)
+                                .focusable()
+                                .tab_stop(true)
+                                .h(design(34.))
+                                .px(design(16.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .text_size(design(13.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(rgb(p.text))
+                                .cursor_pointer()
+                                .child(self.t("settings.danger.deleteAll"))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::DeleteAll(false), window, cx)
+                                })),
+                        )
+                        .into_any_element(),
                 ]));
                 if self.confirm_delete {
                     out.push(self.block(vec![
@@ -7078,8 +7098,7 @@ impl Scoria {
                 out.extend(self.look_settings(cx));
                 out.push(self.backdrop_settings(window, cx));
                 out.push(self.size_settings(window, cx));
-                out.push(
-                    self.block(vec![
+                out.push(self.block(vec![
                         div()
                             .flex()
                             .items_start()
@@ -7126,8 +7145,7 @@ impl Scoria {
                                 }),
                             ))
                             .into_any_element(),
-                    ]),
-                );
+                    ]));
                 out.push(self.block(vec![
                     div()
                         .flex()
