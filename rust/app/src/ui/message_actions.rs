@@ -23,10 +23,54 @@ impl Scoria {
         cx: &Context<Self>,
     ) -> AnyElement {
         let p = self.palette();
+        let icon_btn = |id: SharedString, label: String, icon: &'static str| {
+            div()
+                .id(id)
+                .focusable()
+                .tab_stop(true)
+                .role(Role::Button)
+                .aria_label(label)
+                .cursor_pointer()
+                .size(design(32.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .hover(move |s| s.bg(rgb(p.raised)))
+                .child(svg().path(icon).size(design(16.)).text_color(rgb(p.muted)))
+        };
         div()
             .flex()
             .items_center()
             .gap(design(2.))
+            .when(!text.is_empty() && message["role"] == "assistant", |s| {
+                let copy_text = text.to_owned();
+                s.child(
+                    icon_btn(
+                        SharedString::from(format!("copy-{at}")),
+                        self.t("message.copy"),
+                        "copy.svg",
+                    )
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.command(Command::Copy(copy_text.clone()), window, cx)
+                    })),
+                )
+            })
+            .when(
+                matches!(message["role"].as_str(), Some("user" | "assistant")),
+                |s| {
+                    s.child(
+                        icon_btn(
+                            SharedString::from(format!("export-message-{at}")),
+                            self.t("message.export"),
+                            "message-download.svg",
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.export_action(MessageAction::Download(at), cx)
+                        })),
+                    )
+                },
+            )
             .when(
                 matches!(
                     message["role"].as_str(),
@@ -34,71 +78,56 @@ impl Scoria {
                 ) && !self.quick.is_quick
                     && !self.temporary_chat(),
                 |row| {
-                    row.child(self.button(
-                        format!("fork-message-{at}"),
-                        self.t("message.fork"),
-                        Command::Message(MessageAction::Fork(at)),
-                        cx,
-                    ))
+                    row.child(
+                        icon_btn(
+                            SharedString::from(format!("fork-message-{at}")),
+                            self.t("message.fork"),
+                            "fork.svg",
+                        )
+                        .on_click(cx.listener(
+                            move |this, _, window, cx| {
+                                this.command(Command::Message(MessageAction::Fork(at)), window, cx)
+                            },
+                        )),
+                    )
                 },
             )
             .when(
                 message["role"] == "user" && scoria::message_edit::resendable(message),
                 |s| {
-                    s.child(self.button(
-                        format!("edit-message-{at}"),
-                        self.t("message.edit"),
-                        Command::Message(MessageAction::Edit(at)),
-                        cx,
-                    ))
-                },
-            )
-            .when(!text.is_empty() && message["role"] == "assistant", |s| {
-                s.child(self.button(
-                    format!("copy-{at}"),
-                    self.t("message.copy"),
-                    Command::Copy(text.into()),
-                    cx,
-                ))
-            })
-            .when(
-                matches!(message["role"].as_str(), Some("user" | "assistant")),
-                |s| {
                     s.child(
-                        div()
-                            .id(SharedString::from(format!("export-message-{at}")))
-                            .focusable()
-                            .tab_stop(true)
-                            .role(Role::Button)
-                            .aria_label(self.t("message.export"))
-                            .cursor_pointer()
-                            .size(design(32.))
-                            .rounded_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .hover(move |s| s.bg(rgb(p.raised)))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.export_action(MessageAction::Download(at), cx)
-                            }))
-                            .child(
-                                svg()
-                                    .path("message-download.svg")
-                                    .size(design(18.))
-                                    .text_color(rgb(p.muted)),
-                            ),
+                        icon_btn(
+                            SharedString::from(format!("edit-message-{at}")),
+                            self.t("message.edit"),
+                            "pencil.svg",
+                        )
+                        .on_click(cx.listener(
+                            move |this, _, window, cx| {
+                                this.command(Command::Message(MessageAction::Edit(at)), window, cx)
+                            },
+                        )),
                     )
                 },
             )
             .when(
                 scoria::message_edit::question(&self.conversation.messages, at).is_some(),
                 |s| {
-                    s.child(self.button(
-                        format!("regenerate-message-{at}"),
-                        self.t("message.regenerate"),
-                        Command::Message(MessageAction::Regenerate(at)),
-                        cx,
-                    ))
+                    s.child(
+                        icon_btn(
+                            SharedString::from(format!("regenerate-message-{at}")),
+                            self.t("message.regenerate"),
+                            "refresh.svg",
+                        )
+                        .on_click(cx.listener(
+                            move |this, _, window, cx| {
+                                this.command(
+                                    Command::Message(MessageAction::Regenerate(at)),
+                                    window,
+                                    cx,
+                                )
+                            },
+                        )),
+                    )
                 },
             )
             .into_any_element()

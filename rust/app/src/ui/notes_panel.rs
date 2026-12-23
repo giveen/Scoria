@@ -1224,12 +1224,27 @@ impl Scoria {
                 .flex()
                 .items_center()
                 .px(design(12.))
-                .child(self.button(
-                    "notes-back",
-                    format!("‹ {}", self.t("notes.title")),
-                    Command::Note(NoteCommand::Back),
-                    cx,
-                ))
+                .child(
+                    div()
+                        .id("notes-back")
+                        .role(Role::Button)
+                        .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .gap(design(6.))
+                        .text_size(design(13.))
+                        .text_color(rgb(p.muted))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.command(Command::Note(NoteCommand::Back), window, cx)
+                        }))
+                        .child(
+                            svg()
+                                .path("provider-back.svg")
+                                .size(design(12.))
+                                .text_color(rgb(p.muted)),
+                        )
+                        .child(self.t("notes.title")),
+                )
                 .child(div().flex_1())
                 .child(self.button(
                     "notes-format",

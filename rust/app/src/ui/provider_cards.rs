@@ -806,12 +806,21 @@ impl Scoria {
                         .role(Role::Button)
                         .aria_label(self.t("settings.back"))
                         .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .gap(design(6.))
                         .text_size(design(13.))
                         .text_color(rgb(p.muted))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.command(Command::Page("providers".into()), window, cx)
                         }))
-                        .child(format!("‹ {}", self.t("settings.back"))),
+                        .child(
+                            svg()
+                                .path("provider-back.svg")
+                                .size(design(12.))
+                                .text_color(rgb(p.muted)),
+                        )
+                        .child(self.t("settings.back")),
                 )
                 .into_any_element(),
             div()
@@ -915,12 +924,26 @@ impl Scoria {
             controls = controls.child(div().flex().gap(design(6.)).children(
                 provider_card::PRESETS.map(|(label, address)| {
                     let address = address.to_owned();
-                    self.button(
-                        format!("preset-{label}"),
-                        label,
-                        Command::ProviderPreset(address),
-                        cx,
-                    )
+                    div()
+                        .id(SharedString::from(format!("preset-{label}")))
+                        .role(Role::Button)
+                        .h(design(28.))
+                        .px(design(12.))
+                        .rounded_full()
+                        .bg(rgb(p.raised))
+                        .border(design(1.))
+                        .border_color(rgb(p.border))
+                        .flex()
+                        .items_center()
+                        .text_size(design(12.5))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(rgb(p.text))
+                        .cursor_pointer()
+                        .child(label)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.command(Command::ProviderPreset(address.clone()), window, cx)
+                        }))
+                        .into_any_element()
                 }),
             ));
         }

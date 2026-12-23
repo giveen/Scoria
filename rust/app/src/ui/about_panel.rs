@@ -78,6 +78,15 @@ impl InstallHost for AboutInstallHost<'_> {
 }
 
 impl Scoria {
+    pub(super) fn update_pill_view(&self) -> Option<(String, bool)> {
+        match &self.about.update {
+            UpdateUi::Ready(_) | UpdateUi::Installing(_) | UpdateUi::Going(_) => {
+                Some(("Update".to_owned(), false))
+            }
+            UpdateUi::After(_) => Some(("Waiting for agent…".to_owned(), true)),
+            _ => None,
+        }
+    }
     fn about_busy(&self, cx: &App) -> bool {
         let quick_busy = self.quick.registry.upgrade().is_some_and(|registry| {
             registry.borrow().quick.is_some_and(|shell| {
@@ -148,8 +157,12 @@ impl Scoria {
     pub(super) fn about_command(&mut self, command: AboutCommand, cx: &mut Context<Self>) {
         match command {
             AboutCommand::Link(index) => {
-                if let Some((_, href)) = LINKS.get(index) {
-                    cx.open_url(href);
+                if let Some((key, href)) = LINKS.get(index) {
+                    if *key == "changelog" {
+                        self.whats_new_open = true;
+                    } else {
+                        cx.open_url(href);
+                    }
                 }
             }
             AboutCommand::Folder => {
@@ -343,11 +356,6 @@ impl Scoria {
                 )
                 .into_any_element(),
             self.hint(self.t("about.text")),
-            div()
-                .flex()
-                .gap(design(8.))
-                .child(self.button("open-whats-new", "What's New", Command::OpenWhatsNew, cx))
-                .into_any_element(),
         ];
         let fact = |label: String, value: String| {
             div()
@@ -404,8 +412,29 @@ impl Scoria {
                     cx,
                 )),
         );
+        if matches!(self.about.update, UpdateUi::Idle) {
+            let check_label = if self.dictionaries.contains_key("update.check") {
+                self.t("update.check")
+            } else {
+                "Check for updates".to_owned()
+            };
+            actions = actions.child(
+                div()
+                    .rounded(design(10.))
+                    .bg(rgba((p.text << 8) | 20))
+                    .child(self.button_colored(
+                        "check-update",
+                        check_label,
+                        Command::About(AboutCommand::CheckUpdate),
+                        p.text,
+                        cx,
+                    )),
+            );
+        }
         rows.push(actions.into_any_element());
-        rows.push(self.about_update_section(cx));
+        if !matches!(self.about.update, UpdateUi::Idle) {
+            rows.push(self.about_update_section(cx));
+        }
         rows.push(
             div()
                 .flex()

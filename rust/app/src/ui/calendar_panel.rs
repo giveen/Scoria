@@ -834,14 +834,26 @@ impl Scoria {
                 .child(
                     div()
                         .flex()
-                        .flex_col()
+                        .items_center()
+                        .gap(design(12.))
+                        .child(
+                            svg()
+                                .path("calendar.svg")
+                                .size(design(28.))
+                                .text_color(rgb(0xff4d57)),
+                        )
                         .child(
                             div()
-                                .text_size(design(32.))
-                                .font_weight(FontWeight::BOLD)
-                                .child(title),
-                        )
-                        .child(self.hint(cal.day.format("%A, %-d %B %Y").to_string())),
+                                .flex()
+                                .flex_col()
+                                .child(
+                                    div()
+                                        .text_size(design(32.))
+                                        .font_weight(FontWeight::BOLD)
+                                        .child(title),
+                                )
+                                .child(self.hint(cal.day.format("%A, %-d %B %Y").to_string())),
+                        ),
                 )
                 .child(
                     div()
@@ -872,42 +884,157 @@ impl Scoria {
                                     }),
                                 ),
                         )
-                        .child(self.calendar_button(
-                            "calendar-today",
-                            "Today",
-                            CalendarCommand::Today,
-                            cx,
-                        ))
-                        .child(self.calendar_button(
-                            "calendar-prev",
-                            "‹",
-                            CalendarCommand::Shift(-if cal.mode == "month" { 28 } else { 1 }),
-                            cx,
-                        ))
-                        .child(self.calendar_button(
-                            "calendar-next",
-                            "›",
-                            CalendarCommand::Shift(if cal.mode == "month" { 28 } else { 1 }),
-                            cx,
-                        ))
-                        .child(self.calendar_button(
-                            "calendar-feeds",
-                            self.t("cal.feeds.title"),
-                            CalendarCommand::FeedOpen,
-                            cx,
-                        ))
-                        .child(self.calendar_button(
-                            "calendar-import",
-                            "⇩",
-                            CalendarCommand::Ics,
-                            cx,
-                        ))
-                        .child(self.calendar_button(
-                            "calendar-add",
-                            "+",
-                            CalendarCommand::Edit(None),
-                            cx,
-                        )),
+                        .child(
+                            div()
+                                .id("calendar-today")
+                                .role(Role::Button)
+                                .px(design(12.))
+                                .h(design(30.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .text_size(design(13.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .cursor_pointer()
+                                .child("Today")
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::Today),
+                                        window,
+                                        cx,
+                                    )
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("calendar-prev")
+                                .role(Role::Button)
+                                .size(design(30.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .child(
+                                    svg()
+                                        .path("ask-back.svg")
+                                        .size(design(13.))
+                                        .text_color(rgb(p.text)),
+                                )
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    let step = if this.calendar.mode == "month" { 28 } else { 1 };
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::Shift(-step)),
+                                        window,
+                                        cx,
+                                    )
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("calendar-next")
+                                .role(Role::Button)
+                                .size(design(30.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .child(
+                                    svg()
+                                        .path("ask-next.svg")
+                                        .size(design(13.))
+                                        .text_color(rgb(p.text)),
+                                )
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    let step = if this.calendar.mode == "month" { 28 } else { 1 };
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::Shift(step)),
+                                        window,
+                                        cx,
+                                    )
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("calendar-feeds")
+                                .role(Role::Button)
+                                .size(design(30.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .aria_label(self.t("cal.feeds.title"))
+                                .child(
+                                    svg()
+                                        .path("approval-globe.svg")
+                                        .size(design(14.))
+                                        .text_color(rgb(p.muted)),
+                                )
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::FeedOpen),
+                                        window,
+                                        cx,
+                                    )
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("calendar-import")
+                                .role(Role::Button)
+                                .size(design(30.))
+                                .rounded_full()
+                                .bg(rgb(p.raised))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .child(
+                                    svg()
+                                        .path("message-download.svg")
+                                        .size(design(14.))
+                                        .text_color(rgb(p.muted)),
+                                )
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::Ics),
+                                        window,
+                                        cx,
+                                    )
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("calendar-add")
+                                .role(Role::Button)
+                                .size(design(30.))
+                                .rounded_full()
+                                .bg(rgb(p.text))
+                                .text_color(rgb(p.surface))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .child(
+                                    svg()
+                                        .path("composer-plus.svg")
+                                        .size(design(14.))
+                                        .text_color(rgb(p.surface)),
+                                )
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::Edit(None)),
+                                        window,
+                                        cx,
+                                    )
+                                })),
+                        ),
                 )
                 .into_any_element(),
         ];
@@ -983,20 +1110,46 @@ impl Scoria {
                                 cal.day.checked_add_signed(DateDuration::days(offset))
                             })
                             .map(|day| {
+                                let selected = day == cal.day;
                                 div()
                                     .flex_1()
                                     .rounded(design(14.))
-                                    .when(day == cal.day, |s| {
+                                    .py(design(6.))
+                                    .min_h(design(52.))
+                                    .when(selected, |s| {
                                         s.bg(rgb(p.raised))
                                             .border(design(1.))
                                             .border_color(rgb(p.border))
                                     })
-                                    .child(self.calendar_button(
-                                        format!("strip-{day}"),
-                                        format!("{}\n{}", day.day(), day.format("%a")),
-                                        CalendarCommand::Select(day),
-                                        cx,
-                                    ))
+                                    .child(
+                                        div()
+                                            .id(SharedString::from(format!("strip-{day}")))
+                                            .role(Role::Button)
+                                            .cursor_pointer()
+                                            .flex()
+                                            .flex_col()
+                                            .items_center()
+                                            .gap(design(2.))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.command(
+                                                    Command::Calendar(CalendarCommand::Select(day)),
+                                                    window,
+                                                    cx,
+                                                )
+                                            }))
+                                            .child(
+                                                div()
+                                                    .text_size(design(15.))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(rgb(if selected {
+                                                        0xff4d57
+                                                    } else {
+                                                        p.text
+                                                    }))
+                                                    .child(day.day().to_string()),
+                                            )
+                                            .child(self.hint(day.format("%a").to_string())),
+                                    )
                                     .into_any_element()
                             }),
                     )
@@ -1027,12 +1180,43 @@ impl Scoria {
                         .border_b(design(1.))
                         .border_color(rgb(p.border))
                         .py(design(10.))
-                        .child(self.calendar_button(
-                            format!("task-done-{}", task.id),
-                            if task.done { "☑" } else { "☐" },
-                            CalendarCommand::Done(task.id.clone(), String::new(), !task.done),
-                            cx,
-                        ))
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("task-done-{}", task.id)))
+                                .role(Role::Button)
+                                .size(design(18.))
+                                .rounded(design(5.))
+                                .border(design(1.))
+                                .border_color(rgb(if task.done { p.accent } else { p.border }))
+                                .bg(rgb(if task.done { p.accent } else { p.raised }))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .when(task.done, |s| {
+                                    s.child(
+                                        svg()
+                                            .path("check.svg")
+                                            .size(design(12.))
+                                            .text_color(rgb(p.on_accent)),
+                                    )
+                                })
+                                .on_click({
+                                    let id = task.id.clone();
+                                    let done = !task.done;
+                                    cx.listener(move |this, _, window, cx| {
+                                        this.command(
+                                            Command::Calendar(CalendarCommand::Done(
+                                                id.clone(),
+                                                String::new(),
+                                                done,
+                                            )),
+                                            window,
+                                            cx,
+                                        )
+                                    })
+                                }),
+                        )
                         .child(self.calendar_button(
                             format!("task-{}", task.id),
                             task.title.clone(),
@@ -1047,6 +1231,22 @@ impl Scoria {
             body.push(
                 div()
                     .mt(design(10.))
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .gap(design(12.))
+                    .child(
+                        div()
+                            .px(design(14.))
+                            .py(design(7.))
+                            .rounded_full()
+                            .bg(rgb(p.raised))
+                            .border(design(1.))
+                            .border_color(rgb(p.border))
+                            .text_size(design(13.))
+                            .text_color(rgb(p.muted))
+                            .child("Good afternoon, nothing planned for today"),
+                    )
                     .child(self.hint("Nothing planned for this day"))
                     .into_any_element(),
             );
@@ -1330,12 +1530,36 @@ impl Scoria {
                     .p(design(10.))
                     .rounded(design(12.))
                     .bg(rgb(p.raised))
-                    .child(self.calendar_button(
-                        format!("feed-toggle-{id}"),
-                        if on { "●" } else { "○" },
-                        CalendarCommand::FeedToggle(id.clone()),
-                        cx,
-                    ))
+                    .child(
+                        div()
+                            .id(SharedString::from(format!("feed-toggle-{id}")))
+                            .role(Role::Button)
+                            .size(design(22.))
+                            .rounded_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .child(
+                                div()
+                                    .size(design(10.))
+                                    .rounded_full()
+                                    .when(on, |s| s.bg(rgb(p.accent)))
+                                    .when(!on, |s| {
+                                        s.border(design(1.5)).border_color(rgb(p.muted))
+                                    }),
+                            )
+                            .on_click({
+                                let id = id.clone();
+                                cx.listener(move |this, _, window, cx| {
+                                    this.command(
+                                        Command::Calendar(CalendarCommand::FeedToggle(id.clone())),
+                                        window,
+                                        cx,
+                                    )
+                                })
+                            }),
+                    )
                     .child(
                         div()
                             .flex_1()

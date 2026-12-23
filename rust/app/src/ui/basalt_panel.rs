@@ -440,6 +440,8 @@ impl Scoria {
         if enabled {
             self.basalt_button(id, &text, command, cx)
         } else {
+            let p = self.palette();
+            let primary = matches!(command, BasaltCommand::Launch);
             div()
                 .id(SharedString::from(id.to_owned()))
                 .focusable()
@@ -447,9 +449,17 @@ impl Scoria {
                 .role(Role::Button)
                 .aria_label(format!("{text} (unavailable)"))
                 .opacity(0.45)
-                .px(design(10.))
-                .py(design(7.))
-                .child(self.card_hint(text))
+                .h(design(34.))
+                .px(design(16.))
+                .rounded(design(17.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(design(13.5))
+                .font_weight(FontWeight::SEMIBOLD)
+                .bg(rgb(if primary { p.accent } else { p.raised }))
+                .text_color(rgb(if primary { 0x101010 } else { p.text }))
+                .child(text)
                 .into_any_element()
         }
     }
@@ -492,18 +502,33 @@ impl Scoria {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| t("noConfigs"));
         let select = if configs.is_some_and(|configs| !configs.is_empty()) {
-            self.basalt_button(
-                "basalt-config-menu",
-                &format!("{name} ▾"),
-                BasaltCommand::Configs,
-                cx,
-            )
+            self.basalt_button("basalt-config-menu", &name, BasaltCommand::Configs, cx)
         } else {
-            self.card_hint(t(if config.is_empty() {
-                "noConfigs"
-            } else {
-                "customConfig"
-            }))
+            let p = self.palette();
+            div()
+                .h(design(34.))
+                .px(design(14.))
+                .rounded(design(17.))
+                .bg(rgb(p.raised))
+                .border(design(1.))
+                .border_color(rgb(p.border))
+                .flex()
+                .items_center()
+                .justify_between()
+                .text_size(design(13.))
+                .text_color(rgb(p.muted))
+                .child(t(if config.is_empty() {
+                    "noConfigs"
+                } else {
+                    "customConfig"
+                }))
+                .child(
+                    svg()
+                        .path("chevron-down.svg")
+                        .size(design(12.))
+                        .text_color(rgb(p.muted)),
+                )
+                .into_any_element()
         };
         let mut choose = div()
             .flex()
@@ -579,16 +604,37 @@ impl Scoria {
         };
         server = server.child(self.card_hint(message));
         if let Some(logs) = info["logs"].as_array().filter(|logs| !logs.is_empty()) {
-            server = server.child(self.basalt_button(
-                "basalt-logs",
-                &format!(
-                    "{} {}",
-                    if self.basalt.logs_open { "▾" } else { "▸" },
-                    t("logs")
-                ),
-                BasaltCommand::Logs,
-                cx,
-            ));
+            let p = self.palette();
+            server = server.child(
+                div()
+                    .id("basalt-logs")
+                    .role(Role::Button)
+                    .h(design(34.))
+                    .px(design(14.))
+                    .rounded(design(17.))
+                    .bg(rgb(p.raised))
+                    .flex()
+                    .items_center()
+                    .gap(design(6.))
+                    .text_size(design(13.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(rgb(p.text))
+                    .cursor_pointer()
+                    .child(
+                        svg()
+                            .path(if self.basalt.logs_open {
+                                "chevron-down.svg"
+                            } else {
+                                "chevron-right.svg"
+                            })
+                            .size(design(12.))
+                            .text_color(rgb(p.muted)),
+                    )
+                    .child(t("logs"))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.command(Command::Basalt(BasaltCommand::Logs), window, cx)
+                    })),
+            );
             if self.basalt.logs_open {
                 server = server.child(
                     div().text_size(design(11.)).font_family("monospace").child(

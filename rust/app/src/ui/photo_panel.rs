@@ -554,7 +554,7 @@ impl PhotoViewer {
             .tab_stop(enabled)
             .h(design(28.))
             .px(design(12.))
-            .when(!self.popup && index.is_some(), |s| {
+            .when(index.is_some(), |s| {
                 s.w(design(28.)).px(design(0.)).flex_shrink_0()
             })
             .rounded(design(7.))
@@ -629,7 +629,7 @@ impl PhotoViewer {
                     cx.stop_propagation();
                 }
             }))
-            .when(!self.popup && index.is_some(), |s| {
+            .when(index.is_some(), |s| {
                 s.child(
                     svg()
                         .path(if id == "photo-previous" {

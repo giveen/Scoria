@@ -144,6 +144,23 @@ pub struct EditorSpec {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PitchPlayer {
+    pub role: String,
+    pub x: f32,
+    pub y: f32,
+    pub home: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SportsPitchSpec {
+    pub title: String,
+    pub sport: String,
+    pub us_formation: String,
+    pub them_formation: String,
+    pub players: Vec<PitchPlayer>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum RichBlock {
     Chart(ChartSpec),
     Flowchart(FlowSpec),
@@ -151,6 +168,7 @@ pub enum RichBlock {
     Wireframe(WireframeSpec),
     FileTree(FilesSpec),
     PitchDeck(PitchSpec),
+    SportsPitch(SportsPitchSpec),
     EditorCard(EditorSpec),
 }
 
@@ -200,7 +218,23 @@ pub fn parse_fenced_block(language: &str, body: &str) -> Option<RichBlock> {
         "metrics" => Some(RichBlock::Chart(parse_metrics(body))),
         "wireframe" | "mockup" => Some(RichBlock::Wireframe(parse_wireframe(body))),
         "files" | "folder" => Some(RichBlock::FileTree(parse_files(body))),
-        "pitch" | "book" | "plan" | "steps" | "gantt" | "timeline" => {
+        "pitch" => {
+            let lower = body.to_ascii_lowercase();
+            if lower.contains("sport:")
+                || lower.contains("formation:")
+                || lower.contains("home:")
+                || lower.contains("away:")
+                || lower.contains("football")
+                || lower.contains("hockey")
+                || lower.contains("basketball")
+                || lower.contains("rugby")
+            {
+                Some(RichBlock::SportsPitch(parse_sports_pitch(body)))
+            } else {
+                Some(RichBlock::PitchDeck(parse_pitch(&kind, body)))
+            }
+        }
+        "book" | "plan" | "steps" | "gantt" | "timeline" => {
             Some(RichBlock::PitchDeck(parse_pitch(&kind, body)))
         }
         "editor" | "changes" | "checklist" | "settings" | "facts" | "widget" => {
@@ -678,6 +712,7 @@ impl RichBlock {
     pub fn slide_count(&self) -> usize {
         match self {
             RichBlock::PitchDeck(p) => p.slides.len().max(1),
+            RichBlock::SportsPitch(_) => 1,
             _ => 1,
         }
     }
@@ -690,6 +725,7 @@ impl RichBlock {
             RichBlock::Wireframe(w) => render_wireframe_svg(w, theme),
             RichBlock::FileTree(f) => render_files_svg(f, theme),
             RichBlock::PitchDeck(p) => render_pitch_svg(p, active_index, theme),
+            RichBlock::SportsPitch(sp) => render_sports_pitch_svg(sp, theme),
             RichBlock::EditorCard(e) => render_editor_svg(e, theme),
         }
     }
@@ -698,6 +734,134 @@ impl RichBlock {
         let (svg, _, _) = self.render_svg(0, &BlockTheme::default());
         format!("<div class=\"scoria-rich-block\">{svg}</div>")
     }
+}
+
+fn parse_sports_pitch(body: &str) -> SportsPitchSpec {
+    let mut title = "Tactics".to_owned();
+    let mut sport = "football".to_owned();
+    let mut us_formation = "4-3-3".to_owned();
+    let mut them_formation = "4-4-2".to_owned();
+    for line in body.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let lower = line.to_ascii_lowercase();
+        if let Some(v) = lower
+            .strip_prefix("title:")
+            .or_else(|| line.strip_prefix("# "))
+        {
+            title = v.trim().to_owned();
+        } else if let Some(v) = lower.strip_prefix("sport:") {
+            sport = v.trim().to_owned();
+        } else if let Some(v) = lower
+            .strip_prefix("home:")
+            .or_else(|| lower.strip_prefix("formation:"))
+        {
+            us_formation = v.trim().to_owned();
+        } else if let Some(v) = lower.strip_prefix("away:") {
+            them_formation = v.trim().to_owned();
+        }
+    }
+    let home_slots: &[(&str, f32, f32)] = match us_formation.as_str() {
+        "4-4-2" => &[
+            ("GK", 5., 34.),
+            ("LB", 24., 9.),
+            ("LCB", 19., 26.),
+            ("RCB", 19., 42.),
+            ("RB", 24., 59.),
+            ("LM", 45., 9.),
+            ("LCM", 40., 27.),
+            ("RCM", 40., 41.),
+            ("RM", 45., 59.),
+            ("LS", 66., 28.),
+            ("RS", 66., 40.),
+        ],
+        _ => &[
+            ("GK", 5., 34.),
+            ("LB", 24., 9.),
+            ("LCB", 19., 26.),
+            ("RCB", 19., 42.),
+            ("RB", 24., 59.),
+            ("LCM", 42., 22.),
+            ("CM", 36., 34.),
+            ("RCM", 42., 46.),
+            ("LW", 64., 10.),
+            ("ST", 70., 34.),
+            ("RW", 64., 58.),
+        ],
+    };
+    let mut players = Vec::new();
+    for (role, x, y) in home_slots {
+        players.push(PitchPlayer {
+            role: (*role).to_owned(),
+            x: *x,
+            y: *y,
+            home: true,
+        });
+    }
+    for (role, x, y) in home_slots {
+        players.push(PitchPlayer {
+            role: (*role).to_owned(),
+            x: 105. - *x,
+            y: 68. - *y,
+            home: false,
+        });
+    }
+    SportsPitchSpec {
+        title,
+        sport,
+        us_formation,
+        them_formation,
+        players,
+    }
+}
+
+fn render_sports_pitch_svg(sp: &SportsPitchSpec, t: &BlockTheme) -> (String, f32, f32) {
+    let w = 620.0_f32;
+    let h = 380.0_f32;
+    let pad_x = 24.0_f32;
+    let pad_top = 48.0_f32;
+    let fw = w - pad_x * 2.0;
+    let fh = h - pad_top - 24.0;
+    let field_fill = match sp.sport.as_str() {
+        "hockey" => "#1a2836",
+        "basketball" => "#3b2c20",
+        _ => "#193826",
+    };
+    let mut inner = format!(
+        "<text x=\"{pad_x}\" y=\"30\" fill=\"#{:06x}\" font-size=\"14\" font-weight=\"600\">{} ({} vs {})</text>",
+        t.text,
+        xml_esc(&sp.title),
+        xml_esc(&sp.us_formation),
+        xml_esc(&sp.them_formation),
+    );
+    inner.push_str(&format!(
+        "<rect x=\"{pad_x}\" y=\"{pad_top}\" width=\"{fw}\" height=\"{fh}\" rx=\"8\" fill=\"{field_fill}\" stroke=\"#{:06x}\" stroke-opacity=\"0.45\"/>",
+        t.text
+    ));
+    let mid_x = pad_x + fw / 2.0;
+    let mid_y = pad_top + fh / 2.0;
+    inner.push_str(&format!(
+        "<line x1=\"{mid_x}\" y1=\"{pad_top}\" x2=\"{mid_x}\" y2=\"{}\" stroke=\"#{:06x}\" stroke-opacity=\"0.35\"/>",
+        pad_top + fh,
+        t.text
+    ));
+    inner.push_str(&format!(
+        "<circle cx=\"{mid_x}\" cy=\"{mid_y}\" r=\"36\" fill=\"none\" stroke=\"#{:06x}\" stroke-opacity=\"0.35\"/>",
+        t.text
+    ));
+    for pl in &sp.players {
+        let px = pad_x + (pl.x / 105.0) * fw;
+        let py = pad_top + (pl.y / 68.0) * fh;
+        let fill = if pl.home { t.accent } else { 0x64748b };
+        inner.push_str(&format!(
+            "<circle cx=\"{px:.1}\" cy=\"{py:.1}\" r=\"10\" fill=\"#{fill:06x}\" stroke=\"#{:06x}\" stroke-width=\"1.5\"/>",
+            t.surface
+        ));
+        inner.push_str(&format!(
+            "<text x=\"{px:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#ffffff\" font-size=\"7.5\" font-weight=\"700\">{}</text>",
+            py + 2.5,
+            xml_esc(&pl.role)
+        ));
+    }
+    (svg_wrap(w, h, t, &inner), w, h)
 }
 
 fn svg_wrap(w: f32, h: f32, theme: &BlockTheme, inner: &str) -> String {

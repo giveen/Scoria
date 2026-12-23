@@ -890,14 +890,34 @@ impl Scoria {
             .into_any_element()
     }
     pub(super) fn ask_stop_view(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
         if let Some(pending) = &self.ask.pending {
-            self.ask_button(
-                "ask-stop".into(),
-                "■ End".into(),
-                AskCommand::Stop(pending.id),
-                true,
-                cx,
-            )
+            let id = pending.id;
+            div()
+                .id("ask-stop")
+                .role(Role::Button)
+                .h(design(30.))
+                .px(design(12.))
+                .rounded_full()
+                .bg(rgb(0xff4d57))
+                .text_color(rgb(p.on_accent))
+                .text_size(design(13.))
+                .font_weight(FontWeight::MEDIUM)
+                .flex()
+                .items_center()
+                .gap(design(6.))
+                .cursor_pointer()
+                .child(
+                    div()
+                        .size(design(8.))
+                        .rounded(design(1.5))
+                        .bg(rgb(p.on_accent)),
+                )
+                .child("End")
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.ask_command(AskCommand::Stop(id), window, cx)
+                }))
+                .into_any_element()
         } else {
             div().into_any_element()
         }

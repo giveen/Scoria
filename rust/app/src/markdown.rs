@@ -569,7 +569,12 @@ fn rich_deck_card(
                                 .items_center()
                                 .rounded(design(8.))
                                 .cursor_pointer()
-                                .child("Copy")
+                                .child(
+                                    gpui::svg()
+                                        .path("copy.svg")
+                                        .size(design(14.))
+                                        .text_color(rgb(paint.palette.muted)),
+                                )
                                 .on_click(move |_, _, cx| {
                                     cx.write_to_clipboard(ClipboardItem::new_string(
                                         clipboard.clone(),
@@ -606,6 +611,211 @@ fn rich_deck_card(
                     .w(px(w))
                     .h(px(h)),
                 ),
+        )
+        .into_any_element()
+}
+
+fn rich_file_tree_card(
+    id: String,
+    spec: &scoria::diagram_blocks::FilesSpec,
+    paint: Paint,
+) -> AnyElement {
+    let base_path = std::path::PathBuf::from(&spec.path);
+    div()
+        .rounded(design(14.))
+        .border(design(1.))
+        .border_color(rgb(paint.palette.border))
+        .bg(rgb(paint.palette.raised))
+        .overflow_hidden()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .h(design(38.))
+                .px(design(14.))
+                .border_b(design(1.))
+                .border_color(rgb(paint.palette.border))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(8.))
+                        .child(
+                            gpui::svg()
+                                .path("approval-folder.svg")
+                                .size(design(14.))
+                                .text_color(rgb(paint.tone)),
+                        )
+                        .child(
+                            div()
+                                .text_size(design(12.5))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(rgb(paint.palette.text))
+                                .child(if spec.title.is_empty() {
+                                    "Files".to_owned()
+                                } else {
+                                    spec.title.clone()
+                                }),
+                        ),
+                )
+                .when(!spec.path.is_empty(), |s| {
+                    s.child(
+                        div()
+                            .text_size(design(11.5))
+                            .text_color(rgb(paint.palette.muted))
+                            .child(spec.path.clone()),
+                    )
+                }),
+        )
+        .child(
+            div()
+                .p(design(10.))
+                .flex()
+                .flex_col()
+                .gap(design(2.))
+                .children(spec.entries.iter().enumerate().map(|(idx, entry)| {
+                    let full = if spec.path.is_empty() {
+                        std::path::PathBuf::from(&entry.name)
+                    } else {
+                        base_path.join(entry.name.trim_start_matches('/'))
+                    };
+                    let open_p = full.clone();
+                    let copy_p = full.to_string_lossy().into_owned();
+                    let term_p = if entry.is_dir {
+                        full
+                    } else {
+                        full.parent()
+                            .map(std::path::Path::to_path_buf)
+                            .unwrap_or(full)
+                    };
+                    div()
+                        .id(SharedString::from(format!("{id}-file-{idx}")))
+                        .h(design(30.))
+                        .pl(design(8. + (entry.depth as f32 * 14.)))
+                        .pr(design(8.))
+                        .rounded(design(8.))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(design(8.))
+                        .hover(|s| s.bg(rgb(paint.palette.surface)))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(design(8.))
+                                .min_w_0()
+                                .flex_1()
+                                .child(
+                                    gpui::svg()
+                                        .path(if entry.is_dir {
+                                            "approval-folder.svg"
+                                        } else {
+                                            "approval-file.svg"
+                                        })
+                                        .size(design(14.))
+                                        .text_color(rgb(if entry.is_dir {
+                                            paint.tone
+                                        } else {
+                                            paint.palette.muted
+                                        })),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(design(13.))
+                                        .text_color(rgb(paint.palette.text))
+                                        .child(entry.name.clone()),
+                                )
+                                .when(!entry.meta.is_empty(), |s| {
+                                    s.child(
+                                        div()
+                                            .text_size(design(11.5))
+                                            .text_color(rgb(paint.palette.muted))
+                                            .child(entry.meta.clone()),
+                                    )
+                                }),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(design(4.))
+                                .child(
+                                    div()
+                                        .id(SharedString::from(format!("{id}-open-{idx}")))
+                                        .size(design(22.))
+                                        .rounded(design(6.))
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(rgb(paint.palette.raised)))
+                                        .child(
+                                            gpui::svg()
+                                                .path("approval-file.svg")
+                                                .size(design(12.))
+                                                .text_color(rgb(paint.palette.muted)),
+                                        )
+                                        .on_click(move |_, _, cx| cx.open_with_system(&open_p)),
+                                )
+                                .child(
+                                    div()
+                                        .id(SharedString::from(format!("{id}-copy-{idx}")))
+                                        .size(design(22.))
+                                        .rounded(design(6.))
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(rgb(paint.palette.raised)))
+                                        .child(
+                                            gpui::svg()
+                                                .path("copy.svg")
+                                                .size(design(12.))
+                                                .text_color(rgb(paint.palette.muted)),
+                                        )
+                                        .on_click(move |_, _, cx| {
+                                            cx.write_to_clipboard(ClipboardItem::new_string(
+                                                copy_p.clone(),
+                                            ))
+                                        }),
+                                )
+                                .child(
+                                    div()
+                                        .id(SharedString::from(format!("{id}-term-{idx}")))
+                                        .size(design(22.))
+                                        .rounded(design(6.))
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(rgb(paint.palette.raised)))
+                                        .child(
+                                            gpui::svg()
+                                                .path("approval-terminal.svg")
+                                                .size(design(12.))
+                                                .text_color(rgb(paint.palette.muted)),
+                                        )
+                                        .on_click(move |_, _, cx| {
+                                            let _ = cx;
+                                            #[cfg(target_os = "linux")]
+                                            let _ =
+                                                std::process::Command::new("x-terminal-emulator")
+                                                    .current_dir(&term_p)
+                                                    .spawn()
+                                                    .or_else(|_| {
+                                                        std::process::Command::new("xdg-open")
+                                                            .arg(&term_p)
+                                                            .spawn()
+                                                    });
+                                            #[cfg(not(target_os = "linux"))]
+                                            cx.open_with_system(&term_p);
+                                        }),
+                                ),
+                        )
+                        .into_any_element()
+                })),
         )
         .into_any_element()
 }
@@ -661,7 +871,12 @@ fn rich_svg_card(
                                 .bg(rgb(paint.palette.surface))
                                 .text_color(rgb(paint.palette.text))
                         })
-                        .child("Copy")
+                        .child(
+                            gpui::svg()
+                                .path("copy.svg")
+                                .size(design(14.))
+                                .text_color(rgb(paint.palette.muted)),
+                        )
                         .on_click(move |_, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(clipboard.clone()))
                         }),
@@ -793,7 +1008,9 @@ fn render_blocks(
                     } else {
                         language.as_str()
                     };
-                    if slide_count > 1 {
+                    if let scoria::diagram_blocks::RichBlock::FileTree(fspec) = &rich {
+                        rich_file_tree_card(id, fspec, paint)
+                    } else if slide_count > 1 {
                         rich_deck_card(
                             id,
                             label,
@@ -858,7 +1075,12 @@ fn render_blocks(
                                                 .bg(rgb(paint.palette.surface))
                                                 .text_color(rgb(paint.palette.text))
                                         })
-                                        .child("Copy")
+                                        .child(
+                                            gpui::svg()
+                                                .path("copy.svg")
+                                                .size(design(14.))
+                                                .text_color(rgb(paint.palette.muted)),
+                                        )
                                         .on_click(move |_, _, cx| {
                                             cx.write_to_clipboard(ClipboardItem::new_string(
                                                 clipboard.clone(),

@@ -7,6 +7,7 @@ pub enum SkillCommand {
     Refresh,
     Read(String),
     Use(String),
+    #[allow(dead_code)]
     Prepare,
     Commit,
     Discard,
@@ -169,15 +170,18 @@ impl Scoria {
     pub(super) fn skills_view(&self, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
         let query = self.input_text("skill-search", cx).to_lowercase();
-        let mut body = vec![
-            div()
-                .flex()
-                .justify_between()
-                .items_center()
-                .child(self.label(self.t("skills.title")))
-                .child(self.button("close-skills", "×", Command::Close, cx))
-                .into_any_element(),
-        ];
+        let mut body = Vec::new();
+        if self.skills.prepared.is_some() || self.skills.document.is_some() {
+            body.push(
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .child(self.label(self.t("skills.title")))
+                    .child(self.button("close-skills", "×", Command::Close, cx))
+                    .into_any_element(),
+            );
+        }
         if self.skills.loading {
             body.push(self.hint(self.t("skills.loading")));
         }
@@ -288,7 +292,40 @@ impl Scoria {
                     .into_any_element(),
             );
         } else {
-            body.push(self.field("skill-search", 44.));
+            body.push(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(design(8.))
+                    .pb(design(10.))
+                    .border_b(design(1.))
+                    .border_color(rgb(p.border))
+                    .child(
+                        div()
+                            .px(design(10.))
+                            .py(design(4.))
+                            .rounded(design(8.))
+                            .bg(rgba((p.accent << 8) | 0x26))
+                            .flex()
+                            .items_center()
+                            .gap(design(6.))
+                            .child(
+                                svg()
+                                    .path("skill.svg")
+                                    .size(design(14.))
+                                    .text_color(rgb(0x8fb6f5)),
+                            )
+                            .child(
+                                div()
+                                    .text_size(design(12.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(rgb(0x8fb6f5))
+                                    .child(self.t("skills.title")),
+                            ),
+                    )
+                    .child(div().flex_1().child(self.inputs["skill-search"].clone()))
+                    .into_any_element(),
+            );
             let mut any = false;
             for (index, skill) in self.skills.items.iter().enumerate() {
                 if !query.is_empty()
@@ -315,28 +352,19 @@ impl Scoria {
                 );
             }
             if !any {
-                body.push(self.hint(if query.is_empty() {
-                    self.t("skills.none")
-                } else {
-                    self.t("skills.noMatch")
-                }));
+                body.push(
+                    div()
+                        .py(design(8.))
+                        .flex()
+                        .justify_center()
+                        .child(self.hint(if query.is_empty() {
+                            self.t("skills.none")
+                        } else {
+                            self.t("skills.noMatch")
+                        }))
+                        .into_any_element(),
+                );
             }
-            body.push(self.button(
-                "refresh-skills",
-                self.t("skills.refresh"),
-                Command::Skill(SkillCommand::Refresh),
-                cx,
-            ));
-            body.push(self.label(self.t("skills.addLink")));
-            body.push(self.field("skill-url", 40.));
-            body.push(self.hint(self.t("skills.addLinkHint")));
-            body.push(self.field("skill-name", 40.));
-            body.push(self.button(
-                "review-skill",
-                self.t("skills.review"),
-                Command::Skill(SkillCommand::Prepare),
-                cx,
-            ));
         }
         div()
             .absolute()

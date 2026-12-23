@@ -119,32 +119,69 @@ impl Scoria {
                             })
                             .child(
                                 div()
+                                    .relative()
                                     .w_full()
-                                    .h(design(52.))
+                                    .h(design(44.))
                                     .rounded_full()
                                     .bg(rgb(p.accent))
-                                    .text_color(rgb(p.on_accent))
                                     .flex()
                                     .items_center()
-                                    .justify_between()
-                                    .px(design(8.))
-                                    .children(levels.iter().enumerate().map(|(index, effort)| {
+                                    .px(design(16.))
+                                    .child(
                                         div()
-                                            .flex_1()
-                                            .min_w_0()
+                                            .w_full()
+                                            .h(design(5.))
                                             .rounded_full()
-                                            .when(*effort == self.pane_effort, |s| {
-                                                s.border(design(2.)).border_color(rgb(p.on_accent))
-                                            })
-                                            .child(self.button_colored(
-                                                format!("effort-level-{index}"),
-                                                self.t(&format!("effort.{effort}")),
-                                                Command::SelectEffort(effort.clone()),
-                                                p.on_accent,
-                                                cx,
-                                            ))
-                                            .into_any_element()
-                                    })),
+                                            .bg(rgb(0x141416))
+                                            .flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .children(levels.iter().enumerate().map(
+                                                |(index, effort)| {
+                                                    let active = *effort == self.pane_effort;
+                                                    let ef = effort.clone();
+                                                    div()
+                                                        .id(SharedString::from(format!(
+                                                            "effort-level-{index}"
+                                                        )))
+                                                        .role(Role::Button)
+                                                        .cursor_pointer()
+                                                        .flex()
+                                                        .items_center()
+                                                        .justify_center()
+                                                        .when(active, |s| {
+                                                            s.w(design(34.))
+                                                                .h(design(22.))
+                                                                .rounded_full()
+                                                                .border(design(2.))
+                                                                .border_color(rgb(0x141416))
+                                                                .bg(rgb(p.accent))
+                                                        })
+                                                        .when(!active, |s| {
+                                                            s.size(design(14.))
+                                                                .rounded_full()
+                                                                .child(
+                                                                    div()
+                                                                        .size(design(5.))
+                                                                        .rounded_full()
+                                                                        .bg(rgb(p.accent)),
+                                                                )
+                                                        })
+                                                        .on_click(cx.listener(
+                                                            move |this, _, window, cx| {
+                                                                this.command(
+                                                                    Command::SelectEffort(
+                                                                        ef.clone(),
+                                                                    ),
+                                                                    window,
+                                                                    cx,
+                                                                )
+                                                            },
+                                                        ))
+                                                        .into_any_element()
+                                                },
+                                            )),
+                                    ),
                             ),
                     ),
             )

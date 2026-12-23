@@ -321,19 +321,7 @@ impl Scoria {
             .into_any_element()
     }
     pub(super) fn usage_settings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let mut out = vec![
-            self.hint(self.t("usage.lead")),
-            if self.usage.busy {
-                self.hint(format!("{}…", self.t("settings.mcp.refresh")))
-            } else {
-                self.button(
-                    "usage-refresh",
-                    self.t("settings.mcp.refresh"),
-                    Command::UsageRefresh,
-                    cx,
-                )
-            },
-        ];
+        let mut out = vec![self.hint(self.t("usage.lead"))];
         let ledger = match Usage(self.store.clone()).read() {
             Ok(value) => value,
             Err(error) => {
@@ -365,36 +353,52 @@ impl Scoria {
                     .collect(),
             ),
         ];
+        let total_30_tokens: f64 = periods[2].values().map(|t| t.tokens).sum();
         summary.push(
             div()
                 .flex()
                 .justify_between()
                 .items_center()
-                .child(if scope.is_empty() {
-                    self.label(self.t("usage.last30"))
-                } else {
-                    self.label(scope.to_owned())
-                })
                 .child(
                     div()
                         .flex()
-                        .gap(design(10.))
-                        .when(self.usage.scope + 1 < choices.len(), |s| {
-                            s.child(self.button(
-                                "usage-earlier",
-                                self.t("usage.earlier"),
-                                Command::UsageStep(1),
-                                cx,
-                            ))
+                        .items_baseline()
+                        .gap(design(8.))
+                        .child(if scope.is_empty() {
+                            self.label(self.t("usage.last30"))
+                        } else {
+                            self.label(scope.to_owned())
                         })
-                        .when(self.usage.scope > 0, |s| {
-                            s.child(self.button(
-                                "usage-later",
-                                self.t("usage.later"),
-                                Command::UsageStep(-1),
-                                cx,
-                            ))
-                        }),
+                        .child(self.hint(format!("{} tokens", total_30_tokens as u64))),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(10.))
+                        .child(
+                            div()
+                                .id("usage-refresh")
+                                .role(Role::Button)
+                                .size(design(24.))
+                                .rounded_full()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .hover(|s| s.bg(rgb(self.palette().surface)))
+                                .child(
+                                    svg()
+                                        .path("refresh.svg")
+                                        .size(design(12.))
+                                        .text_color(rgb(self.palette().muted)),
+                                )
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command(Command::UsageRefresh, window, cx)
+                                })),
+                        )
+                        .child(self.button("usage-earlier", "‹", Command::UsageStep(1), cx))
+                        .child(self.button("usage-later", "›", Command::UsageStep(-1), cx)),
                 )
                 .into_any_element(),
         );
@@ -458,14 +462,20 @@ impl Scoria {
                 .child(
                     self.hint(
                         days.first()
-                            .map(|(day, _)| day.to_string())
+                            .map(|(day, _)| day.format("%b %-d").to_string())
                             .unwrap_or_default(),
                     ),
                 )
                 .child(
                     self.hint(
                         days.last()
-                            .map(|(day, _)| day.to_string())
+                            .map(|(day, _)| {
+                                if *day == today {
+                                    "Today".to_owned()
+                                } else {
+                                    day.format("%b %-d").to_string()
+                                }
+                            })
                             .unwrap_or_default(),
                     ),
                 )
@@ -481,9 +491,27 @@ impl Scoria {
                 &since.with_timezone(&Local).date_naive().to_string(),
             )));
         } else {
-            summary.push(self.hint(self.t("usage.start")));
+            summary.push(
+                div()
+                    .flex()
+                    .justify_end()
+                    .child(self.hint(self.t("usage.start")))
+                    .into_any_element(),
+            );
         }
-        out.push(self.block(summary));
+        out.push(
+            div()
+                .p(design(16.))
+                .rounded(design(16.))
+                .bg(rgb(self.palette().raised))
+                .border(design(1.))
+                .border_color(rgb(self.palette().border))
+                .flex()
+                .flex_col()
+                .gap(design(12.))
+                .children(summary)
+                .into_any_element(),
+        );
         for (provider, color) in PROVIDERS.iter().zip(COLORS) {
             let connected = self.usage.credential_epoch == CREDENTIAL_EPOCH.load(Ordering::Acquire)
                 && self.usage.connected.contains(*provider);

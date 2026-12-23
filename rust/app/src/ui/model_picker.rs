@@ -941,13 +941,25 @@ impl Scoria {
                     .as_ref()
                     .is_some_and(|key| self.model_picker.opened.contains(key))
                 {
-                    "⌄"
+                    svg()
+                        .path("chevron-down.svg")
+                        .size(design(14.))
+                        .text_color(rgb(p.muted))
+                        .into_any_element()
                 } else if row.company.is_some() {
-                    "›"
+                    svg()
+                        .path("chevron-right.svg")
+                        .size(design(14.))
+                        .text_color(rgb(p.muted))
+                        .into_any_element()
                 } else if selected {
-                    "✓"
+                    svg()
+                        .path("check.svg")
+                        .size(design(14.))
+                        .text_color(rgb(p.accent))
+                        .into_any_element()
                 } else {
-                    ""
+                    div().into_any_element()
                 },
             )
             .into_any_element()
@@ -977,14 +989,6 @@ impl Scoria {
                     .flex()
                     .flex_col()
                     .gap(design(12.))
-                    .child(
-                        div()
-                            .px(design(24.))
-                            .flex()
-                            .justify_between()
-                            .child(self.label(self.t("model")))
-                            .child(self.button("close-picker", "×", Command::Close, cx)),
-                    )
                     .child(if self.model_picker.rows.is_empty() {
                         div()
                             .p(design(24.))

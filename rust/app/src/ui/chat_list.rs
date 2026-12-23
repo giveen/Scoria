@@ -12,6 +12,7 @@ pub enum SidebarCommand {
     More(String),
     NewIn(Option<String>),
     RemoveProject(String),
+    #[allow(dead_code)]
     NewRoutine,
     Pin(String),
     Split(String),
@@ -874,12 +875,20 @@ impl Scoria {
                         .text_size(design(14.))
                         .child(
                             svg()
-                                .path(if collapsed {
-                                    "chevron-right.svg"
-                                } else {
-                                    "chevron-down.svg"
+                                .path(match section.kind {
+                                    SectionKind::Routines => "routine.svg",
+                                    SectionKind::Home
+                                    | SectionKind::Pinned
+                                    | SectionKind::Loose => "bubble.svg",
+                                    SectionKind::Project(_) => {
+                                        if collapsed {
+                                            "chevron-right.svg"
+                                        } else {
+                                            "chevron-down.svg"
+                                        }
+                                    }
                                 })
-                                .size(design(12.))
+                                .size(design(15.))
                                 .text_color(rgb(p.muted)),
                         )
                         .child(label)
@@ -894,7 +903,9 @@ impl Scoria {
                             }
                         })),
                 );
-                if let Some(path) = new_chat {
+                if matches!(section.kind, SectionKind::Project(_))
+                    && let Some(path) = new_chat
+                {
                     head = head.child(self.button(
                         format!("sidebar-new-{key}"),
                         "+",
@@ -903,12 +914,6 @@ impl Scoria {
                     ));
                 }
                 if section.kind == SectionKind::Routines {
-                    head = head.child(self.button(
-                        "sidebar-new-routine",
-                        "+",
-                        Command::Sidebar(SidebarCommand::NewRoutine),
-                        cx,
-                    ));
                     let anchor = self.sidebar_state.routines_anchor.clone();
                     head = head.relative().child(
                         canvas(
@@ -977,13 +982,23 @@ impl Scoria {
                 continue;
             }
             if draft && query.is_empty() {
+                let p = self.palette();
                 rows.push(
                     div()
-                        .h(design(42.))
-                        .px(design(20.))
+                        .h(design(40.))
+                        .px(design(12.))
+                        .rounded(design(12.))
+                        .bg(rgb(p.raised))
                         .flex()
                         .items_center()
-                        .child(self.hint(self.t("chat.new")))
+                        .gap(design(10.))
+                        .child(div().size(design(4.)).rounded_full().bg(rgb(p.muted)))
+                        .child(
+                            div()
+                                .text_size(design(13.5))
+                                .text_color(rgb(p.text))
+                                .child(self.t("chat.new")),
+                        )
                         .into_any_element(),
                 );
             }
@@ -1945,7 +1960,7 @@ impl Scoria {
         }
         group.into_any_element()
     }
-    fn sidebar_time(&self, chat: &Chat) -> String {
+    pub(super) fn sidebar_time(&self, chat: &Chat) -> String {
         use chrono::{Datelike, Timelike};
         use scoria::sidebar_model::{self, Age, age};
         let now = chrono::Utc::now().timestamp_millis();

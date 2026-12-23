@@ -155,8 +155,15 @@ pub enum Command {
     ToggleFold(String, usize),
     QueueSendNow(String),
     QueueRemove(String),
+    #[allow(dead_code)]
     OpenWhatsNew,
     CloseWhatsNew,
+    ToggleUsagePeek,
+    InstallUpdate,
+    PostStats,
+    RemoveStats(usize),
+    TourNext,
+    TourClose,
     MultiTogglePicker,
     MultiAddModel(String),
     MultiRemoveSlot(String),
@@ -481,6 +488,8 @@ pub struct Scoria {
     mini_chat_input: Entity<TextInput>,
     mini_chat_state: scoria::multi_chat::MiniChatState,
     whats_new_open: bool,
+    usage_peek_open: bool,
+    welcome_tour: scoria::onboarding::WelcomeTour,
 }
 
 impl Scoria {
@@ -873,6 +882,11 @@ impl Scoria {
             mini_chat_input: cx.new(|cx| TextInput::new("Ask a quick side question…", false, cx)),
             mini_chat_state: scoria::multi_chat::MiniChatState::default(),
             whats_new_open: false,
+            usage_peek_open: false,
+            welcome_tour: scoria::onboarding::WelcomeTour {
+                completed: true,
+                ..Default::default()
+            },
         };
         this.restore_manual_models();
         let scroll_page = this.settings.as_deref().unwrap_or("general").to_owned();
@@ -2646,6 +2660,75 @@ impl Scoria {
             }
             Command::CloseWhatsNew => {
                 self.whats_new_open = false;
+            }
+            Command::ToggleUsagePeek => {
+                self.usage_peek_open = !self.usage_peek_open;
+            }
+            Command::InstallUpdate => {
+                self.about_command(about_panel::AboutCommand::InstallUpdate, cx);
+                return;
+            }
+            Command::PostStats => {
+                let mut turns = Vec::new();
+                let mut total: u64 = 0;
+                let mut cached: u64 = 0;
+                for msg in &self.conversation.messages {
+                    if msg["role"] == "assistant" {
+                        let t = msg["usage"]["total_tokens"]
+                            .as_u64()
+                            .or_else(|| {
+                                let i = msg["usage"]["input_tokens"].as_u64().unwrap_or(0);
+                                let o = msg["usage"]["output_tokens"].as_u64().unwrap_or(0);
+                                (i + o > 0).then_some(i + o)
+                            })
+                            .unwrap_or_else(|| {
+                                (msg["text"].as_str().unwrap_or("").len() / 4) as u64
+                            });
+                        let c = msg["usage"]["cached_tokens"]
+                            .as_u64()
+                            .or_else(|| msg["usage"]["cache_read_input_tokens"].as_u64())
+                            .unwrap_or(0);
+                        total += t;
+                        cached += c;
+                        turns.push(
+                            json!({ "t": t, "c": c, "m": msg["model"].as_str().unwrap_or("") }),
+                        );
+                    }
+                }
+                let replies = turns.len() as u64;
+                self.conversation.messages.push(json!({
+                    "role": "stats",
+                    "total": total,
+                    "cached": cached,
+                    "replies": replies,
+                    "turns": turns,
+                }));
+                self.overlay = None;
+                self.persist();
+            }
+            Command::RemoveStats(at) => {
+                if self
+                    .conversation
+                    .messages
+                    .get(at)
+                    .is_some_and(|m| m["role"] == "stats")
+                {
+                    self.conversation.messages.remove(at);
+                    self.persist();
+                }
+            }
+            Command::TourNext => {
+                self.welcome_tour.next();
+                if self.welcome_tour.completed {
+                    let _ = self
+                        .welcome_tour
+                        .finish(&self.store, chrono::Utc::now().timestamp_millis());
+                }
+            }
+            Command::TourClose => {
+                let _ = self
+                    .welcome_tour
+                    .finish(&self.store, chrono::Utc::now().timestamp_millis());
             }
             Command::MultiTogglePicker => {
                 self.multi_picker_open = !self.multi_picker_open;
@@ -4593,12 +4676,19 @@ impl Scoria {
                 continue;
             }
             let p = self.palette();
+            let active_nav = self.view == name && self.settings.is_none();
+            let icon_color = if active_nav && name == "calendar" {
+                0xff4d57
+            } else {
+                p.muted
+            };
             items.push(
                 div()
                     .id(SharedString::from(name))
                     .h(design(32.))
                     .px(design(10.))
                     .rounded(design(8.))
+                    .when(active_nav, |s| s.bg(rgb(p.raised)))
                     .flex()
                     .items_center()
                     .gap(design(10.))
@@ -4607,7 +4697,12 @@ impl Scoria {
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.command(Command::View(name.into()), window, cx)
                     }))
-                    .child(svg().path(icon).size(design(16.)).text_color(rgb(p.muted)))
+                    .child(
+                        svg()
+                            .path(icon)
+                            .size(design(16.))
+                            .text_color(rgb(icon_color)),
+                    )
                     .child(
                         div()
                             .text_size(design(13.5))
@@ -4620,6 +4715,7 @@ impl Scoria {
         items.extend(self.sidebar_chats(&query, cx));
         items.extend(self.sidebar_archived(&query, cx));
         div()
+            .relative()
             .w(design(self.sidebar_width()))
             .tab_group()
             .h_full()
@@ -4637,6 +4733,9 @@ impl Scoria {
                     .overflow_y_scroll()
                     .children(items),
             )
+            .when(self.usage_peek_open, |s| {
+                s.child(self.usage_peek_popover(cx))
+            })
             .child(
                 div()
                     .flex()
@@ -4652,7 +4751,7 @@ impl Scoria {
                         "usage",
                         scoria::header_chrome::Icon::Usage,
                         "settings.usage",
-                        Command::Settings("usage".into()),
+                        Command::ToggleUsagePeek,
                     )),
             )
             .into_any_element()
@@ -4772,47 +4871,55 @@ impl Scoria {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .when(!self.plain_chat() && !self.temporary_chat(), |row| {
-                        let icon = if self.prefs.workspace.is_empty() {
-                            "composer-chat.svg"
-                        } else {
-                            "composer-folder.svg"
-                        };
-                        let label = if self.prefs.workspace.is_empty() {
-                            self.t("chats.home")
-                        } else {
-                            PathBuf::from(&self.prefs.workspace)
-                                .file_name()
-                                .map(|s| s.to_string_lossy().into_owned())
-                                .unwrap_or_default()
-                        };
-                        row.child(
-                            div()
-                                .id("folder")
-                                .h(design(32.))
-                                .px(design(12.))
-                                .rounded_full()
-                                .border(design(1.))
-                                .border_color(rgb(p.border))
-                                .bg(rgb(p.raised))
-                                .flex()
-                                .items_center()
-                                .gap(design(7.))
-                                .cursor_pointer()
-                                .hover(|s| s.bg(rgb(p.surface)))
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.command(Command::ChooseFolder, window, cx)
-                                }))
-                                .child(svg().path(icon).size(design(15.)).text_color(rgb(p.muted)))
-                                .child(
-                                    div()
-                                        .text_size(design(13.))
-                                        .font_weight(FontWeight::MEDIUM)
-                                        .text_color(rgb(p.text))
-                                        .child(label),
-                                ),
-                        )
-                    })
+                    .when(
+                        !self.plain_chat()
+                            && !self.temporary_chat()
+                            && (self.conversation.messages.is_empty()
+                                || !self.prefs.workspace.is_empty()),
+                        |row| {
+                            let icon = if self.prefs.workspace.is_empty() {
+                                "composer-chat.svg"
+                            } else {
+                                "composer-folder.svg"
+                            };
+                            let label = if self.prefs.workspace.is_empty() {
+                                self.t("chats.home")
+                            } else {
+                                PathBuf::from(&self.prefs.workspace)
+                                    .file_name()
+                                    .map(|s| s.to_string_lossy().into_owned())
+                                    .unwrap_or_default()
+                            };
+                            row.child(
+                                div()
+                                    .id("folder")
+                                    .h(design(32.))
+                                    .px(design(12.))
+                                    .rounded_full()
+                                    .border(design(1.))
+                                    .border_color(rgb(p.border))
+                                    .bg(rgb(p.raised))
+                                    .flex()
+                                    .items_center()
+                                    .gap(design(7.))
+                                    .cursor_pointer()
+                                    .hover(|s| s.bg(rgb(p.surface)))
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.command(Command::ChooseFolder, window, cx)
+                                    }))
+                                    .child(
+                                        svg().path(icon).size(design(15.)).text_color(rgb(p.muted)),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(design(13.))
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .text_color(rgb(p.text))
+                                            .child(label),
+                                    ),
+                            )
+                        },
+                    )
                     .when(
                         !self.multi_selection.slots.is_empty()
                             || self.multi_picker_open
@@ -5203,7 +5310,11 @@ impl Scoria {
                                                 this.command(Command::Send, window, cx)
                                             }))
                                             .child(if self.busy {
-                                                div().child("■ End").into_any_element()
+                                                div()
+                                                    .size(design(10.))
+                                                    .rounded(design(2.))
+                                                    .bg(rgb(p.on_accent))
+                                                    .into_any_element()
                                             } else {
                                                 svg()
                                                     .path("ask-send.svg")
@@ -5405,6 +5516,89 @@ impl Scoria {
                                             .child(count_text),
                                     )
                                     .child(self.t("compact.folded"))
+                            })
+                            .into_any_element(),
+                    );
+                    continue;
+                }
+                if message["role"] == "stats" {
+                    let total = message["total"].as_u64().unwrap_or(0);
+                    let cached = message["cached"].as_u64().unwrap_or(0);
+                    let replies = message["replies"].as_u64().unwrap_or(0);
+                    let turns = message["turns"].as_array().cloned().unwrap_or_default();
+                    let max_t = turns
+                        .iter()
+                        .filter_map(|t| t["t"].as_u64())
+                        .max()
+                        .unwrap_or(1)
+                        .max(1);
+                    messages.push(
+                        div()
+                            .w_full()
+                            .p(design(14.))
+                            .rounded(design(16.))
+                            .bg(rgb(p.raised))
+                            .border(design(1.))
+                            .border_color(rgb(p.border))
+                            .flex()
+                            .flex_col()
+                            .gap(design(10.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(design(8.))
+                                            .child(
+                                                svg()
+                                                    .path("bars.svg")
+                                                    .size(design(15.))
+                                                    .text_color(rgb(p.accent)),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_size(design(14.))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(rgb(p.text))
+                                                    .child("Chat stats"),
+                                            ),
+                                    )
+                                    .child(self.button(
+                                        format!("stats-close-{at}"),
+                                        "×",
+                                        Command::RemoveStats(at),
+                                        cx,
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(design(18.))
+                                    .child(self.hint(format!("Total: {total} tokens")))
+                                    .child(self.hint(format!("Cached: {cached}")))
+                                    .child(self.hint(format!("Replies: {replies}"))),
+                            )
+                            .when(!turns.is_empty(), |s| {
+                                s.child(
+                                    div()
+                                        .flex()
+                                        .items_end()
+                                        .h(design(48.))
+                                        .gap(design(3.))
+                                        .children(turns.iter().take(40).map(|t| {
+                                            let val = t["t"].as_u64().unwrap_or(0);
+                                            let h = ((val as f32 / max_t as f32) * 44.).max(4.);
+                                            div()
+                                                .flex_1()
+                                                .h(design(h))
+                                                .rounded_t(design(2.))
+                                                .bg(rgb(p.accent))
+                                        })),
+                                )
                             })
                             .into_any_element(),
                     );
@@ -5642,7 +5836,85 @@ impl Scoria {
                                 } else {
                                     1320.
                                 }))
-                                .children(messages),
+                                .children(messages)
+                                .when(self.view != "browser" && self.busy, |s| {
+                                    s.when_some(
+                                        self.browser.live_card_snapshot(),
+                                        |s, (host, thumb)| {
+                                            s.child(
+                                                div()
+                                                    .id("browser-live-card")
+                                                    .role(Role::Button)
+                                                    .cursor_pointer()
+                                                    .p(design(10.))
+                                                    .rounded(design(14.))
+                                                    .border(design(1.))
+                                                    .border_color(rgb(p.border))
+                                                    .bg(rgb(p.raised))
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_between()
+                                                    .gap(design(10.))
+                                                    .on_click(cx.listener(|this, _, window, cx| {
+                                                        this.command(
+                                                            Command::View("browser".into()),
+                                                            window,
+                                                            cx,
+                                                        )
+                                                    }))
+                                                    .child(
+                                                        div()
+                                                            .flex()
+                                                            .items_center()
+                                                            .gap(design(8.))
+                                                            .child(
+                                                                svg()
+                                                                    .path("approval-globe.svg")
+                                                                    .size(design(16.))
+                                                                    .text_color(rgb(p.accent)),
+                                                            )
+                                                            .child(
+                                                                div()
+                                                                    .text_size(design(13.))
+                                                                    .text_color(rgb(p.text))
+                                                                    .child(host),
+                                                            ),
+                                                    )
+                                                    .when_some(thumb, |s, image| {
+                                                        s.child(
+                                                            img(image)
+                                                                .w(design(96.))
+                                                                .h(design(54.))
+                                                                .object_fit(ObjectFit::Cover)
+                                                                .rounded(design(8.)),
+                                                        )
+                                                    }),
+                                            )
+                                        },
+                                    )
+                                })
+                                .when(self.busy, |s| {
+                                    let line = self.agent_line_status();
+                                    s.child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(design(8.))
+                                            .py(design(6.))
+                                            .child(
+                                                svg()
+                                                    .path("sidebar-ghost.svg")
+                                                    .size(design(15.))
+                                                    .text_color(rgb(p.accent)),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_size(design(13.))
+                                                    .text_color(rgb(p.muted))
+                                                    .child(line),
+                                            ),
+                                    )
+                                }),
                         ),
                 )
                 .when(scroll_state.bottom_shown, |area| {
@@ -5666,6 +5938,126 @@ impl Scoria {
             .child(self.plan_island(cx))
             .child(self.helper_island(cx))
             .into_any_element()
+    }
+
+    fn usage_peek_popover(&self, cx: &Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let today = chrono::Local::now().date_naive();
+        let ledger = scoria::usage::Usage(self.store.clone()).read().ok();
+        let periods = ledger.as_ref().map(|l| l.totals(30, today));
+        let mut rows = Vec::new();
+        for provider in ["chatgpt", "deepseek", "openrouter"] {
+            let tokens = periods
+                .as_ref()
+                .and_then(|map| map.get(provider))
+                .map(|t| t.tokens as u64)
+                .unwrap_or(0);
+            if tokens > 0 {
+                rows.push(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .text_size(design(12.5))
+                        .child(
+                            div()
+                                .text_color(rgb(p.text))
+                                .child(self.t(&format!("usage.name.{provider}"))),
+                        )
+                        .child(self.hint(format!("{tokens} tok")))
+                        .into_any_element(),
+                );
+            }
+        }
+        if rows.is_empty() {
+            rows.push(self.hint(self.t("usage.none")));
+        }
+        div()
+            .id("usage-peek")
+            .absolute()
+            .left(design(8.))
+            .bottom(design(48.))
+            .w(design(220.))
+            .rounded(design(14.))
+            .border(design(1.))
+            .border_color(rgb(p.border))
+            .bg(rgb(p.surface))
+            .p(design(12.))
+            .flex()
+            .flex_col()
+            .gap(design(8.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .text_size(design(13.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(rgb(p.text))
+                            .child(self.t("settings.usage")),
+                    )
+                    .child(
+                        div()
+                            .id("usage-peek-all")
+                            .role(Role::Button)
+                            .cursor_pointer()
+                            .flex()
+                            .items_center()
+                            .gap(design(4.))
+                            .text_size(design(12.5))
+                            .text_color(rgb(p.muted))
+                            .child("All")
+                            .child(
+                                svg()
+                                    .path("chevron-right.svg")
+                                    .size(design(11.))
+                                    .text_color(rgb(p.muted)),
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.command(Command::Settings("usage".into()), window, cx)
+                            })),
+                    ),
+            )
+            .children(rows)
+            .into_any_element()
+    }
+
+    fn agent_line_status(&self) -> String {
+        if let Some(last_tool) = self
+            .conversation
+            .messages
+            .iter()
+            .rev()
+            .find(|m| m["role"] == "tool")
+            && let Some(name) = last_tool["name"].as_str()
+        {
+            return format!("Running {name}…");
+        }
+        let thought = self
+            .conversation
+            .messages
+            .last()
+            .and_then(|m| m["thinking"].as_str().or_else(|| m["thoughts"].as_str()))
+            .unwrap_or("")
+            .trim();
+        if let Some(start) = thought.rfind("**") {
+            let before = &thought[..start];
+            if let Some(open) = before.rfind("**") {
+                let heading = thought[open + 2..start].trim();
+                if !heading.is_empty() {
+                    return heading.chars().take(70).collect();
+                }
+            }
+        }
+        if let Some(line) = thought.lines().rev().find(|l| !l.trim().is_empty()) {
+            let clean = line.trim().trim_matches('*').trim();
+            if clean.len() >= 8 {
+                return clean.chars().take(70).collect();
+            }
+        }
+        self.t("agent.thinking")
     }
 
     fn step_settings_focus(&self, reverse: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -6000,19 +6392,40 @@ impl Scoria {
                             .justify_between()
                             .child(self.label(self.t("settings.language")))
                             .child(
-                                self.button(
-                                    "language",
-                                    format!(
-                                        "{}  ⌄",
+                                div()
+                                    .id("language")
+                                    .focusable()
+                                    .tab_stop(true)
+                                    .role(Role::Button)
+                                    .h(design(34.))
+                                    .px(design(14.))
+                                    .rounded(design(999.))
+                                    .border(design(1.))
+                                    .border_color(rgb(p.border))
+                                    .bg(rgb(p.raised))
+                                    .flex()
+                                    .items_center()
+                                    .gap(design(8.))
+                                    .text_size(design(13.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .cursor_pointer()
+                                    .hover(move |s| s.border_color(rgb(p.muted)))
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.command(Command::LanguageMenu, window, cx)
+                                    }))
+                                    .child(
                                         scoria::localization::LANGUAGES
                                             .iter()
                                             .find(|language| language.code == self.prefs.language)
                                             .map(|language| language.name)
-                                            .unwrap_or("English")
+                                            .unwrap_or("English"),
+                                    )
+                                    .child(
+                                        svg()
+                                            .path("rules/arrows.svg")
+                                            .size(design(12.))
+                                            .text_color(rgb(p.muted)),
                                     ),
-                                    Command::LanguageMenu,
-                                    cx,
-                                ),
                             )
                             .into_any_element(),
                         self.hint(self.t("settings.language.hint")),
@@ -6096,18 +6509,115 @@ impl Scoria {
                             cx,
                         ),
                         div()
-                            .h(design(170.))
                             .bg(rgb(p.raised))
                             .rounded(design(16.))
-                            .p(design(20.))
+                            .border(design(1.))
+                            .border_color(rgb(p.border))
+                            .p(design(18.))
                             .flex()
                             .flex_col()
-                            .justify_between()
-                            .child(self.hint("Scoria   ━━━━━━━━━━━━━\n             ━━━━━━━━━"))
+                            .gap(design(16.))
                             .child(
                                 div()
-                                    .text_color(rgb(p.muted))
-                                    .child("Ask anything                      Tab"),
+                                    .flex()
+                                    .items_start()
+                                    .gap(design(10.))
+                                    .child(
+                                        svg()
+                                            .path("sidebar-ghost.svg")
+                                            .size(design(14.))
+                                            .mt(design(2.))
+                                            .text_color(rgb(p.muted)),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .flex()
+                                            .flex_col()
+                                            .gap(design(8.))
+                                            .child(
+                                                div()
+                                                    .w(relative(0.86))
+                                                    .h(design(6.))
+                                                    .rounded(design(999.))
+                                                    .bg(rgb(p.border)),
+                                            )
+                                            .child(
+                                                div()
+                                                    .w(relative(0.72))
+                                                    .h(design(6.))
+                                                    .rounded(design(999.))
+                                                    .bg(rgb(p.border)),
+                                            )
+                                            .child(
+                                                div()
+                                                    .w(relative(0.38))
+                                                    .h(design(6.))
+                                                    .rounded(design(999.))
+                                                    .bg(rgb(p.border)),
+                                            ),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .rounded(design(14.))
+                                    .border(design(1.))
+                                    .border_color(rgb(p.border))
+                                    .bg(rgb(p.surface))
+                                    .p(design(12.))
+                                    .flex()
+                                    .flex_col()
+                                    .gap(design(12.))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(design(8.))
+                                            .child(
+                                                div()
+                                                    .text_size(design(13.))
+                                                    .text_color(rgb(p.muted))
+                                                    .child("Now add the rear pads too"),
+                                            )
+                                            .child(
+                                                div()
+                                                    .px(design(6.))
+                                                    .py(design(2.))
+                                                    .rounded(design(5.))
+                                                    .border(design(1.))
+                                                    .border_color(rgb(p.border))
+                                                    .text_size(design(10.5))
+                                                    .text_color(rgb(p.muted))
+                                                    .child("Tab"),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .child(
+                                                svg()
+                                                    .path("composer-plus.svg")
+                                                    .size(design(15.))
+                                                    .text_color(rgb(p.muted)),
+                                            )
+                                            .child(
+                                                div()
+                                                    .size(design(24.))
+                                                    .rounded(design(999.))
+                                                    .bg(rgba((p.accent << 8) | 0x66))
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .child(
+                                                        svg()
+                                                            .path("ask-send.svg")
+                                                            .size(design(12.))
+                                                            .text_color(rgb(p.accent)),
+                                                    ),
+                                            ),
+                                    ),
                             )
                             .into_any_element(),
                         self.hint(self.t("settings.composer.predictions.hint")),
@@ -6182,14 +6692,37 @@ impl Scoria {
                 }
                 if memory.on && !memory.full() {
                     out.push(self.field("memory", 60.));
-                    out.push(self.button(
-                        "add-memory",
-                        self.t("button.add"),
-                        Command::Remember,
-                        cx,
-                    ));
+                    if !self.input_text("memory", cx).trim().is_empty() {
+                        out.push(self.button(
+                            "add-memory",
+                            self.t("button.add"),
+                            Command::Remember,
+                            cx,
+                        ));
+                    }
                 }
-                if !memory.items.is_empty() {
+                if memory.items.is_empty() {
+                    out.push(
+                        div()
+                            .pt(design(6.))
+                            .child(
+                                div()
+                                    .px(design(14.))
+                                    .h(design(34.))
+                                    .rounded(design(999.))
+                                    .bg(rgb(p.raised))
+                                    .opacity(0.45)
+                                    .flex()
+                                    .items_center()
+                                    .w(design(150.))
+                                    .justify_center()
+                                    .text_size(design(13.))
+                                    .text_color(rgb(p.muted))
+                                    .child(self.t("settings.memory.clear")),
+                            )
+                            .into_any_element(),
+                    );
+                } else {
                     if self.memory_clear_confirm {
                         out.push(
                             div()
@@ -6234,6 +6767,9 @@ impl Scoria {
             "providers" => {
                 if self.provider_page.as_deref() == Some("copilot") {
                     return self.copilot_settings(cx);
+                }
+                if self.provider_page.as_deref() == Some("openai") {
+                    return self.openai_settings(cx);
                 }
                 if self.provider_page.as_deref() == Some("antigravity") {
                     return self.antigravity_settings(cx);
@@ -6462,12 +6998,36 @@ impl Scoria {
                                             .mb(design(12.))
                                             .when(!mark.is_empty(), |s| {
                                                 s.child(
-                                                    svg()
-                                                        .path(SharedString::from(format!(
-                                                            "brand-{mark}.svg"
-                                                        )))
+                                                    div()
+                                                        .relative()
                                                         .size(design(26.))
-                                                        .text_color(rgb(color)),
+                                                        .child(
+                                                            svg()
+                                                                .path(SharedString::from(format!(
+                                                                    "brand-{mark}.svg"
+                                                                )))
+                                                                .size(design(26.))
+                                                                .text_color(rgb(color)),
+                                                        )
+                                                        .when(id == "opencode-go", |s| {
+                                                            s.child(
+                                                                div()
+                                                                    .absolute()
+                                                                    .right(design(-6.))
+                                                                    .bottom(design(-2.))
+                                                                    .px(design(3.))
+                                                                    .h(design(11.))
+                                                                    .rounded(design(3.))
+                                                                    .bg(rgb(p.text))
+                                                                    .text_color(rgb(p.surface))
+                                                                    .text_size(design(8.))
+                                                                    .font_weight(FontWeight::BOLD)
+                                                                    .flex()
+                                                                    .items_center()
+                                                                    .justify_center()
+                                                                    .child("Go"),
+                                                            )
+                                                        }),
                                                 )
                                             })
                                             .when(mark.is_empty(), |s| {
@@ -6573,39 +7133,57 @@ impl Scoria {
             return self.model_confirm_view(cx);
         }
         let p = self.palette();
-        let mut children = vec![
-            div()
-                .flex()
-                .justify_between()
-                .items_center()
-                .child(self.label(match overlay {
-                    "search" => self.t("search.label"),
-                    "models" => self.t("model"),
-                    "notes" => self.t("notes.title"),
-                    "unlock" => self.t("unlock.title"),
-                    "language" => self.t("settings.language"),
-                    _ => overlay.to_owned(),
-                }))
-                .child(self.button("close-overlay", "×", Command::Close, cx))
-                .into_any_element(),
-        ];
+        let mut children = if overlay == "search" {
+            Vec::new()
+        } else {
+            vec![
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .child(self.label(match overlay {
+                        "search" => self.t("search.label"),
+                        "models" => self.t("model"),
+                        "notes" => self.t("notes.title"),
+                        "unlock" => self.t("unlock.title"),
+                        "language" => self.t("settings.language"),
+                        _ => overlay.to_owned(),
+                    }))
+                    .child(self.button("close-overlay", "×", Command::Close, cx))
+                    .into_any_element(),
+            ]
+        };
         match overlay {
             "language" => {
                 for language in scoria::localization::LANGUAGES {
-                    children.push(self.button(
-                        format!("language-{}", language.code),
-                        format!(
-                            "{}{}",
-                            language.name,
-                            if language.code == self.prefs.language {
-                                "  ✓"
-                            } else {
-                                ""
-                            }
-                        ),
-                        Command::Language(language.code.into()),
-                        cx,
-                    ));
+                    let active = language.code == self.prefs.language;
+                    let code: SharedString = language.code.into();
+                    children.push(
+                        div()
+                            .id(SharedString::from(format!("language-{}", language.code)))
+                            .role(Role::Button)
+                            .h(design(32.))
+                            .px(design(10.))
+                            .rounded(design(8.))
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(rgb(p.raised)))
+                            .child(div().text_size(design(13.5)).child(language.name))
+                            .when(active, |s| {
+                                s.child(
+                                    svg()
+                                        .path("check.svg")
+                                        .size(design(14.))
+                                        .text_color(rgb(p.accent)),
+                                )
+                            })
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.command(Command::Language(code.to_string()), window, cx)
+                            }))
+                            .into_any_element(),
+                    );
                 }
             }
             "chat-menu" => {
@@ -6634,6 +7212,7 @@ impl Scoria {
                         cx,
                     ),
                     self.button("menu-side-chat", "Side chat", Command::ToggleMiniChat, cx),
+                    self.button("menu-stats", "Chat stats", Command::PostStats, cx),
                 ]);
                 if !self.temporary {
                     let protected = self.active.as_ref().is_some_and(|id| {
@@ -6676,7 +7255,23 @@ impl Scoria {
                 }
             }
             "search" => {
-                children.push(self.field("search", 52.));
+                children.push(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(8.))
+                        .pb(design(8.))
+                        .border_b(design(1.))
+                        .border_color(rgb(p.border))
+                        .child(
+                            svg()
+                                .path("bubble.svg")
+                                .size(design(16.))
+                                .text_color(rgb(p.muted)),
+                        )
+                        .child(div().flex_1().child(self.inputs["search"].clone()))
+                        .into_any_element(),
+                );
                 let q = self.input_text("search", cx).to_lowercase();
                 for chat in &self.library.chats {
                     if !chat.temporary
@@ -6687,12 +7282,43 @@ impl Scoria {
                             || self.unlocked.contains_key(&chat.id))
                         && (q.is_empty() || chat.title.to_lowercase().contains(&q))
                     {
-                        children.push(self.button(
-                            format!("search-{}", chat.id),
-                            chat.title.clone(),
-                            Command::Open(chat.id.clone()),
-                            cx,
-                        ));
+                        let id = chat.id.clone();
+                        children.push(
+                            div()
+                                .id(SharedString::from(format!("search-{}", chat.id)))
+                                .role(Role::Button)
+                                .h(design(34.))
+                                .px(design(8.))
+                                .rounded(design(8.))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(rgb(p.raised)))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(8.))
+                                        .child(
+                                            svg()
+                                                .path("bubble.svg")
+                                                .size(design(14.))
+                                                .text_color(rgb(p.muted)),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(design(13.5))
+                                                .text_color(rgb(p.text))
+                                                .child(chat.title.clone()),
+                                        ),
+                                )
+                                .child(self.hint(self.sidebar_time(chat)))
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.command(Command::Open(id.clone()), window, cx)
+                                }))
+                                .into_any_element(),
+                        );
                     }
                 }
             }
@@ -7281,6 +7907,18 @@ impl Render for Scoria {
         }
         if self.whats_new_open {
             let p = self.palette();
+            let dark_pics = self.prefs.theme != "light";
+            let locale = self.prefs.language.clone();
+            let roots: Vec<PathBuf> = [
+                Some(PathBuf::from(".")),
+                Some(PathBuf::from("../..")),
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|e| e.parent().map(|d| d.join(".."))),
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
             root = root.child(
                 div()
                     .absolute()
@@ -7291,8 +7929,8 @@ impl Render for Scoria {
                     .justify_center()
                     .child(
                         div()
-                            .w(design(540.))
-                            .max_h(design(560.))
+                            .w(design(580.))
+                            .max_h(design(620.))
                             .rounded(design(18.))
                             .border(design(1.))
                             .border_color(rgb(p.border))
@@ -7320,31 +7958,179 @@ impl Render for Scoria {
                                         cx,
                                     )),
                             )
-                            .children(scoria::onboarding::RELEASES.iter().map(|rel| {
-                                let summary = rel
-                                    .features
-                                    .iter()
-                                    .map(|f| self.t(f.key))
-                                    .chain(rel.changes.iter().map(|c| self.t(c.key)))
-                                    .collect::<Vec<_>>()
-                                    .join(" · ");
+                            .child(
                                 div()
-                                    .p(design(10.))
-                                    .rounded(design(10.))
-                                    .bg(rgb(p.raised))
+                                    .id("whats-new-scroll")
+                                    .flex_1()
+                                    .min_h_0()
+                                    .overflow_y_scroll()
                                     .flex()
                                     .flex_col()
-                                    .gap(design(4.))
+                                    .gap(design(10.))
+                                    .children(scoria::onboarding::RELEASES.iter().map(|rel| {
+                                        let summary = rel
+                                            .features
+                                            .iter()
+                                            .map(|f| self.t(f.key))
+                                            .chain(rel.changes.iter().map(|c| self.t(c.key)))
+                                            .collect::<Vec<_>>()
+                                            .join(" · ");
+                                        let pics: Vec<PathBuf> = rel
+                                            .features
+                                            .iter()
+                                            .filter_map(|f| {
+                                                roots.iter().find_map(|r| {
+                                                    scoria::onboarding::whats_new_picture_path(
+                                                        r,
+                                                        rel.version,
+                                                        f.picture,
+                                                        dark_pics,
+                                                        &locale,
+                                                    )
+                                                })
+                                            })
+                                            .collect();
+                                        div()
+                                            .p(design(12.))
+                                            .rounded(design(12.))
+                                            .bg(rgb(p.raised))
+                                            .flex()
+                                            .flex_col()
+                                            .gap(design(8.))
+                                            .child(
+                                                div()
+                                                    .text_size(design(14.))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(rgb(p.text))
+                                                    .child(format!("v{}", rel.version)),
+                                            )
+                                            .when(!pics.is_empty(), |s| {
+                                                s.child(
+                                                    div()
+                                                        .flex()
+                                                        .flex_wrap()
+                                                        .gap(design(8.))
+                                                        .children(pics.into_iter().map(|pic| {
+                                                            img(pic)
+                                                                .w(design(240.))
+                                                                .h(design(135.))
+                                                                .object_fit(ObjectFit::Contain)
+                                                                .rounded(design(8.))
+                                                        })),
+                                                )
+                                            })
+                                            .child(self.hint(summary))
+                                            .into_any_element()
+                                    })),
+                            ),
+                    ),
+            );
+        }
+        if !self.welcome_tour.completed {
+            let p = self.palette();
+            let step = self.welcome_tour.step;
+            let (title, body) = match step {
+                0 => (
+                    "Meet Scoria",
+                    "A fast native workspace for chatting with AI models, running tools, and browsing.",
+                ),
+                1 => (
+                    "Connect your tools & services",
+                    "Use built-in browser control, local files, routines, calendar, and MCP integrations.",
+                ),
+                2 => (
+                    "Compare & control access",
+                    "Switch between Ask, Auto, and Full access modes, compare models side-by-side, or open a side chat.",
+                ),
+                _ => (
+                    "Ready when you are",
+                    "Your chats, keys, notes, and memory stay private on your computer.",
+                ),
+            };
+            let showcase = [
+                "brands/gmail.svg",
+                "brands/drive.svg",
+                "brands/notion.svg",
+                "brands/slack.svg",
+                "brands/youtube.svg",
+                "brands/stripe.svg",
+            ];
+            root = root.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .bg(rgba(0x00000099))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .w(design(480.))
+                            .rounded(design(20.))
+                            .border(design(1.))
+                            .border_color(rgb(p.border))
+                            .bg(rgb(p.surface))
+                            .p(design(24.))
+                            .flex()
+                            .flex_col()
+                            .gap(design(16.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
                                     .child(
                                         div()
-                                            .text_size(design(13.5))
+                                            .text_size(design(19.))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(rgb(p.text))
-                                            .child(format!("v{}", rel.version)),
+                                            .child(title),
                                     )
-                                    .child(self.hint(summary))
-                                    .into_any_element()
-                            })),
+                                    .child(self.button(
+                                        "tour-skip",
+                                        "Skip",
+                                        Command::TourClose,
+                                        cx,
+                                    )),
+                            )
+                            .child(self.hint(body))
+                            .when(step == 1, |s| {
+                                s.child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(design(12.))
+                                        .py(design(6.))
+                                        .children(showcase.into_iter().map(|path| {
+                                            svg()
+                                                .path(path)
+                                                .size(design(22.))
+                                                .text_color(rgb(p.muted))
+                                        })),
+                                )
+                            })
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .child(self.hint(format!(
+                                        "{} / {}",
+                                        step + 1,
+                                        self.welcome_tour.total_steps.max(1)
+                                    )))
+                                    .child(self.button_colored(
+                                        "tour-next",
+                                        if step + 1 < self.welcome_tour.total_steps {
+                                            "Next"
+                                        } else {
+                                            "Get started"
+                                        },
+                                        Command::TourNext,
+                                        p.accent,
+                                        cx,
+                                    )),
+                            ),
                     ),
             );
         }

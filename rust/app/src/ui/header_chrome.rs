@@ -391,6 +391,31 @@ impl Scoria {
             .h(design(30.))
             .child(self.plan_measure(2, cx))
             .when(self.ask.active(), |s| s.child(self.ask_stop_view(cx)))
+            .when_some(self.update_pill_view(), |s, (label, waiting)| {
+                let p = self.palette();
+                s.child(
+                    div()
+                        .id("update-pill")
+                        .role(Role::Button)
+                        .focusable()
+                        .tab_index(0)
+                        .h(design(30.))
+                        .px(design(12.))
+                        .rounded_full()
+                        .bg(rgb(if waiting { p.raised } else { p.accent }))
+                        .text_color(rgb(if waiting { p.text } else { p.on_accent }))
+                        .text_size(design(13.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .flex()
+                        .items_center()
+                        .gap(design(6.))
+                        .cursor_pointer()
+                        .child(label)
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.command(Command::InstallUpdate, window, cx)
+                        })),
+                )
+            })
             .when(!self.is_pane && self.routine_pill_visible(), |s| {
                 s.child(self.chrome_routines(cx))
             })

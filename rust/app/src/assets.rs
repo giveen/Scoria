@@ -211,6 +211,74 @@ impl AssetSource for Assets {
                 "../../assets/chevron-right.svg"
             ))),
             "chevron-up.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/chevron-up.svg"))),
+            "pencil.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/pencil.svg"))),
+            "padlock.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/padlock.svg"))),
+            "shield.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/shield.svg"))),
+            "shield-alert.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../assets/shield-alert.svg"
+            ))),
+            "quote.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/quote.svg"))),
+            "bubble.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/bubble.svg"))),
+            "check.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/check.svg"))),
+            "clip.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/clip.svg"))),
+            "archive.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/archive.svg"))),
+            "refresh.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/refresh.svg"))),
+            "compact.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/compact.svg"))),
+            "bars.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/bars.svg"))),
+            "copy.svg" => Some(Cow::Borrowed(include_bytes!("../../assets/copy.svg"))),
+            "brands/airbnb.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/airbnb.svg")))
+            }
+            "brands/airtable.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/airtable.svg"
+            ))),
+            "brands/analytics.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/analytics.svg"
+            ))),
+            "brands/counterstrike.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/counterstrike.svg"
+            ))),
+            "brands/dota2.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/dota2.svg"))),
+            "brands/drive.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/drive.svg"))),
+            "brands/gmail.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/gmail.svg"))),
+            "brands/maps.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/maps.svg"))),
+            "brands/notion.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/notion.svg")))
+            }
+            "brands/powerbi.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/powerbi.svg")))
+            }
+            "brands/reddit.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/reddit.svg")))
+            }
+            "brands/salesforce.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/salesforce.svg"
+            ))),
+            "brands/sheets.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/sheets.svg")))
+            }
+            "brands/slack.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/slack.svg"))),
+            "brands/steam.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/steam.svg"))),
+            "brands/stripe.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/stripe.svg")))
+            }
+            "brands/telegram.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/telegram.svg"
+            ))),
+            "brands/trello.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/trello.svg")))
+            }
+            "brands/tripadvisor.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/tripadvisor.svg"
+            ))),
+            "brands/whatsapp.svg" => Some(Cow::Borrowed(include_bytes!(
+                "../../../brands/whatsapp.svg"
+            ))),
+            "brands/x.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/x.svg"))),
+            "brands/xero.svg" => Some(Cow::Borrowed(include_bytes!("../../../brands/xero.svg"))),
+            "brands/youtube.svg" => {
+                Some(Cow::Borrowed(include_bytes!("../../../brands/youtube.svg")))
+            }
             _ => None,
         })
     }

@@ -297,6 +297,211 @@ impl Scoria {
         }
         out
     }
+
+    pub(super) fn openai_settings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
+        let p = self.palette();
+        let connected = self.auth.view["connected"] == true
+            || self
+                .providers
+                .get("openai")
+                .is_some_and(|c| !c.api_key.trim().is_empty());
+        let signing = self.auth.view["signingIn"] == true;
+        let status_word = if connected {
+            "Connected"
+        } else {
+            "Not connected"
+        };
+        let mut out = vec![
+            div()
+                .flex()
+                .mb(design(8.))
+                .child(
+                    div()
+                        .id("all-providers")
+                        .focusable()
+                        .tab_stop(true)
+                        .role(Role::Button)
+                        .aria_label(self.t("settings.back"))
+                        .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .gap(design(6.))
+                        .text_size(design(13.))
+                        .text_color(rgb(p.muted))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.command(Command::Page("providers".into()), window, cx)
+                        }))
+                        .child(
+                            svg()
+                                .path("provider-back.svg")
+                                .size(design(12.))
+                                .text_color(rgb(p.muted)),
+                        )
+                        .child(self.t("settings.back")),
+                )
+                .into_any_element(),
+            div()
+                .flex()
+                .items_center()
+                .gap(design(18.))
+                .my(design(18.))
+                .child(
+                    svg()
+                        .path("brand-openai.svg")
+                        .size(design(46.))
+                        .text_color(rgb(p.text)),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(design(4.))
+                        .child(
+                            div()
+                                .text_size(design(27.))
+                                .font_weight(FontWeight::LIGHT)
+                                .child("OpenAI"),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap(design(4.))
+                                .text_size(design(13.))
+                                .text_color(rgb(p.muted))
+                                .child("ChatGPT or an API key ·")
+                                .child(
+                                    div()
+                                        .when(connected, |s| s.text_color(rgb(0x69b991)))
+                                        .child(status_word),
+                                ),
+                        ),
+                )
+                .into_any_element(),
+        ];
+        let auth_right = if self.auth.view["connected"] == true {
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(design(6.))
+                .child(self.button(
+                    "chatgpt-models",
+                    "Refresh models",
+                    Command::Auth(AuthCommand::Models),
+                    cx,
+                ))
+                .child(self.button(
+                    "chatgpt-logout",
+                    self.t("settings.chatgpt.logout"),
+                    Command::Auth(AuthCommand::Logout),
+                    cx,
+                ))
+                .into_any_element()
+        } else if signing {
+            self.button(
+                "chatgpt-cancel",
+                self.t("settings.chatgpt.cancel"),
+                Command::Auth(AuthCommand::Cancel),
+                cx,
+            )
+        } else {
+            div()
+                .id("chatgpt-login")
+                .role(Role::Button)
+                .focusable()
+                .tab_stop(true)
+                .h(design(34.))
+                .px(design(16.))
+                .rounded_full()
+                .bg(rgb(p.accent))
+                .text_color(rgb(p.on_accent))
+                .text_size(design(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .flex()
+                .items_center()
+                .cursor_pointer()
+                .child(self.t("settings.chatgpt.login"))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.command(Command::Auth(AuthCommand::Login), window, cx)
+                }))
+                .into_any_element()
+        };
+        out.push(
+            div()
+                .flex()
+                .items_start()
+                .justify_between()
+                .gap(design(20.))
+                .py(design(16.))
+                .border_t(design(1.))
+                .border_color(rgb(p.border))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(design(4.))
+                        .child(self.label(self.t("settings.chatgpt.label")))
+                        .child(self.hint(self.t("settings.chatgpt.hint"))),
+                )
+                .child(auth_right)
+                .into_any_element(),
+        );
+        out.push(
+            div()
+                .flex()
+                .items_start()
+                .justify_between()
+                .gap(design(20.))
+                .py(design(16.))
+                .border_t(design(1.))
+                .border_color(rgb(p.border))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(design(4.))
+                        .child(self.label("OpenAI API key"))
+                        .child(self.hint(
+                            "Pay as you go, billed by OpenAI. Get a key at platform.openai.com.",
+                        )),
+                )
+                .child(
+                    div()
+                        .w(design(210.))
+                        .flex()
+                        .flex_col()
+                        .gap(design(6.))
+                        .child(self.field("api_key", 40.)),
+                )
+                .into_any_element(),
+        );
+        out.push(
+            div()
+                .flex()
+                .items_start()
+                .justify_between()
+                .gap(design(20.))
+                .py(design(16.))
+                .border_t(design(1.))
+                .border_color(rgb(p.border))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(design(4.))
+                        .child(self.label("Model ID"))
+                        .child(self.hint("Only if a model your key can use is missing from the list. Several IDs go with commas.")),
+                )
+                .child(div().w(design(210.)).child(self.field("provider_model", 40.)))
+                .into_any_element(),
+        );
+        out
+    }
 }
 impl Drop for AuthUi {
     fn drop(&mut self) {

@@ -202,56 +202,135 @@ impl Scoria {
     pub(super) fn economy_view(&self, cx: &Context<Self>) -> AnyElement {
         let p = self.palette();
         let values = self.economy_values();
-        let mut body = vec![
-            div()
-                .flex()
-                .justify_between()
-                .child(self.label(self.t("economy")))
-                .child(self.button("close-economy", "×", Command::Close, cx))
-                .into_any_element(),
-        ];
+        let mut body = Vec::new();
         match values {
             Err(error) => body.push(self.hint(error.to_string())),
             Ok((economy, value, ghost)) => {
-                body.push(self.hint(self.t("economy.lead")));
-                for (index, size) in scoria::economy::STOPS.into_iter().enumerate() {
-                    body.push(self.button_colored(
-                        format!("economy-size-{index}"),
-                        if size == 0 {
-                            "Full context".into()
-                        } else {
-                            format!("{}K tokens", size / 1000)
-                        },
-                        Command::EconomySize(size, 0),
-                        if ghost == 0 && value == size {
-                            p.accent
-                        } else {
-                            p.text
-                        },
-                        cx,
-                    ));
+                let heading = if ghost > 0 {
+                    self.t("economy.ghost")
+                } else if value == 0 {
+                    "No economy".to_owned()
+                } else {
+                    format!("{}K economy", value / 1000)
+                };
+                let frac: f32 = if ghost > 0 {
+                    0.85
+                } else {
+                    match value {
+                        0 => 0.0,
+                        500_000 => 0.2,
+                        300_000 => 0.4,
+                        200_000 => 0.6,
+                        150_000 => 0.8,
+                        _ => 1.0,
+                    }
+                };
+                let angle = std::f32::consts::PI * (0.75 + 1.5 * frac);
+                let kx = 60.0 + 42.0 * angle.cos();
+                let ky = 60.0 + 42.0 * angle.sin();
+                let arc_svg = format!(
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" fill=\"none\">\
+                     <path d=\"M30.3 89.7A42 42 0 1 1 89.7 89.7\" stroke=\"#{:06x}\" stroke-width=\"10\" stroke-linecap=\"round\"/>\
+                     <circle cx=\"{kx:.1}\" cy=\"{ky:.1}\" r=\"7.5\" fill=\"#e2e8f0\" stroke=\"#{:06x}\" stroke-width=\"2\"/>\
+                     </svg>",
+                    p.border, p.surface
+                );
+                let mut arc_img = None;
+                if let Ok(image) = cx
+                    .svg_renderer()
+                    .render_single_frame(arc_svg.as_bytes(), 1.)
+                {
+                    arc_img = Some(image);
                 }
-                body.push(self.label(self.t("economy.ghost")));
-                body.push(self.hint(self.t("economy.ghostLead")));
                 body.push(
                     div()
                         .flex()
+                        .items_center()
+                        .gap(design(16.))
+                        .when_some(arc_img, |s, image| {
+                            s.child(img(image).size(design(96.)).flex_shrink_0())
+                        })
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .gap(design(4.))
+                                .child(
+                                    div()
+                                        .text_size(design(26.))
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(rgb(p.accent))
+                                        .child(heading),
+                                )
+                                .child(self.hint(self.t("economy.lead"))),
+                        )
+                        .into_any_element(),
+                );
+                body.push(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(design(6.))
+                        .children(scoria::economy::STOPS.into_iter().enumerate().map(
+                            |(index, size)| {
+                                let active = ghost == 0 && value == size;
+                                div()
+                                    .rounded_full()
+                                    .bg(rgb(if active { p.accent } else { p.raised }))
+                                    .child(self.button_colored(
+                                        format!("economy-size-{index}"),
+                                        if size == 0 {
+                                            "All".into()
+                                        } else {
+                                            format!("{}K", size / 1000)
+                                        },
+                                        Command::EconomySize(size, 0),
+                                        if active { p.on_accent } else { p.text },
+                                        cx,
+                                    ))
+                                    .into_any_element()
+                            },
+                        ))
+                        .into_any_element(),
+                );
+                body.push(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(design(8.))
+                        .child(self.hint(self.t("economy.ghost")))
                         .children([1, 2].map(|level| {
-                            self.button_colored(
-                                format!("ghost-{level}"),
-                                self.t("economy.level")
-                                    .replace("{level}", &level.to_string()),
-                                Command::EconomySize(0, level),
-                                if ghost == level { p.accent } else { p.text },
-                                cx,
-                            )
+                            let active = ghost == level;
+                            div()
+                                .rounded_full()
+                                .bg(rgb(if active { p.accent } else { p.raised }))
+                                .child(
+                                    self.button_colored(
+                                        format!("ghost-{level}"),
+                                        self.t("economy.level")
+                                            .replace("{level}", &level.to_string()),
+                                        Command::EconomySize(0, level),
+                                        if active { p.on_accent } else { p.text },
+                                        cx,
+                                    ),
+                                )
                         }))
                         .into_any_element(),
                 );
                 if let Ok((plan, _)) = self.economy_plan() {
                     if plan.window > 0 {
+                        body.push(
+                            div()
+                                .w_full()
+                                .h(design(4.))
+                                .rounded_full()
+                                .bg(rgb(p.border))
+                                .into_any_element(),
+                        );
                         body.push(self.hint(format!(
-                            "Context budget: {}K tokens{}",
+                            "{}K limit{}",
                             plan.limit / 1000,
                             if plan.manual {
                                 " · manual compaction"
@@ -264,12 +343,23 @@ impl Scoria {
                         body.push(self.hint(self.t("economy.autoOff")));
                     }
                 }
-                body.push(self.button(
-                    "compact-now",
-                    self.t("economy.compactNow"),
-                    Command::CompactNow,
-                    cx,
-                ));
+                body.push(
+                    div()
+                        .rounded_full()
+                        .border(design(1.))
+                        .border_color(rgb(p.border))
+                        .bg(rgb(p.raised))
+                        .w(design(130.))
+                        .flex()
+                        .justify_center()
+                        .child(self.button(
+                            "compact-now",
+                            self.t("economy.compactNow"),
+                            Command::CompactNow,
+                            cx,
+                        ))
+                        .into_any_element(),
+                );
             }
         }
         div()

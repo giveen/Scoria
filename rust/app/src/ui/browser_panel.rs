@@ -66,6 +66,24 @@ impl BrowserUi {
         self.queue.clear();
         self.epoch = self.epoch.wrapping_add(1);
     }
+    pub(super) fn live_card_snapshot(&self) -> Option<(String, Option<Arc<gpui::Image>>)> {
+        let tab = self
+            .selected
+            .as_deref()
+            .and_then(|id| self.tabs.iter().find(|t| t.id == id))
+            .or_else(|| self.tabs.first())?;
+        if tab.url.is_empty() || tab.url == "about:blank" {
+            return None;
+        }
+        let raw = tab.url.split("://").nth(1).unwrap_or(&tab.url);
+        let host = raw
+            .split('/')
+            .next()
+            .unwrap_or(&tab.url)
+            .trim_start_matches("www.")
+            .to_owned();
+        Some((host, self.image.clone()))
+    }
     fn point(&self, position: Point<Pixels>) -> Option<(f64, f64)> {
         let bounds = (*self.bounds.lock().ok()?)?;
         let w = f32::from(bounds.size.width);
@@ -304,24 +322,72 @@ impl Scoria {
                     .flex()
                     .items_center()
                     .gap(design(4.))
-                    .child(self.button(
-                        "browser-back",
-                        "←",
-                        Command::Browser(BrowserCommand::Back),
-                        cx,
-                    ))
-                    .child(self.button(
-                        "browser-forward",
-                        "→",
-                        Command::Browser(BrowserCommand::Forward),
-                        cx,
-                    ))
-                    .child(self.button(
-                        "browser-reload",
-                        "↻",
-                        Command::Browser(BrowserCommand::Reload),
-                        cx,
-                    ))
+                    .child(
+                        div()
+                            .id("browser-back")
+                            .role(Role::Button)
+                            .aria_label("Back")
+                            .size(design(28.))
+                            .rounded(design(8.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(rgb(p.raised)))
+                            .child(
+                                svg()
+                                    .path("ask-back.svg")
+                                    .size(design(14.))
+                                    .text_color(rgb(p.text)),
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.command(Command::Browser(BrowserCommand::Back), window, cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .id("browser-forward")
+                            .role(Role::Button)
+                            .aria_label("Forward")
+                            .size(design(28.))
+                            .rounded(design(8.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(rgb(p.raised)))
+                            .child(
+                                svg()
+                                    .path("ask-next.svg")
+                                    .size(design(14.))
+                                    .text_color(rgb(p.text)),
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.command(Command::Browser(BrowserCommand::Forward), window, cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .id("browser-reload")
+                            .role(Role::Button)
+                            .aria_label("Reload")
+                            .size(design(28.))
+                            .rounded(design(8.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(rgb(p.raised)))
+                            .child(
+                                svg()
+                                    .path("refresh.svg")
+                                    .size(design(14.))
+                                    .text_color(rgb(p.text)),
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.command(Command::Browser(BrowserCommand::Reload), window, cx)
+                            })),
+                    )
                     .child(
                         div()
                             .flex_1()

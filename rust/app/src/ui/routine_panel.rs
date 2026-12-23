@@ -755,7 +755,6 @@ impl Scoria {
         if !self.routines.error.is_empty() {
             body.push(self.hint(self.routines.error.clone()).into_any_element());
         }
-        body.push(self.label(self.t("routine.task")));
         body.push(
             div()
                 .h(design(88.))
@@ -769,6 +768,7 @@ impl Scoria {
                 .child(self.inputs["routine-text"].clone())
                 .into_any_element(),
         );
+        body.push(self.hint("When"));
         body.push(
             div()
                 .flex()
@@ -830,8 +830,15 @@ impl Scoria {
             _ => {}
         }
         if self.routines.kind != "once" && self.routines.kind != "every" {
-            body.push(self.label("Local time · HH:MM"));
-            body.push(self.field("routine-time", 40.));
+            body.push(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(design(14.))
+                    .child(div().w(design(44.)).child(self.hint("At")))
+                    .child(div().w(design(90.)).child(self.field("routine-time", 34.)))
+                    .into_any_element(),
+            );
         }
         if matches!(self.routines.kind.as_str(), "weekly" | "every") {
             body.push(self.label("Days · Sunday 0 through Saturday 6, separated by commas"));
@@ -842,25 +849,69 @@ impl Scoria {
             body.push(self.field("routine-from", 40.));
             body.push(self.field("routine-to", 40.));
         }
+        let model_label = self
+            .models
+            .iter()
+            .find(|m| m["id"].as_str() == Some(self.pane_model.as_str()))
+            .and_then(|m| m["label"].as_str().or_else(|| m["name"].as_str()))
+            .map(str::to_owned)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| self.t("model"));
         body.push(
             div()
                 .flex()
                 .items_center()
-                .gap(design(6.))
+                .gap(design(14.))
+                .child(div().w(design(44.)).child(self.hint("Model")))
+                .child(
+                    div()
+                        .px(design(12.))
+                        .h(design(28.))
+                        .rounded_full()
+                        .bg(plate)
+                        .flex()
+                        .items_center()
+                        .text_size(design(12.5))
+                        .text_color(rgb(p.text))
+                        .child(model_label),
+                )
+                .into_any_element(),
+        );
+        body.push(
+            div()
+                .flex()
+                .items_center()
+                .gap(design(14.))
+                .child(div().w(design(44.)).child(self.hint("Effort")))
+                .child(self.hint(format!("— — —   {}", self.pane_effort)))
+                .into_any_element(),
+        );
+        body.push(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
                 .mt(design(4.))
-                .child(self.button_colored(
-                    "save-routine",
-                    self.t("routine.save"),
-                    Command::Routine(RoutineCommand::Save),
-                    if light { 0x185abd } else { 0x8fb6f5 },
-                    cx,
-                ))
-                .child(self.button(
-                    "back-routine",
-                    "Cancel",
-                    Command::Routine(RoutineCommand::Back),
-                    cx,
-                ))
+                .child(self.hint("First run tomorrow 9:00 AM"))
+                .child(
+                    div()
+                        .id("save-routine")
+                        .role(Role::Button)
+                        .h(design(30.))
+                        .px(design(16.))
+                        .rounded_full()
+                        .bg(rgb(p.accent))
+                        .text_color(rgb(p.on_accent))
+                        .text_size(design(13.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .flex()
+                        .items_center()
+                        .cursor_pointer()
+                        .child("Create")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.command(Command::Routine(RoutineCommand::Save), window, cx)
+                        })),
+                )
                 .into_any_element(),
         );
         div()

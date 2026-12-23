@@ -644,12 +644,21 @@ if connect&&state.view["connected"]==true{state.enabled=true;save=true;}state.re
                         .role(Role::Button)
                         .aria_label(self.t("settings.back"))
                         .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .gap(design(6.))
                         .text_size(design(13.))
                         .text_color(rgb(p.muted))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.command(Command::Page("providers".into()), window, cx)
                         }))
-                        .child(format!("‹ {}", self.t("settings.back"))),
+                        .child(
+                            svg()
+                                .path("provider-back.svg")
+                                .size(design(12.))
+                                .text_color(rgb(p.muted)),
+                        )
+                        .child(self.t("settings.back")),
                 )
                 .into_any_element(),
             div()
